@@ -428,6 +428,26 @@ def test_the_external_archive_receives_every_evaluated_candidate() -> None:
         assert np.any(np.all(archive_F <= f, axis=1))
 
 
+class _Line:
+    """``(x, 1 - x)`` on [0, 1]: every point is non-dominated."""
+
+    n_var, n_obj, n_constraints, encoding = 1, 2, 0, "real"
+    xl, xu = np.zeros(1), np.ones(1)
+
+    def evaluate(self, X: np.ndarray, out: dict[str, Any]) -> None:
+        out["F"] = np.column_stack([X[:, 0], 1.0 - X[:, 0]])
+
+
+def test_the_external_archive_receives_the_candidates_the_opposition_initializer_drops() -> None:
+    """The opposition-based initializer evaluates a point and its opposite and keeps one; the archive gets both."""
+    config = PESA2Config.builder().pop_size(5).internal_population_size(1).crossover("sbx", prob=0.7, eta=20.0)
+    config = config.mutation("pm", prob=1.0, eta=20.0).initializer("obl").external_archive(capacity=None)
+    result = PESA2(config.build().to_dict(), kernel=NumPyKernel()).run(_Line(), ("max_evaluations", 2), seed=1)
+    assert result["evaluations"] == 2
+    assert result["population"]["F"].shape[0] == 1
+    assert result["archive"]["F"].shape[0] == 2
+
+
 @pytest.mark.parametrize(
     ("problem", "check"),
     [

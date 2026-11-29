@@ -140,8 +140,14 @@ def initialize_pesa2_run(
     # The backend's compiled archive decisions, when it has them, are the reference's.
     compiled = kernel.pesa2_kernels()
 
+    # Every evaluated batch, the candidates that an initializer does not keep included (the opposition-based one
+    # evaluates twice the internal population), for the external archive.
+    evaluated: list[tuple[np.ndarray[Any, Any], np.ndarray[Any, Any], np.ndarray[Any, Any] | None]] = []
+
     def evaluate(rows: np.ndarray[Any, Any]) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any] | None]:
-        return extract_evaluation_arrays(strategy.evaluate(rows, problem), constraint_mode, n_constraints, algorithm="PESA-II")
+        F_rows, G_rows = extract_evaluation_arrays(strategy.evaluate(rows, problem), constraint_mode, n_constraints, algorithm="PESA-II")
+        evaluated.append((np.asarray(rows), F_rows, G_rows))
+        return F_rows, G_rows
 
     X, F, G, n_eval = initialize_evaluated_population(
         internal_size,
@@ -160,8 +166,15 @@ def initialize_pesa2_run(
     G = None if G is None else np.asarray(G, dtype=np.float64).reshape(F.shape[0], -1)
 
     ext_cfg = resolve_external_archive(dict(config), seed=seed)
-    # The external archive receives every evaluated candidate, the initial internal population first.
-    archive_X, archive_F, archive_manager = setup_archive(kernel, X, F, n_var, n_obj, X.dtype, ext_cfg, G)
+    # The external archive receives every evaluated candidate, the initial ones first, those the initializer dropped too.
+    seen_X = np.vstack([rows for rows, _, _ in evaluated])
+    seen_F = np.vstack([np.asarray(values, dtype=np.float64).reshape(-1, n_obj) for _, values, _ in evaluated])
+    seen_G = None
+    if G is not None:
+        seen_G = np.vstack(
+            [np.asarray(values, dtype=np.float64).reshape(rows.shape[0], -1) for rows, _, values in evaluated if values is not None]
+        )
+    archive_X, archive_F, archive_manager = setup_archive(kernel, seen_X, seen_F, n_var, n_obj, seen_X.dtype, ext_cfg, seen_G)
 
     state = PESA2State(
         X=np.empty((0, n_var), dtype=X.dtype),
