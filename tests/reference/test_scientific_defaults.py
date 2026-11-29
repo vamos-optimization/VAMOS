@@ -38,6 +38,8 @@ Sources, for 30 variables, 2 objectives and 100 individuals:
   alpha = 0.95, tau = 0.1, cp = 2 and Tc = 800 of 1000 generations.
 - PAES: Knowles and Corne (1999), an archive of 100 (refpop) and a grid that bisects each objective five
   times; jMetal's PAES, polynomial mutation p_m = 1/n, eta_m = 20.
+- GDE3: Kukkonen and Lampinen (2005) give no single setting (CR and F are tuned per problem);
+  jMetal's GDE3 runner, DE/rand/1/bin with CR = 0.5 and F = 0.5, clipped to the bounds.
 """
 
 from __future__ import annotations
@@ -114,6 +116,7 @@ PINNED: dict[str, dict[str, Any]] = {
         "decay_fraction": 0.8,
     },
     "paes": {"mutation": _PM, "bisections": 5},
+    "gde3": {"cr": 0.5, "f": 0.5},
     "smpso": {
         "mutation": ["polynomial", {"prob": 1.0 / _N_VAR, "eta": 20.0}],
         "inertia": 0.1,

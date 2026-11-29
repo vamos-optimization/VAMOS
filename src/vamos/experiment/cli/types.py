@@ -25,3 +25,4 @@ class SpecDefaults:
     cmoeams_defaults: SpecBlock
     pps_defaults: SpecBlock
     paes_defaults: SpecBlock
+    gde3_defaults: SpecBlock

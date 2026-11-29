@@ -268,6 +268,7 @@ def _effective_run(
     )
     effective_args.pps_variation = merge_variation_overrides(getattr(args, "pps_variation", None), _override_mapping(override, "pps"))
     effective_args.paes_variation = merge_variation_overrides(getattr(args, "paes_variation", None), _override_mapping(override, "paes"))
+    effective_args.gde3_variation = merge_variation_overrides(getattr(args, "gde3_variation", None), _override_mapping(override, "gde3"))
     effective_args.effective_problem_override = override
     return effective_selection, effective_config, effective_args, override
 

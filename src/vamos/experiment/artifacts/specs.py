@@ -255,12 +255,17 @@ def _algorithm_component(inputs: RunSpecInputs, config: Mapping[str, object], po
 
 # The option that names the reference vectors of NSGA-III and RVEA, and the weight vectors of C-TAEA.
 _VECTOR_FIELDS = {"ctaea": "weight_vectors", "nsgaiii": "reference_directions", "rvea": "reference_vectors"}
+# Algorithms without a parent selection operator, whose spec records none (GDE3, development after 1.5.2,
+# draws its DE vectors uniformly).
+_WITHOUT_SELECTION = ("gde3",)
 
 
 def _operators(config: Mapping[str, object], *, encoding: str, n_var: int, algorithm: str) -> dict[str, Any]:
     operators: dict[str, Any] = {}
     for role in ("crossover", "mutation", "selection"):
         raw = config.get(role)
+        if raw is None and role == "selection" and algorithm in _WITHOUT_SELECTION:
+            continue
         if raw is None and role == "selection":
             raw = ("neighborhood", {"delta": config.get("delta", 0.9)}) if algorithm == "moead" else ("tournament", {"size": 2})
         if raw is not None:

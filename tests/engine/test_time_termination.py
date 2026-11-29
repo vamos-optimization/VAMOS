@@ -19,6 +19,7 @@ ALGORITHMS = (
     "ccmo",
     "cmoeams",
     "ctaea",
+    "gde3",
     "ibea",
     "moead",
     "nsgaii",

@@ -19,6 +19,8 @@ from .bridge_spaces import (
     build_cmoeams_config_space,
     # C-TAEA
     build_ctaea_config_space,
+    # GDE3
+    build_gde3_config_space,
     # IBEA
     build_ibea_binary_config_space,
     build_ibea_config_space,
@@ -156,6 +158,8 @@ __all__ = [
     "build_paes_mixed_config_space",
     "build_paes_binary_config_space",
     "build_paes_integer_config_space",
+    # GDE3
+    "build_gde3_config_space",
     # Bridge
     "config_from_assignment",
 ]

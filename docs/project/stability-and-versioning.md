@@ -72,7 +72,7 @@ first such addition, `ctaea` with its `CTAEAConfig` the second, `top` with
 its `ToPConfig` the third and `cmoeams` with its `CMOEAMSConfig` the fourth.
 Until a later release lists them here, they are not part of the stable surface,
 although `vamos.algorithms` exports `CCMOConfig`, `CTAEAConfig`, `ToPConfig`
-and `CMOEAMSConfig`. **Development after 1.5.2:** `pps` with its `PPSConfig` is the fifth, and `paes` with its `PAESConfig` the sixth.
+and `CMOEAMSConfig`. **Development after 1.5.2:** `pps` with its `PPSConfig` is the fifth, `paes` with its `PAESConfig` the sixth, and `gde3` with its `GDE3Config` the seventh.
 
 For these entry points:
 

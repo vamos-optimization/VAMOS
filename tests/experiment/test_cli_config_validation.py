@@ -770,6 +770,11 @@ _CTAEA_W3D_100 = {
         pytest.param({"algorithm": "pps", "problem": "mw3", "population_size": 10, "max_evaluations": 10}, 0, "", id="pps-10"),
         # PAES starts from one solution, whatever the size of its archive.
         pytest.param({"algorithm": "paes", "problem": "zdt1", "population_size": 10, "max_evaluations": 1}, 0, "", id="paes-1"),
+        # GDE3's initial population takes the population size.
+        pytest.param(
+            {"algorithm": "gde3", "problem": "zdt1", "population_size": 10, "max_evaluations": 9}, 2, "--population-size", id="gde3-9"
+        ),
+        pytest.param({"algorithm": "gde3", "problem": "zdt1", "population_size": 10, "max_evaluations": 10}, 0, "", id="gde3-10"),
     ],
 )
 def test_the_budget_must_cover_the_initial_population_of_the_algorithm(monkeypatch, capsys, tmp_path, defaults, code, message):

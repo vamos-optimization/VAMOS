@@ -49,6 +49,7 @@ from vamos.engine.tuning import (
     build_ccmo_config_space,
     build_cmoeams_config_space,
     build_ctaea_config_space,
+    build_gde3_config_space,
     build_ibea_binary_config_space,
     # Config space builders
     build_ibea_config_space,
@@ -191,5 +192,6 @@ __all__ = [
     "build_paes_mixed_config_space",
     "build_paes_binary_config_space",
     "build_paes_integer_config_space",
+    "build_gde3_config_space",
     "config_from_assignment",
 ]

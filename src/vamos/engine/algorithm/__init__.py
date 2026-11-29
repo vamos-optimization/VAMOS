@@ -21,6 +21,7 @@ Algorithms
 - CMOEAMS: Constrained multi-objective evolutionary algorithm with multiple stages (CMOEA-MS)
 - PPS: Push and pull search in MOEA/D (PPS-MOEA/D)
 - PAES: Pareto archived evolution strategy, (1+1)-PAES
+- GDE3: Generalized differential evolution, its third version
 
 Usage
 -----
@@ -52,6 +53,7 @@ if TYPE_CHECKING:
     from vamos.engine.algorithm.ccmo import CCMO
     from vamos.engine.algorithm.cmoeams import CMOEAMS
     from vamos.engine.algorithm.ctaea import CTAEA
+    from vamos.engine.algorithm.gde3 import GDE3
     from vamos.engine.algorithm.ibea import IBEA
     from vamos.engine.algorithm.moead import MOEAD
     from vamos.engine.algorithm.nsgaii import NSGAII
@@ -80,6 +82,7 @@ _ALGORITHM_EXPORTS = {
     "CMOEAMS": ("vamos.engine.algorithm.cmoeams", "CMOEAMS"),
     "PPS": ("vamos.engine.algorithm.pps", "PPS"),
     "PAES": ("vamos.engine.algorithm.paes", "PAES"),
+    "GDE3": ("vamos.engine.algorithm.gde3", "GDE3"),
 }
 
 __all__ = [
@@ -99,6 +102,7 @@ __all__ = [
     "CMOEAMS",
     "PPS",
     "PAES",
+    "GDE3",
     # Protocols and enums
     "AlgorithmProtocol",
     "InteractiveAlgorithmProtocol",

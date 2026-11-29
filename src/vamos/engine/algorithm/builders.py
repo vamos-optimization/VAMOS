@@ -25,6 +25,7 @@ from vamos.engine.algorithm._builder_decomposition import (
     build_nsgaiii_algorithm,
     build_rvea_algorithm,
 )
+from vamos.engine.algorithm._builder_differential import build_gde3_algorithm
 
 __all__ = [
     "build_nsgaii_algorithm",
@@ -42,4 +43,5 @@ __all__ = [
     "build_cmoeams_algorithm",
     "build_pps_algorithm",
     "build_paes_algorithm",
+    "build_gde3_algorithm",
 ]

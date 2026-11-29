@@ -110,6 +110,7 @@ nav:
       - CMOEA-MS: algorithms/cmoeams.md
       - PPS: algorithms/pps.md
       - PAES: algorithms/paes.md
+      - GDE3: algorithms/gde3.md
     - Representations and applications:
       - Coverage Setup: tutorials/coverage-setup.md
       - Decision Representations: tutorials/encodings.md
@@ -157,6 +158,7 @@ nav:
         - CMOEA-MS: reference/api/algorithms/cmoeams.md
         - PPS: reference/api/algorithms/pps.md
         - PAES: reference/api/algorithms/paes.md
+        - GDE3: reference/api/algorithms/gde3.md
       - Run artifacts:
         - Save, load, and replay: reference/api/runs.md
         - Stored runs and reports: reference/api/run-models.md

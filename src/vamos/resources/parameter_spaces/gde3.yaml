@@ -1,0 +1,35 @@
+# The real-coded tuning space of GDE3, the third version of Generalized Differential Evolution.
+# Development after 1.5.2. The defaults are GDE3Config.default(), jMetal's GDE3 runner: CR = 0.5 and F = 0.5.
+# GDE3's variation is DE/rand/1/bin alone: it has no crossover, mutation or selection operator to choose.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: gde3
+algorithm: gde3
+encoding: real
+description: The real-coded tuning space of GDE3, the third version of Generalized Differential Evolution.
+parameters:
+  # The crossover rate CR and the scale factor F of DE/rand/1/bin (Kukkonen and Lampinen, 2005, Eq. 2).
+  de_crossover_rate: {type: real, default: 0.5, range: [0.0, 1.0], role: operator_rate}
+  de_scale_factor: {type: real, default: 0.5, range: [0.1, 1.0], role: operator_rate}
+  external_archive:
+    type: categorical
+    default: none
+    role: adaptive
+    values:
+      none: {}
+      unbounded: {}
+      bounded:
+        conditional_parameters:
+          archive_prune_policy: {type: categorical, default: crowding, values: [crowding, hv, mc_hv, knn, maxmin, ref_dirs], role: adaptive}
+  initial_solutions:
+    type: categorical
+    default: auto
+    role: structural
+    values:
+      auto: {}
+      random: {}
+      lhs: {}
+      scatter:
+        conditional_parameters:
+          scatter_base_size_factor: {type: categorical, default: 0.2, values: [0.1, 0.2, 0.3, 0.5, 0.75, 1.0], role: structural}
+  repair: {type: categorical, default: auto, values: [auto, clip, reflect, random], role: structural}
