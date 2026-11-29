@@ -3,8 +3,9 @@
 Planning never reads an external source of vectors: a path is rejected, and a lattice must fit the
 population (NSGA-III needs at least one individual per direction, RVEA exactly one per vector).
 Development after 1.5.2: a generated set (``method``, such as ``"riesz_energy"``) has one vector per
-individual, so it fits a population from ``n_obj`` to ``RIESZ_ENERGY_MAX_POINTS`` individuals; its options
-and the population are checked as the run checks them, for the weight vectors of MOEA/D and PPS too.
+individual, so it fits a problem of at least two objectives and a population from ``n_obj`` to
+``RIESZ_ENERGY_MAX_POINTS`` individuals; its options, the objectives and the population are checked as the
+run checks them, for the weight vectors of MOEA/D and PPS too.
 """
 
 from __future__ import annotations
@@ -68,10 +69,10 @@ def validate_nsgaiii_reference_directions(config: Mapping[str, Any], *, populati
 
 
 def _generated(raw: Mapping[str, Any], field: str, index: int, *, population: int, n_obj: int) -> bool:
-    """Whether ``raw`` generates one vector per individual (``method``), its options and the population checked.
+    """Whether ``raw`` generates one vector per individual (``method``), its options, objectives and population checked.
 
-    Development after 1.5.2. The Riesz s-energy set places from ``n_obj`` to ``RIESZ_ENERGY_MAX_POINTS``
-    vectors, so another population is rejected, as the run would reject it.
+    Development after 1.5.2. The Riesz s-energy set needs at least two objectives and places from ``n_obj`` to
+    ``RIESZ_ENERGY_MAX_POINTS`` vectors, so another problem or population is rejected, as the run would reject it.
     """
     if raw.get("method") is None:
         return False
@@ -86,6 +87,16 @@ def _generated(raw: Mapping[str, Any], field: str, index: int, *, population: in
             actual=dict(raw),
             action=str(exc),
         ) from exc
+    if n_obj < 2:
+        # MOEA/D and PPS run one objective, but the Riesz s-energy set lies on a simplex of at least two.
+        raise UnresolvedStudyTaskError(
+            operation="resolve study plan",
+            reason="UNSUPPORTED_OBJECTIVE_COUNT",
+            field=f"$.matrix[{index}].algorithm_config.{field}.method",
+            expected=f"n_obj >= 2 for method={raw['method']!r}",
+            actual=n_obj,
+            action="Use a problem with at least two objectives, or vectors without a method.",
+        )
     if not n_obj <= population <= RIESZ_ENERGY_MAX_POINTS:
         raise UnresolvedStudyTaskError(
             operation="resolve study plan",

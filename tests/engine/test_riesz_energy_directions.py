@@ -361,3 +361,24 @@ def test_study_planning_rejects_a_population_the_method_cannot_place(algorithm: 
     with pytest.raises(UnresolvedStudyTaskError, match="REFERENCE_DIRECTION_POPULATION_MISMATCH") as caught:
         vamos.plan_study(spec)
     assert caught.value.field == "$.matrix[0].pop_size"
+
+
+@pytest.mark.parametrize("algorithm", ["moead", "pps"])
+def test_study_planning_rejects_the_method_for_one_objective(algorithm: str) -> None:
+    """Riesz s-energy needs two objectives; MOEA/D and PPS otherwise accept one, so planning rejects the method there."""
+    from vamos.experiment.study.errors import UnresolvedStudyTaskError
+
+    spec = vamos.StudySpec(
+        problems=["dtlz2"],
+        algorithms=[algorithm],
+        seeds=[0],
+        pop_size=20,
+        n_obj=1,
+        max_evaluations=40,
+        engine="numpy",
+        algorithm_configs={algorithm: {FIELDS[algorithm]: dict(ENERGY)}},
+    )
+
+    with pytest.raises(UnresolvedStudyTaskError, match="UNSUPPORTED_OBJECTIVE_COUNT") as caught:
+        vamos.plan_study(spec)
+    assert caught.value.field == f"$.matrix[0].algorithm_config.{FIELDS[algorithm]}.method"
