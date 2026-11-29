@@ -19,6 +19,7 @@ ENABLED_ALGORITHMS = (
     "top",
     "cmoeams",
     "pps",
+    "gde3",
 )
 
 OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
@@ -35,6 +36,8 @@ OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
 # phase 1, so one individual and one objective suffice. CMOEA-MS's shift-based density needs
 # two individuals, as its GA variation pairs its parents two by two. PPS draws two distinct
 # parents from each neighbourhood, so it needs two subproblems; it decomposes any number of objectives.
+# GDE3 draws three vectors different from each other and from the target, so it needs four; with one
+# objective its selection is DE's (development after 1.5.2).
 ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "nsgaii": {"pop_size": 2, "n_obj": 1},
     "moead": {"pop_size": 2, "n_obj": 1},
@@ -50,6 +53,7 @@ ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "top": {"pop_size": 1, "n_obj": 1},
     "cmoeams": {"pop_size": 2, "n_obj": 1},
     "pps": {"pop_size": 2, "n_obj": 1},
+    "gde3": {"pop_size": 4, "n_obj": 1},
 }
 
 # Built-in algorithms that evaluate several populations of pop_size before their first
@@ -75,6 +79,7 @@ _LABELS = {
     "top": "ToP",
     "cmoeams": "CMOEA-MS",
     "pps": "PPS",
+    "gde3": "GDE3",
 }
 
 

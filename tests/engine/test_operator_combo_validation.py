@@ -27,6 +27,8 @@ from vamos.engine.tuning.racing.bridge import (
     build_agemoea_integer_config_space,
     build_agemoea_mixed_config_space,
     build_agemoea_permutation_config_space,
+    # GDE3
+    build_gde3_config_space,
     # IBEA
     build_ibea_binary_config_space,
     build_ibea_config_space,
@@ -153,6 +155,8 @@ REGISTRY: list[tuple[str, str, Any]] = [
     ("smpso", "real", build_smpso_config_space),
     ("smpso_constrained", "real", build_smpso_constrained_config_space),
     ("smpso_mixed", "mixed", build_smpso_mixed_config_space),
+    # GDE3 (development after 1.5.2): DE/rand/1/bin alone
+    ("gde3", "real", build_gde3_config_space),
 ]
 
 # Problem to use for each encoding in Tier 2.

@@ -46,7 +46,7 @@ def test_the_same_assignment_with_the_names_of_1_2_1_builds_it_too(name: str) ->
 
 
 # Spaces added after VAMOS 1.3.0, of which no assignment was saved then.
-ADDED_AFTER_1_3_0 = {"pps"}
+ADDED_AFTER_1_3_0 = {"pps", "gde3"}
 
 
 def test_the_fixture_covers_every_space_with_its_population() -> None:

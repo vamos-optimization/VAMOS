@@ -21,6 +21,7 @@ from vamos.engine.algorithm.variants import ALGORITHM_VARIANT_GROUPS
 from vamos.engine.reference_directions import largest_lattice_divisions, lattice_size
 
 from ._bridge_assignment_constrained import build_ccmo_config, build_cmoeams_config, build_ctaea_config, build_pps_config, build_top_config
+from ._bridge_assignment_differential import build_gde3_config
 from ._bridge_assignment_shared import (
     apply_initializer,
     apply_mutation_prob_factor,
@@ -48,6 +49,7 @@ CTAEA_NAMES = ALGORITHM_VARIANT_GROUPS["ctaea"]
 TOP_NAMES = ALGORITHM_VARIANT_GROUPS["top"]
 CMOEAMS_NAMES = ALGORITHM_VARIANT_GROUPS["cmoeams"]
 PPS_NAMES = ALGORITHM_VARIANT_GROUPS["pps"]
+GDE3_NAMES = ALGORITHM_VARIANT_GROUPS["gde3"]
 
 
 def build_nsgaii_config(assignment: dict[str, Any], *, mixed: bool = False) -> NSGAIIConfig:
@@ -429,6 +431,7 @@ def config_builders() -> dict[str, tuple[set[str], Any]]:
         "top": (TOP_NAMES, build_top_config),
         "cmoeams": (CMOEAMS_NAMES, build_cmoeams_config),
         "pps": (PPS_NAMES, build_pps_config),
+        "gde3": (GDE3_NAMES, build_gde3_config),
     }
 
 

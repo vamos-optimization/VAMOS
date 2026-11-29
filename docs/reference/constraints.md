@@ -416,7 +416,12 @@ fewer are feasible, and puts the violation first once more than half of them
 are, after the first 10% of the budget. [PPS](../algorithms/pps.md) is a fifth:
 its push stage ignores the constraints until the ideal and nadir points of the
 population stop changing, and its pull stage then restores them with an epsilon
-level that shrinks to zero.
+level that shrinks to zero. **Development after 1.5.2:** [GDE3](../algorithms/gde3.md)
+compares solutions by its own constraint-domination, feasible solutions first,
+and takes no `constraint_handling` technique: two infeasible solutions are
+compared by Pareto dominance on the violation of each constraint, not by their
+total violation, so one that violates a constraint less and another more than
+a second solution neither dominates it nor is dominated by it.
 
 ### MOEA/D: subproblem update criteria
 

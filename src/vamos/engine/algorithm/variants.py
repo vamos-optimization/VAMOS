@@ -15,6 +15,7 @@ ALGORITHM_VARIANT_GROUPS: dict[str, set[str]] = {
     "top": {"top"},
     "cmoeams": {"cmoeams"},
     "pps": {"pps"},
+    "gde3": {"gde3"},
 }
 
 
@@ -73,6 +74,7 @@ VARIANT_TO_CANONICAL: dict[str, str] = {
     "top": "top",
     "cmoeams": "cmoeams",
     "pps": "pps",
+    "gde3": "gde3",
 }
 
 

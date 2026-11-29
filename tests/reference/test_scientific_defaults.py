@@ -36,6 +36,8 @@ Sources, for 30 variables, 2 objectives and 100 individuals:
 - PPS: Fan, Li, Cai, Li, Wei, Zhang, Deb and Goodman (2019), section 4.1: DE with CR = 1.0 and F = 0.5,
   polynomial mutation p_m = 1/n, eta_m = 20, T = 30, delta = 0.9, n_r = 2, epsilon = 1e-3, l = 20,
   alpha = 0.95, tau = 0.1, cp = 2 and Tc = 800 of 1000 generations.
+- GDE3: Kukkonen and Lampinen (2005) give no single setting (CR and F are tuned per problem);
+  jMetal's GDE3 runner, DE/rand/1/bin with CR = 0.5 and F = 0.5, clipped to the bounds.
 """
 
 from __future__ import annotations
@@ -111,6 +113,7 @@ PINNED: dict[str, dict[str, Any]] = {
         "cp": 2.0,
         "decay_fraction": 0.8,
     },
+    "gde3": {"cr": 0.5, "f": 0.5},
     "smpso": {
         "mutation": ["polynomial", {"prob": 1.0 / _N_VAR, "eta": 20.0}],
         "inertia": 0.1,

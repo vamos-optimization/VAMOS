@@ -235,6 +235,10 @@ def build_pps_config_space() -> AlgorithmConfigSpace:
     return _view("pps")
 
 
+def build_gde3_config_space() -> AlgorithmConfigSpace:
+    return _view("gde3")
+
+
 __all__ = [
     # NSGA-II
     "build_nsgaii_config_space",
@@ -304,4 +308,6 @@ __all__ = [
     "build_cmoeams_config_space",
     # PPS
     "build_pps_config_space",
+    # GDE3
+    "build_gde3_config_space",
 ]

@@ -12,6 +12,7 @@ from vamos.engine.algorithm.config import (
     CCMOConfig,
     CMOEAMSConfig,
     CTAEAConfig,
+    GDE3Config,
     IBEAConfig,
     MOEADConfig,
     NSGAIIConfig,
@@ -116,6 +117,9 @@ _ALGORITHMS: tuple[tuple[str, str, Callable[[], Any], dict[str, int]], ...] = (
     # PPS: the push stage on a constrained problem with a lattice of 6 weight vectors; the pull stage, with a partial generation.
     ("pps", "c1dtlz1", lambda: PPSConfig.default(pop_size=6, n_var=7), {"n_var": 7, "n_obj": 3}),
     ("pps", "zdt1", _pps_pull, {"n_var": 6}),
+    # GDE3: a constrained problem with three objectives, and a budget that ends inside a generation.
+    ("gde3", "c1dtlz1", lambda: GDE3Config.default(pop_size=6), {"n_var": 7, "n_obj": 3}),
+    ("gde3", "zdt1", lambda: GDE3Config.default(pop_size=5), {"n_var": 6}),
 )
 
 

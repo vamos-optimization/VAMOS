@@ -18,6 +18,7 @@ Choose the configuration class for the algorithm passed to `optimize`. These cla
 | `top` | [`ToPConfig`](top.md) (new in VAMOS 1.2.0) |
 | `cmoeams` | [`CMOEAMSConfig`](cmoeams.md) (new in VAMOS 1.2.0) |
 | `pps` | [`PPSConfig`](pps.md) (development after 1.5.2) |
+| `gde3` | [`GDE3Config`](gde3.md) (development after 1.5.2) |
 
 ## Explicit configuration
 

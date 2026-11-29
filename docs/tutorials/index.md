@@ -74,6 +74,7 @@ Each guide includes runnable code, an actual result, and its limits.
 - [ToP](../algorithms/top.md): two phases for constrained problems, the switch between them and its agreement with jMetal's port and the published results.
 - [CMOEA-MS](../algorithms/cmoeams.md): a fitness with two stages for constrained problems, its variations and its agreement with jMetal's port and the published results.
 - [PPS](../algorithms/pps.md): a push stage that ignores the constraints and a pull stage that restores them, in MOEA/D, and its agreement with the published results.
+- [GDE3](../algorithms/gde3.md): differential evolution with constraint-domination, a population that grows and is pruned back, and its agreement with jMetal's and Platypus's GDE3.
 
 Use the [algorithm capability matrix](../reference/algorithms.md) to check
 encoding, constraint, archive, and backend support before choosing a family.

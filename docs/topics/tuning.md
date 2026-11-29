@@ -725,6 +725,17 @@ the default) and AGE-MOEA-II's (`agemoea_ii`, Evolver's `agemoeaII`); see
 [AGE-MOEA-II](../reference/algorithms.md#age-moea-ii). The default still builds
 the configuration of VAMOS 1.4.0.
 
+**Development after 1.5.2:** `gde3` is the space of GDE3, the third version of
+Generalized Differential Evolution of Kukkonen and Lampinen ([GDE3](../algorithms/gde3.md)),
+for real variables. GDE3's variation is DE/rand/1/bin alone, so the space has no
+crossover, mutation or selection, and no `mutation_probability_factor`: it tunes
+`de_crossover_rate` (CR, in [0, 1]) and `de_scale_factor` (F, in [0.1, 1]), the
+`initial_solutions`, the `repair` of the bounds and the `external_archive`, as the
+other real-coded spaces do. Every default is `GDE3Config.default()`'s, jMetal's GDE3
+runner: CR = 0.5 and F = 0.5, and an assignment without them gets these values.
+`pop_size`, the paper's NP, is a run setting. `vamos tune --algorithm gde3` tunes it,
+and Studio offers GDE3 for real variables.
+
 ### Constrained spaces
 
 **VAMOS 1.2.0:** `nsgaii_constrained`, `nsgaiii_constrained`,

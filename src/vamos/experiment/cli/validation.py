@@ -198,5 +198,6 @@ def finalize_args(
     args.top_variation = defaults.get("top", {})
     args.cmoeams_variation = defaults.get("cmoeams", {})
     args.pps_variation = defaults.get("pps", {})
+    args.gde3_variation = defaults.get("gde3", {})
 
     return args
