@@ -16,6 +16,7 @@ from vamos.engine.algorithm.config import (
     AlgorithmConfigProtocol,
     IBEAConfig,
     NSGAIIConfig,
+    PAESConfig,
     SMSEMOAConfig,
     SPEA2Config,
 )
@@ -26,6 +27,7 @@ from vamos.foundation.problem.types import ProblemProtocol
 if TYPE_CHECKING:
     from vamos.engine.algorithm.ibea import IBEA
     from vamos.engine.algorithm.nsgaii import NSGAII
+    from vamos.engine.algorithm.paes import PAES
     from vamos.engine.algorithm.smsemoa import SMSEMOA
     from vamos.engine.algorithm.spea2 import SPEA2
 
@@ -230,9 +232,41 @@ def build_ibea_algorithm(
     )
 
 
+def build_paes_algorithm(
+    *,
+    kernel: KernelBackend,
+    problem: ProblemProtocol,
+    pop_size: int,
+    paes_variation: dict[str, Any] | None,
+) -> tuple[PAES, AlgorithmConfigProtocol]:
+    """PAES with an archive of ``pop_size`` and its default mutation for the problem's encoding, unless overridden.
+
+    PAES varies by mutation alone, so the block's ``mutation`` and ``repair`` are its operators;
+    ``bisections`` and the other fields of :class:`PAESConfig` apply as given.
+    """
+    encoding = resolve_problem_encoding(problem)
+    default = PAESConfig.default(pop_size=pop_size, n_var=problem.n_var, encoding=encoding)
+    var_cfg = resolve_variation_config(encoding=encoding, overrides=paes_variation, defaults={"mutation": default.mutation})
+    builder = PAESConfig.builder()
+    builder.pop_size(pop_size)
+    apply_operator_config(builder, method_name="mutation", operator_cfg=var_cfg["mutation"], key="mutation")
+    apply_optional_operator_config(
+        builder,
+        method_name="repair",
+        operator_cfg=var_cfg.get("repair"),
+        key="repair",
+        encoding=encoding,
+    )
+    return cast(
+        "tuple[PAES, AlgorithmConfigProtocol]",
+        finalize_algorithm(algorithm_name="paes", builder=builder, kernel=kernel, block=paes_variation),
+    )
+
+
 __all__ = [
     "build_ibea_algorithm",
     "build_nsgaii_algorithm",
+    "build_paes_algorithm",
     "build_smsemoa_algorithm",
     "build_spea2_algorithm",
 ]

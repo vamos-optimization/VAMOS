@@ -235,6 +235,26 @@ def build_pps_config_space() -> AlgorithmConfigSpace:
     return _view("pps")
 
 
+def build_paes_config_space() -> AlgorithmConfigSpace:
+    return _view("paes")
+
+
+def build_paes_permutation_config_space() -> AlgorithmConfigSpace:
+    return _view("paes_permutation")
+
+
+def build_paes_mixed_config_space() -> AlgorithmConfigSpace:
+    return _view("paes_mixed")
+
+
+def build_paes_binary_config_space() -> AlgorithmConfigSpace:
+    return _view("paes_binary")
+
+
+def build_paes_integer_config_space() -> AlgorithmConfigSpace:
+    return _view("paes_integer")
+
+
 __all__ = [
     # NSGA-II
     "build_nsgaii_config_space",
@@ -304,4 +324,10 @@ __all__ = [
     "build_cmoeams_config_space",
     # PPS
     "build_pps_config_space",
+    # PAES
+    "build_paes_config_space",
+    "build_paes_permutation_config_space",
+    "build_paes_mixed_config_space",
+    "build_paes_binary_config_space",
+    "build_paes_integer_config_space",
 ]

@@ -12,11 +12,13 @@ from vamos.engine.algorithm.config import (
     MOEADConfig,
     NSGAIIConfig,
     NSGAIIIConfig,
+    PAESConfig,
     RVEAConfig,
     SMPSOConfig,
     SMSEMOAConfig,
     SPEA2Config,
 )
+from vamos.engine.algorithm.config.paes import PAES_DEFAULT_BISECTIONS
 from vamos.engine.algorithm.variants import ALGORITHM_VARIANT_GROUPS
 from vamos.engine.reference_directions import largest_lattice_divisions, lattice_size
 
@@ -48,6 +50,7 @@ CTAEA_NAMES = ALGORITHM_VARIANT_GROUPS["ctaea"]
 TOP_NAMES = ALGORITHM_VARIANT_GROUPS["top"]
 CMOEAMS_NAMES = ALGORITHM_VARIANT_GROUPS["cmoeams"]
 PPS_NAMES = ALGORITHM_VARIANT_GROUPS["pps"]
+PAES_NAMES = ALGORITHM_VARIANT_GROUPS["paes"]
 
 
 def build_nsgaii_config(assignment: dict[str, Any], *, mixed: bool = False) -> NSGAIIConfig:
@@ -413,6 +416,31 @@ def build_rvea_config(assignment: dict[str, Any], *, mixed: bool = False) -> RVE
     return builder.build()
 
 
+def build_paes_config(assignment: dict[str, Any], *, mixed: bool = False) -> PAESConfig:
+    """PAES's configuration (development after 1.5.2): an archive of ``pop_size``, the grid's ``bisections`` and the mutation.
+
+    PAES varies by mutation alone. ``PAESConfig`` has no ``mutation_prob_factor`` field, so the
+    factor reaches it as the probability ``"<factor>/n"``. A missing ``bisections`` gets 5, Knowles
+    and Corne's; an assignment without an initializer, as those of the discrete spaces, leaves PAES's.
+    """
+    builder = PAESConfig.builder()
+    pop_size = run_pop_size(assignment)
+    builder.pop_size(pop_size)
+    if "initializer" in assignment:
+        apply_initializer(builder, assignment, pop_size)
+    builder.bisections(int(assignment.get("bisections", PAES_DEFAULT_BISECTIONS)))
+    mut = str(assignment["mutation"])
+    mut_params: dict[str, Any] = {}
+    if "mutation_prob" in assignment:
+        mut_params["prob"] = float(assignment["mutation_prob"])
+    apply_mutation_prob_factor(builder, assignment, mut_params, factor_field=False)
+    extend_mutation_params(mut, assignment, mut_params, mixed=mixed)
+    builder.mutation(mut, **mut_params)
+    apply_optional_repair(builder, assignment)
+    apply_optional_external_archive(builder, assignment, pop_size)
+    return builder.build()
+
+
 def config_builders() -> dict[str, tuple[set[str], Any]]:
     return {
         "nsgaii": (NSGAII_NAMES, build_nsgaii_config),
@@ -429,6 +457,7 @@ def config_builders() -> dict[str, tuple[set[str], Any]]:
         "top": (TOP_NAMES, build_top_config),
         "cmoeams": (CMOEAMS_NAMES, build_cmoeams_config),
         "pps": (PPS_NAMES, build_pps_config),
+        "paes": (PAES_NAMES, build_paes_config),
     }
 
 

@@ -83,6 +83,7 @@ def _validate_budget_covers_initial_population(parser: argparse.ArgumentParser, 
     number of weight vectors that ``--population-size`` gives for the objectives of each problem,
     which may be smaller than ``--population-size`` (91 for 100 and three objectives), or
     ``--population-size`` with the ``weight_vectors`` of the config's ``defaults.ctaea`` block
+    (development after 1.5.2). PAES evaluates a single initial solution, so any budget covers it
     (development after 1.5.2).
     """
     algorithm = str(args.algorithm).strip().lower()
@@ -101,6 +102,9 @@ def _validate_budget_covers_initial_population(parser: argparse.ArgumentParser, 
             )
         return
     needed = initial_evaluations(algorithm, population)
+    if needed < population:
+        # PAES starts from one solution, whatever the size of its archive (development after 1.5.2).
+        return
     if args.max_evaluations < needed and needed > population:
         parser.error(f"--max-evaluations must be at least {needed}, the evaluations of the initial populations of {algorithm}.")
     if args.max_evaluations < population:
@@ -198,5 +202,6 @@ def finalize_args(
     args.top_variation = defaults.get("top", {})
     args.cmoeams_variation = defaults.get("cmoeams", {})
     args.pps_variation = defaults.get("pps", {})
+    args.paes_variation = defaults.get("paes", {})
 
     return args

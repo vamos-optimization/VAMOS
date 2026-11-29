@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 import vamos
+from vamos.engine.algorithm.catalog import initial_evaluations
 from vamos.engine.hooks.live_viz import NoOpLiveVisualization
 from vamos.foundation.exceptions import ConfigurationError
 
@@ -22,6 +23,7 @@ ALGORITHMS = (
     "moead",
     "nsgaii",
     "nsgaiii",
+    "paes",
     "pps",
     "rvea",
     "smpso",
@@ -60,7 +62,8 @@ def test_every_algorithm_stops_at_the_time_limit(algorithm: str, clock: _Clock) 
     result = _run(algorithm, ("max_time", 3))
 
     evaluations = int(result.data["evaluations"])
-    assert 20 <= evaluations <= 20 * 10
+    # At least the initial population: 20 individuals, or PAES's one solution.
+    assert initial_evaluations(algorithm, 20) <= evaluations <= 20 * 10
     assert result.meta["time_limit_reached"] is True
 
 

@@ -24,6 +24,7 @@ ALGORITHM_LABELS: dict[str, str] = {
     "top": "ToP",
     "cmoeams": "CMOEA-MS",
     "pps": "PPS",
+    "paes": "PAES",
 }
 
 _SPACE_SUFFIX = {

@@ -136,6 +136,12 @@ def _build_pps(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None)
     return PPS(dict(cfg), kernel=kernel)
 
 
+def _build_paes(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) -> AlgorithmLike:
+    from .paes import PAES
+
+    return PAES(dict(cfg), kernel=kernel)
+
+
 def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("nsgaii", _build_nsgaii)
     registry.register("nsgaiii", _build_nsgaiii)
@@ -151,11 +157,28 @@ def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("top", _build_top)
     registry.register("cmoeams", _build_cmoeams)
     registry.register("pps", _build_pps)
+    registry.register("paes", _build_paes)
 
 
 def get_builtin_algorithm_names() -> tuple[str, ...]:
     """Return stable built-in IDs without discovering entry points."""
-    return ("agemoea", "ccmo", "cmoeams", "ctaea", "ibea", "moead", "nsgaii", "nsgaiii", "pps", "rvea", "smpso", "smsemoa", "spea2", "top")
+    return (
+        "agemoea",
+        "ccmo",
+        "cmoeams",
+        "ctaea",
+        "ibea",
+        "moead",
+        "nsgaii",
+        "nsgaiii",
+        "paes",
+        "pps",
+        "rvea",
+        "smpso",
+        "smsemoa",
+        "spea2",
+        "top",
+    )
 
 
 def resolve_builtin_algorithm(name: str) -> AlgorithmBuilder:

@@ -136,7 +136,7 @@ def test_a_bounded_archive_is_updated_at_once() -> None:
 # ---- Runs ----------------------------------------------------------------------
 
 
-ALGORITHMS = ["nsgaii", "nsgaiii", "moead", "smsemoa", "spea2", "ibea", "agemoea", "rvea", "ccmo", "ctaea", "top", "cmoeams", "pps"]
+ALGORITHMS = ["nsgaii", "nsgaiii", "moead", "smsemoa", "spea2", "ibea", "agemoea", "rvea", "ccmo", "ctaea", "top", "cmoeams", "pps", "paes"]
 
 
 @pytest.mark.parametrize("problem", ["zdt1", "c1dtlz1"])
