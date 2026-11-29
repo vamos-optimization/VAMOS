@@ -36,6 +36,10 @@ from vamos.engine.tuning import (
     build_nsgaiii_constrained_config_space,
     build_nsgaiii_integer_config_space,
     build_nsgaiii_permutation_config_space,
+    build_paes_binary_config_space,
+    build_paes_config_space,
+    build_paes_integer_config_space,
+    build_paes_permutation_config_space,
     build_pps_config_space,
     build_rvea_binary_config_space,
     build_rvea_config_space,
@@ -105,6 +109,10 @@ BUILDERS: dict[str, Callable[[], AlgorithmConfigSpace | ParamSpace]] = {
     "top": build_top_config_space,
     "cmoeams": build_cmoeams_config_space,
     "pps": build_pps_config_space,
+    "paes": build_paes_config_space,
+    "paes_permutation": build_paes_permutation_config_space,
+    "paes_binary": build_paes_binary_config_space,
+    "paes_integer": build_paes_integer_config_space,
     "gde3": build_gde3_config_space,
 }
 

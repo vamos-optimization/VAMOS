@@ -9,6 +9,7 @@ from numpy.typing import NDArray
 
 if TYPE_CHECKING:
     from .moead_kernels import MOEADSteadyStateKernels
+    from .paes_kernels import PAESKernels
 
 FloatArray: TypeAlias = NDArray[np.float64]
 RealArray: TypeAlias = NDArray[np.floating[Any]]
@@ -405,6 +406,16 @@ class KernelBackend(ABC):
         ``None`` means MOEA/D keeps its reference ``batch_size=1`` ask/tell
         path. A backend that returns kernels guarantees the same children,
         ideal point and replacements as that path for the same draws.
+        """
+        return None
+
+    def paes_kernels(self) -> PAESKernels | None:
+        """
+        Optional compiled PAES step: its default mutation, its comparisons and its grid.
+
+        ``None`` means PAES keeps its NumPy reference path. A backend that returns
+        kernels guarantees the same mutants and decisions as that path for the
+        same draws (development after 1.5.2).
         """
         return None
 

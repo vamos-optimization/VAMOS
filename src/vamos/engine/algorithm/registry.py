@@ -136,6 +136,12 @@ def _build_pps(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None)
     return PPS(dict(cfg), kernel=kernel)
 
 
+def _build_paes(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) -> AlgorithmLike:
+    from .paes import PAES
+
+    return PAES(dict(cfg), kernel=kernel)
+
+
 def _build_gde3(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) -> AlgorithmLike:
     from .gde3 import GDE3
 
@@ -157,6 +163,7 @@ def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("top", _build_top)
     registry.register("cmoeams", _build_cmoeams)
     registry.register("pps", _build_pps)
+    registry.register("paes", _build_paes)
     registry.register("gde3", _build_gde3)
 
 
@@ -172,6 +179,7 @@ def get_builtin_algorithm_names() -> tuple[str, ...]:
         "moead",
         "nsgaii",
         "nsgaiii",
+        "paes",
         "pps",
         "rvea",
         "smpso",

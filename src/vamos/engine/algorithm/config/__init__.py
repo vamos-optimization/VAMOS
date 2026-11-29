@@ -23,6 +23,7 @@ from .ibea import IBEAConfig
 from .moead import MOEADConfig
 from .nsgaii import NSGAIIConfig
 from .nsgaiii import NSGAIIIConfig
+from .paes import PAESConfig
 from .pps import PPSConfig
 from .rvea import RVEAConfig
 from .smpso import SMPSOConfig
@@ -65,6 +66,8 @@ __all__ = [
     "CMOEAMSConfig",
     # PPS
     "PPSConfig",
+    # PAES
+    "PAESConfig",
     # GDE3
     "GDE3Config",
     # Plugin/custom

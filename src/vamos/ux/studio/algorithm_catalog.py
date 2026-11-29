@@ -24,6 +24,7 @@ ALGORITHM_LABELS: dict[str, str] = {
     "top": "ToP",
     "cmoeams": "CMOEA-MS",
     "pps": "PPS",
+    "paes": "PAES",
     "gde3": "GDE3",
 }
 

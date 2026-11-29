@@ -33,6 +33,7 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
     top_defaults: SpecBlock = {}
     cmoeams_defaults: SpecBlock = {}
     pps_defaults: SpecBlock = {}
+    paes_defaults: SpecBlock = {}
     gde3_defaults: SpecBlock = {}
     if config_path:
         raw = load_experiment_spec(config_path)
@@ -102,6 +103,7 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
         top_defaults = _algo_defaults("top")
         cmoeams_defaults = _algo_defaults("cmoeams")
         pps_defaults = _algo_defaults("pps")
+        paes_defaults = _algo_defaults("paes")
         gde3_defaults = _algo_defaults("gde3")
     return SpecDefaults(
         spec=spec,
@@ -121,5 +123,6 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
         top_defaults=top_defaults,
         cmoeams_defaults=cmoeams_defaults,
         pps_defaults=pps_defaults,
+        paes_defaults=paes_defaults,
         gde3_defaults=gde3_defaults,
     )

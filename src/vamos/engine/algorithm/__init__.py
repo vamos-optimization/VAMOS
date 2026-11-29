@@ -20,6 +20,7 @@ Algorithms
 - ToP: Two-phase framework for constrained multi-objective optimization
 - CMOEAMS: Constrained multi-objective evolutionary algorithm with multiple stages (CMOEA-MS)
 - PPS: Push and pull search in MOEA/D (PPS-MOEA/D)
+- PAES: Pareto archived evolution strategy, (1+1)-PAES
 - GDE3: Generalized differential evolution, its third version
 
 Usage
@@ -57,6 +58,7 @@ if TYPE_CHECKING:
     from vamos.engine.algorithm.moead import MOEAD
     from vamos.engine.algorithm.nsgaii import NSGAII
     from vamos.engine.algorithm.nsgaiii import NSGAIII
+    from vamos.engine.algorithm.paes import PAES
     from vamos.engine.algorithm.pps import PPS
     from vamos.engine.algorithm.rvea import RVEA
     from vamos.engine.algorithm.smpso import SMPSO
@@ -79,6 +81,7 @@ _ALGORITHM_EXPORTS = {
     "ToP": ("vamos.engine.algorithm.top", "ToP"),
     "CMOEAMS": ("vamos.engine.algorithm.cmoeams", "CMOEAMS"),
     "PPS": ("vamos.engine.algorithm.pps", "PPS"),
+    "PAES": ("vamos.engine.algorithm.paes", "PAES"),
     "GDE3": ("vamos.engine.algorithm.gde3", "GDE3"),
 }
 
@@ -98,6 +101,7 @@ __all__ = [
     "ToP",
     "CMOEAMS",
     "PPS",
+    "PAES",
     "GDE3",
     # Protocols and enums
     "AlgorithmProtocol",

@@ -1,0 +1,29 @@
+# The binary tuning space of PAES, the Pareto Archived Evolution Strategy.
+# Development after 1.5.2. The defaults are PAESConfig.default(encoding="binary"): 5 bisections and
+# bit-flip mutation 1/n. PAES varies by mutation alone: it has no crossover and no selection.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: paes_binary
+algorithm: paes
+encoding: binary
+description: The binary tuning space of PAES, the Pareto Archived Evolution Strategy.
+parameters:
+  # The adaptive grid divides each objective's range over the archive into 2 ** bisections intervals.
+  bisections: {type: int, default: 5, range: [2, 8], role: structural}
+  external_archive:
+    type: categorical
+    default: none
+    role: adaptive
+    values:
+      none: {}
+      unbounded: {}
+      bounded:
+        conditional_parameters:
+          archive_prune_policy: {type: categorical, default: crowding, values: [crowding, hv, mc_hv, knn, maxmin, ref_dirs], role: adaptive}
+  mutation:
+    type: categorical
+    default: bitflip
+    role: operator
+    global_sub_parameters:
+      mutation_probability_factor: {type: real, default: 1.0, range: [0.25, 3.0], role: operator_rate}
+    values: [bitflip, segment_inversion]

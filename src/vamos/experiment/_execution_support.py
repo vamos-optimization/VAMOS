@@ -24,6 +24,7 @@ _VARIATION_FIELDS = (
     "top",
     "cmoeams",
     "pps",
+    "paes",
     "gde3",
 )
 
@@ -46,6 +47,7 @@ class VariationConfigs:
     top: VariationConfig | None = None
     cmoeams: VariationConfig | None = None
     pps: VariationConfig | None = None
+    paes: VariationConfig | None = None
     gde3: VariationConfig | None = None
 
     @classmethod
@@ -65,6 +67,7 @@ class VariationConfigs:
             top=getattr(args, "top_variation", None),
             cmoeams=getattr(args, "cmoeams_variation", None),
             pps=getattr(args, "pps_variation", None),
+            paes=getattr(args, "paes_variation", None),
             gde3=getattr(args, "gde3_variation", None),
         )
 
@@ -84,6 +87,7 @@ class VariationConfigs:
             "top_variation": self.top,
             "cmoeams_variation": self.cmoeams,
             "pps_variation": self.pps,
+            "paes_variation": self.paes,
             "gde3_variation": self.gde3,
         }
 

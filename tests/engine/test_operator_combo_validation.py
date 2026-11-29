@@ -56,6 +56,12 @@ from vamos.engine.tuning.racing.bridge import (
     build_nsgaiii_integer_config_space,
     build_nsgaiii_mixed_config_space,
     build_nsgaiii_permutation_config_space,
+    # PAES
+    build_paes_binary_config_space,
+    build_paes_config_space,
+    build_paes_integer_config_space,
+    build_paes_mixed_config_space,
+    build_paes_permutation_config_space,
     # RVEA
     build_rvea_binary_config_space,
     build_rvea_config_space,
@@ -155,6 +161,12 @@ REGISTRY: list[tuple[str, str, Any]] = [
     ("smpso", "real", build_smpso_config_space),
     ("smpso_constrained", "real", build_smpso_constrained_config_space),
     ("smpso_mixed", "mixed", build_smpso_mixed_config_space),
+    # PAES (development after 1.5.2): mutation only
+    ("paes", "real", build_paes_config_space),
+    ("paes_permutation", "permutation", build_paes_permutation_config_space),
+    ("paes_binary", "binary", build_paes_binary_config_space),
+    ("paes_integer", "integer", build_paes_integer_config_space),
+    ("paes_mixed", "mixed", build_paes_mixed_config_space),
     # GDE3 (development after 1.5.2): DE/rand/1/bin alone
     ("gde3", "real", build_gde3_config_space),
 ]

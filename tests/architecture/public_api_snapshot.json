@@ -46,6 +46,7 @@
     "MOEADConfig",
     "NSGAIIConfig",
     "NSGAIIIConfig",
+    "PAESConfig",
     "PPSConfig",
     "ProbabilityExpression",
     "ProbabilityValue",

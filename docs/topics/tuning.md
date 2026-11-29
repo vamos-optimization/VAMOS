@@ -725,6 +725,27 @@ the default) and AGE-MOEA-II's (`agemoea_ii`, Evolver's `agemoeaII`); see
 [AGE-MOEA-II](../reference/algorithms.md#age-moea-ii). The default still builds
 the configuration of VAMOS 1.4.0.
 
+**Development after 1.5.2:** `paes`, `paes_binary`, `paes_integer`,
+`paes_permutation` and `paes_mixed` are the spaces of PAES, the Pareto Archived
+Evolution Strategy of Knowles and Corne ([PAES](../algorithms/paes.md)), one per encoding. PAES varies by
+mutation alone, so they have no crossover and no selection: they tune
+`bisections` (2 to 8), how many times the adaptive grid bisects each
+objective's range, and the mutations of the encoding with their parameters, as
+the other spaces of the encoding do: the real-coded space with
+`mutation_probability_factor`, `initial_solutions` and `repair`, and the binary,
+integer and mixed spaces as SMS-EMOA's. The permutation space samples
+`mutation_prob` in [0.5, 1], where the other permutation spaces sample
+[0.01, 0.5], because a mutant that the mutation leaves unchanged is an
+evaluation spent on a copy of the current solution. `external_archive` is the
+choice of the other spaces, and `pop_size`, the size of PAES's archive, is a run
+setting. Every default is `PAESConfig.default()`'s for the encoding: 5
+bisections, and polynomial mutation 1/n with index 20 for real variables,
+bit-flip 1/n, polynomial mutation 1/n for integers, a swap of every mutant, and
+the mixed mutation 1/n; an assignment without `bisections` gets 5.
+`vamos tune --algorithm paes` tunes the real-coded space, and `paes_binary`,
+`paes_integer` and `paes_permutation` the others; Studio offers PAES for every
+encoding.
+
 **Development after 1.5.2:** `gde3` is the space of GDE3, the third version of
 Generalized Differential Evolution of Kukkonen and Lampinen ([GDE3](../algorithms/gde3.md)),
 for real variables. GDE3's variation is DE/rand/1/bin alone, so the space has no

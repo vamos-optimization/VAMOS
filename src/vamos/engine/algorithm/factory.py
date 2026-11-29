@@ -13,6 +13,7 @@ from vamos.engine.algorithm.builders import (
     build_moead_algorithm,
     build_nsgaii_algorithm,
     build_nsgaiii_algorithm,
+    build_paes_algorithm,
     build_pps_algorithm,
     build_rvea_algorithm,
     build_smpso_algorithm,
@@ -34,7 +35,7 @@ from vamos.foundation.problem.types import ProblemProtocol
 
 # Built-in algorithms that record offspring genealogy through survival.
 GENEALOGY_ALGORITHMS = ("nsgaii", "moead", "smsemoa", "nsgaiii", "spea2", "ibea", "smpso")
-_ALGORITHMS_WITHOUT_GENEALOGY = ("agemoea", "rvea", "ccmo", "ctaea", "top", "cmoeams", "pps", "gde3")
+_ALGORITHMS_WITHOUT_GENEALOGY = ("agemoea", "rvea", "ccmo", "ctaea", "top", "cmoeams", "pps", "paes", "gde3")
 
 
 def _plugin_default_config(
@@ -182,6 +183,12 @@ def build_algorithm(
             problem=problem,
             pop_size=pop_size,
             pps_variation=variations.get("pps"),
+        ),
+        "paes": lambda: build_paes_algorithm(
+            kernel=kernel,
+            problem=problem,
+            pop_size=pop_size,
+            paes_variation=variations.get("paes"),
         ),
         "gde3": lambda: build_gde3_algorithm(
             kernel=kernel,

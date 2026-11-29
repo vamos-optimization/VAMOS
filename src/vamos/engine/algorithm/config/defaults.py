@@ -16,6 +16,7 @@ from .ibea import IBEAConfig
 from .moead import MOEADConfig
 from .nsgaii import NSGAIIConfig
 from .nsgaiii import NSGAIIIConfig
+from .paes import PAESConfig
 from .pps import PPSConfig
 from .rvea import RVEAConfig
 from .smpso import SMPSOConfig
@@ -41,6 +42,7 @@ _DEFAULT_FACTORIES: dict[str, Callable[..., AlgorithmConfigProtocol]] = {
     "top": ToPConfig.default,
     "cmoeams": CMOEAMSConfig.default,
     "pps": PPSConfig.default,
+    "paes": PAESConfig.default,
     "gde3": GDE3Config.default,
 }
 
@@ -60,6 +62,7 @@ _CONFIG_ALGORITHMS: dict[type, str] = {
     ToPConfig: "top",
     CMOEAMSConfig: "cmoeams",
     PPSConfig: "pps",
+    PAESConfig: "paes",
     GDE3Config: "gde3",
 }
 
