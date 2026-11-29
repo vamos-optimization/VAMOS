@@ -49,7 +49,8 @@ class TimeLimit:
     It forwards every call to the user's callback, whose ``should_stop`` is honored first;
     a subclass of ``NoOpLiveVisualization`` is a callback like any other.
     Algorithms check ``should_stop`` after each generation (MOEA/D and SMS-EMOA after each
-    ``pop_size`` evaluations or step), so a run can overrun the limit by one generation.
+    ``pop_size`` evaluations or step, and PAES after each step), so a run can overrun the limit by
+    one generation.
     """
 
     def __init__(self, seconds: float, inner: LiveVisualization | None = None) -> None:

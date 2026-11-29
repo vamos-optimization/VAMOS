@@ -24,6 +24,7 @@ _VARIATION_FIELDS = (
     "top",
     "cmoeams",
     "pps",
+    "paes",
 )
 
 
@@ -45,6 +46,7 @@ class VariationConfigs:
     top: VariationConfig | None = None
     cmoeams: VariationConfig | None = None
     pps: VariationConfig | None = None
+    paes: VariationConfig | None = None
 
     @classmethod
     def from_namespace(cls, args: Namespace) -> VariationConfigs:
@@ -63,6 +65,7 @@ class VariationConfigs:
             top=getattr(args, "top_variation", None),
             cmoeams=getattr(args, "cmoeams_variation", None),
             pps=getattr(args, "pps_variation", None),
+            paes=getattr(args, "paes_variation", None),
         )
 
     def as_storage_dict(self) -> dict[str, VariationConfig | None]:
@@ -81,6 +84,7 @@ class VariationConfigs:
             "top_variation": self.top,
             "cmoeams_variation": self.cmoeams,
             "pps_variation": self.pps,
+            "paes_variation": self.paes,
         }
 
     def has_any(self) -> bool:

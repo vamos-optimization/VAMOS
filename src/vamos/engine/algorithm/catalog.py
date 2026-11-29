@@ -19,6 +19,7 @@ ENABLED_ALGORITHMS = (
     "top",
     "cmoeams",
     "pps",
+    "paes",
 )
 
 OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
@@ -35,6 +36,7 @@ OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
 # phase 1, so one individual and one objective suffice. CMOEA-MS's shift-based density needs
 # two individuals, as its GA variation pairs its parents two by two. PPS draws two distinct
 # parents from each neighbourhood, so it needs two subproblems; it decomposes any number of objectives.
+# PAES mutates one current solution and keeps an archive of at least one, for any number of objectives.
 ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "nsgaii": {"pop_size": 2, "n_obj": 1},
     "moead": {"pop_size": 2, "n_obj": 1},
@@ -50,6 +52,7 @@ ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "top": {"pop_size": 1, "n_obj": 1},
     "cmoeams": {"pop_size": 2, "n_obj": 1},
     "pps": {"pop_size": 2, "n_obj": 1},
+    "paes": {"pop_size": 1, "n_obj": 1},
 }
 
 # Built-in algorithms that evaluate several populations of pop_size before their first
@@ -59,6 +62,10 @@ INITIAL_POPULATIONS: dict[str, int] = {"ccmo": 2}
 # Built-in algorithms whose pop_size is a requested number of weight vectors: the initial
 # population has one individual per vector generated for the problem's objectives (C-TAEA).
 WEIGHT_VECTOR_POPULATIONS: tuple[str, ...] = ("ctaea",)
+
+# Built-in algorithms that start from a single evaluated solution, whatever their pop_size: PAES,
+# whose pop_size is the size of its archive (development after 1.5.2).
+SINGLE_SOLUTION_STARTS: tuple[str, ...] = ("paes",)
 
 _LABELS = {
     "nsgaii": "NSGA-II",
@@ -75,6 +82,7 @@ _LABELS = {
     "top": "ToP",
     "cmoeams": "CMOEA-MS",
     "pps": "PPS",
+    "paes": "PAES",
 }
 
 
@@ -122,7 +130,8 @@ def initial_evaluations(algorithm: str, pop_size: int, n_obj: int | None = None,
     ``2 * pop_size`` for CCMO, which initializes two populations; for C-TAEA, whose ``pop_size``
     is the requested number of weight vectors, the number of vectors it generates for ``n_obj``
     objectives (91 for 100 and three objectives), or ``pop_size`` when ``n_obj`` is not given;
-    and ``pop_size`` for the other algorithms. The budget must cover them.
+    1 for PAES, which starts from one solution (development after 1.5.2); and ``pop_size`` for the
+    other algorithms. The budget must cover them.
 
     Development after 1.5.2: ``weight_vectors`` is the option of that name of the algorithm's
     configuration. C-TAEA with one that names a file or a lattice runs one individual per vector,
@@ -135,6 +144,8 @@ def initial_evaluations(algorithm: str, pop_size: int, n_obj: int | None = None,
         if has_weight_vector_source(weight_vectors):
             return int(pop_size)
         return weight_vector_count(int(pop_size), int(n_obj))
+    if key in SINGLE_SOLUTION_STARTS:
+        return 1
     return INITIAL_POPULATIONS.get(key, 1) * int(pop_size)
 
 
@@ -201,6 +212,7 @@ __all__ = [
     "DERIVED_POPULATIONS",
     "ENABLED_ALGORITHMS",
     "INITIAL_POPULATIONS",
+    "SINGLE_SOLUTION_STARTS",
     "MinimumViolation",
     "OPTIONAL_ALGORITHMS",
     "WEIGHT_VECTOR_POPULATIONS",

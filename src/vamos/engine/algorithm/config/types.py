@@ -159,6 +159,7 @@ AlgorithmName: TypeAlias = Literal[
     "top",
     "cmoeams",
     "pps",
+    "paes",
 ]
 
 EngineName: TypeAlias = Literal["numpy", "numba", "moocore"]

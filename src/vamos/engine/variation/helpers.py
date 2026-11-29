@@ -262,44 +262,29 @@ def _populate_defaults() -> None:
     _DEFAULTS_POPULATED = True
 
 
-def validate_operator_support(encoding: EncodingLike, crossover: CrossoverName, mutation: MutationName) -> None:
+_ENCODING_REGISTRIES = {
+    "permutation": ("PERM_CROSSOVER", "PERM_MUTATION"),
+    "binary": ("BINARY_CROSSOVER", "BINARY_MUTATION"),
+    "integer": ("INT_CROSSOVER", "INT_MUTATION"),
+    "mixed": ("MIXED_CROSSOVER", "MIXED_MUTATION"),
+    "real": ("REAL_CROSSOVER", "REAL_MUTATION"),
+}
+
+
+def validate_operator_support(encoding: EncodingLike, crossover: CrossoverName | None, mutation: MutationName) -> None:
+    """Raise ``ValueError`` unless ``encoding`` supports ``crossover`` and ``mutation``.
+
+    ``crossover=None`` checks the mutation only, for an algorithm that varies by mutation alone
+    (development after 1.5.2).
+    """
     _populate_defaults()
     normalized = normalize_encoding(encoding)
-    perm_crossover = _get_registry("PERM_CROSSOVER")
-    perm_mutation = _get_registry("PERM_MUTATION")
-    binary_crossover = _get_registry("BINARY_CROSSOVER")
-    binary_mutation = _get_registry("BINARY_MUTATION")
-    int_crossover = _get_registry("INT_CROSSOVER")
-    int_mutation = _get_registry("INT_MUTATION")
-    mixed_crossover = _get_registry("MIXED_CROSSOVER")
-    mixed_mutation = _get_registry("MIXED_MUTATION")
-    real_crossover = _get_registry("REAL_CROSSOVER")
-    real_mutation = _get_registry("REAL_MUTATION")
-    if normalized == "permutation":
-        if crossover not in perm_crossover:
-            raise ValueError(f"Unsupported crossover '{crossover}' for permutation encoding.")
-        if mutation not in perm_mutation:
-            raise ValueError(f"Unsupported mutation '{mutation}' for permutation encoding.")
-    elif normalized == "binary":
-        if crossover not in binary_crossover:
-            raise ValueError(f"Unsupported crossover '{crossover}' for binary encoding.")
-        if mutation not in binary_mutation:
-            raise ValueError(f"Unsupported mutation '{mutation}' for binary encoding.")
-    elif normalized == "integer":
-        if crossover not in int_crossover:
-            raise ValueError(f"Unsupported crossover '{crossover}' for integer encoding.")
-        if mutation not in int_mutation:
-            raise ValueError(f"Unsupported mutation '{mutation}' for integer encoding.")
-    elif normalized == "mixed":
-        if crossover not in mixed_crossover:
-            raise ValueError(f"Unsupported crossover '{crossover}' for mixed encoding.")
-        if mutation not in mixed_mutation:
-            raise ValueError(f"Unsupported mutation '{mutation}' for mixed encoding.")
-    else:
-        if crossover not in real_crossover:
-            raise ValueError(f"Unsupported crossover '{crossover}' for real encoding.")
-        if mutation not in real_mutation:
-            raise ValueError(f"Unsupported mutation '{mutation}' for real encoding.")
+    crossover_registry, mutation_registry = _ENCODING_REGISTRIES.get(normalized, _ENCODING_REGISTRIES["real"])
+    label = normalized if normalized in _ENCODING_REGISTRIES else "real"
+    if crossover is not None and crossover not in _get_registry(crossover_registry):
+        raise ValueError(f"Unsupported crossover '{crossover}' for {label} encoding.")
+    if mutation not in _get_registry(mutation_registry):
+        raise ValueError(f"Unsupported mutation '{mutation}' for {label} encoding.")
 
 
 def ensure_supported_operator_names(

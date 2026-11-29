@@ -34,13 +34,17 @@ class VariationPipeline:
     """
     Encapsulates crossover + mutation (+ optional repair) for a given encoding.
     Builds encoding-specific operators that share a common call signature.
+
+    Development after 1.5.2: ``cross_method=None`` builds a pipeline that only mutates, for an
+    algorithm without recombination such as PAES; its :meth:`mutate` works as usual and
+    :meth:`recombine` raises ``RuntimeError``.
     """
 
     def __init__(
         self,
         *,
         encoding: EncodingLike,
-        cross_method: CrossoverName,
+        cross_method: CrossoverName | None,
         cross_params: dict[str, Any],
         mut_method: MutationName,
         mut_params: dict[str, Any],
@@ -76,11 +80,12 @@ class VariationPipeline:
             variation_kernels=variation_kernels,
         )
         strategy = make_encoding_strategy(self.encoding, ctx)
-        self.parents_per_group = strategy.parents_per_group(cross_method)
-        self.children_per_group = strategy.children_per_group(cross_method)
+        # Without a crossover, each child is the mutation of one parent.
+        self.parents_per_group = 1 if cross_method is None else strategy.parents_per_group(cross_method)
+        self.children_per_group = 1 if cross_method is None else strategy.children_per_group(cross_method)
 
         # Build operators
-        self.crossover_op = strategy.build_crossover(cross_method, cross_params)
+        self.crossover_op = None if cross_method is None else strategy.build_crossover(cross_method, cross_params)
         self.mutation_op = strategy.build_mutation(mut_method, mut_params)
         self.repair_op = self._resolve_repair()
 
@@ -123,6 +128,8 @@ class VariationPipeline:
         The children of each group are consecutive, ``children_per_group`` rows per group, so an
         algorithm can keep some of them before :meth:`mutate`.
         """
+        if self.crossover_op is None:
+            raise RuntimeError("This variation pipeline only mutates: it was built without a crossover.")
         offspring = self.crossover_op(parents, rng)
         if self.encoding == "real":
             assert self.repair_op is not None
