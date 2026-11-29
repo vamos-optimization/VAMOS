@@ -250,7 +250,7 @@ class _RVEAConfigBuilder(
         ``inner_divisions`` Deb and Jain's two-layer lattice. ``n_partitions`` is then not needed:
         without it, the configuration records ``divisions``, or 12 for a file.
 
-        **Development after 1.5.2:** ``method="riesz_energy"`` gives the Riesz s-energy set of Blank et al.
+        **VAMOS 1.5.3:** ``method="riesz_energy"`` gives the Riesz s-energy set of Blank et al.
         (2021) with one vector per individual, for any population, seeded by ``seed`` (0 by default; see
         :func:`~vamos.engine.reference_directions.riesz_energy`). It excludes the other options, and the
         configuration records 12 for ``n_partitions``, as for a file.

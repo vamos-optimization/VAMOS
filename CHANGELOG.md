@@ -4,6 +4,201 @@ All notable public changes to VAMOS are documented here.
 
 ## [Unreleased]
 
+## [1.5.3] - 2026-11-29
+
+VAMOS 1.5.3 is a patch release. It adds four algorithms (PPS, PAES, GDE3 and
+PESA-II), nine constraint-handling techniques, C-TAEA's explicit weight
+vectors, Riesz s-energy reference and weight vectors, the 102 HPA problems,
+and the Foundations lessons on tuning, benchmarks and operators. MODAct
+problems evaluate 3–4 times faster, with the same values bit for bit. No default
+changes; seeded tuning runs of the constrained spaces of NSGA-II, NSGA-III,
+SMS-EMOA and AGE-MOEA draw different trials, as those spaces now offer the new
+techniques. See the [1.5.3 release notes](docs/project/release-notes-1.5.3.md).
+
+### Added
+
+- Algorithms: PPS, the push and pull search in MOEA/D for constrained problems
+  (Fan et al., Swarm and Evolutionary Computation 44:665–679, 2019), ported
+  from the paper (#397).
+  - `algorithm="pps"` and `PPSConfig`, whose default is the paper's
+    configuration. The result is the non-dominated part of the paper's
+    feasible output set, and `result.data` holds the set, the stage, the
+    switch generation and the epsilon level.
+  - The `pps` tuning space, with the paper's settings as defaults.
+  - Its IGD on LIR-CMOP1–14 is compared with the paper's Table 1 in the
+    algorithm's page.
+- Algorithms: PAES, the Pareto Archived Evolution Strategy (Knowles and Corne,
+  CEC'99 and *Evolutionary Computation* 2000), for every encoding (#407).
+  - `algorithm="paes"` and `PAESConfig`.
+  - Its tuning spaces `paes`, `paes_binary`, `paes_integer`,
+    `paes_permutation` and `paes_mixed`, offered in `vamos tune` and Studio.
+  - Compared with jMetal's and Platypus's PAES on ZDT1–4, ZDT6, DTLZ1 and
+    DTLZ2 in the algorithm's page.
+- Algorithms: GDE3, the third version of Generalized Differential Evolution
+  (Kukkonen and Lampinen, CEC 2005), for real variables (#408).
+  - `algorithm="gde3"` and `GDE3Config`: DE/rand/1/bin, constraint-domination
+    and a crowding-distance pruning.
+  - Its tuning space `gde3`, offered in `vamos tune` and Studio.
+  - Compared with jMetal's and Platypus's GDE3 on ZDT1–4, ZDT6, DTLZ1, DTLZ2,
+    CF2 and CF6 in the algorithm's page.
+- Algorithms: PESA-II, region-based selection in PESA (Corne, Jerram, Knowles
+  and Oates, GECCO 2001; Corne, Knowles and Oates, PPSN VI 2000), for every
+  encoding (#409).
+  - `algorithm="pesa2"` and `PESA2Config`, with the papers' archive of 100,
+    internal population of 10, 32 × 32 grid and crossover rate 0.7.
+  - Its tuning spaces `pesa2`, `pesa2_binary`, `pesa2_integer`,
+    `pesa2_permutation` and `pesa2_mixed`, offered in `vamos tune` and Studio.
+  - Compared with jMetal's and Platypus's PESA-II on ZDT1–4, ZDT6, DTLZ1 and
+    DTLZ2 in the algorithm's page.
+- Variation: `VariationPipeline(cross_method=None)` builds a pipeline that only
+  mutates (#407).
+- Kernel backends: `KernelBackend.paes_kernels()` and
+  `KernelBackend.pesa2_kernels()`, optional hooks that the Numba backend
+  implements. With `engine="numba"`, PAES compiles its default mutation, its
+  comparisons and its grid, about three times faster, and PESA-II its archive
+  comparisons and its grid, with the same runs (#407, #409).
+- Reference and weight vectors: `method="riesz_energy"` with `seed` generates
+  the Riesz s-energy set of Blank et al. (2021), one vector per individual,
+  for any number of objectives from 2 and any population from the number of
+  objectives to 5000 individuals (`vamos.engine.reference_directions.riesz_energy`);
+  study planning rejects another problem or population. It is accepted in
+  MOEA/D's and PPS's `weight_vectors`, NSGA-III's `reference_directions` and
+  RVEA's `reference_vectors`. Runs record
+  `{"source": "riesz_energy", "seed", "vectors", "sha256"}` in
+  `algorithm.resolution`. No default changes (#403).
+- Algorithms: C-TAEA's `weight_vectors` (`CTAEAConfig.weight_vectors`, builder
+  `weight_vectors(path=, divisions=, inner_divisions=)`) gives its weight
+  vectors from a file, a directory of jMetal's `W{n_obj}D_{pop_size}.dat`
+  files or a lattice, one per individual, so C-TAEA runs exactly `pop_size`
+  individuals (100 with `W3D_100.dat` and three objectives instead of 91).
+  Components are raised to C-TAEA's floor of 1e-6. Runs, studies and the
+  command line bind a file to its digest and record it in
+  `algorithm.resolution.weight_vectors`, and their budget checks count
+  `pop_size` initial evaluations. Without the option the vectors, results,
+  resolved specs and study task ids are unchanged (#404).
+- Constraint handling: `static_penalty` (`coefficient`), `dynamic_penalty`
+  (`constant`, `alpha`, `beta`; Joines and Houck's non-stationary penalty,
+  whose generation, from 1, counts the evaluations in populations; defaults of
+  the paper's P(2, 2)) and `violation_objective` (the overall violation as one
+  more objective), three techniques that jMetal and Evolver do not have (#376).
+  - NSGA-II, NSGA-III, SMS-EMOA and AGE-MOEA take them through
+    `constraint_handling`.
+  - RVEA, SMPSO and MOEA/D do not take them.
+  - `to_evolver` refuses them.
+- Constraint handling: two more techniques that jMetal and Evolver do not have
+  (#377).
+  - `two_rankings`, Ma, Wang and Song's ToR (2021), for NSGA-II. It ranks the
+    population into one solution per front by `alpha R^c + (1 - alpha) R^p`,
+    so NSGA-II keeps the best by that fitness. NSGA-III, SMS-EMOA and AGE-MOEA
+    reject it, since its order would replace their own diversity mechanisms.
+  - `shift_penalty` (`constant`), Ma and Wang's ShiP (2023), for NSGA-II,
+    NSGA-III, SMS-EMOA and AGE-MOEA. It shifts infeasible objectives towards
+    their local feasible nadir and adds their violation.
+  - RVEA, SMPSO and MOEA/D take neither, and `to_evolver` refuses both.
+- Constraint handling: `infeasibility_driven` (`proportion`), Ray, Singh,
+  Isaacs and Smith's IDEA (2009), and `adaptive_tradeoff`, Wang, Cai, Zhou and
+  Zeng's ATM (2008) in Li, Wang, Yang and Cai's version for several objectives
+  (2016), two more techniques that jMetal and Evolver do not have, for NSGA-II
+  only (#379).
+  - IDEA ranks the best `proportion` of infeasible solutions above the
+    feasible ones.
+  - ATM's ranking depends on the feasible proportion of the population.
+  - NSGA-III, SMS-EMOA and AGE-MOEA reject them, as do RVEA and SMPSO, and
+    `to_evolver` refuses them.
+- Constraint handling: a technique may order the population totally
+  (`total_order`), in which case NSGA-II skips the crowding distance with
+  bit-identical results. NSGA-II also gives a technique the survivors of each
+  replacement (`survived`), which its checkpoints keep (#379).
+- Constraint handling: `violation_objective` takes Dam and Truong's options
+  (2024). Without them, the technique ranks as before (#385).
+  - `violation_norm`: `l1`, `l2_squared` or `linf`;
+  - `ratio_objective`: the ratio of violated constraints as one more
+    objective, with equal weights or, with `cdf_alpha`, the CDF's;
+  - `feasible_first`: Algorithm A's feasible-first survival, NSGA-II only.
+- Constraint handling, for NSGA-II only (#386):
+  - `multiple_constraint_ranking`, Garcia et al.'s MCR (2017).
+  - `ensemble`, Vodopija, Oyama and Filipič's weighted ensemble of NDS, CDP,
+    MCR and a dynamic penalty (2019), with optional weights `nds_weight`,
+    `cdp_weight`, `mcr_weight` and `dpf_weight` (1/4 each, normalized to sum
+    1).
+  - Both follow Fukumoto and Oyama's framework, and order the population
+    totally.
+  - NSGA-III, SMS-EMOA, AGE-MOEA, RVEA and SMPSO reject them, and
+    `to_evolver` refuses them.
+- Problems: the multi-objective problems of Namura's human-powered aircraft
+  (HPA) benchmark (EMO 2025), ported from the authors' reference code
+  (BSD-3-Clause-Clear) (#392).
+  - 102 keys, `hpa201_0` to `hpa941_2`: the 17 problem types of the paper's
+    Table 2, constrained (`hpaMNL`) and penalized (`hpaM0L`), at difficulty
+    levels 0, 1 and 2, with four wing segments.
+  - The authors' approximated fronts of the 51 penalized problems are
+    packaged, under `LICENSE-hpa.txt`. The constrained problems have none.
+  - With Numba installed (the `compute` extra), the analysis runs in compiled
+    kernels with bit-identical values, and what the plies do not change is
+    computed once per wing: an evaluation takes about 1.2 ms at levels 0 and 1
+    and 0.6 ms at level 2 (#393, #406).
+- Foundations: a Basic lesson on genetic algorithms and the evolutionary loop,
+  with a step-by-step generational/steady-state figure and a section on the
+  NumPy, Numba and MooCore engines. "Families of multi-objective algorithms" is
+  rewritten as a beginner's map of the four families, with a figure of the
+  survivors each family keeps (#380).
+- Foundations: the Operators lessons become a group of the Intermediate level
+  and gain an overview of variation operators and lessons on the other
+  real-coded operators and on binary, integer, permutation and mixed
+  operators, with interactive figures and runnable examples (#383).
+- Foundations: a Benchmarks group in the Intermediate level with six lessons
+  on what benchmark problems test (front shapes, multimodality, bias,
+  separability, scalability, constraints, real-world and discrete problems),
+  how reference fronts enter indicators, and how to choose problems for a
+  study, with three interactive figures checked against VAMOS' reference
+  fronts (#384).
+- Foundations: three Advanced lessons, *Reference directions and weight
+  vectors*, *Visualizing many objectives* and *Constraint-handling
+  techniques*, each with an interactive figure and runnable examples (#382).
+- Foundations: a Tuning group in the Advanced level, with lessons on automatic
+  algorithm configuration, racing and irace, model-based tuning (SMAC3, BOHB,
+  Optuna) and Evolver-style meta-optimization, and interactive F-race and
+  fidelity-budget figures (#381).
+- Foundations: every algorithm lesson has an interactive figure that steps
+  through one generation (one iteration for SMPSO, one step for SMS-EMOA),
+  with the decision and objective spaces side by side, the actual ids and
+  numbers, and a table of every solution; a test compares each figure with
+  VAMOS (#398).
+
+### Changed
+
+- Tuning: the constrained tuning spaces offer the new constraint-handling
+  techniques and their parameters, with `cdp` still the default, so seeded
+  tuning runs of those spaces draw different trials, and persistent Optuna
+  studies of those spaces start anew (#376, #377, #379, #385, #386).
+  - The spaces of NSGA-II, NSGA-III, SMS-EMOA and AGE-MOEA offer
+    `static_penalty`, `dynamic_penalty` and `violation_objective` (#376), and
+    `shift_penalty`, with `shift_penalty_constant` in [1, 5], default 2 (#377).
+  - They offer `violation_objective_norm` and `violation_objective_ratio`,
+    with `violation_objective_cdf_alpha` in [0.1, 2], default 0.5 (#385).
+  - NSGA-II's space also offers `two_rankings` (#377), `infeasibility_driven`,
+    with `infeasibility_driven_proportion` in [0.05, 0.5] and default 0.2, and
+    `adaptive_tradeoff` (#379), `violation_objective_feasible_first` (#385),
+    and `multiple_constraint_ranking` and `ensemble`, with
+    `ensemble_nds_weight`, `ensemble_cdp_weight`, `ensemble_mcr_weight` and
+    `ensemble_dpf_weight` in [0, 1] (default 1/4) (#386).
+- Problems: MODAct problems evaluate 3–4x faster with modact 1.0.1 and trimesh
+  5.2.2: VAMOS gives modact exact stand-ins for trimesh's cylinders, union and
+  hull (bit-identical F and G) and writes Qhull's messages to `os.devnull`
+  instead of a temporary file per design.
+  `MODActProblem(name, geometry="modact")` keeps trimesh's objects (#405).
+- Documentation: the Foundations path groups its Intermediate level by
+  algorithm family (dominance-based, decomposition-based, indicator-based and
+  swarm-based), moves the overview of the families to the Basic level, gives
+  variation operators their own section, groups the many-objective and
+  constrained lessons of the Advanced level, and drops the lesson codes. The
+  lessons on the families and on SBX and polynomial mutation move to
+  `foundations/basic/algorithm-families/` and
+  `foundations/operators/real-coded/` (#378).
+- Documentation: the Foundations lessons show how to use VAMOS through its
+  public interface instead of quoting excerpts of its implementation, and a
+  test keeps lesson code to the public interface (#387).
+
 ## [1.5.2] - 2026-11-20
 
 VAMOS 1.5.2 is a patch release. It adds reformulations of 23 RCM problems,

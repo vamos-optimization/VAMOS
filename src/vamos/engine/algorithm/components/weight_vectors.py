@@ -77,7 +77,7 @@ def load_or_generate_weight_vectors(
     no longer generates a lattice for a missing file and saves it there, and MOEA/D no longer creates a
     missing directory; it still saves the lattice in an existing directory that lacks the file.
 
-    Development after 1.5.2: ``method="riesz_energy"`` gives, in every mode and for any number of
+    VAMOS 1.5.3: ``method="riesz_energy"`` gives, in every mode and for any number of
     objectives from 2, the ``pop_size`` vectors of
     :func:`~vamos.engine.reference_directions.riesz_energy` for ``seed`` (0 when ``None``), one per
     individual; it excludes ``path``, ``divisions``, ``inner_divisions`` and ``sha256``.
@@ -206,7 +206,7 @@ def _load_or_generate_jmetalpy_weights(
 def vector_method(source: Mapping[str, object] | None) -> dict[str, Any]:
     """The ``method`` and ``seed`` of a checked vector source, as options of :func:`load_or_generate_weight_vectors`.
 
-    Empty for a source without a method. Development after 1.5.2: new.
+    Empty for a source without a method. VAMOS 1.5.3: new.
     """
     if not source or source.get("method") is None:
         return {}
@@ -217,7 +217,7 @@ def describe_generated_vectors(pop_size: int, n_obj: int, *, method: str, seed: 
     """The record of the vectors that ``method`` generates: the method, its seed, the number and the digest of the vectors.
 
     ``{"source": "riesz_energy", "seed": 0, "vectors": 100, "sha256": ...}``, with the :func:`vector_digest` of the
-    vectors the run starts from, so that a run records which set it ran. Development after 1.5.2: new.
+    vectors the run starts from, so that a run records which set it ran. VAMOS 1.5.3: new.
     """
     vectors = load_or_generate_weight_vectors(pop_size, n_obj, method=method, seed=seed)
     return {"source": method, "seed": 0 if seed is None else int(seed), "vectors": pop_size, "sha256": vector_digest(vectors)}
@@ -251,7 +251,7 @@ def describe_weight_vectors(
     the configuration alone, without the file: ``das_dennis`` when the digest is that of the lattice of
     ``pop_size`` vectors (a lattice that an earlier run saved), else ``file``.
 
-    Development after 1.5.2: with ``method``, :func:`describe_generated_vectors`.
+    VAMOS 1.5.3: with ``method``, :func:`describe_generated_vectors`.
     """
     if method is not None:
         return describe_generated_vectors(pop_size, n_obj, method=method, seed=seed)

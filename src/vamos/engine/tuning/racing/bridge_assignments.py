@@ -19,7 +19,7 @@ def config_from_assignment(algorithm_name: str, assignment: dict[str, Any]) -> A
     Das-Dennis lattice with at most ``pop_size`` directions for ``n_obj`` (two objectives without
     it), or the lattice of ``n_partitions`` when the assignment has one. MOEA/D with ``n_obj`` runs the
     largest population, at most the sampled ``pop_size``, that has weight vectors, and so does PPS
-    (development after 1.5.2): with three or
+    (VAMOS 1.5.3): with three or
     more objectives a complete Das-Dennis lattice or a packaged jMetal file (see
     :func:`~vamos.engine.algorithm.components.weight_vectors.largest_weighted_population`);
     without it, exactly ``pop_size``.

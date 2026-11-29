@@ -1,7 +1,7 @@
 # Constraints
 
 !!! info "Stable problem-definition API"
-    `make_problem` and `optimize` are Stable in VAMOS 1.5.2. The violation
+    `make_problem` and `optimize` are Stable in VAMOS 1.5.3. The violation
     helpers are Internal. See
     [Stability and versioning](../project/stability-and-versioning.md).
     **VAMOS 1.2.0:** the internal symbolic constraint DSL
@@ -133,7 +133,7 @@ as jMetal does, which `tests/engine/test_constraint_handling_techniques.py`
 checks against jMetal's own implementation; the others are checked against
 rankings computed by hand and the worked examples of their papers.
 
-**Development after 1.5.2:** NSGA-II, NSGA-III, SMS-EMOA and AGE-MOEA also
+**VAMOS 1.5.3:** NSGA-II, NSGA-III, SMS-EMOA and AGE-MOEA also
 take four techniques that neither jMetal nor Evolver has, and NSGA-II three
 more, `two_rankings`, `infeasibility_driven`, `adaptive_tradeoff`,
 `multiple_constraint_ranking` and `ensemble`:
@@ -416,7 +416,7 @@ fewer are feasible, and puts the violation first once more than half of them
 are, after the first 10% of the budget. [PPS](../algorithms/pps.md) is a fifth:
 its push stage ignores the constraints until the ideal and nadir points of the
 population stop changing, and its pull stage then restores them with an epsilon
-level that shrinks to zero. **Development after 1.5.2:** [GDE3](../algorithms/gde3.md)
+level that shrinks to zero. **VAMOS 1.5.3:** [GDE3](../algorithms/gde3.md)
 compares solutions by its own constraint-domination, feasible solutions first,
 and takes no `constraint_handling` technique: two infeasible solutions are
 compared by Pareto dominance on the violation of each constraint, not by their

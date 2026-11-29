@@ -90,8 +90,8 @@ class CTAEA:
 
     The weight vectors come from the requested population size ``pop_size`` (see
     :func:`~vamos.engine.algorithm.ctaea.weights.ctaea_weight_vectors`); their number N, for
-    instance 91 for 100 and three objectives, is the size of both archives. **Development after
-    1.5.2:** with the ``weight_vectors`` option, a file, a directory with jMetal's
+    instance 91 for 100 and three objectives, is the size of both archives. **VAMOS
+    1.5.3:** with the ``weight_vectors`` option, a file, a directory with jMetal's
     ``W{n_obj}D_{pop_size}.dat`` or a lattice, they are those vectors instead, exactly
     ``pop_size`` of them, so N is ``pop_size`` (100 with ``W3D_100.dat`` and three objectives; see
     :func:`~vamos.engine.algorithm.ctaea.weights.configured_weight_vectors`). The convergence

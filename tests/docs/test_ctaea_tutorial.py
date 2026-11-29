@@ -49,7 +49,7 @@ def test_tutorial_builder_is_the_default_configuration() -> None:
 
 
 def test_tutorial_weight_vectors_example_runs_100_individuals_from_jmetals_file() -> None:
-    """Development after 1.5.2: the page's weight_vectors example prints what it says."""
+    """VAMOS 1.5.3: the page's weight_vectors example prints what it says."""
     code = _python_blocks()[2]
     namespace: dict[str, object] = {}
     output = io.StringIO()

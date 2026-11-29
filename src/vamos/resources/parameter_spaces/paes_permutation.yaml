@@ -1,5 +1,5 @@
 # The permutation tuning space of PAES, the Pareto Archived Evolution Strategy.
-# Development after 1.5.2. The defaults are PAESConfig.default(encoding="permutation"): 5 bisections and
+# VAMOS 1.5.3. The defaults are PAESConfig.default(encoding="permutation"): 5 bisections and
 # a swap of every mutant. PAES varies by mutation alone: it has no crossover and no selection, so a
 # solution the mutation leaves unchanged is an evaluation spent on a copy, and the probability of
 # mutating a solution stays at least 0.5 (the other spaces sample it in [0.01, 0.5], after a crossover).

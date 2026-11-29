@@ -68,7 +68,7 @@ the lattice with the most divisions that gives at most that many, with an inner
 layer when it has fewer divisions than objectives, and every component raised
 to at least 10⁻⁶ so that g never divides by zero. Their number is the size of
 both archives and of each generation: 100 requested vectors give 100 for two
-objectives and 91 for three. Development after 1.5.2: the `weight_vectors`
+objectives and 91 for three. VAMOS 1.5.3: the `weight_vectors`
 option gives the vectors instead, from a file such as jMetal's `W3D_100.dat`
 or a lattice, one per individual, with the same floor (see
 [C-TAEA](../../algorithms/ctaea.md#weight-vectors-from-a-file-or-a-lattice)).

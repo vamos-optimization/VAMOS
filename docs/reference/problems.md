@@ -2,11 +2,11 @@
 
 Choose a problem by its **formulation, encoding and dimensions**, then check the
 [algorithm compatibility matrix](algorithms.md). This catalog describes the
-303 registered problems in VAMOS **1.5.2**; **VAMOS 1.5.0:**
+405 registered problems in VAMOS **1.5.3**; **VAMOS 1.5.0:**
 CTP1–CTP7 and IDTLZ1 and IDTLZ2 are new, so 251 become 260; **VAMOS 1.5.1:**
 the 20 MODAct problems bring them to 280; **VAMOS 1.5.2:** the 23
 [reformulated RCM problems](#reformulated-rcm-problems) bring them to 303.
-**Development after 1.5.2:** the 102 [HPA problems](#hpa-human-powered-aircraft-design)
+**VAMOS 1.5.3:** the 102 [HPA problems](#hpa-human-powered-aircraft-design)
 bring them to 405. The named selection helpers are
 [stable public APIs](../project/stability-and-versioning.md). A synthetic or
 engineering benchmark is a test model, not a validated model of your application.
@@ -22,7 +22,7 @@ engineering benchmark is a test model, not a validated model of your application
 | Explicit constraint handling | `c1dtlz1`, `mw1` | Emit inequality constraints separately from objectives |
 | Binary, integer or mixed operators | `zdt5`, `int_alloc`, `mixed_design` | Small, deterministic examples with explicit encodings |
 | Permutation operators | `tsp6`, then `kroa100` | Closed tours with two specified route objectives |
-| Application-inspired test functions | RE, RWA, CRE and RCM tables below; **VAMOS 1.5.1:** MODAct; **Development after 1.5.2:** HPA | Fixed engineering formulations with different encodings and objective counts; CRE, RCM and MODAct keep their constraints in G; MODAct needs the `modact` package |
+| Application-inspired test functions | RE, RWA, CRE and RCM tables below; **VAMOS 1.5.1:** MODAct; **VAMOS 1.5.3:** HPA | Fixed engineering formulations with different encodings and objective counts; CRE, RCM and MODAct keep their constraints in G; MODAct needs the `modact` package |
 | Expensive model evaluations | `fs_real`, `ml_tuning` | Train a classifier for each candidate; require scikit-learn |
 
 Use `optimize("zdt1", ...)` in Python or `--problem zdt1` in the
@@ -809,7 +809,7 @@ A key joins the objectives to the constraint level:
   paper. With modact 1.0.1 on a laptop, a random design took 10 to 30 ms, and
   NSGA-II runs of 2000 evaluations about 12 ms per evaluation, so a run of
   25 000 evaluations takes 5 to 15 minutes.
-- **Geometry:** **Development after 1.5.2:** modact computes the housing's
+- **Geometry:** **VAMOS 1.5.3:** modact computes the housing's
   cost, the collisions between the parts and the bounding box from trimesh
   meshes of the motor and the gears, and trimesh's mesh objects took most of
   an evaluation. With modact 1.0.1 and trimesh 5.2.2, VAMOS gives modact
@@ -876,7 +876,7 @@ leaves no file behind and exits with code 1.
 
 ### HPA: human-powered aircraft design
 
-**Development after 1.5.2:** the HPA problems of Namura ([2025][hpa-paper])
+**VAMOS 1.5.3:** the HPA problems of Namura ([2025][hpa-paper])
 design the main wing of a human-powered aircraft: the length, chord, angle of
 attack and airfoil of its segments, the CFRP pipe of its main spar and the plies
 that stiffen it, the dihedral angle at the root, the tension of the flying wires
@@ -950,7 +950,7 @@ has a penalized version with *N* = 0, which is unconstrained:
 
 ### Learning and mixed engineering examples
 
-Install `python -m pip install "vamos-optimization[examples]==1.5.2"` for the two
+Install `python -m pip install "vamos-optimization[examples]==1.5.3"` for the two
 classifier examples. The base package is sufficient for `welded_beam`.
 See [Installation](../guide/installation.md) for environments and extras.
 
@@ -1059,7 +1059,7 @@ file.
   best-known fronts, `modact_cs1.csv` to `modact_ct4.csv`. `vamos zoo
   fetch-fronts` downloads those of the problems with three to five objectives
   (see [Downloading the other MODAct fronts](#downloading-the-other-modact-fronts)).
-- **Development after 1.5.2:** the penalized HPA problems have the authors'
+- **VAMOS 1.5.3:** the penalized HPA problems have the authors'
   approximated fronts, `hpa201_0.csv` to `hpa901_2.csv`; the constrained ones
   have none (see [HPA](#hpa-human-powered-aircraft-design)).
 - RE/RWA samples have the dimensions shown above. Their presence does not imply
@@ -1090,7 +1090,7 @@ regenerates the files marked as regenerated.
 | `cec2009_uf6` | Closed-form front with its isolated point (0, 1) added |
 | `cec2009_uf9` | Regenerated: 5111 points of UF9's two planar pieces, `sum(f) = 1` with `f1 <= (1 - f3)/4` or `f1 >= 3(1 - f3)/4` |
 | `mw1`–`mw3`, `mw5`–`mw7` | Unchanged; within a mean distance of 0.0085 of pymoo 0.6.2's fronts |
-| `hpa201_0`–`hpa901_2` | **Development after 1.5.2:** Namura's approximated fronts (`igd_reference_points/n=4`, commit `3524115`) without their header and index column, under `LICENSE-hpa.txt` |
+| `hpa201_0`–`hpa901_2` | **VAMOS 1.5.3:** Namura's approximated fronts (`igd_reference_points/n=4`, commit `3524115`) without their header and index column, under `LICENSE-hpa.txt` |
 | `binh2`, `golinski`, `osyczka2`, `water`, `car_side_impact` | jMetal's fronts (commit `1e4b83cae6`), under `LICENSE-jmetal.txt` |
 | `srinivas`, `constrex`, `tanaka` | Regenerated: the feasible, non-dominated designs of the Pareto-set pieces and the constraint boundaries that hold the front, as VAMOS evaluates them, 1000 points. jMetal's samples have dominated points: 310 of Srinivas's 3794 are dominated by another of its points or by a random feasible design, and 774 by those or by the new sample |
 | `mw4`, `mw8`, `mw14` (`.2d` and `.3d`), `mw9`–`mw13` | jMetal's fronts (`resources/referenceFronts` at commit `1e4b83cae6`), under `LICENSE-jmetal.txt`; jMetal's MW problems are VAMOS's, which the reference values check |

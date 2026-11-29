@@ -1,4 +1,4 @@
-"""Assignment -> configuration builder of GDE3 (development after 1.5.2), whose variation is DE/rand/1/bin alone."""
+"""Assignment -> configuration builder of GDE3 (VAMOS 1.5.3), whose variation is DE/rand/1/bin alone."""
 
 from __future__ import annotations
 

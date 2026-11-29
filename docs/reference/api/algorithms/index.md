@@ -17,10 +17,10 @@ Choose the configuration class for the algorithm passed to `optimize`. These cla
 | `ctaea` | [`CTAEAConfig`](ctaea.md) (new in VAMOS 1.2.0) |
 | `top` | [`ToPConfig`](top.md) (new in VAMOS 1.2.0) |
 | `cmoeams` | [`CMOEAMSConfig`](cmoeams.md) (new in VAMOS 1.2.0) |
-| `pps` | [`PPSConfig`](pps.md) (development after 1.5.2) |
-| `paes` | [`PAESConfig`](paes.md) (development after 1.5.2) |
-| `gde3` | [`GDE3Config`](gde3.md) (development after 1.5.2) |
-| `pesa2` | [`PESA2Config`](pesa2.md) (development after 1.5.2) |
+| `pps` | [`PPSConfig`](pps.md) (VAMOS 1.5.3) |
+| `paes` | [`PAESConfig`](paes.md) (VAMOS 1.5.3) |
+| `gde3` | [`GDE3Config`](gde3.md) (VAMOS 1.5.3) |
+| `pesa2` | [`PESA2Config`](pesa2.md) (VAMOS 1.5.3) |
 
 ## Explicit configuration
 

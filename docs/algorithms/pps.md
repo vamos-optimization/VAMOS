@@ -6,7 +6,7 @@ description: 'PPS: the push and pull search for constrained multi-objective prob
 
 The **push and pull search** [1] splits the search for the front of a constrained multi-objective problem in two stages. The **push stage** ignores the constraints, so the population crosses the infeasible regions on its way to the unconstrained front. Once the ideal and nadir points of the population stop changing, the **pull stage** pulls the population back to the feasible regions with an epsilon constraint handling whose level shrinks to zero. VAMOS implements PPS-MOEA/D, the paper's instance of the framework in MOEA/D with differential evolution. The result is the set of feasible solutions that the run keeps along the way.
 
-**Development after 1.5.2.** PPS is ported from the paper, whose Algorithms 1 to 8 and Eqs. 3 to 8 it follows; the paper leaves some choices open, which are [listed below](#where-the-paper-leaves-a-choice). jMetal has no port of PPS, so there is no reference implementation to check it against; its runs are compared with the paper's results instead.
+**VAMOS 1.5.3.** PPS is ported from the paper, whose Algorithms 1 to 8 and Eqs. 3 to 8 it follows; the paper leaves some choices open, which are [listed below](#where-the-paper-leaves-a-choice). jMetal has no port of PPS, so there is no reference implementation to check it against; its runs are compared with the paper's results instead.
 
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/pps.md) · [Constraints](../reference/constraints.md)
 

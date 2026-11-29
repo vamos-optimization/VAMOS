@@ -1,4 +1,4 @@
-"""C-TAEA's weight_vectors (development after 1.5.2): files, directories and lattices, with the default left as it was.
+"""C-TAEA's weight_vectors (VAMOS 1.5.3): files, directories and lattices, with the default left as it was.
 
 Without the option, C-TAEA must give the results of VAMOS before it, bit for bit. Two kinds of checks:
 

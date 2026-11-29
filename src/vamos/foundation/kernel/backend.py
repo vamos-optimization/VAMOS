@@ -416,12 +416,12 @@ class KernelBackend(ABC):
 
         ``None`` means PAES keeps its NumPy reference path. A backend that returns
         kernels guarantees the same mutants and decisions as that path for the
-        same draws (development after 1.5.2).
+        same draws (VAMOS 1.5.3).
         """
         return None
 
     def pesa2_kernels(self) -> PESA2Kernels | None:
-        """Optional compiled PESA-II archive comparisons and grid, with the NumPy reference's decisions (development after 1.5.2)."""
+        """Optional compiled PESA-II archive comparisons and grid, with the NumPy reference's decisions (VAMOS 1.5.3)."""
         return None
 
     # -------- Evolutionary kernels --------

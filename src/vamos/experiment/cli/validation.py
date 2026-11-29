@@ -83,10 +83,10 @@ def _validate_budget_covers_initial_population(parser: argparse.ArgumentParser, 
     number of weight vectors that ``--population-size`` gives for the objectives of each problem,
     which may be smaller than ``--population-size`` (91 for 100 and three objectives), or
     ``--population-size`` with the ``weight_vectors`` of the config's ``defaults.ctaea`` block
-    (development after 1.5.2). PAES evaluates a single initial solution, so any budget covers it,
+    (VAMOS 1.5.3). PAES evaluates a single initial solution, so any budget covers it,
     and PESA-II its initial internal population, the ``internal_population_size`` of the config's
     ``defaults.pesa2`` block or 10, whatever ``--population-size``, the size of its archive, is
-    (development after 1.5.2).
+    (VAMOS 1.5.3).
     """
     algorithm = str(args.algorithm).strip().lower()
     population = int(args.population_size)
@@ -108,7 +108,7 @@ def _validate_budget_covers_initial_population(parser: argparse.ArgumentParser, 
     needed = initial_evaluations(algorithm, population, internal_population_size=internal_size)
     if needed < population or algorithm in INTERNAL_POPULATION_STARTS:
         # PAES starts from one solution and PESA-II from its internal population, whatever the size of their archive
-        # (development after 1.5.2).
+        # (VAMOS 1.5.3).
         if args.max_evaluations < needed:
             parser.error(f"--max-evaluations must be at least {needed}, the evaluations of the initial population of {algorithm}.")
         return

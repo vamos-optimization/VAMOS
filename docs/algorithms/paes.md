@@ -6,7 +6,7 @@ description: 'PAES: the Pareto Archived Evolution Strategy, a (1+1) evolution st
 
 The **Pareto Archived Evolution Strategy** [1, 2] is a (1+1) evolution strategy for multi-objective problems: it keeps **one current solution** and an **archive** of non-dominated solutions, and each step mutates a copy of the current solution. When neither the current solution nor the mutant dominates the other, the archive decides: it rejects a mutant that one of its members dominates, and otherwise an **adaptive grid** over the objective space tells which of the two lies in the less crowded region. The result is the archive. Knowles and Corne proposed PAES as the simplest non-trivial baseline for Pareto optimization, against which more involved algorithms can be compared.
 
-**Development after 1.5.2.** PAES follows the 1999 paper [1]: its Figure 1 (the main loop), its Figure 2 (the archiving and acceptance logic) and the text on the grid and its parameters; the choices it leaves open are [listed below](#where-the-paper-leaves-a-choice). jMetal and Platypus implement PAES too; VAMOS's runs are [compared with theirs](#agreement-with-jmetal-and-platypus).
+**VAMOS 1.5.3.** PAES follows the 1999 paper [1]: its Figure 1 (the main loop), its Figure 2 (the archiving and acceptance logic) and the text on the grid and its parameters; the choices it leaves open are [listed below](#where-the-paper-leaves-a-choice). jMetal and Platypus implement PAES too; VAMOS's runs are [compared with theirs](#agreement-with-jmetal-and-platypus).
 
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/paes.md) · [Results and archives](../reference/algorithms.md#results-and-cardinality)
 

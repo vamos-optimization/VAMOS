@@ -210,8 +210,8 @@ def _algorithm_component(inputs: RunSpecInputs, config: Mapping[str, object], po
         built_in=inputs.algorithm in BUILT_IN_ALGORITHMS,
     )
     if inputs.algorithm in {"moead", "pps"} and pop_size is not None:
-        # Which weight vectors MOEA/D (and PPS, development after 1.5.2) runs: a Das-Dennis lattice, a jMetal file, uniform
-        # weights or (development after 1.5.2) a Riesz s-energy set.
+        # Which weight vectors MOEA/D (and PPS, VAMOS 1.5.3) runs: a Das-Dennis lattice, a jMetal file, uniform
+        # weights or (VAMOS 1.5.3) a Riesz s-energy set.
         weights = config.get("weight_vectors")
         options = weights if isinstance(weights, Mapping) else {}
         path, divisions, inner = options.get("path"), options.get("divisions"), options.get("inner_divisions")
@@ -232,7 +232,7 @@ def _algorithm_component(inputs: RunSpecInputs, config: Mapping[str, object], po
             logging.getLogger(__name__).debug("No %s weight vectors to record for pop_size=%s", inputs.algorithm, pop_size, exc_info=True)
     vector_field = _VECTOR_FIELDS.get(inputs.algorithm)
     if vector_field is not None and pop_size is not None:
-        # VAMOS 1.5.0: the file that NSGA-III's or RVEA's vectors come from (C-TAEA's: development after 1.5.2). The
+        # VAMOS 1.5.0: the file that NSGA-III's or RVEA's vectors come from (C-TAEA's: VAMOS 1.5.3). The
         # configuration already states a lattice, so only a path is recorded, and a run without one keeps its 1.4.0 spec.
         # The record comes from the stored configuration alone, never from the file.
         vectors = config.get(vector_field)
@@ -242,7 +242,7 @@ def _algorithm_component(inputs: RunSpecInputs, config: Mapping[str, object], po
             one_per_individual = inputs.algorithm in {"ctaea", "rvea"}
             descriptor["resolution"][vector_field] = describe_vector_file(path, vectors=pop_size if one_per_individual else None)
         elif isinstance(method, str) and isinstance(vectors, Mapping):
-            # Development after 1.5.2: the method, seed and digest of generated vectors, such as the Riesz s-energy set.
+            # VAMOS 1.5.3: the method, seed and digest of generated vectors, such as the Riesz s-energy set.
             try:
                 seed = _optional_int(vectors.get("seed"))
                 descriptor["resolution"][vector_field] = describe_generated_vectors(pop_size, inputs.n_obj, method=method, seed=seed)
@@ -255,7 +255,7 @@ def _algorithm_component(inputs: RunSpecInputs, config: Mapping[str, object], po
 
 # The option that names the reference vectors of NSGA-III and RVEA, and the weight vectors of C-TAEA.
 _VECTOR_FIELDS = {"ctaea": "weight_vectors", "nsgaiii": "reference_directions", "rvea": "reference_vectors"}
-# Algorithms without a parent selection operator, whose spec records none (GDE3, development after 1.5.2,
+# Algorithms without a parent selection operator, whose spec records none (GDE3, VAMOS 1.5.3,
 # draws its DE vectors uniformly).
 _WITHOUT_SELECTION = ("gde3",)
 

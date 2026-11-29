@@ -158,7 +158,7 @@ _FIELDS = {
 _BUILD = {"ctaea": _ctaea, "moead": _moead, "nsgaiii": _nsgaiii, "pps": _pps, "rvea": _rvea}
 
 
-# PPS (development after 1.5.2) takes MOEA/D's weight vectors, and C-TAEA (development after 1.5.2) the same keys.
+# PPS (VAMOS 1.5.3) takes MOEA/D's weight vectors, and C-TAEA (VAMOS 1.5.3) the same keys.
 @pytest.mark.parametrize("algorithm", [*ALGORITHMS, "pps", "ctaea"])
 def test_a_run_records_its_vector_file_by_content_and_verifies_without_it(algorithm: str, tmp_path: Path) -> None:
     file = tmp_path / "custom.csv"

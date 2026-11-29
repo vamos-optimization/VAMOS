@@ -67,7 +67,7 @@ def build_ctaea_algorithm(
     """C-TAEA with the paper's variation for real variables, SBX(1.0, 20) and polynomial mutation (1/n, 20), unless overridden.
 
     ``pop_size`` is the requested number of weight vectors, or with ``weight_vectors`` in the overrides
-    (development after 1.5.2) the number of vectors, whose file the configuration binds to its digest.
+    (VAMOS 1.5.3) the number of vectors, whose file the configuration binds to its digest.
     """
     encoding = resolve_problem_encoding(problem)
     ctaea_overrides = ctaea_variation or {}

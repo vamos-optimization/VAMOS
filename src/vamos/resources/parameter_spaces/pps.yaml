@@ -1,5 +1,5 @@
 # The real-coded tuning space of PPS, the push and pull search in MOEA/D.
-# Development after 1.5.2. The defaults are the paper's (Fan et al., 2019, section 4.1).
+# VAMOS 1.5.3. The defaults are the paper's (Fan et al., 2019, section 4.1).
 schema: vamos.parameter-space
 schema_version: 1.0.0
 name: pps

@@ -226,11 +226,11 @@ def _resolved_algorithm_config(
         )
     config.update(overrides)
     pop_size = config.get("pop_size")
-    # C-TAEA (development after 1.5.2) reads its weight file with any number of objectives, MOEA/D and PPS with three or
+    # C-TAEA (VAMOS 1.5.3) reads its weight file with any number of objectives, MOEA/D and PPS with three or
     # more. A configuration without weight_vectors (C-TAEA's default leaves the field out) keeps its task id.
     reads_weight_file = (algorithm.lower() in {"moead", "pps"} and n_obj > 2) or algorithm.lower() == "ctaea"
     if reads_weight_file and isinstance(pop_size, int) and config.get("weight_vectors") is not None:
-        # VAMOS 1.5.0: a weight file that exists is bound to its digest, which the run checks (PPS: development after 1.5.2).
+        # VAMOS 1.5.0: a weight file that exists is bound to its digest, which the run checks (PPS: VAMOS 1.5.3).
         config["weight_vectors"] = bind_vector_file(config.get("weight_vectors"), n_obj, pop_size)
     return config
 
@@ -259,7 +259,7 @@ def _algorithm_overrides(spec: StudySpec, requested: str, resolved: str) -> dict
     if not isinstance(thawed, dict):
         raise AssertionError("algorithm override is not an object")
     if resolved.lower() == "ctaea" and "weight_vectors" in thawed:
-        # Development after 1.5.2: C-TAEA's weight_vectors as CTAEAConfig holds them, since execution rebuilds the task's
+        # VAMOS 1.5.3: C-TAEA's weight_vectors as CTAEAConfig holds them, since execution rebuilds the task's
         # configuration with it. A path becomes a mapping, which _resolved_algorithm_config binds to its file and digest, and
         # a source that names no vectors (None, {}) is the field left out, so the task is the one without it.
         source = ctaea_weight_source(thawed["weight_vectors"])

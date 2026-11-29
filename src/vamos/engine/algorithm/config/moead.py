@@ -87,7 +87,7 @@ class MOEADConfig(_SerializableConfig):
     take the same keys. :func:`vamos.algorithms.moead_populations` lists the populations that have weights
     without options.
 
-    **Development after 1.5.2:** ``weight_vectors(method="riesz_energy", seed=...)`` gives any population its
+    **VAMOS 1.5.3:** ``weight_vectors(method="riesz_energy", seed=...)`` gives any population its
     own weights, the Riesz s-energy set of ``pop_size`` vectors (see
     :func:`~vamos.engine.reference_directions.riesz_energy`).
     """
@@ -300,7 +300,7 @@ class _MOEADConfigBuilder(
         raises :class:`~vamos.exceptions.ConfigurationError` when the run starts, where VAMOS 1.4.0 created
         the directory.
 
-        **Development after 1.5.2:** ``method="riesz_energy"`` gives the Riesz s-energy set of Blank et al.
+        **VAMOS 1.5.3:** ``method="riesz_energy"`` gives the Riesz s-energy set of Blank et al.
         (2021) with exactly ``pop_size`` vectors, for any population and any number of objectives, such as
         100 with three objectives; ``seed`` (0 by default) seeds its random start, so the same seed gives the
         same vectors (:func:`~vamos.engine.reference_directions.riesz_energy`). It excludes the other options.

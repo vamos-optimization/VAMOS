@@ -1,6 +1,6 @@
 """VAMOS's stand-ins for the trimesh geometry of the MODAct problems give modact's values bit for bit.
 
-Development after 1.5.2. ``MODActProblem(name, geometry="fast")`` evaluates a design with modact's own code and
+VAMOS 1.5.3. ``MODActProblem(name, geometry="fast")`` evaluates a design with modact's own code and
 :mod:`vamos.foundation.problem.modact_geometry`'s cylinders, union and hull in place of trimesh's objects;
 ``geometry="modact"`` keeps trimesh's. With modact 1.0.1, trimesh 5.2.2, python-fcl 0.7.0.11, SciPy 1.18.1 and
 NumPy 2.5.5 on Windows, their ``F`` and ``G`` were bit-identical on the 134 478 final designs of a pilot campaign on

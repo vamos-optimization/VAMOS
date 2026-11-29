@@ -275,7 +275,7 @@ def validate_operator_support(encoding: EncodingLike, crossover: CrossoverName |
     """Raise ``ValueError`` unless ``encoding`` supports ``crossover`` and ``mutation``.
 
     ``crossover=None`` checks the mutation only, for an algorithm that varies by mutation alone
-    (development after 1.5.2).
+    (VAMOS 1.5.3).
     """
     _populate_defaults()
     normalized = normalize_encoding(encoding)

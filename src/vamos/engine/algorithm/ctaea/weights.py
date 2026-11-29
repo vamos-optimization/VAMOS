@@ -20,7 +20,7 @@ lists the same lattice in the same order but renormalizes every row by its sum, 
 change a coordinate in its last bit, and it has neither the inner layer nor the floor, so C-TAEA
 uses this function instead.
 
-**Development after 1.5.2:** :func:`configured_weight_vectors` takes the vectors of C-TAEA's
+**VAMOS 1.5.3:** :func:`configured_weight_vectors` takes the vectors of C-TAEA's
 ``weight_vectors`` option instead, one per individual: a file (or a directory with jMetal's
 ``W{M}D_{N}.dat``), or the lattice of ``divisions`` (and ``inner_divisions``) computed as above.
 The same floor applies to them.
@@ -112,7 +112,7 @@ def has_weight_vector_source(source: object) -> bool:
     """Whether a ``weight_vectors`` option names a file or a lattice, so that C-TAEA runs one individual per vector.
 
     ``None``, and a mapping with neither ``path`` nor ``divisions``, leave C-TAEA's default vectors.
-    Development after 1.5.2: new.
+    VAMOS 1.5.3: new.
     """
     if isinstance(source, (str, os.PathLike)):
         return True
@@ -140,7 +140,7 @@ def configured_weight_vectors(pop_size: int, n_obj: int, source: object = None) 
     without the file, layers that repeat directions, and a number of vectors other than
     ``pop_size`` raise :class:`~vamos.exceptions.ConfigurationError` before any evaluation.
 
-    Development after 1.5.2: new.
+    VAMOS 1.5.3: new.
     """
     options = vector_source(source, field="weight_vectors")
     if not has_weight_vector_source(options):

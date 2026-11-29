@@ -1,5 +1,5 @@
 # The binary tuning space of PAES, the Pareto Archived Evolution Strategy.
-# Development after 1.5.2. The defaults are PAESConfig.default(encoding="binary"): 5 bisections and
+# VAMOS 1.5.3. The defaults are PAESConfig.default(encoding="binary"): 5 bisections and
 # bit-flip mutation 1/n. PAES varies by mutation alone: it has no crossover and no selection.
 schema: vamos.parameter-space
 schema_version: 1.0.0

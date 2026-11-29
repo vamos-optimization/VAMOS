@@ -134,7 +134,7 @@ NO_EVOLVER_EQUIVALENT: dict[str, dict[str, str]] = {
             "Evolver's modifiedTschebyscheff is VAMOS's inverse_weight_tchebycheff"
         ),
     },
-    # Development after 1.5.2: the constraint-handling techniques that jMetal does not have.
+    # VAMOS 1.5.3: the constraint-handling techniques that jMetal does not have.
     "constraint_handling": {
         "static_penalty": _NOT_IN_JMETAL,
         "dynamic_penalty": _NOT_IN_JMETAL,

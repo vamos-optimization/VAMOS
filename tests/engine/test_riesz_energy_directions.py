@@ -1,6 +1,6 @@
 """Riesz s-energy directions: any number of well-spaced vectors on the simplex, for MOEA/D, PPS, NSGA-III and RVEA.
 
-Development after 1.5.2.
+VAMOS 1.5.3.
 """
 
 from __future__ import annotations

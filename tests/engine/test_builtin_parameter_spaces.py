@@ -177,7 +177,7 @@ PUBLISHED_TECHNIQUE_SETTINGS = {
     "improved_epsilon_tao": 0.1,
     "improved_epsilon_feasibility_ratio_threshold": 0.95,
     "improved_epsilon_decay_fraction": 0.8,
-    # Development after 1.5.2. Joines and Houck's non-stationary penalty, (C * k)^alpha * SVC(beta, X): their
+    # VAMOS 1.5.3. Joines and Houck's non-stationary penalty, (C * k)^alpha * SVC(beta, X): their
     # P(2, 2), with C = 0.5 (IEEE ICEC 1994, pp. 579-584, sections 3.1 and 4).
     "dynamic_penalty_constant": 0.5,
     "dynamic_penalty_alpha": 2.0,
@@ -274,7 +274,7 @@ def test_the_mutation_probability_is_a_factor_of_one_over_n(name: str) -> None:
     space = grammar(name)
     names = set(space.names())
     if (space.encoding == "permutation" and space.algorithm != "nsgaii") or space.algorithm == "gde3":
-        # GDE3 (development after 1.5.2) varies by DE/rand/1/bin alone and has no mutation.
+        # GDE3 (VAMOS 1.5.3) varies by DE/rand/1/bin alone and has no mutation.
         assert "mutation_probability_factor" not in names
         return
     if space.encoding == "mixed":

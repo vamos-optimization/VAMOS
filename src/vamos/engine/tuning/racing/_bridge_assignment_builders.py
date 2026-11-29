@@ -421,7 +421,7 @@ def build_rvea_config(assignment: dict[str, Any], *, mixed: bool = False) -> RVE
 
 
 def build_paes_config(assignment: dict[str, Any], *, mixed: bool = False) -> PAESConfig:
-    """PAES's configuration (development after 1.5.2): an archive of ``pop_size``, the grid's ``bisections`` and the mutation.
+    """PAES's configuration (VAMOS 1.5.3): an archive of ``pop_size``, the grid's ``bisections`` and the mutation.
 
     PAES varies by mutation alone. ``PAESConfig`` has no ``mutation_prob_factor`` field, so the
     factor reaches it as the probability ``"<factor>/n"``. A missing ``bisections`` gets 5, Knowles

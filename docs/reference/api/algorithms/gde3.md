@@ -2,7 +2,7 @@
 
 Configure `gde3` through `vamos.algorithms.GDE3Config`. This page is the parameter reference, not a tutorial about the algorithm; see [GDE3](../../../algorithms/gde3.md) for the algorithm, its selection, its pruning and its budget rule.
 
-**Development after 1.5.2.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover GDE3 and `GDE3Config`.
+**VAMOS 1.5.3.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover GDE3 and `GDE3Config`.
 
 ```python
 from vamos.algorithms import GDE3Config

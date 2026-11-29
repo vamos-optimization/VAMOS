@@ -37,7 +37,7 @@ def ctaea_weight_source(value: object) -> dict[str, int | str | None] | None:
     path ``{"path": path, "divisions": None}``. A source with neither ``path`` nor ``divisions``, such as
     ``{}``, names no vectors, so it is ``None``: C-TAEA generates its default vectors and ``to_dict()``
     leaves the field out. Study planning normalizes a ``weight_vectors`` override with it, so that a task
-    holds the configuration its execution rebuilds. Development after 1.5.2: new.
+    holds the configuration its execution rebuilds. VAMOS 1.5.3: new.
     """
     source = vector_source(value, field="weight_vectors")
     if source is not None and source.get("path") is None and source.get("divisions") is None:
@@ -54,7 +54,7 @@ class CTAEAConfig(_SerializableConfig):
     objectives), so a run's initial population and generations have N individuals. The crossover
     must mate parents two by two; only its first child is kept.
 
-    **Development after 1.5.2:** ``weight_vectors`` gives the weight vectors instead, with the
+    **VAMOS 1.5.3:** ``weight_vectors`` gives the weight vectors instead, with the
     keys of MOEA/D's (see :class:`MOEADConfig`): ``path``, a file with one vector per line or a
     directory with jMetal's ``W{n_obj}D_{pop_size}.dat`` files, such as those VAMOS ships;
     ``divisions``, the complete Das-Dennis lattice; ``divisions`` and ``inner_divisions``, the
@@ -158,7 +158,7 @@ class _CTAEAConfigBuilder(
         option it runs exactly ``pop_size`` individuals, one per vector: ``path`` names a file with one vector per line,
         its components separated by whitespace or commas, or a directory with jMetal's ``W{n_obj}D_{pop_size}.dat``;
         ``divisions`` gives the complete Das-Dennis lattice, and with ``inner_divisions`` the two-layer lattice. The
-        ``sha256`` of a file's vectors, which a run records, is a key of the field's mapping. Development after 1.5.2: new.
+        ``sha256`` of a file's vectors, which a run records, is a key of the field's mapping. VAMOS 1.5.3: new.
         """
         self._cfg["weight_vectors"] = vector_source({"path": path, "divisions": divisions, "inner_divisions": inner_divisions})
         return self

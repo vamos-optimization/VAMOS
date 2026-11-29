@@ -1,4 +1,4 @@
-"""GDE3's tuning space ``gde3`` (development after 1.5.2), whose defaults are ``GDE3Config.default()``.
+"""GDE3's tuning space ``gde3`` (VAMOS 1.5.3), whose defaults are ``GDE3Config.default()``.
 
 GDE3's variation is DE/rand/1/bin alone, so the space tunes the crossover rate CR and the scale
 factor F, the initializer, the repair of the bounds and the external archive; it has no crossover,

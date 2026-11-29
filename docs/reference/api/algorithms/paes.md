@@ -2,7 +2,7 @@
 
 Configure `paes` through `vamos.algorithms.PAESConfig`. This page is the parameter reference, not a tutorial about the algorithm; see [PAES](../../../algorithms/paes.md) for the algorithm, its archive, its adaptive grid and its budget rule.
 
-**Development after 1.5.2.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover PAES and `PAESConfig`.
+**VAMOS 1.5.3.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover PAES and `PAESConfig`.
 
 ```python
 from vamos.algorithms import PAESConfig

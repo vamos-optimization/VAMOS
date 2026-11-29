@@ -167,15 +167,15 @@ REGISTRY: list[tuple[str, str, Any]] = [
     ("smpso", "real", build_smpso_config_space),
     ("smpso_constrained", "real", build_smpso_constrained_config_space),
     ("smpso_mixed", "mixed", build_smpso_mixed_config_space),
-    # PAES (development after 1.5.2): mutation only
+    # PAES (VAMOS 1.5.3): mutation only
     ("paes", "real", build_paes_config_space),
     ("paes_permutation", "permutation", build_paes_permutation_config_space),
     ("paes_binary", "binary", build_paes_binary_config_space),
     ("paes_integer", "integer", build_paes_integer_config_space),
     ("paes_mixed", "mixed", build_paes_mixed_config_space),
-    # GDE3 (development after 1.5.2): DE/rand/1/bin alone
+    # GDE3 (VAMOS 1.5.3): DE/rand/1/bin alone
     ("gde3", "real", build_gde3_config_space),
-    # PESA-II (development after 1.5.2)
+    # PESA-II (VAMOS 1.5.3)
     ("pesa2", "real", build_pesa2_config_space),
     ("pesa2_permutation", "permutation", build_pesa2_permutation_config_space),
     ("pesa2_binary", "binary", build_pesa2_binary_config_space),

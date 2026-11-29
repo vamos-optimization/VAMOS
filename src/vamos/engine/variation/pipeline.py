@@ -35,7 +35,7 @@ class VariationPipeline:
     Encapsulates crossover + mutation (+ optional repair) for a given encoding.
     Builds encoding-specific operators that share a common call signature.
 
-    Development after 1.5.2: ``cross_method=None`` builds a pipeline that only mutates, for an
+    VAMOS 1.5.3: ``cross_method=None`` builds a pipeline that only mutates, for an
     algorithm without recombination such as PAES; its :meth:`mutate` works as usual and
     :meth:`recombine` raises ``RuntimeError``.
     """

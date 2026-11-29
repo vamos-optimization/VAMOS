@@ -8,7 +8,7 @@ population again for the tournaments, as it does with cdp; jMetal reuses the ran
 VAMOS 1.5.0: NSGA-III's tournament compares the technique's ranks only, without crowding
 distance (``nsgaiii.helpers.nsgaiii_parents``).
 
-Development after 1.5.2: a technique with a total order (``total_order``) puts each row in a front of its
+VAMOS 1.5.3: a technique with a total order (``total_order``) puts each row in a front of its
 own, so NSGA-II skips the crowding distance, which could not change a front of one row; and after each
 replacement the technique learns the survivors (``survived``).
 """
