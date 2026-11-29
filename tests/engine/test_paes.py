@@ -405,6 +405,27 @@ def test_the_external_archive_receives_every_evaluated_mutant() -> None:
         assert np.any(np.all(archive_F <= f, axis=1))
 
 
+def test_an_hv_target_is_measured_on_the_result_the_run_reports() -> None:
+    """With ``result_mode="population"`` the result is PAES's archive, not the external one, and so is the target's front.
+
+    One solution on ZDT1 has a hypervolume of at most 0.52 for the reference point (1.1, 1.1), while the external
+    archive passes 0.7 within the budget: the target 0.7 must not stop the run.
+    """
+    config = (
+        PAESConfig.builder()
+        .pop_size(1)
+        .mutation("pm", prob="1/n", eta=20.0)
+        .external_archive(capacity=None)
+        .result_mode("population")
+        .build()
+    )
+    target = {"target_value": 0.7, "reference_point": [1.1, 1.1], "max_evaluations": 3000}
+    result = PAES(config.to_dict(), kernel=NumPyKernel()).run(ZDT1Problem(n_var=5), ("hv", target), seed=1)
+    assert not result["hv_reached"]
+    assert result["evaluations"] == 3000
+    assert NumPyKernel().hypervolume(result["archive"]["F"], np.array([1.1, 1.1])) > 0.7
+
+
 @pytest.mark.parametrize(
     ("problem", "check"),
     [

@@ -19,7 +19,7 @@ from numpy.typing import NDArray
 from vamos.engine.algorithm.components.hooks import live_should_stop, send_live_generation
 from vamos.engine.algorithm.components.lifecycle import evaluate_batch
 from vamos.engine.algorithm.components.state import record_archive_rows
-from vamos.engine.algorithm.components.termination import remaining_evaluations
+from vamos.engine.algorithm.components.termination import hv_target_reached, remaining_evaluations
 from vamos.foundation.kernel import default_kernel
 from vamos.foundation.observer import RunContext
 
@@ -62,9 +62,12 @@ def _advance_step(st: PAESState) -> bool:
 
 
 def _check_hv_target(st: PAESState) -> bool:
-    """Measure an ``("hv", ...)`` target at a generation boundary and remember the outcome."""
-    tracker = st.hv_tracker
-    st.hv_reached = bool(tracker is not None and tracker.enabled and tracker.reached(st.hv_points()))
+    """Measure an ``("hv", ...)`` target at a generation boundary and remember the outcome.
+
+    The target is measured on the rows the result reports: the external archive, or PAES's own archive
+    with ``result_mode="population"``.
+    """
+    st.hv_reached = hv_target_reached(st)
     return st.hv_reached
 
 
