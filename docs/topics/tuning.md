@@ -746,6 +746,30 @@ the mixed mutation 1/n; an assignment without `bisections` gets 5.
 `paes_integer` and `paes_permutation` the others; Studio offers PAES for every
 encoding.
 
+**Development after 1.5.2:** `pesa2`, `pesa2_binary`, `pesa2_integer`,
+`pesa2_permutation` and `pesa2_mixed` are the spaces of PESA-II, region-based
+selection in PESA ([PESA-II](../algorithms/pesa2.md)), one per encoding.
+Region-based selection is PESA-II's own, so they have no selection: they tune
+`bisections` (2 to 8), how many times the adaptive grid bisects each
+objective's range, `internal_population_size` (2 to 50), the candidates of
+each generation, and the crossovers and mutations of the encoding with their
+parameters, as SMS-EMOA's spaces do, with the crossover probability, the
+papers' crossover rate, in [0.5, 1]: the real-coded space with
+`mutation_probability_factor`, `initial_solutions` and `repair`, and the binary,
+integer, permutation and mixed spaces as SMS-EMOA's. `external_archive` is the
+choice of the other spaces, and `pop_size`, the size of PESA-II's archive, is a
+run setting. A tuned internal population is at most `pop_size`: the tuning
+budgets cover twice the population, which the opposition-based initializer
+evaluates. Every default is `PESA2Config.default()`'s for the encoding: 5
+bisections, an internal population of 10 and crossover probability 0.7, SBX
+with index 20 and polynomial mutation 1/n with index 20 for real variables and
+integers, uniform crossover and bit-flip 1/n, order crossover and a swap of
+probability 0.1, and the mixed crossover and mutation; an assignment without
+them gets 5 bisections and an internal population of 10. `vamos tune
+--algorithm pesa2` tunes the real-coded space, and `pesa2_binary`,
+`pesa2_integer` and `pesa2_permutation` the others; Studio offers PESA-II for
+every encoding.
+
 ### Constrained spaces
 
 **VAMOS 1.2.0:** `nsgaii_constrained`, `nsgaiii_constrained`,

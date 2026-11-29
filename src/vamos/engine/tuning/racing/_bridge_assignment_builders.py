@@ -23,6 +23,7 @@ from vamos.engine.algorithm.variants import ALGORITHM_VARIANT_GROUPS
 from vamos.engine.reference_directions import largest_lattice_divisions, lattice_size
 
 from ._bridge_assignment_constrained import build_ccmo_config, build_cmoeams_config, build_ctaea_config, build_pps_config, build_top_config
+from ._bridge_assignment_grid import build_pesa2_config
 from ._bridge_assignment_shared import (
     apply_initializer,
     apply_mutation_prob_factor,
@@ -51,6 +52,7 @@ TOP_NAMES = ALGORITHM_VARIANT_GROUPS["top"]
 CMOEAMS_NAMES = ALGORITHM_VARIANT_GROUPS["cmoeams"]
 PPS_NAMES = ALGORITHM_VARIANT_GROUPS["pps"]
 PAES_NAMES = ALGORITHM_VARIANT_GROUPS["paes"]
+PESA2_NAMES = ALGORITHM_VARIANT_GROUPS["pesa2"]
 
 
 def build_nsgaii_config(assignment: dict[str, Any], *, mixed: bool = False) -> NSGAIIConfig:
@@ -458,6 +460,7 @@ def config_builders() -> dict[str, tuple[set[str], Any]]:
         "cmoeams": (CMOEAMS_NAMES, build_cmoeams_config),
         "pps": (PPS_NAMES, build_pps_config),
         "paes": (PAES_NAMES, build_paes_config),
+        "pesa2": (PESA2_NAMES, build_pesa2_config),
     }
 
 

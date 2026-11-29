@@ -20,6 +20,7 @@ ENABLED_ALGORITHMS = (
     "cmoeams",
     "pps",
     "paes",
+    "pesa2",
 )
 
 OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
@@ -37,6 +38,7 @@ OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
 # two individuals, as its GA variation pairs its parents two by two. PPS draws two distinct
 # parents from each neighbourhood, so it needs two subproblems; it decomposes any number of objectives.
 # PAES mutates one current solution and keeps an archive of at least one, for any number of objectives.
+# PESA-II draws its parents with replacement from an archive of at least one, for any number of objectives.
 ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "nsgaii": {"pop_size": 2, "n_obj": 1},
     "moead": {"pop_size": 2, "n_obj": 1},
@@ -53,6 +55,7 @@ ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "cmoeams": {"pop_size": 2, "n_obj": 1},
     "pps": {"pop_size": 2, "n_obj": 1},
     "paes": {"pop_size": 1, "n_obj": 1},
+    "pesa2": {"pop_size": 1, "n_obj": 1},
 }
 
 # Built-in algorithms that evaluate several populations of pop_size before their first
@@ -66,6 +69,10 @@ WEIGHT_VECTOR_POPULATIONS: tuple[str, ...] = ("ctaea",)
 # Built-in algorithms that start from a single evaluated solution, whatever their pop_size: PAES,
 # whose pop_size is the size of its archive (development after 1.5.2).
 SINGLE_SOLUTION_STARTS: tuple[str, ...] = ("paes",)
+
+# Built-in algorithms that start from an internal population of their own size, whatever their
+# pop_size: PESA-II, whose pop_size is the size of its archive (development after 1.5.2).
+INTERNAL_POPULATION_STARTS: tuple[str, ...] = ("pesa2",)
 
 _LABELS = {
     "nsgaii": "NSGA-II",
@@ -83,6 +90,7 @@ _LABELS = {
     "cmoeams": "CMOEA-MS",
     "pps": "PPS",
     "paes": "PAES",
+    "pesa2": "PESA-II",
 }
 
 
@@ -124,18 +132,27 @@ class MinimumViolation:
     message: str
 
 
-def initial_evaluations(algorithm: str, pop_size: int, n_obj: int | None = None, *, weight_vectors: object = None) -> int:
+def initial_evaluations(
+    algorithm: str,
+    pop_size: int,
+    n_obj: int | None = None,
+    *,
+    weight_vectors: object = None,
+    internal_population_size: object = None,
+) -> int:
     """Evaluations that ``algorithm`` spends on its initial population(s) of ``pop_size``.
 
     ``2 * pop_size`` for CCMO, which initializes two populations; for C-TAEA, whose ``pop_size``
     is the requested number of weight vectors, the number of vectors it generates for ``n_obj``
     objectives (91 for 100 and three objectives), or ``pop_size`` when ``n_obj`` is not given;
-    1 for PAES, which starts from one solution (development after 1.5.2); and ``pop_size`` for the
-    other algorithms. The budget must cover them.
+    1 for PAES, which starts from one solution (development after 1.5.2); for PESA-II, its
+    ``internal_population_size``, 10 when not given (development after 1.5.2); and ``pop_size``
+    for the other algorithms. The budget must cover them.
 
     Development after 1.5.2: ``weight_vectors`` is the option of that name of the algorithm's
     configuration. C-TAEA with one that names a file or a lattice runs one individual per vector,
-    exactly ``pop_size``.
+    exactly ``pop_size``. ``internal_population_size`` is the option of that name of PESA-II's
+    configuration.
     """
     key = algorithm.strip().lower()
     if key in WEIGHT_VECTOR_POPULATIONS and n_obj is not None and n_obj >= 2 and pop_size >= 1:
@@ -146,6 +163,12 @@ def initial_evaluations(algorithm: str, pop_size: int, n_obj: int | None = None,
         return weight_vector_count(int(pop_size), int(n_obj))
     if key in SINGLE_SOLUTION_STARTS:
         return 1
+    if key in INTERNAL_POPULATION_STARTS:
+        from vamos.engine.algorithm.config.pesa2 import PESA2_DEFAULT_INTERNAL_POPULATION_SIZE
+
+        if isinstance(internal_population_size, int) and not isinstance(internal_population_size, bool) and internal_population_size >= 1:
+            return internal_population_size
+        return PESA2_DEFAULT_INTERNAL_POPULATION_SIZE
     return INITIAL_POPULATIONS.get(key, 1) * int(pop_size)
 
 
@@ -212,6 +235,7 @@ __all__ = [
     "DERIVED_POPULATIONS",
     "ENABLED_ALGORITHMS",
     "INITIAL_POPULATIONS",
+    "INTERNAL_POPULATION_STARTS",
     "SINGLE_SOLUTION_STARTS",
     "MinimumViolation",
     "OPTIONAL_ALGORITHMS",

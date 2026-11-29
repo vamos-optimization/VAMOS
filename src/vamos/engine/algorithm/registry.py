@@ -142,6 +142,12 @@ def _build_paes(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None
     return PAES(dict(cfg), kernel=kernel)
 
 
+def _build_pesa2(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) -> AlgorithmLike:
+    from .pesa2 import PESA2
+
+    return PESA2(dict(cfg), kernel=kernel)
+
+
 def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("nsgaii", _build_nsgaii)
     registry.register("nsgaiii", _build_nsgaiii)
@@ -158,6 +164,7 @@ def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("cmoeams", _build_cmoeams)
     registry.register("pps", _build_pps)
     registry.register("paes", _build_paes)
+    registry.register("pesa2", _build_pesa2)
 
 
 def get_builtin_algorithm_names() -> tuple[str, ...]:
@@ -172,6 +179,7 @@ def get_builtin_algorithm_names() -> tuple[str, ...]:
         "nsgaii",
         "nsgaiii",
         "paes",
+        "pesa2",
         "pps",
         "rvea",
         "smpso",

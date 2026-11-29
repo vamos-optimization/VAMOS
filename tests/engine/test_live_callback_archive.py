@@ -24,6 +24,7 @@ ARCHIVE_ALGORITHMS = (
     "nsgaii",
     "nsgaiii",
     "paes",
+    "pesa2",
     "pps",
     "rvea",
     "smpso",

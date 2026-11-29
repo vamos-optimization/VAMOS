@@ -21,6 +21,7 @@ Algorithms
 - CMOEAMS: Constrained multi-objective evolutionary algorithm with multiple stages (CMOEA-MS)
 - PPS: Push and pull search in MOEA/D (PPS-MOEA/D)
 - PAES: Pareto archived evolution strategy, (1+1)-PAES
+- PESA2: Pareto envelope-based selection algorithm with region-based selection (PESA-II)
 
 Usage
 -----
@@ -57,6 +58,7 @@ if TYPE_CHECKING:
     from vamos.engine.algorithm.nsgaii import NSGAII
     from vamos.engine.algorithm.nsgaiii import NSGAIII
     from vamos.engine.algorithm.paes import PAES
+    from vamos.engine.algorithm.pesa2 import PESA2
     from vamos.engine.algorithm.pps import PPS
     from vamos.engine.algorithm.rvea import RVEA
     from vamos.engine.algorithm.smpso import SMPSO
@@ -80,6 +82,7 @@ _ALGORITHM_EXPORTS = {
     "CMOEAMS": ("vamos.engine.algorithm.cmoeams", "CMOEAMS"),
     "PPS": ("vamos.engine.algorithm.pps", "PPS"),
     "PAES": ("vamos.engine.algorithm.paes", "PAES"),
+    "PESA2": ("vamos.engine.algorithm.pesa2", "PESA2"),
 }
 
 __all__ = [
@@ -99,6 +102,7 @@ __all__ = [
     "CMOEAMS",
     "PPS",
     "PAES",
+    "PESA2",
     # Protocols and enums
     "AlgorithmProtocol",
     "InteractiveAlgorithmProtocol",

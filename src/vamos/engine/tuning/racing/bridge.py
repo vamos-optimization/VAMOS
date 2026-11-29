@@ -52,6 +52,11 @@ from .bridge_spaces import (
     build_paes_integer_config_space,
     build_paes_mixed_config_space,
     build_paes_permutation_config_space,
+    build_pesa2_binary_config_space,
+    build_pesa2_config_space,
+    build_pesa2_integer_config_space,
+    build_pesa2_mixed_config_space,
+    build_pesa2_permutation_config_space,
     # PPS
     build_pps_config_space,
     # RVEA
@@ -156,6 +161,12 @@ __all__ = [
     "build_paes_mixed_config_space",
     "build_paes_binary_config_space",
     "build_paes_integer_config_space",
+    # PESA-II
+    "build_pesa2_config_space",
+    "build_pesa2_permutation_config_space",
+    "build_pesa2_mixed_config_space",
+    "build_pesa2_binary_config_space",
+    "build_pesa2_integer_config_space",
     # Bridge
     "config_from_assignment",
 ]

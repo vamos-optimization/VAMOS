@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, cast
 
-from vamos.engine.algorithm.catalog import WEIGHT_VECTOR_POPULATIONS, initial_evaluations
+from vamos.engine.algorithm.catalog import INTERNAL_POPULATION_STARTS, WEIGHT_VECTOR_POPULATIONS, initial_evaluations
 from vamos.engine.algorithm.config.base import ResultMode
 from vamos.engine.algorithm.config.types import AlgorithmConfigProtocol, EngineName
 from vamos.engine.algorithm.registry import (
@@ -99,9 +99,21 @@ def _validate_budget_covers_population(
     if pop_raw is None or budget is None:
         return
     pop_size = _parse_positive_int(pop_raw, label="algorithm_config.pop_size")
-    initial = initial_evaluations(algorithm, pop_size, n_obj=n_obj, weight_vectors=cfg.get("weight_vectors"))
+    initial = initial_evaluations(
+        algorithm,
+        pop_size,
+        n_obj=n_obj,
+        weight_vectors=cfg.get("weight_vectors"),
+        internal_population_size=cfg.get("internal_population_size"),
+    )
+    # PESA-II's pop_size is the size of its archive: its initial internal population has a size of its own.
+    if budget < initial and algorithm.strip().lower() in INTERNAL_POPULATION_STARTS:
+        raise ConfigurationError(
+            f"max_evaluations must be >= {initial} because the initial internal population of {algorithm} consumes {initial} "
+            f"evaluations, whatever its pop_size, the size of its archive (max_evaluations={budget}, pop_size={pop_size})."
+        )
     # C-TAEA's pop_size is a requested number of weight vectors: its initial population may be smaller.
-    if budget < pop_size and initial >= pop_size:
+    if budget < pop_size and initial >= pop_size and algorithm.strip().lower() not in INTERNAL_POPULATION_STARTS:
         raise ConfigurationError(
             "max_evaluations must be >= pop_size because the initial population consumes pop_size evaluations "
             f"(max_evaluations={budget}, pop_size={pop_size})."

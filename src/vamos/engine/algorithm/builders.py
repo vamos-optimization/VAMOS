@@ -10,6 +10,7 @@ from vamos.engine.algorithm._builder_archive_population import (
     build_ibea_algorithm,
     build_nsgaii_algorithm,
     build_paes_algorithm,
+    build_pesa2_algorithm,
     build_smsemoa_algorithm,
     build_spea2_algorithm,
 )
@@ -42,4 +43,5 @@ __all__ = [
     "build_cmoeams_algorithm",
     "build_pps_algorithm",
     "build_paes_algorithm",
+    "build_pesa2_algorithm",
 ]

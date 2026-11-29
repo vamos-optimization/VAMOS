@@ -21,8 +21,9 @@ violation dominates, and equal violations fall back to Pareto dominance. The ove
 the sum of the positive constraint values, infinite when one is NaN, and 0 without constraint
 handling.
 
-The numerical work of a step is in three functions, :func:`assess`, :func:`crowded_members` and
-:func:`less_crowded`, the NumPy reference. A kernel backend may provide compiled versions of them
+The numerical work of a step is in three functions, :func:`assess`, ``crowded_members`` (of
+:mod:`vamos.engine.algorithm.components.grid_archive`, which PESA-II shares) and :func:`less_crowded`,
+the NumPy reference. A kernel backend may provide compiled versions of them
 (``KernelBackend.paes_kernels``) that make the same decisions; :func:`paes_step` runs either.
 """
 
@@ -33,7 +34,14 @@ from typing import TYPE_CHECKING, Any, Literal
 import numpy as np
 from numpy.typing import NDArray
 
-from .grid import bounds_of, grid_cells, member_crowding, point_crowding
+from vamos.engine.algorithm.components.grid_archive import (
+    bounds_of,
+    compare_with_archive,
+    crowded_members,
+    grid_cells,
+    point_crowding,
+    violations,
+)
 
 if TYPE_CHECKING:
     from .state import PAESState
@@ -45,19 +53,6 @@ BoolArray = NDArray[np.bool_]
 #: What a step did with the mutant: dominated by the current solution, rejected by the archive,
 #: archived while the current solution stays, or accepted as the new current solution.
 Outcome = Literal["discarded", "rejected", "archived", "accepted"]
-
-
-def violations(G: NDArray[Any] | None, n: int, constraint_mode: str) -> FloatArray:
-    """The overall violation of each of ``n`` rows: the sum of the positive constraint values.
-
-    A NaN constraint value makes the violation infinite; without constraint values, or with
-    ``constraint_mode="none"``, every violation is 0.
-    """
-    if G is None or constraint_mode == "none":
-        return np.zeros(n, dtype=np.float64)
-    values = np.asarray(G, dtype=np.float64).reshape(n, -1)
-    total = np.sum(np.maximum(values, 0.0), axis=1)
-    return np.where(np.isnan(total), np.inf, total)
 
 
 def dominance(f_a: NDArray[Any], v_a: float, f_b: NDArray[Any], v_b: float) -> int:
@@ -77,17 +72,6 @@ def dominance(f_a: NDArray[Any], v_a: float, f_b: NDArray[Any], v_b: float) -> i
     return 0
 
 
-def compare_with_archive(F: NDArray[Any], V: FloatArray, f: NDArray[Any], v: float) -> tuple[bool, BoolArray]:
-    """Whether a member dominates the point ``(f, v)`` or equals it, and which members the point dominates."""
-    same = V == v
-    no_worse = np.all(F <= f, axis=1)
-    no_better = np.all(F >= f, axis=1)
-    beats = (V < v) | (same & no_worse & ~no_better)
-    equal = same & no_worse & no_better
-    beaten = (V > v) | (same & no_better & ~no_worse)
-    return bool(np.any(beats | equal)), beaten
-
-
 def assess(F: FloatArray, V: FloatArray, cur_f: FloatArray, cur_v: float, f: FloatArray, v: float) -> tuple[int, bool, BoolArray]:
     """``(relation, rejected, beaten)`` for the mutant ``(f, v)``.
 
@@ -100,22 +84,6 @@ def assess(F: FloatArray, V: FloatArray, cur_f: FloatArray, cur_v: float, f: Flo
         return 1, False, np.zeros(F.shape[0], dtype=np.bool_)
     rejected, beaten = compare_with_archive(F, V, f, v)
     return relation, rejected, beaten
-
-
-def crowded_members(F: FloatArray, f: FloatArray, bisections: int) -> IntArray:
-    """The members of the most crowded cells of a full archive, when the mutant's cell holds fewer members.
-
-    The grid spans the archive and the mutant. Returns no member when the mutant's cell is as crowded
-    as the most crowded one, so the mutant does not increase the archive's diversity.
-    """
-    lower, upper = bounds_of(np.vstack([F, f.reshape(1, -1)]))
-    member_cells, _ = grid_cells(F, lower, upper, bisections)
-    m_cell, _ = grid_cells(f, lower, upper, bisections)
-    counts = member_crowding(member_cells, bisections)
-    most = int(counts.max())
-    if point_crowding(member_cells, m_cell[0], True) >= most:
-        return np.empty(0, dtype=np.int64)
-    return np.flatnonzero(counts == most).astype(np.int64)
 
 
 def less_crowded(F: FloatArray, f: FloatArray, cur_f: FloatArray, bisections: int) -> bool:
@@ -215,10 +183,7 @@ __all__ = [
     "Outcome",
     "ReferenceKernels",
     "assess",
-    "compare_with_archive",
-    "crowded_members",
     "dominance",
     "less_crowded",
     "paes_step",
-    "violations",
 ]

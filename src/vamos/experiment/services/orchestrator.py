@@ -66,6 +66,7 @@ def run_single(
             "cmoeams": variations.cmoeams,
             "pps": variations.pps,
             "paes": variations.paes,
+            "pesa2": variations.pesa2,
         },
         track_genealogy=track_genealogy,
     )
