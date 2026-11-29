@@ -1513,7 +1513,8 @@ development markers; they are not prior public releases.
 - Studio, tuning, visualization, provider integrations, plugin interfaces, and
   non-stable CLI commands remain experimental.
 
-[Unreleased]: https://github.com/vamos-optimization/VAMOS/compare/v1.5.2...HEAD
+[Unreleased]: https://github.com/vamos-optimization/VAMOS/compare/v1.5.3...HEAD
+[1.5.3]: https://github.com/vamos-optimization/VAMOS/releases/tag/v1.5.3
 [1.5.2]: https://github.com/vamos-optimization/VAMOS/releases/tag/v1.5.2
 [1.5.1]: https://github.com/vamos-optimization/VAMOS/releases/tag/v1.5.1
 [1.5.0]: https://github.com/vamos-optimization/VAMOS/releases/tag/v1.5.0
