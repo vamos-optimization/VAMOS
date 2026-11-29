@@ -152,6 +152,7 @@ ALGORITHMS = [
     "pps",
     "paes",
     "gde3",
+    "pesa2",
 ]
 
 

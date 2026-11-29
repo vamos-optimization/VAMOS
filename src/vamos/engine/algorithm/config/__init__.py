@@ -24,6 +24,7 @@ from .moead import MOEADConfig
 from .nsgaii import NSGAIIConfig
 from .nsgaiii import NSGAIIIConfig
 from .paes import PAESConfig
+from .pesa2 import PESA2Config
 from .pps import PPSConfig
 from .rvea import RVEAConfig
 from .smpso import SMPSOConfig
@@ -70,6 +71,8 @@ __all__ = [
     "PAESConfig",
     # GDE3
     "GDE3Config",
+    # PESA-II
+    "PESA2Config",
     # Plugin/custom
     "GenericAlgorithmConfig",
     # Typing helpers

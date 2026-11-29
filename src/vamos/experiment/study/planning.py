@@ -10,6 +10,7 @@ from typing import Any, cast
 
 from vamos.engine.algorithm.catalog import (
     ENABLED_ALGORITHMS,
+    INTERNAL_POPULATION_STARTS,
     WEIGHT_VECTOR_POPULATIONS,
     initial_evaluations,
     minimum_violation,
@@ -288,13 +289,21 @@ def _validate_execution_shape(
             action="Correct the population configuration; no study directory was published.",
         )
     _reject_below_minimum(algorithm, candidate, pop_size=population, selection=config.get("selection"))
-    initial = initial_evaluations(algorithm, population, n_obj=n_obj, weight_vectors=config.get("weight_vectors"))
+    initial = initial_evaluations(
+        algorithm,
+        population,
+        n_obj=n_obj,
+        weight_vectors=config.get("weight_vectors"),
+        internal_population_size=config.get("internal_population_size"),
+    )
     if budget < initial:
         if algorithm.lower() in WEIGHT_VECTOR_POPULATIONS:
             expected = (
                 f"integer >= the {initial} evaluations of the initial population of {algorithm}, one per weight vector "
                 f"generated from pop_size={population} for {n_obj} objectives"
             )
+        elif algorithm.lower() in INTERNAL_POPULATION_STARTS:
+            expected = f"integer >= the {initial} evaluations of the initial internal population of {algorithm}"
         elif initial == population:
             expected = f"integer >= resolved initial population size ({population})"
         else:

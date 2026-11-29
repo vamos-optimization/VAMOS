@@ -62,6 +62,12 @@ from vamos.engine.tuning.racing.bridge import (
     build_paes_integer_config_space,
     build_paes_mixed_config_space,
     build_paes_permutation_config_space,
+    # PESA-II
+    build_pesa2_binary_config_space,
+    build_pesa2_config_space,
+    build_pesa2_integer_config_space,
+    build_pesa2_mixed_config_space,
+    build_pesa2_permutation_config_space,
     # RVEA
     build_rvea_binary_config_space,
     build_rvea_config_space,
@@ -169,6 +175,12 @@ REGISTRY: list[tuple[str, str, Any]] = [
     ("paes_mixed", "mixed", build_paes_mixed_config_space),
     # GDE3 (development after 1.5.2): DE/rand/1/bin alone
     ("gde3", "real", build_gde3_config_space),
+    # PESA-II (development after 1.5.2)
+    ("pesa2", "real", build_pesa2_config_space),
+    ("pesa2_permutation", "permutation", build_pesa2_permutation_config_space),
+    ("pesa2_binary", "binary", build_pesa2_binary_config_space),
+    ("pesa2_integer", "integer", build_pesa2_integer_config_space),
+    ("pesa2_mixed", "mixed", build_pesa2_mixed_config_space),
 ]
 
 # Problem to use for each encoding in Tier 2.

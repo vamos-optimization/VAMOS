@@ -47,6 +47,7 @@
     "NSGAIIConfig",
     "NSGAIIIConfig",
     "PAESConfig",
+    "PESA2Config",
     "PPSConfig",
     "ProbabilityExpression",
     "ProbabilityValue",

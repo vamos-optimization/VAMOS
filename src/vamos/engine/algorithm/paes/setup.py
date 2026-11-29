@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
+from vamos.engine.algorithm.components.grid_archive import violations
 from vamos.engine.algorithm.components.hooks import get_live_viz
 from vamos.engine.algorithm.components.lifecycle import evaluate_batch, get_eval_strategy
 from vamos.engine.algorithm.components.metrics import setup_hv_tracker
@@ -22,7 +23,7 @@ from vamos.engine.variation.pipeline import VariationPipeline
 from vamos.engine.variation.protocol import MutationName, RepairConfigValue
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
 
-from .acceptance import REFERENCE_KERNELS, violations
+from .acceptance import REFERENCE_KERNELS
 from .mutation import build_paes_mutation
 from .state import PAESState
 

@@ -20,6 +20,7 @@ Choose the configuration class for the algorithm passed to `optimize`. These cla
 | `pps` | [`PPSConfig`](pps.md) (development after 1.5.2) |
 | `paes` | [`PAESConfig`](paes.md) (development after 1.5.2) |
 | `gde3` | [`GDE3Config`](gde3.md) (development after 1.5.2) |
+| `pesa2` | [`PESA2Config`](pesa2.md) (development after 1.5.2) |
 
 ## Explicit configuration
 

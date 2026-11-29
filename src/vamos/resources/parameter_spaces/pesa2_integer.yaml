@@ -1,0 +1,55 @@
+# The integer tuning space of PESA-II, region-based selection in PESA (Corne et al., 2001 and 2000).
+# Development after 1.5.2. The defaults are PESA2Config.default(encoding="integer"): 5 bisections, an internal
+# population of 10 and the papers' crossover rate 0.7, with SBX of index 20 and polynomial mutation 1/n and 20.
+# Region-based selection is PESA-II's own: the space has no selection.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: pesa2_integer
+algorithm: pesa2
+encoding: integer
+description: The integer tuning space of PESA-II, region-based selection in PESA.
+parameters:
+  # The adaptive grid divides each objective's range over the archive into 2 ** bisections intervals.
+  bisections: {type: int, default: 5, range: [2, 8], role: structural}
+  # The candidates each generation makes, the papers' internal population (IP); a tuned one is at most pop_size.
+  internal_population_size: {type: int, default: 10, range: [2, 50], role: structural}
+  external_archive:
+    type: categorical
+    default: none
+    role: adaptive
+    values:
+      none: {}
+      unbounded: {}
+      bounded:
+        conditional_parameters:
+          archive_prune_policy: {type: categorical, default: crowding, values: [crowding, hv, mc_hv, knn, maxmin, ref_dirs], role: adaptive}
+  crossover:
+    type: categorical
+    default: sbx
+    role: operator
+    global_sub_parameters:
+      crossover_probability: {type: real, default: 0.7, range: [0.5, 1.0], role: operator_rate}
+    values:
+      uniform: {}
+      arithmetic: {}
+      sbx:
+        conditional_parameters:
+          sbx_distribution_index: {type: real, default: 20.0, range: [5.0, 40.0], role: operator_rate}
+  mutation:
+    type: categorical
+    default: polynomial
+    role: operator
+    global_sub_parameters:
+      mutation_probability_factor: {type: real, default: 1.0, range: [0.25, 3.0], role: operator_rate}
+    values:
+      reset: {}
+      creep:
+        conditional_parameters:
+          creep_step: {type: int, default: 1, range: [1, 5], role: operator_rate}
+      polynomial:
+        conditional_parameters:
+          polynomial_mutation_distribution_index: {type: real, default: 20.0, range: [5.0, 40.0], role: operator_rate}
+      gaussian:
+        conditional_parameters:
+          gaussian_sigma: {type: real, default: 1.0, range: [0.1, 5.0], role: operator_rate}
+      boundary: {}

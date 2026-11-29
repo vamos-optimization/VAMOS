@@ -259,6 +259,26 @@ def build_gde3_config_space() -> AlgorithmConfigSpace:
     return _view("gde3")
 
 
+def build_pesa2_config_space() -> AlgorithmConfigSpace:
+    return _view("pesa2")
+
+
+def build_pesa2_permutation_config_space() -> AlgorithmConfigSpace:
+    return _view("pesa2_permutation")
+
+
+def build_pesa2_mixed_config_space() -> AlgorithmConfigSpace:
+    return _view("pesa2_mixed")
+
+
+def build_pesa2_binary_config_space() -> AlgorithmConfigSpace:
+    return _view("pesa2_binary")
+
+
+def build_pesa2_integer_config_space() -> AlgorithmConfigSpace:
+    return _view("pesa2_integer")
+
+
 __all__ = [
     # NSGA-II
     "build_nsgaii_config_space",
@@ -336,4 +356,10 @@ __all__ = [
     "build_paes_integer_config_space",
     # GDE3
     "build_gde3_config_space",
+    # PESA-II
+    "build_pesa2_config_space",
+    "build_pesa2_permutation_config_space",
+    "build_pesa2_mixed_config_space",
+    "build_pesa2_binary_config_space",
+    "build_pesa2_integer_config_space",
 ]

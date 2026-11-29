@@ -34,6 +34,7 @@ from vamos.engine.algorithm.config import (
     NSGAIIConfig,
     NSGAIIIConfig,
     PAESConfig,
+    PESA2Config,
     PPSConfig,
     RVEAConfig,
     SMPSOConfig,
@@ -193,6 +194,7 @@ ALGORITHMS: tuple[tuple[str, Callable[[], Any]], ...] = (
     ("pps", lambda: PPSConfig.default(pop_size=8, n_var=6)),
     ("paes", lambda: PAESConfig.default(pop_size=8, n_var=6)),
     ("gde3", lambda: GDE3Config.default(pop_size=8)),
+    ("pesa2", lambda: PESA2Config.default(pop_size=8, n_var=6)),
 )
 
 

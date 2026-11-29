@@ -87,6 +87,7 @@ class InvalidAlgorithmError(ConfigurationError):
             "nsgaii",
             "nsgaiii",
             "paes",
+            "pesa2",
             "pps",
             "rvea",
             "smpso",

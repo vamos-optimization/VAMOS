@@ -20,6 +20,7 @@ from vamos.engine.algorithm.config import (
     NSGAIIConfig,
     NSGAIIIConfig,
     PAESConfig,
+    PESA2Config,
     PPSConfig,
     RVEAConfig,
     SMPSOConfig,
@@ -63,6 +64,7 @@ _ALGORITHM_BLOCKS: dict[str, type] = {
     "pps": PPSConfig,
     "paes": PAESConfig,
     "gde3": GDE3Config,
+    "pesa2": PESA2Config,
 }
 
 _OPERATOR_SPEC_KEYS = ("crossover", "mutation", "selection", "repair", "aggregation")

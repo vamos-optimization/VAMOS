@@ -21,6 +21,7 @@ BUILT_IN_ALGORITHMS = (
     "nsgaii",
     "nsgaiii",
     "paes",
+    "pesa2",
     "pps",
     "rvea",
     "smpso",

@@ -56,6 +56,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [algorithms/gde3.md](../algorithms/gde3.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/ibea.md](../algorithms/ibea.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/paes.md](../algorithms/paes.md) | Tutorial | Tutorials → Algorithms | Add |
+| [algorithms/pesa2.md](../algorithms/pesa2.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/pps.md](../algorithms/pps.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/rvea.md](../algorithms/rvea.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/smpso.md](../algorithms/smpso.md) | Tutorial | Tutorials → Algorithms | Add |
@@ -187,6 +188,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [reference/api/algorithms/gde3.md](../reference/api/algorithms/gde3.md) | Reference | Reference → API Reference → Algorithm configuration → GDE3 | Add |
 | [reference/api/algorithms/ibea.md](../reference/api/algorithms/ibea.md) | Reference | Reference → API Reference → Algorithm configuration → IBEA | Keep |
 | [reference/api/algorithms/paes.md](../reference/api/algorithms/paes.md) | Reference | Reference → API Reference → Algorithm configuration → PAES | Add |
+| [reference/api/algorithms/pesa2.md](../reference/api/algorithms/pesa2.md) | Reference | Reference → API Reference → Algorithm configuration → PESA-II | Add |
 | [reference/api/algorithms/pps.md](../reference/api/algorithms/pps.md) | Reference | Reference → API Reference → Algorithm configuration → PPS | Add |
 | [reference/api/algorithms/index.md](../reference/api/algorithms/index.md) | Reference | Reference → API Reference → Algorithm configuration → Overview | Keep |
 | [reference/api/algorithms/moead.md](../reference/api/algorithms/moead.md) | Reference | Reference → API Reference → Algorithm configuration → MOEA/D | Keep |

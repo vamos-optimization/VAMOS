@@ -26,8 +26,9 @@ Choose a built-in algorithm through its public identifier in `optimize()`. Start
 | PPS | `pps` | [Push and pull search for constrained problems](../algorithms/pps.md) | [PPSConfig](api/algorithms/pps.md) |
 | PAES | `paes` | [An archived (1+1) evolution strategy](../algorithms/paes.md) | [PAESConfig](api/algorithms/paes.md) |
 | GDE3 | `gde3` | [Generalized differential evolution](../algorithms/gde3.md) | [GDE3Config](api/algorithms/gde3.md) |
+| PESA-II | `pesa2` | [Region-based selection from an archive with an adaptive grid](../algorithms/pesa2.md) | [PESA2Config](api/algorithms/pesa2.md) |
 
-To query the installed registry, use `available_algorithms()` from `vamos.algorithms`; see [discovery](api/discovery.md). **All nine built-in identifiers of VAMOS 1.1.0 and their public configuration classes are Stable** under the [1.x stability policy](../project/stability-and-versioning.md). **VAMOS 1.2.0:** `ccmo`, `ctaea`, `top`, `cmoeams`, `CCMOConfig`, `CTAEAConfig`, `ToPConfig` and `CMOEAMSConfig` are new and not yet covered by the 1.0 compatibility baseline. **Development after 1.5.2:** `pps`, `paes`, `gde3`, `PPSConfig`, `PAESConfig` and `GDE3Config` are new and not covered by it either. Stable API status is a compatibility commitment, not evidence that every combination of algorithm, operator and problem has been validated.
+To query the installed registry, use `available_algorithms()` from `vamos.algorithms`; see [discovery](api/discovery.md). **All nine built-in identifiers of VAMOS 1.1.0 and their public configuration classes are Stable** under the [1.x stability policy](../project/stability-and-versioning.md). **VAMOS 1.2.0:** `ccmo`, `ctaea`, `top`, `cmoeams`, `CCMOConfig`, `CTAEAConfig`, `ToPConfig` and `CMOEAMSConfig` are new and not yet covered by the 1.0 compatibility baseline. **Development after 1.5.2:** `pps`, `paes`, `gde3`, `pesa2`, `PPSConfig`, `PAESConfig`, `GDE3Config` and `PESA2Config` are new and not covered by it either. Stable API status is a compatibility commitment, not evidence that every combination of algorithm, operator and problem has been validated.
 
 ## Capability matrix
 
@@ -51,6 +52,7 @@ This table describes the **VAMOS 1.5.2 package**. Changes since 1.0.0 are listed
 | PPS | R (differential evolution) | None in the push stage; epsilon-level replacement shrinking to the feasibility rule in the pull stage | Output set of feasible solutions; optional external result archive | NumPy / Numba / MooCore | Development after 1.5.2 |
 | PAES | R / B / I / P / M (mutation only) | Constrained dominance, the violation before the objectives, against the current solution and the archive | Archive of `pop_size` non-dominated solutions with an adaptive grid (the result); optional external result archive | NumPy / Numba / MooCore | Development after 1.5.2 |
 | GDE3 | R (differential evolution) | Constraint-domination: feasibility first, then Pareto dominance on each constraint's violation or on the objectives | Optional external result archive | NumPy / Numba / MooCore | Development after 1.5.2 |
+| PESA-II | R / B / I / P / M (crossover and mutation) | Constrained dominance, the violation before the objectives, within the internal population and against the archive | Archive of `pop_size` non-dominated solutions with an adaptive grid (the result); optional external result archive | NumPy / Numba / MooCore | Development after 1.5.2 |
 
 **Evidence and scope.** The encoding families are exercised by repository operator-combination tests and encoding integration tests. Historical real-coded, unconstrained ZDT1 smoke runs were checked for all nine algorithms on each of the three backends against the installed 1.0.0 package. That is not a validation of the full encoding × constraints × archive × backend Cartesian product, nor a convergence or speed benchmark. Custom operators and untested combinations require a representative check before a large study. SMPSO rejects standalone binary, integer and permutation encodings; its mixed path requires mixed-variable mutation.
 
@@ -290,6 +292,7 @@ the range of each variable.
 | Constrained problems whose feasible regions are small or far from the unconstrained front | [ToP](../algorithms/top.md) | Real variables; budget of at least `pop_size`; phase 1 can take up to 90% of the budget |
 | Constrained problems where the objectives and the constraints must be balanced | [CMOEA-MS](../algorithms/cmoeams.md) | Budget of at least `pop_size`; GA or DE variation; `feasible_ratio_threshold` (lambda) switches the stage |
 | A simple baseline: local search from one solution, one evaluation at a time | [PAES](../algorithms/paes.md) | Any encoding; mutation only; `pop_size` is the archive, the most solutions the result holds |
+| An archive that steers the search toward the sparsely covered regions of the front | [PESA-II](../algorithms/pesa2.md) | Any encoding; `pop_size` is the archive and `internal_population_size` (10) the candidates of each generation; budget of at least the internal population |
 | Constrained problems whose infeasible regions block the way to the front | [PPS](../algorithms/pps.md) | Real variables; weight vectors for `pop_size`; enough generations to switch before `Tc` |
 | Differential evolution for real variables, with or without constraints | [GDE3](../algorithms/gde3.md) | Real variables; `pop_size >= 4`; CR and F suited to the problem (the defaults are jMetal's, 0.5 and 0.5) |
 
@@ -377,7 +380,7 @@ configuration, they resolve the same configuration except for these
 differences, which `tests/experiment/test_cli_api_parity.py` keeps listed:
 
 - Result mode: the command line returns `non_dominated` for AGE-MOEA, CCMO,
-  CMOEA-MS, C-TAEA, GDE3, IBEA, MOEA/D, PAES, PPS, RVEA, SMS-EMOA, SPEA2 and ToP, where
+  CMOEA-MS, C-TAEA, GDE3, IBEA, MOEA/D, PAES, PESA-II, PPS, RVEA, SMS-EMOA, SPEA2 and ToP, where
   `optimize` returns `population`. NSGA-II, NSGA-III and SMPSO agree.
 - NSGA-III: the command line derives the reference directions from the
   population when the run starts; `optimize` records the lattice's divisions.
@@ -575,6 +578,7 @@ never compiles problem evaluation.
 | RVEA | SBX, polynomial mutation | Angle-penalized survival and reference-vector adaptation (vectorized NumPy) |
 | PAES (development after 1.5.2) | Its default mutation (polynomial, then clipping), the comparisons with the current solution and the archive, and the grid's crowding | Other mutations, through the variation pipeline; the updates of the archive |
 | GDE3 (development after 1.5.2) | The crowding-distance pruning of the front that overflows | DE/rand/1/bin, the selection and the non-dominated sorting under constraint-domination (vectorized NumPy) |
+| PESA-II (development after 1.5.2) | The comparisons of each candidate with the archive, and the grid that chooses the member that leaves an over-full archive | Region-based selection (vectorized NumPy); the variation, through the variation pipeline; the updates of the archive |
 
 **VAMOS 1.2.0:** steady-state NSGA-II (`.steady_state()`, one
 offspring per step) runs each step as a few compiled calls under

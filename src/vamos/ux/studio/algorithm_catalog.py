@@ -26,6 +26,7 @@ ALGORITHM_LABELS: dict[str, str] = {
     "pps": "PPS",
     "paes": "PAES",
     "gde3": "GDE3",
+    "pesa2": "PESA-II",
 }
 
 _SPACE_SUFFIX = {

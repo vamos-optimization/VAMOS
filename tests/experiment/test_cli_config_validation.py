@@ -775,6 +775,23 @@ _CTAEA_W3D_100 = {
             {"algorithm": "gde3", "problem": "zdt1", "population_size": 10, "max_evaluations": 9}, 2, "--population-size", id="gde3-9"
         ),
         pytest.param({"algorithm": "gde3", "problem": "zdt1", "population_size": 10, "max_evaluations": 10}, 0, "", id="gde3-10"),
+        # PESA-II's initial internal population takes its own size, 10 by default, whatever the size of its archive.
+        pytest.param(
+            {"algorithm": "pesa2", "problem": "zdt1", "population_size": 100, "max_evaluations": 9}, 2, "at least 10", id="pesa2-9"
+        ),
+        pytest.param({"algorithm": "pesa2", "problem": "zdt1", "population_size": 100, "max_evaluations": 10}, 0, "", id="pesa2-10"),
+        pytest.param(
+            {"algorithm": "pesa2", "problem": "zdt1", "population_size": 2, "max_evaluations": 4, "pesa2": {"internal_population_size": 4}},
+            0,
+            "",
+            id="pesa2-internal-4",
+        ),
+        pytest.param(
+            {"algorithm": "pesa2", "problem": "zdt1", "population_size": 2, "max_evaluations": 3, "pesa2": {"internal_population_size": 4}},
+            2,
+            "at least 4",
+            id="pesa2-internal-3",
+        ),
     ],
 )
 def test_the_budget_must_cover_the_initial_population_of_the_algorithm(monkeypatch, capsys, tmp_path, defaults, code, message):

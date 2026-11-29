@@ -10,6 +10,7 @@ from numpy.typing import NDArray
 if TYPE_CHECKING:
     from .moead_kernels import MOEADSteadyStateKernels
     from .paes_kernels import PAESKernels
+    from .pesa2_kernels import PESA2Kernels
 
 FloatArray: TypeAlias = NDArray[np.float64]
 RealArray: TypeAlias = NDArray[np.floating[Any]]
@@ -417,6 +418,10 @@ class KernelBackend(ABC):
         kernels guarantees the same mutants and decisions as that path for the
         same draws (development after 1.5.2).
         """
+        return None
+
+    def pesa2_kernels(self) -> PESA2Kernels | None:
+        """Optional compiled PESA-II archive comparisons and grid, with the NumPy reference's decisions (development after 1.5.2)."""
         return None
 
     # -------- Evolutionary kernels --------

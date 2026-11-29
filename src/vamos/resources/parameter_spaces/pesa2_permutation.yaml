@@ -1,0 +1,39 @@
+# The permutation tuning space of PESA-II, region-based selection in PESA (Corne et al., 2001 and 2000).
+# Development after 1.5.2. The defaults are PESA2Config.default(encoding="permutation"): 5 bisections, an internal
+# population of 10 and the papers' crossover rate 0.7, with order crossover and a swap of probability 0.1.
+# Region-based selection is PESA-II's own: the space has no selection.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: pesa2_permutation
+algorithm: pesa2
+encoding: permutation
+description: The permutation tuning space of PESA-II, region-based selection in PESA.
+parameters:
+  # The adaptive grid divides each objective's range over the archive into 2 ** bisections intervals.
+  bisections: {type: int, default: 5, range: [2, 8], role: structural}
+  # The candidates each generation makes, the papers' internal population (IP); a tuned one is at most pop_size.
+  internal_population_size: {type: int, default: 10, range: [2, 50], role: structural}
+  external_archive:
+    type: categorical
+    default: none
+    role: adaptive
+    values:
+      none: {}
+      unbounded: {}
+      bounded:
+        conditional_parameters:
+          archive_prune_policy: {type: categorical, default: crowding, values: [crowding, hv, mc_hv, knn, maxmin, ref_dirs], role: adaptive}
+  crossover:
+    type: categorical
+    default: ox
+    role: operator
+    global_sub_parameters:
+      crossover_probability: {type: real, default: 0.7, range: [0.5, 1.0], role: operator_rate}
+    values: [ox, pmx, edge, cycle, position, aex]
+  mutation:
+    type: categorical
+    default: swap
+    role: operator
+    global_sub_parameters:
+      mutation_prob: {type: real, default: 0.1, range: [0.01, 0.5], role: operator_rate}
+    values: [swap, insert, scramble, inversion, displacement, two_opt]

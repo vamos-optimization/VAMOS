@@ -11,9 +11,9 @@ import pytest
 import vamos
 from vamos.algorithms import PAESConfig
 from vamos.engine.algorithm.catalog import initial_evaluations, minimum_violation
+from vamos.engine.algorithm.components.grid_archive import crowding_of, grid_cells, member_crowding, violations
 from vamos.engine.algorithm.paes import PAES, PAESState, paes_step
-from vamos.engine.algorithm.paes.acceptance import REFERENCE_KERNELS, dominance, violations
-from vamos.engine.algorithm.paes.grid import crowding_of, grid_cells, member_crowding
+from vamos.engine.algorithm.paes.acceptance import REFERENCE_KERNELS, dominance
 from vamos.engine.algorithm.paes.mutation import PolynomialClipMutation, build_paes_mutation
 from vamos.engine.algorithm.registry import get_builtin_algorithm_names, resolve_algorithm
 from vamos.engine.variation.pipeline import VariationPipeline

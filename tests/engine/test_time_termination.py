@@ -25,6 +25,7 @@ ALGORITHMS = (
     "nsgaii",
     "nsgaiii",
     "paes",
+    "pesa2",
     "pps",
     "rvea",
     "smpso",
@@ -63,7 +64,7 @@ def test_every_algorithm_stops_at_the_time_limit(algorithm: str, clock: _Clock) 
     result = _run(algorithm, ("max_time", 3))
 
     evaluations = int(result.data["evaluations"])
-    # At least the initial population: 20 individuals, or PAES's one solution.
+    # At least the initial population: 20 individuals, PAES's one solution or PESA-II's internal population of 10.
     assert initial_evaluations(algorithm, 20) <= evaluations <= 20 * 10
     assert result.meta["time_limit_reached"] is True
 

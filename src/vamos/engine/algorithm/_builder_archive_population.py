@@ -17,6 +17,7 @@ from vamos.engine.algorithm.config import (
     IBEAConfig,
     NSGAIIConfig,
     PAESConfig,
+    PESA2Config,
     SMSEMOAConfig,
     SPEA2Config,
 )
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
     from vamos.engine.algorithm.ibea import IBEA
     from vamos.engine.algorithm.nsgaii import NSGAII
     from vamos.engine.algorithm.paes import PAES
+    from vamos.engine.algorithm.pesa2 import PESA2
     from vamos.engine.algorithm.smsemoa import SMSEMOA
     from vamos.engine.algorithm.spea2 import SPEA2
 
@@ -263,10 +265,39 @@ def build_paes_algorithm(
     )
 
 
+def build_pesa2_algorithm(
+    *,
+    kernel: KernelBackend,
+    problem: ProblemProtocol,
+    pop_size: int,
+    pesa2_variation: dict[str, Any] | None,
+) -> tuple[PESA2, AlgorithmConfigProtocol]:
+    """PESA-II with an archive of ``pop_size`` and its default crossover and mutation for the problem's encoding, unless overridden.
+
+    The block's ``crossover``, ``mutation`` and ``repair`` are its operators; ``internal_population_size``,
+    ``bisections`` and the other fields of :class:`PESA2Config` apply as given.
+    """
+    encoding = resolve_problem_encoding(problem)
+    default = PESA2Config.default(pop_size=pop_size, n_var=problem.n_var, encoding=encoding)
+    var_cfg = resolve_variation_config(
+        encoding=encoding, overrides=pesa2_variation, defaults={"crossover": default.crossover, "mutation": default.mutation}
+    )
+    builder = PESA2Config.builder()
+    builder.pop_size(pop_size)
+    apply_operator_config(builder, method_name="crossover", operator_cfg=var_cfg["crossover"], key="crossover")
+    apply_operator_config(builder, method_name="mutation", operator_cfg=var_cfg["mutation"], key="mutation")
+    apply_optional_operator_config(builder, method_name="repair", operator_cfg=var_cfg.get("repair"), key="repair", encoding=encoding)
+    return cast(
+        "tuple[PESA2, AlgorithmConfigProtocol]",
+        finalize_algorithm(algorithm_name="pesa2", builder=builder, kernel=kernel, block=pesa2_variation),
+    )
+
+
 __all__ = [
     "build_ibea_algorithm",
     "build_nsgaii_algorithm",
     "build_paes_algorithm",
+    "build_pesa2_algorithm",
     "build_smsemoa_algorithm",
     "build_spea2_algorithm",
 ]

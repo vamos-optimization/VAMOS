@@ -17,6 +17,7 @@ from .moead import MOEADConfig
 from .nsgaii import NSGAIIConfig
 from .nsgaiii import NSGAIIIConfig
 from .paes import PAESConfig
+from .pesa2 import PESA2Config
 from .pps import PPSConfig
 from .rvea import RVEAConfig
 from .smpso import SMPSOConfig
@@ -44,6 +45,7 @@ _DEFAULT_FACTORIES: dict[str, Callable[..., AlgorithmConfigProtocol]] = {
     "pps": PPSConfig.default,
     "paes": PAESConfig.default,
     "gde3": GDE3Config.default,
+    "pesa2": PESA2Config.default,
 }
 
 # The built-in algorithm each configuration class configures.
@@ -64,6 +66,7 @@ _CONFIG_ALGORITHMS: dict[type, str] = {
     PPSConfig: "pps",
     PAESConfig: "paes",
     GDE3Config: "gde3",
+    PESA2Config: "pesa2",
 }
 
 
