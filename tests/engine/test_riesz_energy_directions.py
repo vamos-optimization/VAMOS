@@ -339,3 +339,25 @@ def test_study_planning_rejects_a_method_with_a_lattice(algorithm: str) -> None:
 
     with pytest.raises(UnresolvedStudyTaskError, match="INVALID_REFERENCE_DIRECTIONS"):
         vamos.plan_study(spec)
+
+
+@pytest.mark.parametrize("algorithm", sorted(BUILD))
+@pytest.mark.parametrize("pop_size", [2, RIESZ_ENERGY_MAX_POINTS + 1])
+def test_study_planning_rejects_a_population_the_method_cannot_place(algorithm: str, pop_size: int) -> None:
+    """Riesz s-energy places from n_obj to RIESZ_ENERGY_MAX_POINTS vectors, so planning rejects other populations."""
+    from vamos.experiment.study.errors import UnresolvedStudyTaskError
+
+    spec = vamos.StudySpec(
+        problems=["dtlz2"],
+        algorithms=[algorithm],
+        seeds=[0],
+        pop_size=pop_size,
+        n_obj=3,
+        max_evaluations=2 * pop_size,
+        engine="numpy",
+        algorithm_configs={algorithm: {FIELDS[algorithm]: dict(ENERGY)}},
+    )
+
+    with pytest.raises(UnresolvedStudyTaskError, match="REFERENCE_DIRECTION_POPULATION_MISMATCH") as caught:
+        vamos.plan_study(spec)
+    assert caught.value.field == "$.matrix[0].pop_size"

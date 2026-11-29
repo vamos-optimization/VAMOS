@@ -28,7 +28,7 @@ from vamos.foundation.encoding import normalize_encoding
 from .errors import DuplicateStudyTaskError, InvalidStudySpecError, StudyError, UnresolvedStudyTaskError
 from .identity import compute_plan_id, compute_task_digest, compute_task_id
 from .models import SCHEMA_VERSION, PlanTask, ResolvedStudyPlan, StudySpec
-from .reference_planning import validate_nsgaiii_reference_directions, validate_rvea_reference_directions
+from .reference_planning import validate_nsgaiii_reference_directions, validate_rvea_reference_directions, validate_weight_vector_method
 from .serialization import document_self_hash
 
 
@@ -298,6 +298,8 @@ def _validate_execution_shape(
         validate_nsgaiii_reference_directions(config, population=population, n_obj=n_obj, index=candidate.index)
     if algorithm.lower() == "rvea":
         validate_rvea_reference_directions(config, population=population, n_obj=n_obj, index=candidate.index)
+    if algorithm.lower() in {"moead", "pps"}:
+        validate_weight_vector_method(config, population=population, n_obj=n_obj, index=candidate.index)
     return population
 
 

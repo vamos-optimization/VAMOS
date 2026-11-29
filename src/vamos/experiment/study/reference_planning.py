@@ -3,7 +3,8 @@
 Planning never reads an external source of vectors: a path is rejected, and a lattice must fit the
 population (NSGA-III needs at least one individual per direction, RVEA exactly one per vector).
 Development after 1.5.2: a generated set (``method``, such as ``"riesz_energy"``) has one vector per
-individual, so it always fits; its options are checked as the run checks them.
+individual, so it fits a population from ``n_obj`` to ``RIESZ_ENERGY_MAX_POINTS`` individuals; its options
+and the population are checked as the run checks them, for the weight vectors of MOEA/D and PPS too.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from math import comb
 from typing import Any
 
 from vamos.engine.algorithm.components.weight_vectors import vector_source
-from vamos.engine.reference_directions import two_layer_shared
+from vamos.engine.reference_directions import RIESZ_ENERGY_MAX_POINTS, two_layer_shared
 from vamos.foundation.exceptions import ConfigurationError
 
 from .errors import UnresolvedStudyTaskError
@@ -41,7 +42,7 @@ def validate_nsgaiii_reference_directions(config: Mapping[str, Any], *, populati
             actual="external path",
             action="Remove the reference-direction path; planning never follows external scientific inputs.",
         )
-    if _generated(raw, "reference_directions", index):
+    if _generated(raw, "reference_directions", index, population=population, n_obj=n_obj):
         return
     if isinstance(divisions, bool) or not isinstance(divisions, int) or divisions < 1:
         raise UnresolvedStudyTaskError(
@@ -66,8 +67,12 @@ def validate_nsgaiii_reference_directions(config: Mapping[str, Any], *, populati
         )
 
 
-def _generated(raw: Mapping[str, Any], field: str, index: int) -> bool:
-    """Whether ``raw`` generates one vector per individual (``method``), its options checked. Development after 1.5.2."""
+def _generated(raw: Mapping[str, Any], field: str, index: int, *, population: int, n_obj: int) -> bool:
+    """Whether ``raw`` generates one vector per individual (``method``), its options and the population checked.
+
+    Development after 1.5.2. The Riesz s-energy set places from ``n_obj`` to ``RIESZ_ENERGY_MAX_POINTS``
+    vectors, so another population is rejected, as the run would reject it.
+    """
     if raw.get("method") is None:
         return False
     try:
@@ -81,6 +86,15 @@ def _generated(raw: Mapping[str, Any], field: str, index: int) -> bool:
             actual=dict(raw),
             action=str(exc),
         ) from exc
+    if not n_obj <= population <= RIESZ_ENERGY_MAX_POINTS:
+        raise UnresolvedStudyTaskError(
+            operation="resolve study plan",
+            reason="REFERENCE_DIRECTION_POPULATION_MISMATCH",
+            field=f"$.matrix[{index}].pop_size",
+            expected=f"from {n_obj} to {RIESZ_ENERGY_MAX_POINTS} for n_obj={n_obj} and method={raw['method']!r}",
+            actual=population,
+            action=f"Use a pop_size from {n_obj} to {RIESZ_ENERGY_MAX_POINTS}: the method places one vector per individual.",
+        )
     return True
 
 
@@ -112,6 +126,16 @@ def _inner_divisions(raw: Mapping[str, Any], field: str, index: int, *, division
     return inner
 
 
+def validate_weight_vector_method(config: Mapping[str, Any], *, population: int, n_obj: int, index: int) -> None:
+    """Check the generated weight vectors (``method``) of MOEA/D or PPS against the population. Development after 1.5.2.
+
+    Their other weight vectors are checked when the run starts, which records the failure of a task without them.
+    """
+    weights = config.get("weight_vectors")
+    if isinstance(weights, Mapping):
+        _generated(weights, "weight_vectors", index, population=population, n_obj=n_obj)
+
+
 def validate_rvea_reference_directions(config: Mapping[str, Any], *, population: int, n_obj: int, index: int) -> None:
     vectors = config.get("reference_vectors")
     if vectors is not None and not isinstance(vectors, Mapping):
@@ -133,7 +157,7 @@ def validate_rvea_reference_directions(config: Mapping[str, Any], *, population:
             actual="external path",
             action="Remove the reference-vector path; planning never follows external scientific inputs.",
         )
-    if _generated(vectors, "reference_vectors", index):
+    if _generated(vectors, "reference_vectors", index, population=population, n_obj=n_obj):
         return
     # VAMOS 1.5.0: reference_vectors.divisions takes the place of n_partitions.
     use_divisions = vectors.get("divisions") is not None
@@ -161,4 +185,4 @@ def validate_rvea_reference_directions(config: Mapping[str, Any], *, population:
         )
 
 
-__all__ = ["validate_nsgaiii_reference_directions", "validate_rvea_reference_directions"]
+__all__ = ["validate_nsgaiii_reference_directions", "validate_rvea_reference_directions", "validate_weight_vector_method"]
