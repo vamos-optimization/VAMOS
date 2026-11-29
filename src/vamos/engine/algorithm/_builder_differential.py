@@ -1,0 +1,44 @@
+"""Internal builder for GDE3, the differential-evolution algorithm without crossover or mutation operators."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, cast
+
+from vamos.engine.algorithm._builder_common import apply_optional_operator_config, finalize_algorithm, resolve_problem_encoding
+from vamos.engine.algorithm.config import AlgorithmConfigProtocol, GDE3Config
+from vamos.foundation.kernel.backend import KernelBackend
+from vamos.foundation.problem.types import ProblemProtocol
+
+if TYPE_CHECKING:
+    from vamos.engine.algorithm.gde3 import GDE3
+
+
+def build_gde3_algorithm(
+    *,
+    kernel: KernelBackend,
+    problem: ProblemProtocol,
+    pop_size: int,
+    gde3_variation: dict[str, Any] | None,
+) -> tuple[GDE3, AlgorithmConfigProtocol]:
+    """GDE3 with NP = ``pop_size`` and jMetal's CR = 0.5 and F = 0.5, unless the ``gde3`` block sets them.
+
+    GDE3's variation is DE/rand/1/bin alone, for real variables: the block's ``repair`` is its only
+    operator, and ``cr``, ``f`` and the other fields of :class:`GDE3Config` apply as given.
+    """
+    encoding = resolve_problem_encoding(problem)
+    if encoding != "real":
+        raise ValueError(f"GDE3's differential evolution needs real variables; the problem's encoding is {encoding!r}.")
+    block = gde3_variation or {}
+    builder = GDE3Config.builder()
+    builder.pop_size(pop_size)
+    repair = block.get("repair")
+    apply_optional_operator_config(
+        builder, method_name="repair", operator_cfg=None if repair == "auto" else repair, key="repair", encoding=encoding
+    )
+    return cast(
+        "tuple[GDE3, AlgorithmConfigProtocol]",
+        finalize_algorithm(algorithm_name="gde3", builder=builder, kernel=kernel, block=block),
+    )
+
+
+__all__ = ["build_gde3_algorithm"]

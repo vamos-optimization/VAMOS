@@ -20,6 +20,7 @@ ENABLED_ALGORITHMS = (
     "cmoeams",
     "pps",
     "paes",
+    "gde3",
     "pesa2",
 )
 
@@ -38,6 +39,8 @@ OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
 # two individuals, as its GA variation pairs its parents two by two. PPS draws two distinct
 # parents from each neighbourhood, so it needs two subproblems; it decomposes any number of objectives.
 # PAES mutates one current solution and keeps an archive of at least one, for any number of objectives.
+# GDE3 draws three vectors different from each other and from the target, so it needs four; with one
+# objective its selection is DE's (development after 1.5.2).
 # PESA-II draws its parents with replacement from an archive of at least one, for any number of objectives.
 ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "nsgaii": {"pop_size": 2, "n_obj": 1},
@@ -55,6 +58,7 @@ ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "cmoeams": {"pop_size": 2, "n_obj": 1},
     "pps": {"pop_size": 2, "n_obj": 1},
     "paes": {"pop_size": 1, "n_obj": 1},
+    "gde3": {"pop_size": 4, "n_obj": 1},
     "pesa2": {"pop_size": 1, "n_obj": 1},
 }
 
@@ -90,6 +94,7 @@ _LABELS = {
     "cmoeams": "CMOEA-MS",
     "pps": "PPS",
     "paes": "PAES",
+    "gde3": "GDE3",
     "pesa2": "PESA-II",
 }
 

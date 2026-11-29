@@ -12,6 +12,7 @@ from vamos.engine.algorithm.config import (
     CCMOConfig,
     CMOEAMSConfig,
     CTAEAConfig,
+    GDE3Config,
     IBEAConfig,
     MOEADConfig,
     NSGAIIConfig,
@@ -132,6 +133,9 @@ _ALGORITHMS: tuple[tuple[str, str, Callable[[], Any], dict[str, int]], ...] = (
     # PAES: an archive of 6 on a constrained problem with three objectives, and an archive of 4 that fills.
     ("paes", "c1dtlz1", lambda: PAESConfig.default(pop_size=6, n_var=7), {"n_var": 7, "n_obj": 3}),
     ("paes", "zdt1", lambda: PAESConfig.default(pop_size=4, n_var=6), {"n_var": 6}),
+    # GDE3: a constrained problem with three objectives, and a budget that ends inside a generation.
+    ("gde3", "c1dtlz1", lambda: GDE3Config.default(pop_size=6), {"n_var": 7, "n_obj": 3}),
+    ("gde3", "zdt1", lambda: GDE3Config.default(pop_size=5), {"n_var": 6}),
     # PESA-II: an archive of 6 on a constrained problem, whose second internal population the budget cuts to 2; an archive of 4 that fills.
     ("pesa2", "c1dtlz1", lambda: PESA2Config.default(pop_size=6, n_var=7), {"n_var": 7, "n_obj": 3}),
     ("pesa2", "zdt1", _pesa2_small_internal, {"n_var": 6}),

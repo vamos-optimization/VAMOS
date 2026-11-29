@@ -160,6 +160,7 @@ AlgorithmName: TypeAlias = Literal[
     "cmoeams",
     "pps",
     "paes",
+    "gde3",
     "pesa2",
 ]
 

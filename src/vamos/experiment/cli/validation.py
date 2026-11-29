@@ -210,6 +210,7 @@ def finalize_args(
     args.cmoeams_variation = defaults.get("cmoeams", {})
     args.pps_variation = defaults.get("pps", {})
     args.paes_variation = defaults.get("paes", {})
+    args.gde3_variation = defaults.get("gde3", {})
     args.pesa2_variation = defaults.get("pesa2", {})
 
     return args

@@ -16,6 +16,7 @@ ALGORITHM_VARIANT_GROUPS: dict[str, set[str]] = {
     "cmoeams": {"cmoeams"},
     "pps": {"pps"},
     "paes": {"paes", "paes_permutation", "paes_mixed", "paes_binary", "paes_integer"},
+    "gde3": {"gde3"},
     "pesa2": {"pesa2", "pesa2_permutation", "pesa2_mixed", "pesa2_binary", "pesa2_integer"},
 }
 
@@ -80,6 +81,7 @@ VARIANT_TO_CANONICAL: dict[str, str] = {
     "paes_mixed": "paes",
     "paes_binary": "paes",
     "paes_integer": "paes",
+    "gde3": "gde3",
     "pesa2": "pesa2",
     "pesa2_permutation": "pesa2",
     "pesa2_mixed": "pesa2",

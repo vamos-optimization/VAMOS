@@ -53,6 +53,7 @@ ADDED_AFTER_1_3_0 = {
     "paes_integer",
     "paes_permutation",
     "paes_mixed",
+    "gde3",
     *(f"pesa2{suffix}" for suffix in ("", "_binary", "_integer", "_permutation", "_mixed")),
 }
 

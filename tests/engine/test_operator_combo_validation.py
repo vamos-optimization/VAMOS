@@ -27,6 +27,8 @@ from vamos.engine.tuning.racing.bridge import (
     build_agemoea_integer_config_space,
     build_agemoea_mixed_config_space,
     build_agemoea_permutation_config_space,
+    # GDE3
+    build_gde3_config_space,
     # IBEA
     build_ibea_binary_config_space,
     build_ibea_config_space,
@@ -171,6 +173,8 @@ REGISTRY: list[tuple[str, str, Any]] = [
     ("paes_binary", "binary", build_paes_binary_config_space),
     ("paes_integer", "integer", build_paes_integer_config_space),
     ("paes_mixed", "mixed", build_paes_mixed_config_space),
+    # GDE3 (development after 1.5.2): DE/rand/1/bin alone
+    ("gde3", "real", build_gde3_config_space),
     # PESA-II (development after 1.5.2)
     ("pesa2", "real", build_pesa2_config_space),
     ("pesa2_permutation", "permutation", build_pesa2_permutation_config_space),

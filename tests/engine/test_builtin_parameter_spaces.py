@@ -273,7 +273,8 @@ def test_the_mutation_probability_is_a_factor_of_one_over_n(name: str) -> None:
     # mutation takes the factor: its probability is 1/n.
     space = grammar(name)
     names = set(space.names())
-    if space.encoding == "permutation" and space.algorithm != "nsgaii":
+    if (space.encoding == "permutation" and space.algorithm != "nsgaii") or space.algorithm == "gde3":
+        # GDE3 (development after 1.5.2) varies by DE/rand/1/bin alone and has no mutation.
         assert "mutation_probability_factor" not in names
         return
     if space.encoding == "mixed":

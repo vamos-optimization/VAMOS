@@ -81,6 +81,7 @@ class InvalidAlgorithmError(ConfigurationError):
             "ccmo",
             "cmoeams",
             "ctaea",
+            "gde3",
             "ibea",
             "moead",
             "nsgaii",

@@ -25,9 +25,10 @@ Choose a built-in algorithm through its public identifier in `optimize()`. Start
 | CMOEA-MS | `cmoeams` | [Two stages for constrained problems](../algorithms/cmoeams.md) | [CMOEAMSConfig](api/algorithms/cmoeams.md) |
 | PPS | `pps` | [Push and pull search for constrained problems](../algorithms/pps.md) | [PPSConfig](api/algorithms/pps.md) |
 | PAES | `paes` | [An archived (1+1) evolution strategy](../algorithms/paes.md) | [PAESConfig](api/algorithms/paes.md) |
+| GDE3 | `gde3` | [Generalized differential evolution](../algorithms/gde3.md) | [GDE3Config](api/algorithms/gde3.md) |
 | PESA-II | `pesa2` | [Region-based selection from an archive with an adaptive grid](../algorithms/pesa2.md) | [PESA2Config](api/algorithms/pesa2.md) |
 
-To query the installed registry, use `available_algorithms()` from `vamos.algorithms`; see [discovery](api/discovery.md). **All nine built-in identifiers of VAMOS 1.1.0 and their public configuration classes are Stable** under the [1.x stability policy](../project/stability-and-versioning.md). **VAMOS 1.2.0:** `ccmo`, `ctaea`, `top`, `cmoeams`, `CCMOConfig`, `CTAEAConfig`, `ToPConfig` and `CMOEAMSConfig` are new and not yet covered by the 1.0 compatibility baseline. **Development after 1.5.2:** `pps`, `paes`, `pesa2`, `PPSConfig`, `PAESConfig` and `PESA2Config` are new and not covered by it either. Stable API status is a compatibility commitment, not evidence that every combination of algorithm, operator and problem has been validated.
+To query the installed registry, use `available_algorithms()` from `vamos.algorithms`; see [discovery](api/discovery.md). **All nine built-in identifiers of VAMOS 1.1.0 and their public configuration classes are Stable** under the [1.x stability policy](../project/stability-and-versioning.md). **VAMOS 1.2.0:** `ccmo`, `ctaea`, `top`, `cmoeams`, `CCMOConfig`, `CTAEAConfig`, `ToPConfig` and `CMOEAMSConfig` are new and not yet covered by the 1.0 compatibility baseline. **Development after 1.5.2:** `pps`, `paes`, `gde3`, `pesa2`, `PPSConfig`, `PAESConfig`, `GDE3Config` and `PESA2Config` are new and not covered by it either. Stable API status is a compatibility commitment, not evidence that every combination of algorithm, operator and problem has been validated.
 
 ## Capability matrix
 
@@ -50,6 +51,7 @@ This table describes the **VAMOS 1.5.2 package**. Changes since 1.0.0 are listed
 | CMOEA-MS | R / B / I / P / M (two-parent crossovers; DE variation: R) | SPEA2 fitness on [density, normalized violation] in stage A; violation first in stage B | Optional external result archive | NumPy / Numba / MooCore | New in 1.2.0 |
 | PPS | R (differential evolution) | None in the push stage; epsilon-level replacement shrinking to the feasibility rule in the pull stage | Output set of feasible solutions; optional external result archive | NumPy / Numba / MooCore | Development after 1.5.2 |
 | PAES | R / B / I / P / M (mutation only) | Constrained dominance, the violation before the objectives, against the current solution and the archive | Archive of `pop_size` non-dominated solutions with an adaptive grid (the result); optional external result archive | NumPy / Numba / MooCore | Development after 1.5.2 |
+| GDE3 | R (differential evolution) | Constraint-domination: feasibility first, then Pareto dominance on each constraint's violation or on the objectives | Optional external result archive | NumPy / Numba / MooCore | Development after 1.5.2 |
 | PESA-II | R / B / I / P / M (crossover and mutation) | Constrained dominance, the violation before the objectives, within the internal population and against the archive | Archive of `pop_size` non-dominated solutions with an adaptive grid (the result); optional external result archive | NumPy / Numba / MooCore | Development after 1.5.2 |
 
 **Evidence and scope.** The encoding families are exercised by repository operator-combination tests and encoding integration tests. Historical real-coded, unconstrained ZDT1 smoke runs were checked for all nine algorithms on each of the three backends against the installed 1.0.0 package. That is not a validation of the full encoding × constraints × archive × backend Cartesian product, nor a convergence or speed benchmark. Custom operators and untested combinations require a representative check before a large study. SMPSO rejects standalone binary, integer and permutation encodings; its mixed path requires mixed-variable mutation.
@@ -292,6 +294,7 @@ the range of each variable.
 | A simple baseline: local search from one solution, one evaluation at a time | [PAES](../algorithms/paes.md) | Any encoding; mutation only; `pop_size` is the archive, the most solutions the result holds |
 | An archive that steers the search toward the sparsely covered regions of the front | [PESA-II](../algorithms/pesa2.md) | Any encoding; `pop_size` is the archive and `internal_population_size` (10) the candidates of each generation; budget of at least the internal population |
 | Constrained problems whose infeasible regions block the way to the front | [PPS](../algorithms/pps.md) | Real variables; weight vectors for `pop_size`; enough generations to switch before `Tc` |
+| Differential evolution for real variables, with or without constraints | [GDE3](../algorithms/gde3.md) | Real variables; `pop_size >= 4`; CR and F suited to the problem (the defaults are jMetal's, 0.5 and 0.5) |
 
 These are starting points for a study, not objective-count cut-offs or performance rankings. Compare algorithms using explicit budgets, repeated seeds and the same problem formulation.
 
@@ -329,7 +332,7 @@ NSGA-III and RVEA require a population compatible with the configured reference 
 
 **VAMOS 1.2.0:** NSGA-III needs at least one individual per reference direction (N >= H) instead of exactly one, as Deb and Jain, jMetal and pymoo do; 100 individuals with 12 divisions and three objectives run with 91 directions, and fewer than 91 fail. Without `divisions`, NSGA-III uses the complete Das-Dennis lattice with the most directions that fit in `pop_size`; VAMOS 1.1.0 and earlier cut the next larger lattice to `pop_size` directions and lost the extreme direction of the first objective. With two objectives, NSGA-III and RVEA default to `pop_size - 1` divisions, or 99 without `pop_size`, instead of 6. RVEA and MOEA/D still need exactly one individual per vector; RVEA then keeps one survivor per occupied vector, so its population can end smaller than `pop_size` (see [RVEA](../algorithms/rvea.md)).
 
-**VAMOS 1.2.0:** `optimize` and study planning check each built-in algorithm's smallest population and number of objectives before the run and raise `ConfigurationError` (or, when planning, `UnresolvedStudyTaskError` with `INVALID_POPULATION_SIZE` or `UNSUPPORTED_OBJECTIVE_COUNT`) that names the minimum. NSGA-II, IBEA, AGE-MOEA, MOEA/D, NSGA-III and RVEA need `pop_size >= 2` (for NSGA-II and IBEA the selection decides: a tournament needs as many individuals as its size, 2 by default, and random, Boltzmann, ranking and SUS selection one); SMS-EMOA, AGE-MOEA, NSGA-III and RVEA need at least two objectives. The table is `vamos.engine.algorithm.catalog.ALGORITHM_MINIMUMS`. VAMOS 1.1.0 failed later with an error from the parent tournament or from moocore, and AGE-MOEA ran a single-objective problem.
+**VAMOS 1.2.0:** `optimize` and study planning check each built-in algorithm's smallest population and number of objectives before the run and raise `ConfigurationError` (or, when planning, `UnresolvedStudyTaskError` with `INVALID_POPULATION_SIZE` or `UNSUPPORTED_OBJECTIVE_COUNT`) that names the minimum. NSGA-II, IBEA, AGE-MOEA, MOEA/D, NSGA-III and RVEA need `pop_size >= 2` (for NSGA-II and IBEA the selection decides: a tournament needs as many individuals as its size, 2 by default, and random, Boltzmann, ranking and SUS selection one); SMS-EMOA, AGE-MOEA, NSGA-III and RVEA need at least two objectives; **development after 1.5.2:** GDE3 needs `pop_size >= 4`, as its three DE vectors differ from each other and from the target. The table is `vamos.engine.algorithm.catalog.ALGORITHM_MINIMUMS`. VAMOS 1.1.0 failed later with an error from the parent tournament or from moocore, and AGE-MOEA ran a single-objective problem.
 
 **VAMOS 1.2.0:** with `pop_size`, `NSGAIIIConfig.default()` uses the complete lattice with the most directions that fit in it, for any number of objectives (four divisions, 70 directions, for 100 individuals and five objectives, which used to fail with six divisions and 210 directions); `RVEAConfig.default()` uses the lattice of exactly `pop_size` vectors and otherwise fails at once naming the nearest valid sizes, such as 91 or 105 for three objectives. Without `pop_size`, both still use 12 divisions for three objectives and 6 for four or more.
 
@@ -355,7 +358,7 @@ configuration, they resolve the same configuration except for these
 differences, which `tests/experiment/test_cli_api_parity.py` keeps listed:
 
 - Result mode: the command line returns `non_dominated` for AGE-MOEA, CCMO,
-  CMOEA-MS, C-TAEA, IBEA, MOEA/D, PAES, PESA-II, PPS, RVEA, SMS-EMOA, SPEA2 and ToP, where
+  CMOEA-MS, C-TAEA, GDE3, IBEA, MOEA/D, PAES, PESA-II, PPS, RVEA, SMS-EMOA, SPEA2 and ToP, where
   `optimize` returns `population`. NSGA-II, NSGA-III and SMPSO agree.
 - NSGA-III: the command line derives the reference directions from the
   population when the run starts; `optimize` records the lattice's divisions.
@@ -552,6 +555,7 @@ never compiles problem evaluation.
 | AGE-MOEA | Non-dominated ranking, tournament selection, SBX, polynomial mutation, greedy survival scores | Front normalization and pairwise Minkowski distances |
 | RVEA | SBX, polynomial mutation | Angle-penalized survival and reference-vector adaptation (vectorized NumPy) |
 | PAES (development after 1.5.2) | Its default mutation (polynomial, then clipping), the comparisons with the current solution and the archive, and the grid's crowding | Other mutations, through the variation pipeline; the updates of the archive |
+| GDE3 (development after 1.5.2) | The crowding-distance pruning of the front that overflows | DE/rand/1/bin, the selection and the non-dominated sorting under constraint-domination (vectorized NumPy) |
 | PESA-II (development after 1.5.2) | The comparisons of each candidate with the archive, and the grid that chooses the member that leaves an over-full archive | Region-based selection (vectorized NumPy); the variation, through the variation pipeline; the updates of the archive |
 
 **VAMOS 1.2.0:** steady-state NSGA-II (`.steady_state()`, one

@@ -17,6 +17,7 @@ from .agemoea import AGEMOEAConfig
 from .ccmo import CCMOConfig
 from .cmoeams import CMOEAMSConfig
 from .ctaea import CTAEAConfig
+from .gde3 import GDE3Config
 from .generic import GenericAlgorithmConfig
 from .ibea import IBEAConfig
 from .moead import MOEADConfig
@@ -68,6 +69,8 @@ __all__ = [
     "PPSConfig",
     # PAES
     "PAESConfig",
+    # GDE3
+    "GDE3Config",
     # PESA-II
     "PESA2Config",
     # Plugin/custom

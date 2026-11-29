@@ -15,6 +15,7 @@ BUILT_IN_ALGORITHMS = (
     "ccmo",
     "cmoeams",
     "ctaea",
+    "gde3",
     "ibea",
     "moead",
     "nsgaii",

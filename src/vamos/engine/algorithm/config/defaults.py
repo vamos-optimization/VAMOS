@@ -11,6 +11,7 @@ from .agemoea import AGEMOEAConfig
 from .ccmo import CCMOConfig
 from .cmoeams import CMOEAMSConfig
 from .ctaea import CTAEAConfig
+from .gde3 import GDE3Config
 from .ibea import IBEAConfig
 from .moead import MOEADConfig
 from .nsgaii import NSGAIIConfig
@@ -43,6 +44,7 @@ _DEFAULT_FACTORIES: dict[str, Callable[..., AlgorithmConfigProtocol]] = {
     "cmoeams": CMOEAMSConfig.default,
     "pps": PPSConfig.default,
     "paes": PAESConfig.default,
+    "gde3": GDE3Config.default,
     "pesa2": PESA2Config.default,
 }
 
@@ -63,6 +65,7 @@ _CONFIG_ALGORITHMS: dict[type, str] = {
     CMOEAMSConfig: "cmoeams",
     PPSConfig: "pps",
     PAESConfig: "paes",
+    GDE3Config: "gde3",
     PESA2Config: "pesa2",
 }
 

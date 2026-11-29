@@ -243,7 +243,9 @@ def test_cmoeams_de_variant_reaches_its_configuration_field() -> None:
     ("parameter", "fields"),
     [
         ("crossover_eta", ("crossover",)),
-        ("de_f", ("crossover",)),
+        # The crossover 'de' of ToP, PPS, CCMO and CMOEA-MS, or GDE3's field f.
+        ("de_f", ("crossover", "f")),
+        ("de_cr", ("crossover", "cr")),
         ("de_variant", ("de_variant",)),
         ("gaussian_sigma", ("mutation",)),
         # Configurations without the field take the factor as their mutation probability.

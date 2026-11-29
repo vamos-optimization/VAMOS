@@ -25,6 +25,7 @@ ALGORITHM_LABELS: dict[str, str] = {
     "cmoeams": "CMOEA-MS",
     "pps": "PPS",
     "paes": "PAES",
+    "gde3": "GDE3",
     "pesa2": "PESA-II",
 }
 
@@ -127,6 +128,9 @@ def config_fields_for(parameter: str) -> tuple[str, ...]:
         return ("reference_point",)
     if parameter.startswith("selection"):
         return ("selection",)
+    if parameter in {"de_cr", "de_f"}:
+        # DE's rate and scale factor: parameters of the crossover 'de', or GDE3's fields cr and f (development after 1.5.2).
+        return ("crossover", parameter[len("de_") :])
     if parameter == "de_variant":
         # CMOEA-MS's DE variant is a field of its own, not a parameter of the crossover.
         return ("de_variant",)
