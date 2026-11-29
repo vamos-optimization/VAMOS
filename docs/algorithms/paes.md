@@ -80,7 +80,7 @@ PAES varies by mutation alone, so it runs every encoding of VAMOS: real variable
 
 ## Budget
 
-The initial solution takes one evaluation, whatever `pop_size` is, so any positive budget runs; with the opposition-based initializer, it takes two. Each step then takes one evaluation, and budgets are exact. The `n_gen` criterion counts generations of `pop_size` evaluations, as for every algorithm, so `("n_gen", 250)` with an archive of 100 is 25,000 evaluations. A generation is `pop_size` mutants after the initial solution: an `("hv", ...)` termination is checked and a live callback gets a generation at the end of each one, and the mutants of a generation that the budget cuts short as one more. A live callback's `should_stop` and a `("max_time", ...)` limit are checked after every step.
+The initial solution takes one evaluation, whatever `pop_size` is, so any positive budget runs; with the opposition-based initializer, it takes two. Each step then takes one evaluation, and budgets are exact. The `n_gen` criterion counts generations of `pop_size` evaluations, as for every algorithm, so `("n_gen", 250)` with an archive of 100 is 25,000 evaluations. A generation is `pop_size` mutants after the initial solution: an `("hv", ...)` termination is checked, on the rows the result reports, and a live callback gets a generation at the end of each one, and the mutants of a generation that the budget cuts short as one more. A live callback's `should_stop` and a `("max_time", ...)` limit are checked after every step.
 
 ## Engines
 
