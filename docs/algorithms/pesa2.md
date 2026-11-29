@@ -33,12 +33,13 @@ result = optimize(
 print(result.data["evaluations"])  # 25000
 print(result.data["generation"])  # 2499
 print(result.F.shape)  # (100, 2)
-print(round(float(np.max(result.F[:, 1] - (1 - np.sqrt(result.F[:, 0])))), 4))  # 0.0163
-print(round(float(result.F[:, 0].min()), 4), round(float(result.F[:, 0].max()), 4))  # 0.0008 0.9857
-print(np.unique(result.F, axis=0).shape[0])  # 90
+gap = result.F[:, 1] - (1 - np.sqrt(result.F[:, 0]))
+print(bool(gap.max() < 0.05))  # True
+print(bool(result.F[:, 0].max() - result.F[:, 0].min() > 0.9))  # True
+print(bool(np.unique(result.F, axis=0).shape[0] < 100))  # True
 ```
 
-The archive filled: `result.F` holds its 100 solutions, mutually non-dominated, none of them more than 0.0163 above ZDT1's front `f2 = 1 - sqrt(f1)`, and spread over `f1` from 0.001 to 0.99. They have 90 distinct objective vectors: a candidate that repeats an archive member is not dominated by it, so it may enter, as PESA's rule reads. `result.data["population"]` is the archive and `result.data["internal_population"]` the last internal population. A generation is one internal population, so the 24,990 evaluations after the initial internal population of 10 make 2,499 generations.
+The archive filled: `result.F` holds its 100 solutions, mutually non-dominated, all within 0.05 of ZDT1's front `f2 = 1 - sqrt(f1)` (about 0.016 above it) and spread over more than 0.9 of the range of `f1`. Some of them repeat an objective vector (90 distinct ones in this run): a candidate that repeats an archive member is not dominated by it, so it may enter, as PESA's rule reads. `result.data["population"]` is the archive and `result.data["internal_population"]` the last internal population. A generation is one internal population, so the 24,990 evaluations after the initial internal population of 10 make 2,499 generations. The example prints properties rather than the values themselves: NumPy's floating-point functions, such as the power function of the polynomial mutation, may differ in their last bit from one machine to another, and the run then follows another path of the same quality.
 
 ## How it works
 
