@@ -30,10 +30,24 @@ def _same_fields(built: dict[str, Any], stored: dict[str, Any]) -> dict[str, tup
     return {key: (value, built.get(key)) for key, value in stored.items() if built.get(key) != value}
 
 
+def _built(name: str, assignment: dict[str, Any], stored: dict[str, Any]) -> dict[str, Any]:
+    """The configuration an assignment builds now, with the population that VAMOS 1.3.0 ran.
+
+    Development after 1.5.3: MOEA/D runs its sampled population with three or more objectives, which has
+    weight vectors (the Riesz s-energy set), where VAMOS 1.3.0 ran the largest lattice up to it. With the
+    population of 1.3.0, a lattice size, the assignment builds the configuration of 1.3.0.
+    """
+    built = _plain(config_from_assignment(name, dict(assignment)).to_dict())
+    if name.startswith("moead") and built["pop_size"] != stored["pop_size"]:
+        assert built["pop_size"] == assignment["pop_size"], assignment
+        built = _plain(config_from_assignment(name, {**assignment, "pop_size": stored["pop_size"]}).to_dict())
+    return built
+
+
 @pytest.mark.parametrize("name", sorted(FIXTURE))
 def test_an_assignment_of_1_3_0_builds_the_same_configuration(name: str) -> None:
     for entry in FIXTURE[name]:
-        built = _plain(config_from_assignment(name, dict(entry["assignment"])).to_dict())
+        built = _built(name, entry["assignment"], entry["config"])
         assert _same_fields(built, entry["config"]) == {}, entry["assignment"]
 
 
@@ -41,7 +55,7 @@ def test_an_assignment_of_1_3_0_builds_the_same_configuration(name: str) -> None
 def test_the_same_assignment_with_the_names_of_1_2_1_builds_it_too(name: str) -> None:
     for entry in FIXTURE[name]:
         earlier = bridge_assignment(entry["assignment"])
-        built = _plain(config_from_assignment(name, earlier).to_dict())
+        built = _built(name, earlier, entry["config"])
         assert _same_fields(built, entry["config"]) == {}, earlier
 
 
