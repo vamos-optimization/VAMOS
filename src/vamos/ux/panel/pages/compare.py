@@ -27,7 +27,7 @@ from vamos.ux.studio.comparison import (
     rank_algorithms,
     verdict_counts,
 )
-from vamos.ux.studio.comparison_export import comparison_html, comparison_latex, comparison_rows, ranking_latex, saes_csv, saes_metrics_csv
+from vamos.ux.studio.comparison_export import comparison_html, comparison_latex, comparison_rows, ranking_latex, saes_csv
 from vamos.ux.studio.comparison_stats import CORRECTIONS, attainment_surface_2d, rank_sum_p
 from vamos.ux.studio.data import RunRecord
 
@@ -198,9 +198,6 @@ class CompareState(param.Parameterized):
 
     def saes_results(self) -> io.StringIO:
         return io.StringIO(saes_csv(self.data) if isinstance(self.data, ComparisonData) else "")
-
-    def saes_metrics(self) -> io.StringIO:
-        return io.StringIO(saes_metrics_csv(self.data) if isinstance(self.data, ComparisonData) else "")
 
 
 def _table(rows: list[dict[str, object]]) -> Any:
@@ -405,8 +402,7 @@ def render_compare(study_dir: Path | None = None, focus_study: str | None = None
         pn.widgets.FileDownload(callback=state.comparison_tex, filename="vamos_comparison.tex", label="Comparison table (LaTeX)"),
         pn.widgets.FileDownload(callback=state.ranking_tex, filename="vamos_ranking.tex", label="Ranking table (LaTeX)"),
         pn.widgets.FileDownload(callback=state.comparisons_csv, filename="vamos_comparisons.csv", label="Comparisons (CSV)"),
-        pn.widgets.FileDownload(callback=state.saes_results, filename="vamos_saes_results.csv", label="SAES results (CSV)"),
-        pn.widgets.FileDownload(callback=state.saes_metrics, filename="vamos_saes_metrics.csv", label="SAES metrics (CSV)"),
+        pn.widgets.FileDownload(callback=state.saes_results, filename="vamos_saes.csv", label="SAES 2 data (CSV)"),
         max_width=380,
         sizing_mode="stretch_width",
     )
