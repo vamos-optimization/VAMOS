@@ -47,6 +47,13 @@ when it differs from the sampled one (see [Tuning](../../../topics/tuning.md#pop
 With `optimize`, a complete lattice still comes before a packaged file of the
 same size, and the populations of the other sizes are unchanged.
 
+**Development after 1.5.3:** `W8D_156.dat` and `W10D_275.dat` repeat the
+axes (148 and 265 of their vectors are distinct), so reading them, from a
+`path` or as the packaged weights of 156 individuals with eight objectives
+and 275 with ten, gives a `RuntimeWarning`; see
+[reference and weight vectors](../../algorithms.md#reference-and-weight-vectors)
+for which packaged files are lattices and which are not.
+
 **VAMOS 1.5.0:** `weight_vectors(divisions=H1, inner_divisions=H2)`
 runs Deb and Jain's two-layer lattice, the boundary lattice of `H1` divisions
 and the lattice of `H2` shrunk by half towards the centre of the simplex, with
