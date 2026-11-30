@@ -106,8 +106,8 @@ def build_nsgaii_config(assignment: dict[str, Any], *, mixed: bool = False) -> N
 def _moead_pop_size(assignment: dict[str, Any]) -> int:
     """The run's ``pop_size``; with ``n_obj`` in the assignment, the largest population up to it that has MOEA/D weights.
 
-    With three or more objectives MOEA/D runs only populations whose weights are a complete
-    Das-Dennis lattice or a packaged jMetal file, which the sampled range does not know about.
+    With three or more objectives MOEA/D runs the populations from ``n_obj`` to 5000, with a Das-Dennis lattice or
+    the Riesz s-energy set, and above 5000 only the lattices, which the sampled range does not know about.
     """
     pop_size = run_pop_size(assignment)
     if "n_obj" in assignment:

@@ -148,6 +148,15 @@ derived from the configuration, so verification rebuilds it like the rest of
 the resolved spec; a MOEA/D run stored before it does not match its
 reconstruction and is not verified as exact.
 
+**Development after 1.5.3:** `packaged_file` is no longer a source. A MOEA/D
+or PPS run without weight options whose population has no Das-Dennis lattice
+runs the Riesz s-energy set of seed 0, and its resolved configuration names it
+(`weight_vectors` with `method="riesz_energy"` and `seed=0`), so the record is
+`riesz_energy` with the digest of the vectors. Reconstruction refuses a stored
+spec whose `weight_vectors` record is `packaged_file`, with
+`ResolvedSpecMismatchError` naming the file, because its configuration does
+not name the vectors that the run read.
+
 **VAMOS 1.5.0:** MOEA/D's `weight_vectors` record also has the
 `source` `two_layer`, with `divisions` and `inner_divisions`. An NSGA-III or
 RVEA run whose configuration names a file or directory of vectors (`path` of

@@ -147,8 +147,8 @@ jMetal distributes weight vectors as text files named `W<m>D_<n>.dat`: n
 vectors for m objectives, one per line. VAMOS ships 31 of them in
 `vamos/resources/weights`. Some are lattices (`W3D_91.dat` is the lattice of
 12 divisions); others have sizes that no lattice has, such as `W3D_100.dat`
-and `W4D_100.dat`, so MOEA/D can run 100 individuals with three or four
-objectives.
+and `W4D_100.dat`, which give 100 vectors with three or four objectives to an
+algorithm that reads them.
 
 A useful measure of uniformity is each vector's distance to its nearest other
 vector: all equal for a lattice, spread out for an irregular set, and 0 for a
@@ -205,9 +205,11 @@ two layers m=8, 3 + 2  156 rows, 156 distinct, nearest neighbour 0.306 to 0.468
 - `W8D_156.dat` has the size of Deb and Jain's set for eight objectives, but
   its second layer is the lattice of 2 divisions without shrinking. Its eight
   corners repeat corners of the first layer, so only 148 of its 156 rows are
-  distinct. MOEA/D in VAMOS runs this file when it gets 8 objectives and 156
-  individuals without weight options; `weight_vectors(divisions=3,
-  inner_divisions=2)` gives the 156 distinct vectors instead.
+  distinct. VAMOS runs it only when a configuration names it with `path=`;
+  `weight_vectors(divisions=3, inner_divisions=2)` gives the 156 distinct
+  vectors instead. **Development after 1.5.3:** reading it warns that it repeats
+  8 of its 156 vectors; VAMOS 1.5.3 also ran it for MOEA/D with 8 objectives
+  and 156 individuals without weight options.
 
 Lattices exist only for the sizes C(p + m − 1, m − 1). Methods that place any
 number of well-spaced points on the simplex produce sets that VAMOS can read
@@ -216,6 +218,8 @@ the points by minimizing the sum of 1 / d^s over all pairs, which grows without
 bound as two points meet; VAMOS generates its sets for MOEA/D, PPS, NSGA-III and
 RVEA with `method="riesz_energy"` and a `seed`, one vector per individual (see
 [reference and weight vectors](../../reference/algorithms.md#reference-and-weight-vectors)).
+Without options, MOEA/D, PPS and RVEA take it, with seed 0, for every population
+that no lattice has, from m to 5000 individuals (**Development after 1.5.3**).
 With 100 vectors and three objectives its closest pair is about 0.10 apart, as
 in `W3D_100.dat`. Even spacing
 on the simplex is not even spacing on the front: where the solutions end up
@@ -259,11 +263,14 @@ as builder methods of the same names:
 The vectors are the population: MOEA/D and RVEA need exactly one individual per
 vector, NSGA-III at least one. Without options, each algorithm keeps its own
 rule. MOEA/D uses N evenly spaced vectors with two objectives and, with more,
-the lattice of exactly N vectors or the jMetal file of that size;
+the lattice of exactly N vectors or else the Riesz s-energy set of N vectors;
 `vamos.algorithms.moead_populations(m)` lists the populations it accepts.
 NSGA-III takes the largest complete lattice that fits in its population, and
 RVEA the lattice of `n_partitions` divisions (12 by default), which must have
-exactly N vectors.
+exactly N vectors; RVEA's default configuration for N individuals takes the
+lattice of N vectors or else the Riesz s-energy set. **Development after
+1.5.3:** MOEA/D used the jMetal file of size N where VAMOS shipped one, and
+RVEA's default raised an error without a lattice of N vectors.
 
 Given the same options, the three algorithms start from the same vectors.
 Here they all read `W3D_100.dat` from the directory of shipped files, on
@@ -336,10 +343,8 @@ first evaluation:
 import numpy as np
 
 from vamos import optimize
-from vamos.algorithms import NSGAIIIConfig, moead_populations
+from vamos.algorithms import NSGAIIIConfig
 from vamos.problems import DTLZ2
-
-print("MOEA/D runs these populations with 8 objectives:", moead_populations(8, max_pop_size=400))
 
 problem = DTLZ2(n_var=17, n_obj=8)
 for pop_size in (150, 156):
@@ -365,14 +370,14 @@ for pop_size in (150, 156):
 Output:
 
 ```text
-MOEA/D runs these populations with 8 objectives: (8, 36, 120, 156, 330)
 NSGA-III reference directions for divisions=3 and inner_divisions=2 (156) need pop_size >= 156 (pop_size=150). Increase pop_size or choose fewer reference directions.
 pop_size=156: 156 solutions, median distance to the origin 1.104
 ```
 
-MOEA/D's list holds the lattices of 1 to 4 divisions (8, 36, 120 and 330
-vectors) and 156, the size of the jMetal file. Other sizes need explicit
-weights, a file or two layers.
+MOEA/D and RVEA run 156 individuals with eight objectives without options
+too, from the Riesz s-energy set, and with `divisions=3, inner_divisions=2`
+from the two layers. **Development after 1.5.3:** MOEA/D ran jMetal's
+`W8D_156.dat` there, and RVEA needed the option.
 
 ## Key points
 
@@ -383,8 +388,9 @@ weights, a file or two layers.
   simplex, and one with interior vectors is huge. Deb and Jain add an inside
   layer of few divisions, shrunk towards the centre: 156 vectors for eight
   objectives with p₁ = 3 and p₂ = 2.
-- Weight files fill sizes that lattices lack; check their uniformity, for
-  example with nearest-neighbour distances, and watch for repeated rows.
+- The Riesz s-energy set and weight files fill sizes that lattices lack;
+  check the uniformity of a file, for example with nearest-neighbour
+  distances, and watch for repeated rows.
 - MOEA/D scalarizes with each vector, NSGA-III counts solutions per direction,
   and RVEA penalizes angles to each vector; with the Tchebycheff function,
   MOEA/D's solutions lie along 1/w rather than w.

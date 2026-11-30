@@ -19,10 +19,11 @@ def config_from_assignment(algorithm_name: str, assignment: dict[str, Any]) -> A
     Das-Dennis lattice with at most ``pop_size`` directions for ``n_obj`` (two objectives without
     it), or the lattice of ``n_partitions`` when the assignment has one. MOEA/D with ``n_obj`` runs the
     largest population, at most the sampled ``pop_size``, that has weight vectors, and so does PPS
-    (VAMOS 1.5.3): with three or
-    more objectives a complete Das-Dennis lattice or a packaged jMetal file (see
+    (VAMOS 1.5.3): with three or more objectives every population from ``n_obj`` to 5000, whose weights
+    are a complete Das-Dennis lattice or else the Riesz s-energy set, and above 5000 the lattices (see
     :func:`~vamos.engine.algorithm.components.weight_vectors.largest_weighted_population`);
-    without it, exactly ``pop_size``.
+    without it, exactly ``pop_size``. Development after 1.5.3: so a sampled population up to 5000 runs as
+    it is; VAMOS 1.5.3 ran the largest size up to it with a lattice or a packaged jMetal file.
 
     The assignment may name its parameters as the spaces do, after Evolver's names
     (``sbx_distribution_index``), or with the earlier names (``crossover_eta``); see
@@ -47,9 +48,11 @@ def assignment_adjustments(algorithm_name: str, assignment: dict[str, Any]) -> d
     """The values :func:`config_from_assignment` runs in place of sampled ones; ``{}`` when it runs them all.
 
     Only MOEA/D's and PPS's populations change: with ``n_obj`` of three or more in the assignment, a sampled
-    ``pop_size`` without weight vectors runs the largest population up to it that has them, so a
-    sampled 150 runs 136 with three objectives (``{"pop_size": 136}``). A population smaller than
-    any with weights gives ``{}``: ``config_from_assignment`` rejects it.
+    ``pop_size`` without weight vectors runs the largest population up to it that has them. Development
+    after 1.5.3: every population from ``n_obj`` to 5000 has them, so only a sampled population above
+    5000 without a lattice changes (6000 runs the 5995 vectors of the lattice of 108 divisions with three
+    objectives); VAMOS 1.5.3 ran 136 for a sampled 150. A population smaller than any with weights gives
+    ``{}``: ``config_from_assignment`` rejects it.
     """
     algo = algorithm_name.lower()
     assignment = sanitize_assignment(assignment)

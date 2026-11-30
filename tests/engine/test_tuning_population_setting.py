@@ -97,19 +97,21 @@ def _persist_moead_trial(output_dir: Path, pop_size: int, fixed_assignment: dict
 
 
 def test_tune_records_the_population_moead_runs_instead_of_the_fixed_one(tmp_path: Path) -> None:
-    # The trials hold no pop_size: the run's --pop-size is what MOEA/D replaces. 150 individuals
-    # have no weight vectors with three objectives, so it runs 136, a complete lattice.
-    record, summary = _persist_moead_trial(tmp_path / "adjusted", 150)
-    assert record["details"]["effective"] == {"pop_size": 136}
-    assert summary["best_config_effective"] == {"pop_size": 136}
+    # The trials hold no pop_size: the run's --pop-size is what MOEA/D replaces. 5001 individuals have no
+    # weight vectors with three objectives, beyond the Riesz s-energy set's 5000 and without a lattice, so it runs 5000.
+    record, summary = _persist_moead_trial(tmp_path / "adjusted", 5001)
+    assert record["details"]["effective"] == {"pop_size": 5000}
+    assert summary["best_config_effective"] == {"pop_size": 5000}
 
-    record, summary = _persist_moead_trial(tmp_path / "exact", 91)
-    assert "effective" not in record["details"]
-    assert summary["best_config_effective"] == {}
+    # Development after 1.5.3: 150 runs as it is, with the Riesz s-energy set, where VAMOS 1.5.3 ran 136.
+    for name, pop_size in (("exact", 91), ("riesz", 150)):
+        record, summary = _persist_moead_trial(tmp_path / name, pop_size)
+        assert "effective" not in record["details"]
+        assert summary["best_config_effective"] == {}
 
 
 def test_tune_records_the_population_of_the_smoke_profile(tmp_path: Path) -> None:
     # --smoke fixes the population in its profile, which the evaluator sets in every configuration.
-    record, summary = _persist_moead_trial(tmp_path / "smoke", 15, fixed_assignment={"pop_size": 150})
-    assert record["details"]["effective"] == {"pop_size": 136}
-    assert summary["best_config_effective"] == {"pop_size": 136}
+    record, summary = _persist_moead_trial(tmp_path / "smoke", 15, fixed_assignment={"pop_size": 5001})
+    assert record["details"]["effective"] == {"pop_size": 5000}
+    assert summary["best_config_effective"] == {"pop_size": 5000}

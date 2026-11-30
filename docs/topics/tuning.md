@@ -963,6 +963,14 @@ to 119, MOEA/D runs the 100 vectors of the packaged `W4D_100.dat`, which VAMOS
 lattice of six divisions. A saved assignment with such a population now builds
 100 individuals; the other populations are unchanged.
 
+**Development after 1.5.3:** MOEA/D and PPS run the sampled or fixed
+`pop_size` as it is for any population from `n_obj` to 5000, with the Riesz
+s-energy set of seed 0 as weights when no complete lattice has it, so trials
+no longer record an `effective` population there: `--pop-size 150` with three
+objectives runs 150 individuals, not 136, and `--pop-size 100` the Riesz
+s-energy set instead of jMetal's `W3D_100.dat`. RVEA keeps the largest lattice
+that fits, as NSGA-III does.
+
 `optuna` and `bohb_optuna` suggest parents before the parameters that depend on
 them, whatever their declaration order, and record only active suggestions in
 `trial.params`. `smac3` and `bohb` receive the dependencies as ConfigSpace

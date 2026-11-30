@@ -102,9 +102,10 @@ def moead_populations(n_obj: int, *, max_pop_size: int = 1000) -> tuple[int, ...
     MOEA/D gives each individual one weight vector. With one or two objectives every population
     from 2 has them (uniform weights). With three or more, a population has them when a complete
     Das-Dennis lattice has exactly that many vectors (``comb(H + n_obj - 1, n_obj - 1)`` for ``H``
-    divisions) or when VAMOS ships jMetal's file ``W{n_obj}D_{size}.dat`` (100 with three or four
-    objectives, 156 with eight). ``MOEADConfig.default(pop_size=...)`` and ``optimize`` accept exactly
-    these sizes, and ``vamos tune`` runs the largest one up to the sampled population.
+    divisions), and otherwise when it is in the range of the Riesz s-energy set, from ``n_obj`` to
+    5000 vectors: every population from ``n_obj`` to 5000, and above 5000 the lattices only.
+    ``MOEADConfig.default(pop_size=...)`` and ``optimize`` accept exactly these sizes, and
+    ``vamos tune`` runs the largest one up to the sampled population.
 
     Other populations need explicit weights: ``weight_vectors(path=...)`` with a file, or
     ``weight_vectors(divisions=H1, inner_divisions=H2)`` with Deb and Jain's two-layer lattice of
@@ -112,10 +113,17 @@ def moead_populations(n_obj: int, *, max_pop_size: int = 1000) -> tuple[int, ...
 
     **VAMOS 1.5.0:** new.
 
+    **Development after 1.5.3:** every population from ``n_obj`` to 5000, whose weights are the
+    Riesz s-energy set of seed 0 when no lattice has them; VAMOS 1.5.3 listed the lattices and the
+    sizes of the packaged jMetal files ``W{n_obj}D_{size}.dat`` (4, 10, 20, 35, 56, 84, 100, 120 and
+    165 with four objectives up to 200).
+
     Examples
     --------
-    >>> moead_populations(4, max_pop_size=200)
-    (4, 10, 20, 35, 56, 84, 100, 120, 165)
+    >>> moead_populations(4, max_pop_size=10)
+    (4, 5, 6, 7, 8, 9, 10)
+    >>> moead_populations(10, max_pop_size=6000)[-3:]
+    (4999, 5000, 5005)
     """
     from vamos.engine.algorithm.components.weight_vectors import weighted_populations
 
