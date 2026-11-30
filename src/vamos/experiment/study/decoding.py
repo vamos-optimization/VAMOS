@@ -59,7 +59,7 @@ def decode_spec(value: Mapping[str, Any]) -> StudySpec:
     try:
         spec = StudySpec(
             problems=_problem_array(matrix.get("problems"), "$.matrix.problems", role),
-            algorithms=_string_array(matrix.get("algorithms"), "$.matrix.algorithms", role),
+            algorithms=_algorithm_entries(matrix.get("algorithms"), "$.matrix.algorithms", role),
             seeds=_int_array(matrix.get("seeds"), "$.matrix.seeds", role),
             max_evaluations=_optional_int(defaults.get("max_evaluations"), "$.run_defaults.max_evaluations", role),
             pop_size=_optional_int(defaults.get("pop_size"), "$.run_defaults.pop_size", role),
@@ -312,6 +312,11 @@ def _problem_array(value: object, field: str, role: str) -> list[str | dict[str,
         _object(item, f"{field}[{index}]", role) if isinstance(item, Mapping) else _string(item, f"{field}[{index}]", role)
         for index, item in enumerate(_array(value, field, role))
     ]
+
+
+def _algorithm_entries(value: object, field: str, role: str) -> list[str] | dict[str, Any]:
+    """Algorithm names, or (development after 1.5.3) contenders by name, which StudySpec validates."""
+    return _object(value, field, role) if isinstance(value, Mapping) else _string_array(value, field, role)
 
 
 def _int_array(value: object, field: str, role: str) -> list[int]:

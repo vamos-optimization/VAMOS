@@ -188,6 +188,15 @@ gives one, is presentation: it is unique within a study, never enters a task or
 plan identity, and summary rows report it as `problem_label`. A spec without
 entry objects is byte-identical to its VAMOS 1.5.3 form.
 
+Development after 1.5.3: `matrix.algorithms` is an array of algorithm names or
+an object from contender names to contenders, each with exactly `algorithm` and
+either an optional nonempty `config` or both `space` and `values`. Canonical
+JSON orders contenders by name, and so does the plan's `plan_index`. Planning
+turns `space` and `values` into the algorithm's configuration; the resolved run
+spec records it and never the space. With contenders, `run_defaults.algorithm_configs`
+is empty. A contender's name never enters a task or plan identity, and summary
+rows report it as `contender`.
+
 ### 5.2 ResolvedStudyPlan
 
 Resolution occurs once, before output publication. Every plan task contains the
@@ -855,4 +864,4 @@ reconciles the ended prior single-process owner immediately; no lease expiry is
 modeled. SA-038 is limited to detectable same-process reentry refusal. Durable
 locks and live cross-process ownership remain Goal 6 work.
 Read-only planning uses the same resolver as creation and is governed by the separate
-[PL-001 through PL-023 specification](study_plan_acceptance_tests.md).
+[PL-001 through PL-024 specification](study_plan_acceptance_tests.md).

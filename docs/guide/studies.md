@@ -77,6 +77,53 @@ An entry takes `problem` and, optionally, `label`, `n_var`, `n_obj` and `problem
 
 Summary rows name each entry with `problem_label`: its `label`, or the problem name. Labels must be unique, so two entries of one problem need labels; planning refuses repeated labels with `DUPLICATE_PROBLEM_LABEL`. Labels are presentation only. They do not enter task or plan identity, and a study written with problem names alone plans to the same plan and task IDs as in VAMOS 1.5.3. VAMOS 1.5.3 and earlier cannot load a study whose specification uses entry objects.
 
+### Several configurations of one algorithm
+
+**Development after 1.5.3:** `algorithms` can be a mapping from a contender's name to a contender. One study then compares several configurations of one algorithm, such as NSGA-II with SBX and with differential evolution, or a tuned configuration with the default one:
+
+```python
+spec = StudySpec(
+    problems=["zdt1", "zdt2"],
+    algorithms={
+        "nsgaii": {"algorithm": "nsgaii"},
+        "nsgaii-de": {"algorithm": "nsgaii", "config": {"crossover": ["de", {}]}},
+        "nsgaii-tuned": {
+            "algorithm": "nsgaii",
+            "space": "nsgaii",
+            "values": {
+                "offspring_ratio": 1.0,
+                "selection": "tournament",
+                "tournament_size": 2,
+                "external_archive": "none",
+                "initial_solutions": "auto",
+                "crossover": "sbx",
+                "crossover_probability": 1.0,
+                "sbx_distribution_index": 5.0,
+                "mutation": "polynomial",
+                "mutation_probability_factor": 1.0,
+                "polynomial_mutation_distribution_index": 20.0,
+                "repair": "auto",
+            },
+        },
+    },
+    seeds=[0, 1],
+    max_evaluations=2_000,
+    pop_size=100,
+    engine="numpy",
+)
+```
+
+A contender gives `algorithm` and its configuration in one of two forms:
+
+- `config`: the configuration fields that `algorithm_configs` takes for that algorithm.
+- `space` and `values`: a configuration of a built-in parameter space, one of the spaces that `vamos tune` samples (see [Parameter spaces as grammars](../topics/tuning.md#parameter-spaces-as-grammars)). `values` holds a value for each parameter that the configuration activates, as a tuning result reports them. Planning turns it into the algorithm's configuration with the task's population and number of objectives, as tuning does.
+
+A contender with neither runs the algorithm's default configuration. Each task's resolved specification records the configuration it runs, so a replay needs neither the contender's name nor the parameter space. Summary rows name each task's contender in `contender`, which is the algorithm's name in the list form; the plan orders contenders by name.
+
+Contender names are presentation, like problem labels. Two contenders that resolve to the same configuration are one task, which planning refuses with `DUPLICATE_CANONICAL_TASK`. A name may be its own algorithm's name but not another algorithm's (`CONTENDER_NAME_COLLISION`). With contenders, `algorithm_configs` is refused, since each contender carries its configuration, and `"auto"` stays in the list form. Planning also refuses an unknown algorithm (`UNKNOWN_ALGORITHM`), a space that is not a built-in space of the contender's algorithm or of the problem's encoding (`UNKNOWN_PARAMETER_SPACE`, `UNRESOLVED_TASK`), and values that are not a configuration of the space (`INVALID_PARAMETER_VALUES`). As with `algorithm_configs`, a configuration can use only the operators that exact replay supports: a parameter-space configuration with BLX-α crossover is refused with `UNAVAILABLE_COMPONENT`.
+
+In VAMOS 1.5.3 an algorithm could appear once in a study, with one configuration from `algorithm_configs`. VAMOS 1.5.3 and earlier cannot load a study whose specification uses contenders.
+
 ## 2. Plan before spending the budget
 
 `plan_study(...)` resolves the matrix without creating a study or executing an optimization:
@@ -158,6 +205,7 @@ for row in summary.rows:
     print(
         row.problem_label,
         row.problem_id,
+        row.contender,
         row.algorithm_id,
         row.seed,
         row.evaluation_budget,
@@ -168,7 +216,7 @@ for row in summary.rows:
     )
 ```
 
-For a successful task, `selected_run_id` identifies the selected successful run and `run_manifest_path` points to its canonical manifest inside the study directory. **Development after 1.5.3:** `problem_label` names the task's problem entry, the problem name unless the entry gives a label; a study created by VAMOS 1.5.3 gets its problem names. The summary also carries fields such as `run_manifest_sha256`, `run_metadata_available`, termination information, runtime, and failure information when applicable.
+For a successful task, `selected_run_id` identifies the selected successful run and `run_manifest_path` points to its canonical manifest inside the study directory. **Development after 1.5.3:** `problem_label` names the task's problem entry, the problem name unless the entry gives a label, and `contender` names its contender, the algorithm's name in the list form; a study created by VAMOS 1.5.3 gets its problem and algorithm names. The summary also carries fields such as `run_manifest_sha256`, `run_metadata_available`, termination information, runtime, and failure information when applicable.
 
 This is the key provenance chain:
 
@@ -260,12 +308,15 @@ vamos study summarize studies/example --format csv --output artifacts/studies/ex
 
 Plan first and review the task count and total budget before `create` or `run`. JSON mode writes one `vamos.study-command-result` document to stdout; diagnostics and warnings go to stderr.
 
-**Development after 1.5.3:** the configuration file takes problem entries as JSON objects, as in Python:
+**Development after 1.5.3:** the configuration file takes problem entries and contenders as JSON objects, as in Python:
 
 ```json
 {
   "problems": ["zdt1", {"problem": "dtlz2", "n_obj": 3, "label": "dtlz2-3obj"}],
-  "algorithms": ["nsgaii"],
+  "algorithms": {
+    "nsgaii": {"algorithm": "nsgaii"},
+    "nsgaii-de": {"algorithm": "nsgaii", "config": {"crossover": ["de", {}]}}
+  },
   "seeds": [0, 1],
   "max_evaluations": 2000,
   "pop_size": 100

@@ -34,6 +34,7 @@ state. The IDs are contiguous and must not be renumbered.
 | PL-021 | Architecture quality | Public API, typing, architecture and remnant checks | All development ratchets pass | No legacy path, dependency, or typing debt is added |
 | PL-022 | Executability validation | `eval_strategy` `multiprocessing` or `dask`, or a negative seed | `UNSUPPORTED_EVALUATION_BACKEND` or `INVALID_STUDY_SPEC` from plan and create; nothing is published; every plannable `eval_strategy` runs to completion | A plan never promises a task that `Study.run()` cannot execute |
 | PL-023 | Per-problem settings | Problem entry objects with their own `n_var`, `n_obj`, `problem_kwargs` and `label` beside problem names and study-wide values | Each task resolves its entry's settings over the study-wide ones; repeated labels give `DUPLICATE_PROBLEM_LABEL`; summary rows report `problem_label`; specs with names alone keep their VAMOS 1.5.3 plan and task IDs | Labels are presentation and never enter task or plan identity |
+| PL-024 | Named contenders | `algorithms` as a mapping of contender names to `config` or `space` and `values` contenders | Each distinct configuration is a distinct task; a space configuration resolves into the task's resolved spec; `CONTENDER_NAME_COLLISION`, `UNKNOWN_ALGORITHM`, `UNKNOWN_PARAMETER_SPACE`, `INVALID_PARAMETER_VALUES` and `algorithm_configs` beside contenders are refused before publication; summary rows report `contender` | Names are presentation, and replay depends only on the resolved spec |
 
 ## Stable JSON envelope
 

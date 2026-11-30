@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from vamos.experiment.artifacts.models import LoadLimits, deep_thaw
 
+from .contenders import Contenders, algorithm_entries
 from .limits import StudyLoadLimits
 from .matrix import ProblemEntry, problem_entries
 from .spec_values import frozen_json_mapping as _frozen_json_mapping
@@ -24,17 +25,6 @@ OnErrorPolicy = Literal["fail_fast", "continue"]
 StudyState = Literal["created", "running", "paused", "completed", "completed_with_failures", "failed", "cancelled"]
 TaskState = Literal["pending", "running", "succeeded", "failed", "interrupted", "cancelled", "skipped"]
 AttemptState = Literal["created", "running", "succeeded", "failed", "interrupted", "cancelled"]
-
-
-def _names(name: str, values: Sequence[str]) -> tuple[str, ...]:
-    if isinstance(values, (str, bytes)) or not isinstance(values, Sequence):
-        _invalid(name, "sequence of non-empty strings", type(values).__name__)
-    result: list[str] = []
-    for index, value in enumerate(values):
-        if not isinstance(value, str) or not value.strip():
-            _invalid(f"{name}[{index}]", "non-empty string", value)
-        result.append(value.strip())
-    return tuple(result)
 
 
 def _seeds(values: Sequence[int]) -> tuple[int, ...]:
@@ -63,10 +53,20 @@ class StudySpec:
     study-wide ``problem_kwargs`` key by key. Summary rows name each entry by
     its label, the problem name unless the entry gives one; labels must be
     unique, so two entries of one problem need labels.
+
+    ``algorithms`` is a sequence of algorithm names or (development after
+    1.5.3) a mapping from contender names to contenders, several
+    configurations of one algorithm in one study: ``{"algorithm": "nsgaii",
+    "config": {...}}`` with the configuration fields that
+    ``algorithm_configs`` takes, or ``{"algorithm": "nsgaii", "space":
+    "nsgaii", "values": {...}}``, a configuration of a built-in parameter
+    space. Contenders are ordered by name and take no ``algorithm_configs``;
+    summary rows name each task's contender, and its resolved spec records the
+    configuration it runs.
     """
 
     problems: Sequence[ProblemEntry]
-    algorithms: Sequence[str]
+    algorithms: Sequence[str] | Contenders
     seeds: Sequence[int]
     max_evaluations: int | None = None
     pop_size: int | None = None
@@ -84,7 +84,7 @@ class StudySpec:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "problems", problem_entries(self.problems))
-        object.__setattr__(self, "algorithms", _names("algorithms", self.algorithms))
+        object.__setattr__(self, "algorithms", algorithm_entries(self.algorithms))
         object.__setattr__(self, "seeds", _seeds(self.seeds))
         object.__setattr__(self, "max_evaluations", _positive_optional("max_evaluations", self.max_evaluations))
         object.__setattr__(self, "pop_size", _positive_optional("pop_size", self.pop_size))
@@ -112,7 +112,7 @@ class StudySpec:
         return {
             "matrix": {
                 "problems": [deep_thaw(entry) for entry in self.problems],
-                "algorithms": list(self.algorithms),
+                "algorithms": deep_thaw(self.algorithms) if isinstance(self.algorithms, Mapping) else list(self.algorithms),
                 "seeds": list(self.seeds),
             },
             "run_defaults": {

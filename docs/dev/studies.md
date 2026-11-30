@@ -85,6 +85,22 @@ anything. A spec written with names alone keeps the VAMOS 1.5.3 plan and task
 IDs, which `test_plain_spec_identities.py` checks against identities recorded
 with 1.5.3.
 
+**Development after 1.5.3:** `algorithms` is a sequence of algorithm names or a
+mapping from contender names to contenders (`vamos.experiment.study.contenders`),
+each `{"algorithm", "config"}` or `{"algorithm", "space", "values"}`. `StudySpec`
+checks their structure and orders them by name, the order canonical JSON stores.
+Planning (`contender_planning.py`) checks what depends on the installed VAMOS:
+the algorithm, a name that is another algorithm's, the built-in parameter space
+and its values. It turns a space configuration into the algorithm's
+configuration with `config_from_assignment`, completed with the task's
+population (the study's `pop_size`, or the default VAMOS computes for the
+problem) and number of objectives, and applies it like a contender's `config`,
+over the default configuration. NSGA-III's bridge leaves the reference
+directions to the run (`{}`), so planning drops that field and freezes the
+lattice that the default derives from the population. The resolved run spec records the
+result, so replay never reads the grammar. A contender's name, like a problem
+label, stays out of task identity; summary rows report it as `contender`.
+
 JSON mode emits one `vamos.study-command-result` version `1.0.0` document for
 every command. Planning does not create a study or run a task. Creation freezes
 the exact same plan and remains separate from execution. Mutating commands
