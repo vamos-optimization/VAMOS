@@ -386,8 +386,9 @@ def _inject_special_params(algo_name: str, assignment: dict[str, Any]) -> None:
 # ---------------------------------------------------------------------------
 
 _REGISTRY_IDS = [f"{algo}_{enc}" for algo, enc, _ in REGISTRY]
-# Spaces with more than 100 000 combinations: building them all takes minutes, so the
-# exhaustive check runs in the slow tier and the fast tier builds a sample of them.
+# Spaces with more than 100 000 combinations are not walked in full: NSGA-II's constrained space alone
+# has about 41.5 million combinations in VAMOS 1.5.3 (7.8 million in 1.5.2), hours of building. Every tier
+# builds a sample of each that takes every value of every base parameter instead.
 _LARGE_SPACES = {
     "nsgaii_real",
     "nsgaii_mixed_mixed",
@@ -438,10 +439,7 @@ def _assert_combos_build(algo_name: str, combos) -> list[dict[str, Any]]:
 
 @pytest.mark.parametrize(
     "algo_name,encoding,builder",
-    [
-        pytest.param(algo, enc, builder, id=f"{algo}_{enc}", marks=[pytest.mark.slow] if f"{algo}_{enc}" in _LARGE_SPACES else [])
-        for algo, enc, builder in REGISTRY
-    ],
+    [pytest.param(algo, enc, builder, id=f"{algo}_{enc}") for algo, enc, builder in REGISTRY if f"{algo}_{enc}" not in _LARGE_SPACES],
 )
 def test_all_discrete_combos_build_config(algo_name: str, encoding: str, builder):
     """Every feasible Categorical × Boolean combo produces a valid config."""
@@ -647,7 +645,10 @@ def test_pair_based_algorithms_still_run_pairwise_real_operators(algorithm: str)
 
 @pytest.mark.slow
 def test_every_space_over_the_threshold_is_sampled_in_the_fast_tier() -> None:
-    """A space past 100 000 combinations takes minutes to build in full, so the fast tier samples it."""
-    large = {f"{algo}_{enc}" for algo, enc, builder in REGISTRY if sum(1 for _ in _enumerate_discrete_combos(builder())) > 100_000}
+    """A space past 100 000 combinations is too large to build in full, so it is listed as large and sampled."""
+    unlisted = [(f"{algo}_{enc}", builder) for algo, enc, builder in REGISTRY if f"{algo}_{enc}" not in _LARGE_SPACES]
+    large = {
+        name for name, builder in unlisted if sum(1 for _ in itertools.islice(_enumerate_discrete_combos(builder()), 100_001)) > 100_000
+    }
 
-    assert large <= _LARGE_SPACES, sorted(large - _LARGE_SPACES)
+    assert not large, sorted(large)
