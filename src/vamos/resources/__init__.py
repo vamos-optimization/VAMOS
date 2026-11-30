@@ -5,6 +5,7 @@ Packaged data assets for VAMOS (reference fronts, weight vectors, etc.).
 from __future__ import annotations
 
 import os
+import re
 import sys
 from importlib import resources
 from importlib.resources.abc import Traversable
@@ -104,4 +105,16 @@ def weight_path(filename: str) -> Path:
     return Path(str(path))
 
 
-__all__ = ["reference_front_path", "user_reference_fronts_dir", "weight_path"]
+def weight_files(n_obj: int) -> dict[int, Path]:
+    """The packaged weight vector files for ``n_obj`` objectives, jMetal's ``W{n_obj}D_{size}.dat``, by ``size``.
+
+    ``size`` is the number of vectors that the file's name gives, and the sizes are in increasing order.
+    Each path is the one :func:`weight_path` returns. Development after 1.5.3: new.
+    """
+    pattern = re.compile(rf"W{int(n_obj)}D_(\d+)\.dat")
+    names = (entry.name for entry in (resources.files(__name__) / "weights").iterdir())
+    sizes = sorted(int(match.group(1)) for name in names if (match := pattern.fullmatch(name)))
+    return {size: weight_path(f"W{int(n_obj)}D_{size}.dat") for size in sizes}
+
+
+__all__ = ["reference_front_path", "user_reference_fronts_dir", "weight_files", "weight_path"]

@@ -1,6 +1,5 @@
 import io
 import os
-import re
 import stat
 import warnings
 from collections.abc import Mapping
@@ -308,11 +307,9 @@ def weighted_populations(n_obj: int, max_pop_size: int) -> tuple[int, ...]:
 
 def _packaged_sizes(n_obj: int) -> list[int]:
     """The populations of the jMetal weight files that VAMOS ships for ``n_obj`` objectives."""
-    from importlib import resources
+    from vamos.resources import weight_files
 
-    pattern = re.compile(rf"W{n_obj}D_(\d+)\.dat")
-    names = (entry.name for entry in resources.files("vamos.resources").joinpath("weights").iterdir())
-    return sorted(int(match.group(1)) for name in names if (match := pattern.fullmatch(name)))
+    return sorted(weight_files(n_obj))
 
 
 def _holds_saved_lattice(path: str, pop_size: int, n_obj: int, divisions: int | None) -> bool:

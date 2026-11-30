@@ -34,16 +34,33 @@ FloatArray = NDArray[np.float64]
 
 
 def has_moocore() -> bool:
+    """Whether MooCore, which computes every indicator, is installed (the ``compute`` extra installs it)."""
     return _moocore is not None
 
 
 @dataclass
 class IndicatorResult:
+    """What ``compute`` returns: the indicator's ``value`` and the settings it used in ``details``.
+
+    ``value`` is a float, or one contribution per point of the front for ``hv_contributions``.
+    ``details`` holds the reference point or reference front used and, for ``hv_approx`` and
+    ``avg_hausdorff``, their settings.
+    """
+
     value: float | FloatArray
     details: dict[str, Any] = field(default_factory=dict)
 
 
 class QualityIndicator(Protocol):
+    """An indicator: its canonical ``name`` and ``compute``.
+
+    ``compute(front, reference_front=None, maximise=None, **kwargs)`` measures ``front``, an
+    ``(n_points, n_obj)`` array of finite objective values, every objective minimized unless
+    ``maximise`` says otherwise (a boolean, or one per objective), and returns an
+    :class:`IndicatorResult`. For the indicators of :data:`REFERENCE_FRONT_INDICATORS`, a
+    ``reference_front`` given to ``compute`` replaces the one they were built with.
+    """
+
     name: str
 
     def compute(
@@ -102,6 +119,12 @@ def _reference_point(reference_point: ArrayLike | None, n_obj: int, *, name: str
 
 @dataclass
 class HVIndicator(QualityIndicator):
+    """Exact hypervolume (``hv``): the volume that the front dominates up to ``reference_point``.
+
+    ``reference_point`` is required, one value per objective. Dominated points and points outside the
+    reference box add nothing. Larger values are better.
+    """
+
     reference_point: ArrayLike | None = None
     name: str = "hv"
 
@@ -121,6 +144,12 @@ class HVIndicator(QualityIndicator):
 
 @dataclass
 class HVContributionsIndicator(QualityIndicator):
+    """Each point's exclusive hypervolume contribution (``hv_contributions``), up to the required ``reference_point``.
+
+    The value is one contribution per point; a dominated or repeated point and a point outside the
+    reference box contribute 0.
+    """
+
     reference_point: ArrayLike | None = None
     name: str = "hv_contributions"
 
@@ -174,6 +203,8 @@ class IGDIndicator(_ReferenceFrontIndicator):
 
 @dataclass
 class IGDPlusIndicator(_ReferenceFrontIndicator):
+    """IGD+ (``igd_plus``): as IGD, but a distance counts only the objectives in which the front is worse. Smaller is better."""
+
     name: str = "igd_plus"
 
     def _value(self, moocore: Any, front: FloatArray, ref: FloatArray, maximise: bool | Sequence[bool], **kwargs: Any) -> float:
@@ -182,6 +213,8 @@ class IGDPlusIndicator(_ReferenceFrontIndicator):
 
 @dataclass
 class EpsilonAdditiveIndicator(_ReferenceFrontIndicator):
+    """Additive epsilon (``epsilon_additive``): the least amount to subtract from the front for it to weakly dominate the reference."""
+
     name: str = "epsilon_additive"
 
     def _value(self, moocore: Any, front: FloatArray, ref: FloatArray, maximise: bool | Sequence[bool], **kwargs: Any) -> float:
@@ -200,6 +233,8 @@ class EpsilonMultiplicativeIndicator(_ReferenceFrontIndicator):
 
 @dataclass
 class AvgHausdorffIndicator(_ReferenceFrontIndicator):
+    """Averaged Hausdorff distance, Δp (``avg_hausdorff``), with ``compute(..., p=1.0)``; ``details`` records ``p``."""
+
     name: str = "avg_hausdorff"
 
     def _value(self, moocore: Any, front: FloatArray, ref: FloatArray, maximise: bool | Sequence[bool], **kwargs: Any) -> float:
@@ -221,6 +256,7 @@ class AvgHausdorffIndicator(_ReferenceFrontIndicator):
 # MooCore's methods of hv_approx: "Rphi-FWE+" (since MooCore 0.3.0) and "DZ2019-HW" are deterministic, and
 # "DZ2019-MC" samples at random from its seed.
 HV_APPROX_METHODS = ("Rphi-FWE+", "DZ2019-HW", "DZ2019-MC")
+"""The methods of ``HVApproxIndicator.compute(..., method=...)``, MooCore's methods of ``hv_approx``."""
 
 
 @dataclass
@@ -265,6 +301,11 @@ class HVApproxIndicator(QualityIndicator):
 
 @dataclass
 class WHVRectIndicator(QualityIndicator):
+    """Hypervolume weighted by rectangles (``whv_rect``), MooCore's ``whv_rect``.
+
+    It needs ``reference_point`` and ``rectangles``, given here or to ``compute(..., rectangles=...)``.
+    """
+
     reference_point: ArrayLike | None = None
     rectangles: ArrayLike | None = None
     name: str = "whv_rect"
@@ -312,9 +353,10 @@ _INDICATOR_ALIASES = {
     "weighted_hv": "whv_rect",
 }
 
-# Canonical names of the indicators that need a reference point or a reference front.
 REFERENCE_POINT_INDICATORS = ("hv", "hv_contributions", "hv_approx", "whv_rect")
+"""The canonical names of the indicators that need ``reference_point``: the hypervolume family."""
 REFERENCE_FRONT_INDICATORS = ("igd", "igd_plus", "epsilon_additive", "epsilon_multiplicative", "avg_hausdorff")
+"""The canonical names of the indicators that need ``reference_front``."""
 
 _INDICATOR_CLASSES: dict[str, type[QualityIndicator]] = {
     "hv": HVIndicator,
@@ -338,7 +380,23 @@ def canonical_indicator_name(name: str) -> str:
 
 
 def get_indicator(name: str, **kwargs: Any) -> QualityIndicator:
+    """A new indicator of the class that ``name``, a canonical name or an alias in any case, names.
+
+    ``kwargs`` go to the class: ``reference_point`` for :data:`REFERENCE_POINT_INDICATORS` (and
+    ``rectangles`` for ``whv_rect``), ``reference_front`` for :data:`REFERENCE_FRONT_INDICATORS`, which
+    require it. An unknown name raises ``ValueError``.
+    """
     return _INDICATOR_CLASSES[canonical_indicator_name(name)](**kwargs)
+
+
+def available_indicators() -> tuple[str, ...]:
+    """The canonical names of the indicators that :func:`get_indicator` builds, in alphabetical order.
+
+    ``get_indicator`` also accepts aliases, such as ``hypervolume``, ``igd+`` or ``eps``;
+    :func:`canonical_indicator_name` gives the canonical name of any of them.
+    Development after 1.5.3: new.
+    """
+    return tuple(sorted(_INDICATOR_CLASSES))
 
 
 __all__ = [
@@ -346,6 +404,7 @@ __all__ = [
     "QualityIndicator",
     "REFERENCE_FRONT_INDICATORS",
     "REFERENCE_POINT_INDICATORS",
+    "available_indicators",
     "canonical_indicator_name",
     "has_moocore",
     "get_indicator",

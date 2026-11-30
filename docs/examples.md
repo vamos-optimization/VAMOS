@@ -121,7 +121,7 @@ extras; seaborn, NetworkX and the Jupyter packages moved from `analysis` to
 
 ## Cookbook
 
-Use the [Cookbook](guide/cookbook.md) for short task-oriented recipes. When a recipe establishes supported behavior, its public imports should come from the curated facades (`vamos`, `vamos.algorithms`, `vamos.problems`, or `vamos.ux.api`) rather than implementation modules.
+Use the [Cookbook](guide/cookbook.md) for short task-oriented recipes. When a recipe establishes supported behavior, its public imports should come from the curated facades (`vamos`, `vamos.algorithms`, `vamos.problems`, `vamos.indicators`, `vamos.parameter_spaces`, or `vamos.ux.api`) rather than implementation modules.
 
 ## Reproducibility rule
 

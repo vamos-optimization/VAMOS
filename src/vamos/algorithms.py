@@ -11,11 +11,21 @@ The nine configuration classes of VAMOS 1.1.0, the probability types and the
 ``discover_algorithm_plugins`` and ``resolve_algorithm`` serve custom and
 plugin algorithms and are experimental. ``moead_populations`` is new in VAMOS
 1.5.0 and not yet covered by the 1.0 compatibility baseline.
+
+Development after 1.5.3: ``select_subset`` and ``SUBSET_SELECTION_METHODS`` (the final subset of an
+external archive), ``read_vector_file`` and ``packaged_vector_files`` (weight and reference vector
+files) and ``config_from_values`` (the configuration of a parameter space's values) are new and stable.
 """
 
 from __future__ import annotations
 
+import os
+from collections.abc import Mapping
+from pathlib import Path
 from typing import TYPE_CHECKING
+
+import numpy as np
+from numpy.typing import NDArray
 
 from vamos.engine.algorithm.config import (
     AGEMOEAConfig,
@@ -39,10 +49,13 @@ from vamos.engine.algorithm.config import (
     SPEA2Config,
     ToPConfig,
 )
+from vamos.engine.archive.final_subset import SUBSET_SELECTION_METHODS, select_subset
 from vamos.engine.variation.helpers import operator_names
 
 if TYPE_CHECKING:
+    from vamos.engine.algorithm.config.types import AlgorithmConfigProtocol
     from vamos.engine.algorithm.registry import AlgorithmBuilder
+    from vamos.engine.tuning.grammar import ParameterConfiguration, ParameterSpace
 
 
 def available_algorithms() -> tuple[str, ...]:
@@ -122,6 +135,100 @@ def moead_populations(n_obj: int, *, max_pop_size: int = 1000) -> tuple[int, ...
     return weighted_populations(n_obj, max_pop_size)
 
 
+def read_vector_file(path: str | os.PathLike[str], n_obj: int) -> NDArray[np.float64]:
+    """Read and check a file of weight or reference vectors, one vector of ``n_obj`` components per line.
+
+    It reads a file as a run reads the file that MOEA/D's ``weight_vectors(path=...)``, NSGA-III's
+    ``reference_directions(path=...)`` or RVEA's ``reference_vectors(path=...)`` names: components
+    separated by whitespace or commas (jMetal's ``W{n_obj}D_{size}.dat`` files and NSGA-III's
+    comma-separated files alike), every component non-negative and every row summing to 1, both within
+    the rounding of jMetal's files (1e-5). A negative component within that rounding reads as 0; the
+    rows are otherwise returned as the file has them, in its order and not renormalized.
+
+    Raises
+    ------
+    ConfigurationError
+        If ``path`` is not an existing file.
+    ValueError
+        If the file cannot be read as numbers, or its rows do not have ``n_obj`` finite, non-negative
+        components that sum to 1.
+
+    **Development after 1.5.3:** new.
+    """
+    from vamos.engine.algorithm.components.vector_files import read_weight_vectors
+
+    return read_weight_vectors(os.fspath(path), n_obj)
+
+
+def packaged_vector_files(n_obj: int) -> dict[int, Path]:
+    """The weight vector files that VAMOS packages for ``n_obj`` objectives, by their number of vectors.
+
+    They are jMetal's ``W{n_obj}D_{size}.dat`` files, ``{size: path}`` in increasing ``size``: for three
+    objectives, sizes such as 91, 100 and 120. With three or more objectives, MOEA/D runs the file of its
+    ``pop_size`` when no complete Das-Dennis lattice has that many vectors (see :func:`moead_populations`),
+    and any vector option that takes a ``path`` takes one of them; :func:`read_vector_file` reads it. A
+    number of objectives without files gives ``{}``.
+
+    Raises
+    ------
+    ConfigurationError
+        If ``n_obj`` is not a positive integer.
+
+    **Development after 1.5.3:** new.
+    """
+    from numbers import Integral
+
+    from vamos.foundation.exceptions import ConfigurationError
+    from vamos.resources import weight_files
+
+    if isinstance(n_obj, bool) or not isinstance(n_obj, Integral) or n_obj < 1:
+        raise ConfigurationError(f"n_obj must be a positive integer; got {n_obj!r}.")
+    return weight_files(int(n_obj))
+
+
+def config_from_values(
+    space: str | ParameterSpace,
+    values: Mapping[str, object] | ParameterConfiguration,
+    *,
+    n_obj: int | None = None,
+    pop_size: int | None = None,
+) -> AlgorithmConfigProtocol:
+    """The algorithm configuration that the values of a parameter space give.
+
+    ``space`` is the name of a built-in space (see
+    :func:`vamos.parameter_spaces.builtin_parameter_space_names`) or a
+    :class:`~vamos.parameter_spaces.ParameterSpace`. ``values`` maps the space's own parameter names to
+    values and must hold exactly the parameters that those values make active, each inside its domain,
+    as :func:`vamos.parameter_spaces.configuration` checks: an unknown parameter, an inactive one, a
+    missing one or a value outside its domain raises
+    :class:`~vamos.parameter_spaces.ParameterSpaceError`. ``values`` can also be a
+    :class:`~vamos.parameter_spaces.ParameterConfiguration` of this space.
+    ``default_configuration(space).to_values()`` gives the defaults to start from.
+
+    ``n_obj`` and ``pop_size`` are the run's settings, which the spaces do not tune. ``pop_size``
+    defaults to 100. With ``n_obj`` of three or more, MOEA/D and PPS run the largest population up to
+    ``pop_size`` that has weight vectors (see :func:`moead_populations`) and RVEA the largest complete
+    Das-Dennis lattice with at most ``pop_size`` vectors (two objectives without ``n_obj``).
+
+    The result is the configuration class of the space's algorithm, such as :class:`NSGAIIConfig` for
+    the ``nsgaii`` spaces, which ``optimize(..., algorithm_config=...)`` runs.
+
+    Raises
+    ------
+    KeyError
+        If ``space`` names no built-in space.
+    ParameterSpaceError
+        If ``values`` is not a configuration of the space (a ``ValueError``).
+    ConfigurationError
+        If ``n_obj`` or ``pop_size`` is not a positive integer.
+
+    **Development after 1.5.3:** new.
+    """
+    from vamos.engine.tuning.grammar.algorithm_config import config_from_values as build
+
+    return build(space, values, n_obj=n_obj, pop_size=pop_size)
+
+
 def resolve_algorithm(name: str) -> AlgorithmBuilder:
     """Return the registered builder for a named algorithm.
 
@@ -160,4 +267,9 @@ __all__ = [
     "available_mutation_methods",
     "moead_populations",
     "resolve_algorithm",
+    "SUBSET_SELECTION_METHODS",
+    "select_subset",
+    "read_vector_file",
+    "packaged_vector_files",
+    "config_from_values",
 ]

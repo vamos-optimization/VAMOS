@@ -9,9 +9,10 @@ from vamos.foundation.observer import RunContext
 
 
 class LiveVisualization(Protocol):
-    """Callback interface for live/streaming visualization.
+    """Callback interface for live/streaming visualization: the ``live_viz`` of ``optimize``.
 
-    Every built-in algorithm calls ``on_generation`` with one payload:
+    A run calls ``on_start`` once when it starts, ``on_generation`` once per generation and ``on_end``
+    once when it ends. Every built-in algorithm calls ``on_generation`` with one payload:
 
     - ``generation`` is 0 right after the initial population is evaluated and grows by one
       per generation; steady-state algorithms (SMS-EMOA, MOEA/D) report one generation per
@@ -25,7 +26,14 @@ class LiveVisualization(Protocol):
       external archive, ``{"X": ..., "F": ...}``, which is what a run with an archive returns
       (SMPSO's leaders when it has no external archive); without an archive the key is absent.
 
-    An exception raised by a callback propagates and stops the run.
+    ``ctx`` describes the run (its problem, algorithm and configuration); its attributes are not part
+    of the stable interface. ``on_end`` receives the run's final objective vectors as ``final_F``; the
+    built-in algorithms pass no ``final_stats``. Observe the arrays without modifying them.
+
+    An exception raised by a callback propagates and stops the run. A callback that also has
+    ``should_stop`` can end the run early: see :class:`StoppableLiveVisualization`.
+
+    Development after 1.5.3: stable, exported by ``vamos`` and ``vamos.api``.
     """
 
     def on_start(self, ctx: RunContext | None = None) -> None: ...
@@ -43,6 +51,21 @@ class LiveVisualization(Protocol):
         final_F: NDArray[np.float64] | None = None,
         final_stats: dict[str, Any] | None = None,
     ) -> None: ...
+
+
+class StoppableLiveVisualization(LiveVisualization, Protocol):
+    """A live callback that can end the run early: a :class:`LiveVisualization` with ``should_stop``.
+
+    ``should_stop`` is optional for a live callback; the run calls it when the callback has it. Every
+    built-in algorithm calls it at least after each generation that it reports to ``on_generation``
+    (some, such as SMS-EMOA and PAES, after every step) and, as soon as it returns true, ends the run:
+    the result holds what the run reached, and ``on_end`` is called as usual. An exception raised by
+    ``should_stop`` propagates and stops the run.
+
+    Development after 1.5.3: new, exported by ``vamos`` and ``vamos.api``.
+    """
+
+    def should_stop(self) -> bool: ...
 
 
 class NoOpLiveVisualization:
@@ -68,4 +91,4 @@ class NoOpLiveVisualization:
         return None
 
 
-__all__ = ["LiveVisualization", "NoOpLiveVisualization"]
+__all__ = ["LiveVisualization", "NoOpLiveVisualization", "StoppableLiveVisualization"]

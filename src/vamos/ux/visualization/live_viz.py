@@ -4,59 +4,19 @@ import logging
 import os
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 
+# The live-callback interface is the engine's, which ``vamos`` exports as stable.
+from vamos.engine.hooks.live_viz import LiveVisualization as LiveVisualization
+from vamos.engine.hooks.live_viz import NoOpLiveVisualization as NoOpLiveVisualization
 from vamos.foundation.observer import RunContext
 
 
 def _logger() -> logging.Logger:
     return logging.getLogger(__name__)
-
-
-class LiveVisualization(Protocol):
-    """Callback interface for live/streaming visualization."""
-
-    def on_start(self, ctx: RunContext | None = None) -> None: ...
-
-    def on_generation(
-        self,
-        generation: int,
-        F: NDArray[Any] | None = None,
-        X: NDArray[Any] | None = None,
-        stats: dict[str, Any] | None = None,
-    ) -> None: ...
-
-    def on_end(
-        self,
-        final_F: NDArray[Any] | None = None,
-        final_stats: dict[str, Any] | None = None,
-    ) -> None: ...
-
-
-class NoOpLiveVisualization:
-    """Default no-op implementation."""
-
-    def on_start(self, ctx: RunContext | None = None) -> None:
-        return None
-
-    def on_generation(
-        self,
-        generation: int,
-        F: NDArray[Any] | None = None,
-        X: NDArray[Any] | None = None,
-        stats: dict[str, Any] | None = None,
-    ) -> None:
-        return None
-
-    def on_end(
-        self,
-        final_F: NDArray[Any] | None = None,
-        final_stats: dict[str, Any] | None = None,
-    ) -> None:
-        return None
 
 
 def _safe_matplotlib(interactive_backend: str | None = None) -> Any | None:
