@@ -28,7 +28,7 @@ In this lesson you will learn:
 - why a tuned configuration must be tested on instances it was not tuned on,
   and how to report it.
 
-!!! warning "Experimental in VAMOS 1.5.2"
+!!! warning "Experimental in VAMOS 1.5.3"
     Tuning and the `vamos tune` command are experimental: they can change
     incompatibly in a minor release, and VAMOS has no public programmatic
     interface for tuning. These lessons show tuning through interactive

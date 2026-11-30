@@ -72,7 +72,7 @@ first such addition, `ctaea` with its `CTAEAConfig` the second, `top` with
 its `ToPConfig` the third and `cmoeams` with its `CMOEAMSConfig` the fourth.
 Until a later release lists them here, they are not part of the stable surface,
 although `vamos.algorithms` exports `CCMOConfig`, `CTAEAConfig`, `ToPConfig`
-and `CMOEAMSConfig`. **Development after 1.5.2:** `pps` with its `PPSConfig` is the fifth, `paes` with its `PAESConfig` the sixth, `gde3` with its `GDE3Config` the seventh, and `pesa2` with its `PESA2Config` the eighth.
+and `CMOEAMSConfig`. **VAMOS 1.5.3:** `pps` with its `PPSConfig` is the fifth, `paes` with its `PAESConfig` the sixth, `gde3` with its `GDE3Config` the seventh, and `pesa2` with its `PESA2Config` the eighth.
 
 For these entry points:
 
@@ -129,7 +129,7 @@ The stable study lifecycle consists of:
   and `retry` methods;
 - `StudyReport` and `StudySummary`.
 
-Study mutation is single-owner in VAMOS 1.5.2. Do not run concurrent
+Study mutation is single-owner in VAMOS 1.5.3. Do not run concurrent
 `run`, `resume`, or `retry` operations against the same study. There is no
 cross-process cancellation command. Inspection and summary are immutable,
 data-only projections.
@@ -237,7 +237,7 @@ removal in 2.0:
 
 ## Experimental surface
 
-The following remain experimental in VAMOS 1.5.2:
+The following remain experimental in VAMOS 1.5.3:
 
 - Studio;
 - plugin discovery and custom component interfaces without a frozen
@@ -311,7 +311,7 @@ replacement where available, and affected versions.
 
 ## Python and operating-system support
 
-VAMOS 1.5.2 supports only the Python versions and operating systems exercised
+VAMOS 1.5.3 supports only the Python versions and operating systems exercised
 by the final hosted release matrix and declared in package metadata. Dropping
 a supported Python version during 1.x requires advance documentation and a
 minor release. Optional dependencies may have narrower platform support and

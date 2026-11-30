@@ -6,7 +6,7 @@ description: 'PESA-II: region-based selection in the Pareto Envelope-based Selec
 
 **PESA-II** [1] is the Pareto Envelope-based Selection Algorithm, PESA [2], with **region-based selection**. It keeps an **archive** of non-dominated solutions, the external population, and at each generation makes an **internal population** of new candidates from parents chosen in the archive. An **adaptive grid** divides the objective space into hyperboxes: instead of an individual, the unit of selection is an occupied hyperbox, and a hyperbox with fewer archive members is preferred, so the search moves toward the sparsely covered parts of the front. The same grid decides which member leaves an over-full archive. The result is the archive.
 
-**Development after 1.5.2.** PESA-II follows its two papers: PESA-II's section 2.2 for region-based selection [1], and PESA's section 2 for the rest of the loop, the archive incorporation and the archive update [2]. The choices they leave open are [listed below](#where-the-papers-leave-a-choice). jMetal and Platypus implement PESA-II too; VAMOS's runs are [compared with theirs](#agreement-with-jmetal-and-platypus).
+**VAMOS 1.5.3.** PESA-II follows its two papers: PESA-II's section 2.2 for region-based selection [1], and PESA's section 2 for the rest of the loop, the archive incorporation and the archive update [2]. The choices they leave open are [listed below](#where-the-papers-leave-a-choice). jMetal and Platypus implement PESA-II too; VAMOS's runs are [compared with theirs](#agreement-with-jmetal-and-platypus).
 
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/pesa2.md) · [Results and archives](../reference/algorithms.md#results-and-cardinality)
 

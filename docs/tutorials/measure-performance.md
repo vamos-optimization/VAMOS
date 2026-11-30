@@ -28,7 +28,7 @@ python performance.py --output performance-example
 ??? example "Complete runnable script"
 
     ```python
-    """Verified VAMOS 1.5.2 lesson: performance. See coverage-setup for dependencies."""
+    """Verified VAMOS 1.5.3 lesson: performance. See coverage-setup for dependencies."""
 
 
     def new_output(output):
@@ -132,9 +132,9 @@ python performance.py --output performance-example
 
 <!-- tutorial:output -->
 ```text
-numpy: first 0.014346s; subsequent median 0.008338s; range [0.008284, 0.009287]s
-numba: first 3.844175s; subsequent median 0.003599s; range [0.003527, 0.003602]s
-moocore: first 0.008621s; subsequent median 0.006668s; range [0.005906, 0.006904]s
+numpy: first 0.014533s; subsequent median 0.008725s; range [0.008259, 0.011699]s
+numba: first 3.705227s; subsequent median 0.004722s; range [0.003750, 0.007983]s
+moocore: first 0.007508s; subsequent median 0.007178s; range [0.005871, 0.010531]s
 Actual evaluations: 4800; fresh optimizer state for every call.
 Times describe this machine and tiny workload; no universal backend ranking follows.
 ```
@@ -142,7 +142,7 @@ Times describe this machine and tiny workload; no universal backend ranking foll
 
 ![Actual performance results from the documented protocol.](../assets/coverage/performance.svg)
 
-*Measured with VAMOS 1.5.2; the [observations and provenance](coverage-setup.md#recorded-evidence) retain the inputs and results.*
+*Measured with VAMOS 1.5.3; the [observations and provenance](coverage-setup.md#recorded-evidence) retain the inputs and results.*
 
 ## Interpret the measurements and limits
 

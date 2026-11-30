@@ -2,10 +2,10 @@
   "schema": "vamos.documentation.study-tutorial-evidence.v1",
   "source": "examples/tutorials/study_workflow.py",
   "source_sha256": "bdd2494764a88eb0b68d61def2ab006e5b1d82b09e9d02c6b6274a0e5878045e",
-  "base_commit": "8273adef5c1c802f749ed361c5b2b54a72148f39",
+  "base_commit": "b9c5ce561340934a61d563dc8365b54718204f71",
   "command": "python tools/build_study_tutorials.py --write --work-dir <new-directory>",
   "packages": {
-    "vamos-optimization": "1.5.2",
+    "vamos-optimization": "1.5.3",
     "numpy": "2.1.3",
     "scipy": "1.15.3",
     "joblib": "1.4.2",
@@ -35,15 +35,15 @@
     "t06-fair-study.py": "11c0bcefd7a4ddc5cdcd80f0d1b15b9d8d91e40f446632fbe4ec2747a3e11e6f",
     "t07-quality-and-budget.py": "53ee35a520f9a4d2130e81d7ed27f8abe4483762fb196f769a5d450b759cfad1",
     "t08-study-report.py": "7eb9df8668061451e5ba1f311e0236501f58e002a80cb6eac69cc0471a147a40",
-    "recorded-measurements.json": "6096353634beaa1f18d37a3c965d11e718213d4587ecdb6238fa91160163330a",
-    "metrics.csv": "40f9629b2cad4cdfa51f595cff965bca4b358f556068e00ee70b8c3a531ae099",
+    "recorded-measurements.json": "65e35a8687279551705342bcf26635b29ed5528bed0b28ca458af56988432304",
+    "metrics.csv": "e1c2facc4e8e21dff4012fc3b708162072dcff7bd023614a3e7f8d33ca5924e4",
     "summary.csv": "0b1cea7e87e54d0abe152a60971d9f3d521b8c71291ca2e2bd18717d16cba817",
     "budget-comparison.svg": "aaade9c3b981057bd86011f65c553d90b60ef0e0bb893b8fa7894e7203264bd5",
     "final-distributions.svg": "49f41e68ed3be8fbca91ddeffb2adb67415ba682c7148bfabe723a1f692cabcf",
-    "study-requirements.txt": "7948a017a463940569d9ccb5a9fad63adc7892eaaeb4cf198c83e2d7618f6349",
+    "study-requirements.txt": "cf6b4c3ec7f8f236239457c5a88b4bf91ad1cc52965345dd7d6792a14625145a",
     "study-execution.svg": "20ef9e5ed26a054d67efc913fac2ba7930f1be92d8339da713233658c998a343"
   },
-  "report_sha256": "e4fe0321d4f6cc17878a502ecbefdb6649697c6b37cf90d6349979c890cc0e15",
+  "report_sha256": "ba3bbce77c49705fed3e3c8e970986e84a06d20da750240e8f62195a36cdd403",
   "final_budget_summary": [
     {
       "problem": "zdt1",

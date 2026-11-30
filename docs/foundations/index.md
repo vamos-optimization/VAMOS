@@ -52,7 +52,7 @@ Each lesson ends with a short program that uses the public VAMOS interface.
 Install VAMOS first, following the [installation guide](../guide/installation.md):
 
 ```bash
-python -m pip install "vamos-optimization==1.5.2"
+python -m pip install "vamos-optimization==1.5.3"
 ```
 
 The quality-indicator examples also use [MooCore](https://multi-objective.github.io/moocore/python/),
@@ -63,7 +63,7 @@ uses as well:
 python -m pip install moocore
 ```
 
-The outputs printed in the lessons come from VAMOS 1.5.2 with the NumPy
+The outputs printed in the lessons come from VAMOS 1.5.3 with the NumPy
 engine, which VAMOS uses when `engine` is omitted. The optional Numba engine
 (`engine="auto"` or `"numba"`, from the `compute` extra) follows the same
 trajectory faster on long runs, but its first call compiles its kernels, which

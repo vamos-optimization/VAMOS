@@ -130,7 +130,7 @@ def initialize_nsgaiii_run(
         ref_dirs = load_or_generate_weight_vectors(pop_size, n_obj, path=str(ref_path), sha256=_digest(dir_cfg.get("sha256")))
         source = f"NSGA-III reference directions in '{ref_path}' ({ref_dirs.shape[0]})"
     elif dir_cfg.get("method") is not None:
-        # Development after 1.5.2: a generated set of one direction per individual, such as the Riesz s-energy set.
+        # VAMOS 1.5.3: a generated set of one direction per individual, such as the Riesz s-energy set.
         ref_dirs = load_or_generate_weight_vectors(pop_size, n_obj, **vector_method(dir_cfg))
         source = f"NSGA-III {dir_cfg['method']} reference directions ({ref_dirs.shape[0]})"
     elif ref_divisions is not None:

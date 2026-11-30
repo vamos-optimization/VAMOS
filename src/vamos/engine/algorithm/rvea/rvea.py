@@ -86,7 +86,7 @@ def _reference_vectors(spec: object, pop_size: int, n_obj: int, n_partitions: in
 
     VAMOS 1.5.0: ``reference_vectors`` names a file or directory, read as MOEA/D's and NSGA-III's
     files, or a two-layer lattice. Its ``divisions`` alone give the same lattice as ``n_partitions``.
-    Development after 1.5.2: or the vectors of a ``method``, such as the Riesz s-energy set.
+    VAMOS 1.5.3: or the vectors of a ``method``, such as the Riesz s-energy set.
     """
     source = vector_source(spec, field="reference_vectors", allow_method=True) or {}
     path, divisions, inner = source.get("path"), source.get("divisions"), source.get("inner_divisions")

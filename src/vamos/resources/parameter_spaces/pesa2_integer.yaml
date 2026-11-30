@@ -1,5 +1,5 @@
 # The integer tuning space of PESA-II, region-based selection in PESA (Corne et al., 2001 and 2000).
-# Development after 1.5.2. The defaults are PESA2Config.default(encoding="integer"): 5 bisections, an internal
+# VAMOS 1.5.3. The defaults are PESA2Config.default(encoding="integer"): 5 bisections, an internal
 # population of 10 and the papers' crossover rate 0.7, with SBX of index 20 and polynomial mutation 1/n and 20.
 # Region-based selection is PESA-II's own: the space has no selection.
 schema: vamos.parameter-space

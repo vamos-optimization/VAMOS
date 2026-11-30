@@ -1,4 +1,4 @@
-"""PESA-II's tuning spaces (development after 1.5.2): one per encoding, whose defaults are ``PESA2Config.default()``.
+"""PESA-II's tuning spaces (VAMOS 1.5.3): one per encoding, whose defaults are ``PESA2Config.default()``.
 
 The spaces tune the grid's ``bisections``, the internal population, the encoding's crossovers and
 mutations with their rates and parameters, the external archive, and for real variables the

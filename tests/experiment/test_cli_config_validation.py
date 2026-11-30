@@ -748,7 +748,7 @@ _CTAEA_W3D_100 = {
         pytest.param(
             {"algorithm": "ctaea", "problem": "dtlz2", "population_size": 100, "max_evaluations": 90}, 2, "at least 91", id="ctaea-90"
         ),
-        # With weight_vectors (development after 1.5.2), one solution per vector: 100 with jMetal's W3D_100.dat.
+        # With weight_vectors (VAMOS 1.5.3), one solution per vector: 100 with jMetal's W3D_100.dat.
         pytest.param({**_CTAEA_W3D_100, "max_evaluations": 95}, 2, "at least 100", id="ctaea-weight-vectors-95"),
         pytest.param({**_CTAEA_W3D_100, "max_evaluations": 100}, 0, "", id="ctaea-weight-vectors-100"),
         # CCMO's two initial populations take twice the population size.

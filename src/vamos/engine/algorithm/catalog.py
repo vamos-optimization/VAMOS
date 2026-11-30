@@ -40,7 +40,7 @@ OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
 # parents from each neighbourhood, so it needs two subproblems; it decomposes any number of objectives.
 # PAES mutates one current solution and keeps an archive of at least one, for any number of objectives.
 # GDE3 draws three vectors different from each other and from the target, so it needs four; with one
-# objective its selection is DE's (development after 1.5.2).
+# objective its selection is DE's (VAMOS 1.5.3).
 # PESA-II draws its parents with replacement from an archive of at least one, for any number of objectives.
 ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "nsgaii": {"pop_size": 2, "n_obj": 1},
@@ -71,11 +71,11 @@ INITIAL_POPULATIONS: dict[str, int] = {"ccmo": 2}
 WEIGHT_VECTOR_POPULATIONS: tuple[str, ...] = ("ctaea",)
 
 # Built-in algorithms that start from a single evaluated solution, whatever their pop_size: PAES,
-# whose pop_size is the size of its archive (development after 1.5.2).
+# whose pop_size is the size of its archive (VAMOS 1.5.3).
 SINGLE_SOLUTION_STARTS: tuple[str, ...] = ("paes",)
 
 # Built-in algorithms that start from an internal population of their own size, whatever their
-# pop_size: PESA-II, whose pop_size is the size of its archive (development after 1.5.2).
+# pop_size: PESA-II, whose pop_size is the size of its archive (VAMOS 1.5.3).
 INTERNAL_POPULATION_STARTS: tuple[str, ...] = ("pesa2",)
 
 _LABELS = {
@@ -150,11 +150,11 @@ def initial_evaluations(
     ``2 * pop_size`` for CCMO, which initializes two populations; for C-TAEA, whose ``pop_size``
     is the requested number of weight vectors, the number of vectors it generates for ``n_obj``
     objectives (91 for 100 and three objectives), or ``pop_size`` when ``n_obj`` is not given;
-    1 for PAES, which starts from one solution (development after 1.5.2); for PESA-II, its
-    ``internal_population_size``, 10 when not given (development after 1.5.2); and ``pop_size``
+    1 for PAES, which starts from one solution (VAMOS 1.5.3); for PESA-II, its
+    ``internal_population_size``, 10 when not given (VAMOS 1.5.3); and ``pop_size``
     for the other algorithms. The budget must cover them.
 
-    Development after 1.5.2: ``weight_vectors`` is the option of that name of the algorithm's
+    VAMOS 1.5.3: ``weight_vectors`` is the option of that name of the algorithm's
     configuration. C-TAEA with one that names a file or a lattice runs one individual per vector,
     exactly ``pop_size``. ``internal_population_size`` is the option of that name of PESA-II's
     configuration.

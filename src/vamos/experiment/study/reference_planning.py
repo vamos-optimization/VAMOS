@@ -2,7 +2,7 @@
 
 Planning never reads an external source of vectors: a path is rejected, and a lattice must fit the
 population (NSGA-III needs at least one individual per direction, RVEA exactly one per vector).
-Development after 1.5.2: a generated set (``method``, such as ``"riesz_energy"``) has one vector per
+VAMOS 1.5.3: a generated set (``method``, such as ``"riesz_energy"``) has one vector per
 individual, so it fits a problem of at least two objectives and a population from ``n_obj`` to
 ``RIESZ_ENERGY_MAX_POINTS`` individuals; its options, the objectives and the population are checked as the
 run checks them, for the weight vectors of MOEA/D and PPS too.
@@ -71,7 +71,7 @@ def validate_nsgaiii_reference_directions(config: Mapping[str, Any], *, populati
 def _generated(raw: Mapping[str, Any], field: str, index: int, *, population: int, n_obj: int) -> bool:
     """Whether ``raw`` generates one vector per individual (``method``), its options, objectives and population checked.
 
-    Development after 1.5.2. The Riesz s-energy set needs at least two objectives and places from ``n_obj`` to
+    VAMOS 1.5.3. The Riesz s-energy set needs at least two objectives and places from ``n_obj`` to
     ``RIESZ_ENERGY_MAX_POINTS`` vectors, so another problem or population is rejected, as the run would reject it.
     """
     if raw.get("method") is None:
@@ -138,7 +138,7 @@ def _inner_divisions(raw: Mapping[str, Any], field: str, index: int, *, division
 
 
 def validate_weight_vector_method(config: Mapping[str, Any], *, population: int, n_obj: int, index: int) -> None:
-    """Check the generated weight vectors (``method``) of MOEA/D or PPS against the population. Development after 1.5.2.
+    """Check the generated weight vectors (``method``) of MOEA/D or PPS against the population. VAMOS 1.5.3.
 
     Their other weight vectors are checked when the run starts, which records the failure of a task without them.
     """

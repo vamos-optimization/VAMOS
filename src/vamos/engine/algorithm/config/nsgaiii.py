@@ -231,7 +231,7 @@ class _NSGAIIIConfigBuilder(
         lattice: the boundary lattice of ``divisions`` and the lattice of ``inner_divisions`` shrunk by
         half towards the centre of the simplex (156 directions with eight objectives, 3 and 2 divisions).
 
-        **Development after 1.5.2:** ``method="riesz_energy"`` gives the Riesz s-energy set of Blank et al.
+        **VAMOS 1.5.3:** ``method="riesz_energy"`` gives the Riesz s-energy set of Blank et al.
         (2021) with one direction per individual, ``pop_size`` directions, seeded by ``seed`` (0 by default;
         see :func:`~vamos.engine.reference_directions.riesz_energy`). It excludes the other options.
         """

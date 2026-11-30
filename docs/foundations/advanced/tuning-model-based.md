@@ -165,7 +165,7 @@ exist for this case.
 ## The model-based backends of VAMOS
 
 `vamos tune` has four model-based backends. They need the optional tuning
-dependencies, `python -m pip install "vamos-optimization[tuning]==1.5.2"`
+dependencies, `python -m pip install "vamos-optimization[tuning]==1.5.3"`
 (Optuna, SMAC3, ConfigSpace and HpBandSter); `--backend-fallback random` or
 `racing` runs a built-in backend instead when they are missing.
 `--list-backends` prints what the current environment can run. In an

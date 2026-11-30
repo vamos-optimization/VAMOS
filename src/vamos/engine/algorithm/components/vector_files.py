@@ -73,7 +73,7 @@ def vector_source(value: object, *, field: str = "reference vectors", allow_meth
     not a string, a count that is not a positive integer, or ``inner_divisions`` without ``divisions`` or with
     ``path`` raises :class:`~vamos.exceptions.ConfigurationError`.
 
-    Development after 1.5.2: with ``allow_method``, the field of an algorithm that generates vectors also
+    VAMOS 1.5.3: with ``allow_method``, the field of an algorithm that generates vectors also
     takes ``method``, one of :data:`VECTOR_METHODS`, and its ``seed`` (a non-negative integer, 0 when left
     out). ``"riesz_energy"`` gives the Riesz s-energy set of one vector per individual
     (:func:`~vamos.engine.reference_directions.riesz_energy`); it excludes ``path``, ``divisions``,
@@ -120,7 +120,7 @@ def vector_source(value: object, *, field: str = "reference vectors", allow_meth
 
 
 def _check_method(source: dict[str, int | str | None], field: str, allow_method: bool) -> None:
-    """Check ``method`` and ``seed`` in place, leaving out those that are ``None``. Development after 1.5.2: new."""
+    """Check ``method`` and ``seed`` in place, leaving out those that are ``None``. VAMOS 1.5.3: new."""
     method, seed = source.pop("method", None), source.pop("seed", None)
     if method is None:
         if seed is not None:
@@ -186,7 +186,7 @@ def bind_config_vector_files(config: Any, n_obj: int) -> Any:
     """A configuration dataclass with each vector file bound by :func:`bind_vector_file`.
 
     MOEA/D's ``weight_vectors`` with one or two objectives are uniform and read no file, so they stay as
-    they are. VAMOS 1.5.0: new. Development after 1.5.2: a configuration whose class sets
+    they are. VAMOS 1.5.0: new. VAMOS 1.5.3: a configuration whose class sets
     ``_uniform_two_objective_weights = False`` (C-TAEA's) reads its weight file with any number of objectives,
     so it is bound with two objectives too.
     """

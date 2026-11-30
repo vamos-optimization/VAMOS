@@ -167,15 +167,15 @@ REGISTRY: list[tuple[str, str, Any]] = [
     ("smpso", "real", build_smpso_config_space),
     ("smpso_constrained", "real", build_smpso_constrained_config_space),
     ("smpso_mixed", "mixed", build_smpso_mixed_config_space),
-    # PAES (development after 1.5.2): mutation only
+    # PAES (VAMOS 1.5.3): mutation only
     ("paes", "real", build_paes_config_space),
     ("paes_permutation", "permutation", build_paes_permutation_config_space),
     ("paes_binary", "binary", build_paes_binary_config_space),
     ("paes_integer", "integer", build_paes_integer_config_space),
     ("paes_mixed", "mixed", build_paes_mixed_config_space),
-    # GDE3 (development after 1.5.2): DE/rand/1/bin alone
+    # GDE3 (VAMOS 1.5.3): DE/rand/1/bin alone
     ("gde3", "real", build_gde3_config_space),
-    # PESA-II (development after 1.5.2)
+    # PESA-II (VAMOS 1.5.3)
     ("pesa2", "real", build_pesa2_config_space),
     ("pesa2_permutation", "permutation", build_pesa2_permutation_config_space),
     ("pesa2_binary", "binary", build_pesa2_binary_config_space),
@@ -386,8 +386,9 @@ def _inject_special_params(algo_name: str, assignment: dict[str, Any]) -> None:
 # ---------------------------------------------------------------------------
 
 _REGISTRY_IDS = [f"{algo}_{enc}" for algo, enc, _ in REGISTRY]
-# Spaces with more than 100 000 combinations: building them all takes minutes, so the
-# exhaustive check runs in the slow tier and the fast tier builds a sample of them.
+# Spaces with more than 100 000 combinations are not walked in full: NSGA-II's constrained space alone
+# has about 41.5 million combinations in VAMOS 1.5.3 (7.8 million in 1.5.2), hours of building. Every tier
+# builds a sample of each that takes every value of every base parameter instead.
 _LARGE_SPACES = {
     "nsgaii_real",
     "nsgaii_mixed_mixed",
@@ -438,10 +439,7 @@ def _assert_combos_build(algo_name: str, combos) -> list[dict[str, Any]]:
 
 @pytest.mark.parametrize(
     "algo_name,encoding,builder",
-    [
-        pytest.param(algo, enc, builder, id=f"{algo}_{enc}", marks=[pytest.mark.slow] if f"{algo}_{enc}" in _LARGE_SPACES else [])
-        for algo, enc, builder in REGISTRY
-    ],
+    [pytest.param(algo, enc, builder, id=f"{algo}_{enc}") for algo, enc, builder in REGISTRY if f"{algo}_{enc}" not in _LARGE_SPACES],
 )
 def test_all_discrete_combos_build_config(algo_name: str, encoding: str, builder):
     """Every feasible Categorical × Boolean combo produces a valid config."""
@@ -647,7 +645,10 @@ def test_pair_based_algorithms_still_run_pairwise_real_operators(algorithm: str)
 
 @pytest.mark.slow
 def test_every_space_over_the_threshold_is_sampled_in_the_fast_tier() -> None:
-    """A space past 100 000 combinations takes minutes to build in full, so the fast tier samples it."""
-    large = {f"{algo}_{enc}" for algo, enc, builder in REGISTRY if sum(1 for _ in _enumerate_discrete_combos(builder())) > 100_000}
+    """A space past 100 000 combinations is too large to build in full, so it is listed as large and sampled."""
+    unlisted = [(f"{algo}_{enc}", builder) for algo, enc, builder in REGISTRY if f"{algo}_{enc}" not in _LARGE_SPACES]
+    large = {
+        name for name, builder in unlisted if sum(1 for _ in itertools.islice(_enumerate_discrete_combos(builder()), 100_001)) > 100_000
+    }
 
-    assert large <= _LARGE_SPACES, sorted(large - _LARGE_SPACES)
+    assert not large, sorted(large)

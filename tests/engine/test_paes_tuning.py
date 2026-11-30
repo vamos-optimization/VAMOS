@@ -1,4 +1,4 @@
-"""PAES's tuning spaces (development after 1.5.2): one per encoding, whose defaults are ``PAESConfig.default()``.
+"""PAES's tuning spaces (VAMOS 1.5.3): one per encoding, whose defaults are ``PAESConfig.default()``.
 
 PAES varies by mutation alone, so its spaces tune the grid's ``bisections``, the encoding's mutations
 with their rates and parameters, the external archive, and for real variables the initializer and the

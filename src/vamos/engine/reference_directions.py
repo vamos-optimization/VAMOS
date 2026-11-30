@@ -3,7 +3,7 @@
 This leaf module imports no other VAMOS module, so algorithms, result archives
 and subset selectors share one lattice without creating import cycles.
 
-Development after 1.5.2: :func:`riesz_energy`, any number of well-spaced directions.
+VAMOS 1.5.3: :func:`riesz_energy`, any number of well-spaced directions.
 """
 
 from __future__ import annotations
@@ -167,7 +167,7 @@ def riesz_energy(n_obj: int, n_points: int, *, seed: int, s: int | None = None, 
     simplex for evolutionary many-objective optimization. *IEEE Transactions on Evolutionary Computation*,
     25(1), 48-60. https://doi.org/10.1109/TEVC.2020.2992387
 
-    Development after 1.5.2: new.
+    VAMOS 1.5.3: new.
     """
     n_obj = _count(n_obj, "n_obj", 2)
     n_points = _count(n_points, "n_points", n_obj)

@@ -1,4 +1,4 @@
-"""The configuration bridge of PESA-II (development after 1.5.2), whose archive has PAES's adaptive grid."""
+"""The configuration bridge of PESA-II (VAMOS 1.5.3), whose archive has PAES's adaptive grid."""
 
 from __future__ import annotations
 

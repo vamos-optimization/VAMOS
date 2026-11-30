@@ -210,7 +210,7 @@ def test_tune_records_the_population_moead_ran(tmp_path: Path) -> None:
 
 
 def test_tune_records_the_population_pps_ran() -> None:
-    # PPS (development after 1.5.2) takes MOEA/D's weight vectors, and the tuning bridge runs the population MOEA/D would.
+    # PPS (VAMOS 1.5.3) takes MOEA/D's weight vectors, and the tuning bridge runs the population MOEA/D would.
     from vamos.engine.tuning.racing.bridge_assignments import assignment_adjustments
     from vamos.experiment.cli._tune_smoke import smallest_population
 

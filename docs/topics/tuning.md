@@ -5,7 +5,7 @@ indices, population-related settings, and other parameters that control a MOEA.
 A tuning campaign evaluates candidate configurations over explicit problem and
 seed blocks and ranks them by a scalar quality score.
 
-!!! warning "Experimental surface in VAMOS 1.5.2"
+!!! warning "Experimental surface in VAMOS 1.5.3"
     The tuning/racing implementation and the `vamos tune` and `vamos ablation`
     commands are **experimental**. They are supported for evaluation but may
     change incompatibly in a minor release. Stable optimization calls used by
@@ -19,7 +19,7 @@ This page is about configuring optimization algorithms. If the variables in
 
 ## Changes included in 1.0.1
 
-The install command below selects **VAMOS 1.5.2**, which keeps the corrected
+The install command below selects **VAMOS 1.5.3**, which keeps the corrected
 scoring, archive-search, and persistence behavior introduced in 1.0.1 and
 described on this page:
 
@@ -37,7 +37,7 @@ search spaces differ. See also the
 
 ## Programmatic API status
 
-VAMOS 1.5.2 does **not** expose a curated public programmatic facade for the
+VAMOS 1.5.3 does **not** expose a curated public programmatic facade for the
 algorithm-configuration tuner. Maintained user workflows should therefore use
 `vamos tune` rather than import deep `vamos.engine.*` implementation modules.
 
@@ -73,7 +73,7 @@ comparison:
 
 ### CLI scoring contract: hypervolume
 
-In VAMOS 1.5.2, the maintained `vamos tune` CLI has **no metric selector**. It scores
+In VAMOS 1.5.3, the maintained `vamos tune` CLI has **no metric selector**. It scores
 candidate runs with **hypervolume (HV) and maximizes that score**.
 
 The score source is fixed: VAMOS takes the **final population**, removes
@@ -168,7 +168,7 @@ Model-based backends (`optuna`, `smac3`, `bohb`, and `bohb_optuna`) require the
 optional tuning dependencies:
 
 ```bash
-python -m pip install "vamos-optimization[tuning]==1.5.2"
+python -m pip install "vamos-optimization[tuning]==1.5.3"
 ```
 
 For an editable development installation, follow
@@ -725,7 +725,7 @@ the default) and AGE-MOEA-II's (`agemoea_ii`, Evolver's `agemoeaII`); see
 [AGE-MOEA-II](../reference/algorithms.md#age-moea-ii). The default still builds
 the configuration of VAMOS 1.4.0.
 
-**Development after 1.5.2:** `paes`, `paes_binary`, `paes_integer`,
+**VAMOS 1.5.3:** `paes`, `paes_binary`, `paes_integer`,
 `paes_permutation` and `paes_mixed` are the spaces of PAES, the Pareto Archived
 Evolution Strategy of Knowles and Corne ([PAES](../algorithms/paes.md)), one per encoding. PAES varies by
 mutation alone, so they have no crossover and no selection: they tune
@@ -746,7 +746,7 @@ the mixed mutation 1/n; an assignment without `bisections` gets 5.
 `paes_integer` and `paes_permutation` the others; Studio offers PAES for every
 encoding.
 
-**Development after 1.5.2:** `gde3` is the space of GDE3, the third version of
+**VAMOS 1.5.3:** `gde3` is the space of GDE3, the third version of
 Generalized Differential Evolution of Kukkonen and Lampinen ([GDE3](../algorithms/gde3.md)),
 for real variables. GDE3's variation is DE/rand/1/bin alone, so the space has no
 crossover, mutation or selection, and no `mutation_probability_factor`: it tunes
@@ -757,7 +757,7 @@ runner: CR = 0.5 and F = 0.5, and an assignment without them gets these values.
 `pop_size`, the paper's NP, is a run setting. `vamos tune --algorithm gde3` tunes it,
 and Studio offers GDE3 for real variables.
 
-**Development after 1.5.2:** `pesa2`, `pesa2_binary`, `pesa2_integer`,
+**VAMOS 1.5.3:** `pesa2`, `pesa2_binary`, `pesa2_integer`,
 `pesa2_permutation` and `pesa2_mixed` are the spaces of PESA-II, region-based
 selection in PESA ([PESA-II](../algorithms/pesa2.md)), one per encoding.
 Region-based selection is PESA-II's own, so they have no selection: they tune
@@ -801,7 +801,7 @@ parameters of `improved_epsilon` (`improved_epsilon_tao`,
 `improved_epsilon_decay_fraction`), with the ranges of Evolver's
 `MOEADDoubleConstrained` space.
 
-**Development after 1.5.2:** `nsgaii_constrained`, `nsgaiii_constrained`,
+**VAMOS 1.5.3:** `nsgaii_constrained`, `nsgaiii_constrained`,
 `smsemoa_constrained` and `agemoea_constrained` also offer four techniques
 that Evolver does not have: `static_penalty`, with
 `static_penalty_coefficient` (logarithmic in [1e-2, 1e8], default 1e6,
@@ -879,7 +879,7 @@ real-coded spaces. An assignment without `crossover_prob`, `de_cr`, `de_f`,
 CR = 1, F = 0.5, the binomial crossover and 0.5. `vamos tune --algorithm
 cmoeams` tunes it.
 
-**Development after 1.5.2:** `pps` is the real-coded space of
+**VAMOS 1.5.3:** `pps` is the real-coded space of
 [PPS](../algorithms/pps.md), which also handles constraints itself: MOEA/D's
 `neighborhood_size` (5 to 50), `neighborhood_selection_probability` (0 to 1)
 and `maximum_number_of_replaced_solutions` (1 to 5); the crossover rate `de_cr`
@@ -1198,7 +1198,7 @@ schedule, and split is not a reproducible tuning result.
 
 ## Archive studies are separate from ordinary CLI tuning
 
-The 1.5.2 CLI intentionally excludes external-archive controls from its
+The 1.5.3 CLI intentionally excludes external-archive controls from its
 ordinary algorithm-configuration search so every candidate is compared on the
 same final-population basis. If archive capacity, pruning, or archive-enabled
 result semantics are themselves the research question, define them explicitly

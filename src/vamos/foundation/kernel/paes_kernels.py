@@ -1,4 +1,4 @@
-"""The contract of a compiled PAES step, exposed through ``KernelBackend.paes_kernels`` (development after 1.5.2)."""
+"""The contract of a compiled PAES step, exposed through ``KernelBackend.paes_kernels`` (VAMOS 1.5.3)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ FloatArray = NDArray[np.float64]
 
 
 class PAESKernels(Protocol):
-    """Compiled kernels of a PAES step (development after 1.5.2).
+    """Compiled kernels of a PAES step (VAMOS 1.5.3).
 
     The reference is the NumPy code of ``vamos.engine.algorithm.paes``; a backend that returns these
     kernels guarantees the same mutants and the same decisions for the same draws and values.

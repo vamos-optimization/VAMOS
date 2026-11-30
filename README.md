@@ -32,7 +32,12 @@ IDTLZ problems and DTLZ reference fronts with up to eight objectives. VAMOS
 1.5.1 adds the MODAct problems, evaluated by the separately installed `modact`
 package, and the Foundations learning path. VAMOS 1.5.2 adds reformulations of
 23 RCM problems, whose variables decode into designs that meet the originals'
-equality and ordering constraints. See the
+equality and ordering constraints. VAMOS 1.5.3 adds the PPS, PAES, GDE3 and
+PESA-II algorithms, nine constraint-handling techniques, C-TAEA's explicit
+weight vectors, Riesz s-energy reference and weight vectors for populations
+that no lattice fits,
+the 102 HPA problems, and faster MODAct and HPA evaluation. See the
+[1.5.3 release notes](https://vamos-optimization.org/project/release-notes-1.5.3/), the
 [1.5.2 release notes](https://vamos-optimization.org/project/release-notes-1.5.2/), the
 [1.5.1 release notes](https://vamos-optimization.org/project/release-notes-1.5.1/), the
 [1.5.0 release notes](https://vamos-optimization.org/project/release-notes-1.5.0/), the
@@ -55,10 +60,10 @@ markers, not prior public releases. See the
   **VAMOS 1.2.0:** C-TAEA (Li et al., 2019), a two-archive algorithm for constrained problems whose weight vectors, archive updates and mating selection are checked against jMetal's port and whose IGD+ on C1-DTLZ1, C3-DTLZ4 and MW3 and IGD on MW1, MW3 and LIR-CMOP7 match jMetal's runs and the published values.
   **VAMOS 1.2.0:** ToP (Liu and Wang, 2019), a two-phase framework for constrained problems whose sorting, crowding distance, differential evolution and switch between phases are checked against jMetal's port and whose IGD on MW1, MW3, MW11, LIR-CMOP2, LIR-CMOP7, LIR-CMOP10 and C1-DTLZ1 matches jMetal's runs.
   **VAMOS 1.2.0:** CMOEA-MS (Tian et al., 2022), an algorithm for constrained problems whose fitness has two stages, whose violation, density, fitness, selections, stage rule and differential evolution are checked against jMetal's port and whose IGD on MW1, MW3, MW7, LIR-CMOP2, LIR-CMOP7, LIR-CMOP8, LIR-CMOP10 and C1-DTLZ1 matches jMetal's runs.
-  **Development after 1.5.2:** PPS (Fan et al., 2019), the push and pull search in MOEA/D for constrained problems, ported from the paper, whose IGD on LIR-CMOP1-14 is compared with the published values, and its tuning space `pps`.
-  **Development after 1.5.2:** PAES (Knowles and Corne, 1999), the Pareto Archived Evolution Strategy, a (1+1) evolution strategy with an archive of non-dominated solutions and an adaptive grid, for every encoding, compared with jMetal's and Platypus's PAES, and its tuning spaces `paes`.
-  **Development after 1.5.2:** GDE3 (Kukkonen and Lampinen, 2005), generalized differential evolution with constraint-domination and a crowding-distance pruning, ported from the paper, compared with jMetal's and Platypus's GDE3, and its tuning space `gde3`.
-  **Development after 1.5.2:** PESA-II (Corne et al., 2001), region-based selection in PESA (Corne et al., 2000), whose units of selection are the occupied hyperboxes of an adaptive grid over an archive of non-dominated solutions, for every encoding, compared with jMetal's and Platypus's PESA-II, and its tuning spaces `pesa2`.
+  **VAMOS 1.5.3:** PPS (Fan et al., 2019), the push and pull search in MOEA/D for constrained problems, ported from the paper, whose IGD on LIR-CMOP1-14 is compared with the published values, and its tuning space `pps`.
+  **VAMOS 1.5.3:** PAES (Knowles and Corne, 1999), the Pareto Archived Evolution Strategy, a (1+1) evolution strategy with an archive of non-dominated solutions and an adaptive grid, for every encoding, compared with jMetal's and Platypus's PAES, and its tuning spaces `paes`.
+  **VAMOS 1.5.3:** GDE3 (Kukkonen and Lampinen, 2005), generalized differential evolution with constraint-domination and a crowding-distance pruning, ported from the paper, compared with jMetal's and Platypus's GDE3, and its tuning space `gde3`.
+  **VAMOS 1.5.3:** PESA-II (Corne et al., 2001), region-based selection in PESA (Corne et al., 2000), whose units of selection are the occupied hyperboxes of an adaptive grid over an archive of non-dominated solutions, for every encoding, compared with jMetal's and Platypus's PESA-II, and its tuning spaces `pesa2`.
 - **Unified Archiving**: Consistent external archive configuration via `.external_archive(capacity=..., pruning=...)`, with bounded or unbounded archives and pruning policies `crowding`, `hv`, `mc_hv`, `knn`, `maxmin`, and `ref_dirs`. When an external archive is enabled, top-level results come from it by default unless `result_mode="population"` is requested.
 - **Multi-Fidelity Tuning**: Hyperband-style racing with warm-start checkpoints for sample-efficient algorithm configuration.
 - **Ready-to-use Tuning Backends**: `racing` and `random` work out of the box; install the optional `tuning` extra to enable `optuna`, `bohb_optuna`, `smac3`, and `bohb` via `vamos tune`.
@@ -119,7 +124,7 @@ pip install "smac>=2.0"
 | `numba` | Stable optional | Accelerates core numeric kernels such as variation, tournament selection, and MOEA/D neighborhood updates. |
 | `moocore` | Stable optional | Adds accelerated quality-indicator support, especially hypervolume-style metrics. |
 
-In VAMOS 1.5.2, use `engine="auto"` (CLI: `--engine auto`)
+In VAMOS 1.5.3, use `engine="auto"` (CLI: `--engine auto`)
 to prefer loadable Numba for all nine built-in algorithms, with a NumPy fallback.
 Numba remains optional. Omitting `engine` still selects NumPy, preserving the 1.x
 default; explicit `engine="numba"` fails if unavailable. First use can spend more

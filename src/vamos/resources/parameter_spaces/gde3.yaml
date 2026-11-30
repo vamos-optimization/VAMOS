@@ -1,5 +1,5 @@
 # The real-coded tuning space of GDE3, the third version of Generalized Differential Evolution.
-# Development after 1.5.2. The defaults are GDE3Config.default(), jMetal's GDE3 runner: CR = 0.5 and F = 0.5.
+# VAMOS 1.5.3. The defaults are GDE3Config.default(), jMetal's GDE3 runner: CR = 0.5 and F = 0.5.
 # GDE3's variation is DE/rand/1/bin alone: it has no crossover, mutation or selection operator to choose.
 schema: vamos.parameter-space
 schema_version: 1.0.0

@@ -223,7 +223,7 @@ class _PPSConfigBuilder(
     ) -> Self:
         """The weight vectors, as MOEA/D's (see :class:`MOEADConfig`); by default uniform with two objectives, else a lattice of ``pop_size``.
 
-        **Development after 1.5.2:** ``method="riesz_energy"`` and ``seed``, as MOEA/D's ``weight_vectors``.
+        **VAMOS 1.5.3:** ``method="riesz_energy"`` and ``seed``, as MOEA/D's ``weight_vectors``.
         """
         source = {"path": path, "divisions": divisions, "inner_divisions": inner_divisions, "method": method, "seed": seed}
         self._cfg["weight_vectors"] = vector_source(source, allow_method=True)

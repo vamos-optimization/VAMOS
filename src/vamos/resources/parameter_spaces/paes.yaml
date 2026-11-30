@@ -1,5 +1,5 @@
 # The real-coded tuning space of PAES, the Pareto Archived Evolution Strategy.
-# Development after 1.5.2. The defaults are PAESConfig.default(): 5 bisections (Knowles and Corne, 1999)
+# VAMOS 1.5.3. The defaults are PAESConfig.default(): 5 bisections (Knowles and Corne, 1999)
 # and polynomial mutation 1/n and 20. PAES varies by mutation alone: it has no crossover and no selection.
 schema: vamos.parameter-space
 schema_version: 1.0.0
