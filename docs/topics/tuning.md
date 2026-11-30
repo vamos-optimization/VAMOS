@@ -649,6 +649,15 @@ space's identity), the flat mapping of its values (`to_values()`), which
 `VAR_CONF.txt` (`to_command_line()`), with VAMOS's names or, with
 `evolver=True`, Evolver's: `--crossover SBX --sbxDistributionIndex 20.0`.
 
+**Development after 1.5.3:** the stable `vamos.parameter_spaces` exports this
+model (`ParameterSpace`, `Parameter`, `ParameterConfiguration`, ...) and its
+readers, and `vamos.algorithms.config_from_values(space, values, n_obj=...,
+pop_size=...)` builds the algorithm configuration of a configuration's values,
+which must be the space's own parameter names; `config_from_assignment` stays
+the experimental bridge that also reads earlier names. The model and the two
+schemas are stable, the built-in spaces' contents are not (see
+[Parameter-space grammars](../reference/api/parameter-spaces.md)).
+
 **VAMOS 1.4.0:** the built-in tuning spaces are such grammars,
 packaged with VAMOS as YAML files in `vamos/resources/parameter_spaces`, one
 per space (`nsgaii.yaml`, `moead_permutation.yaml`, ...).

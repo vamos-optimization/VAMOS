@@ -12,7 +12,7 @@ Choose one extension boundary and follow its canonical developer guide:
 
 Changes to [the CLI](../dev/cli.md), [studies](../dev/studies.md), or [run artifacts and exact replay](../dev/run_artifacts_and_replay.md) use their own boundaries. Do not place orchestration in a numerical extension or create a second public facade.
 
-Public examples use `vamos`, `vamos.algorithms`, `vamos.problems`, and `vamos.ux.api`. Registry and implementation imports are internal contributor surfaces. Every extension needs a small deterministic or seeded test, a registry/resolution test where applicable, and documentation of the supported public route.
+Public examples use `vamos`, `vamos.algorithms`, `vamos.problems`, `vamos.indicators`, `vamos.parameter_spaces`, and `vamos.ux.api`. Registry and implementation imports are internal contributor surfaces. Every extension needs a small deterministic or seeded test, a registry/resolution test where applicable, and documentation of the supported public route.
 
 Stable VAMOS 1.x contracts follow the public deprecation and schema-transition
 policy. Internal and experimental contracts should still be replaced

@@ -15,7 +15,7 @@ Use the canonical guide for the change:
 - [Testing and validation](docs/dev/testing.md)
 - [Architecture health](docs/dev/architecture_health.md)
 
-Public examples use `vamos`, `vamos.algorithms`, `vamos.problems`, and `vamos.ux.api`. Internal extension points, targeted tests, and exact commands are maintained in the linked guides.
+Public examples use `vamos`, `vamos.algorithms`, `vamos.problems`, `vamos.indicators`, `vamos.parameter_spaces`, and `vamos.ux.api`. Internal extension points, targeted tests, and exact commands are maintained in the linked guides.
 
 When implementation and prose disagree, verify the current code/tests and correct the guide in the same bounded change. Build documentation with `mkdocs build --strict` and report any unavailable validation honestly.
 
