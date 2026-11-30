@@ -12,7 +12,7 @@ subsequent publication job depends on that guard.
 
 ## Preparing the next release
 
-The current candidate is **1.5.3**, dated **2026-11-29**. The published
+The current candidate is **1.5.3**, dated **2026-11-30**. The published
 `v1.0.0`, `v1.0.1`, `v1.0.2`, `v1.1.0`, `v1.2.0`, `v1.2.1`, `v1.3.0`, `v1.4.0`, `v1.5.0`, `v1.5.1` and `v1.5.2` tags and distributions remain immutable. Keep the
 historical 1.0.0 compatibility fixtures and artifact schemas unchanged.
 See the [1.5.3 release notes](project/release-notes-1.5.3.md) for the included changes.

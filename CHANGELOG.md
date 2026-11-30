@@ -4,7 +4,7 @@ All notable public changes to VAMOS are documented here.
 
 ## [Unreleased]
 
-## [1.5.3] - 2026-11-29
+## [1.5.3] - 2026-11-30
 
 VAMOS 1.5.3 is a patch release. It adds four algorithms (PPS, PAES, GDE3 and
 PESA-II), nine constraint-handling techniques, C-TAEA's explicit weight

@@ -1,6 +1,6 @@
 # VAMOS 1.5.3 release notes
 
-Released 2026-11-29.
+Released 2026-11-30.
 
 VAMOS 1.5.3 is a patch release of [VAMOS 1.5.2](release-notes-1.5.2.md). It
 adds four algorithms (PPS, PAES, GDE3 and PESA-II), nine constraint-handling

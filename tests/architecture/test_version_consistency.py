@@ -8,7 +8,7 @@ from vamos.foundation.version import __version__
 
 ROOT = Path(__file__).resolve().parents[2]
 EXPECTED_VERSION = "1.5.3"
-RELEASE_DATE = "2026-11-29"
+RELEASE_DATE = "2026-11-30"
 
 
 def _read(relative: str) -> str:
