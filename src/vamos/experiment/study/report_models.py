@@ -168,6 +168,8 @@ class StudySummaryRow:
     problem_label: str | None = None
     #: Development after 1.5.3: the task's contender, its name in a mapping of contenders or its algorithm's in a list.
     contender: str | None = None
+    #: Development after 1.5.3: the selected run's indicators, each a value or the reason it has none.
+    indicators: Mapping[str, Any] | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -201,6 +203,7 @@ class StudySummaryRow:
             "run_manifest_sha256": self.run_manifest_sha256,
             "problem_label": self.problem_label,
             "contender": self.contender,
+            "indicators": deep_thaw(self.indicators) if self.indicators is not None else None,
         }
 
 

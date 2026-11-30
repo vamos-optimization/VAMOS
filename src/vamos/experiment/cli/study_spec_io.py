@@ -29,6 +29,8 @@ _SPEC_FIELDS = {
     "max_attempts_per_task",
     "labels",
     "metadata",
+    "indicators",
+    "reference_front",
 }
 _REQUIRED_SPEC_FIELDS = {"problems", "algorithms", "seeds"}
 
@@ -83,6 +85,8 @@ def _construct_spec(value: Mapping[str, object]) -> StudySpec:
         max_attempts_per_task=cast(int, value.get("max_attempts_per_task", 3)),
         labels=cast(Mapping[str, object] | None, value.get("labels")),
         metadata=cast(Mapping[str, object] | None, value.get("metadata")),
+        indicators=cast(Sequence[str], value.get("indicators", ())),
+        reference_front=cast(str, value.get("reference_front", "vamos")),
     )
 
 

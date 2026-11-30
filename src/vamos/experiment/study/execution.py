@@ -42,6 +42,7 @@ from .execution_errors import (
 )
 from .failure_policy import complete_running, pause_after_task_failure, record_infrastructure_failure
 from .identity import new_uuid4
+from .indicators import IndicatorPlan, indicator_plan
 from .limits import StudyLoadLimits
 from .loading import reload_study
 from .models import AttemptRecord, PlanTask, Study, StudyEvent, StudyManifest, TaskRecord
@@ -66,6 +67,7 @@ class _ExecutionState:
     objective_evaluation_began: bool = False
     limits: StudyLoadLimits = field(default_factory=StudyLoadLimits)
     run_limits: LoadLimits = field(default_factory=LoadLimits)
+    indicators: IndicatorPlan | None = None
 
 
 def execute_study(snapshot: Study) -> Study:
@@ -237,7 +239,16 @@ def _start_execution(study: Study, *, parent_execution_id: str | None = None) ->
     tasks = list(study.tasks)
     indexes = {task.task_id: index for index, task in enumerate(tasks)}
     return _ExecutionState(
-        study.root, study.study_id, execution_id, manifest, tasks, indexes, event, limits=study.limits, run_limits=study.run_limits
+        study.root,
+        study.study_id,
+        execution_id,
+        manifest,
+        tasks,
+        indexes,
+        event,
+        limits=study.limits,
+        run_limits=study.run_limits,
+        indicators=indicator_plan(study),
     )
 
 
@@ -382,6 +393,8 @@ def _execute_and_commit(
     stored = publish_success(state, task, plan_task, run_id, result, _execution_phase)
     del result
     reference = run_reference(stored, study_root=state.root)
+    # Development after 1.5.3: the run's indicators under the plan's policy, from its verified stored front.
+    indicators = state.indicators.compute(task.task_id, stored) if state.indicators is not None else None
     with commit_section():
         state.event = append_event(
             state.root,
@@ -392,7 +405,7 @@ def _execute_and_commit(
             transition_from="running",
             transition_to="succeeded",
             execution_id=state.execution_id,
-            payload={"task_id": task.task_id, "run_reference": reference},
+            payload={"task_id": task.task_id, "run_reference": reference, **({"indicators": indicators} if indicators else {})},
         )
         _execution_phase("after_terminal_success_event")
         timestamps = dict(attempt.timestamps)
@@ -403,6 +416,7 @@ def _execute_and_commit(
             timestamps=deep_freeze(timestamps),
             failure=None,
             run_reference=reference,
+            indicators=indicators,
         )
         attempt, attempt_ref = checkpoint_attempt(state.root, attempt)
         _execution_phase("before_terminal_task_checkpoint")

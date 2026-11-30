@@ -234,6 +234,37 @@ run manifest and numerical artifacts
 
 Do not discard `problem_id`, `algorithm_id`, `seed`, or the run identifiers when exporting results for downstream analysis. A table of indicator values without provenance is much harder to audit or reproduce.
 
+### Quality indicators of each run
+
+**Development after 1.5.3:** a study can compute quality indicators for each successful run and keep them with the study:
+
+```python
+spec = StudySpec(
+    problems=["zdt1", {"problem": "dtlz2", "n_obj": 3, "label": "dtlz2-3obj"}],
+    algorithms=["nsgaii", "moead"],
+    seeds=[0, 1],
+    max_evaluations=2_000,
+    pop_size=100,
+    engine="numpy",
+    indicators=["hv", "igd_plus"],
+    reference_front="vamos",
+)
+completed = create_study(spec, output="studies/indicators").run()
+for row in completed.summarize().rows:
+    print(row.problem_label, row.contender, row.seed, row.metrics["hv"], row.metrics["igd_plus"])
+```
+
+`indicators` takes `hv`, `igd`, `igd_plus`, `epsilon_additive`, `epsilon_multiplicative` and `avg_hausdorff`, or their aliases such as `igd+`; MooCore computes them (`pip install "vamos-optimization[compute]"`). `reference_front` chooses the packaged reference fronts: `"vamos"` (the default) or `"jmetal"`. When a run succeeds, the study computes the indicators and records them with the attempt; `summarize()` reads them into each row's `metrics`, next to `hv_reached`, and into `indicators`, which gives each one's value or the reason it has none. Summarizing computes nothing. In VAMOS 1.5.3, `metrics` held only `hv_reached`.
+
+Every indicator follows one policy, which the plan records (`plan_study(...).plan.indicators`, and the `indicators` object of `vamos study plan --json`):
+
+- **Front:** the run's feasible solutions (every stored constraint `G <= 0`) that no other one dominates, from its stored `F`.
+- **Reference front:** the problem's packaged front for its number of objectives from the chosen source. The plan records its file name, SHA-256 and number of points; a run whose installed file differs gets no value, with the reason `REFERENCE_FRONT_CHANGED`.
+- **Hypervolume reference point:** the nadir of the reference front plus 10% of its range in each objective, the point that the command line's hypervolume termination (`--hv-threshold`, which sets `hv_reached`) and `vamos profile` derive from the reference front. The plan records it. Solutions that do not dominate it add no volume, and a run without feasible solutions has hypervolume 0.
+- **Normalization:** none; the indicators measure the problem's own objective values.
+
+A problem without a packaged front for its number of objectives gets no indicator, with the reason `NO_REFERENCE_FRONT`, and so does one with `problem_kwargs` (`PROBLEM_OPTIONS`), since the packaged fronts are those of the default options. A run without feasible solutions gets the reason `NO_FEASIBLE_SOLUTION` for the indicators other than the hypervolume. VAMOS never substitutes a value. The indicators do not change the plan or task identities, and a study without them keeps its VAMOS 1.5.3 files. VAMOS 1.5.3 and earlier cannot load a study that computes indicators.
+
 ## 6. Separate durable evidence from statistical conclusions
 
 A study summary is a deterministic projection of the planned tasks and canonical run evidence. It is not an automatic leaderboard and does not decide that one algorithm "wins".
@@ -308,7 +339,7 @@ vamos study summarize studies/example --format csv --output artifacts/studies/ex
 
 Plan first and review the task count and total budget before `create` or `run`. JSON mode writes one `vamos.study-command-result` document to stdout; diagnostics and warnings go to stderr.
 
-**Development after 1.5.3:** the configuration file takes problem entries and contenders as JSON objects, as in Python:
+**Development after 1.5.3:** the configuration file takes problem entries and contenders as JSON objects, and `indicators` and `reference_front`, as in Python:
 
 ```json
 {
@@ -319,7 +350,8 @@ Plan first and review the task count and total budget before `create` or `run`. 
   },
   "seeds": [0, 1],
   "max_evaluations": 2000,
-  "pop_size": 100
+  "pop_size": 100,
+  "indicators": ["hv", "igd_plus"]
 }
 ```
 

@@ -29,12 +29,13 @@ from vamos.foundation.encoding import normalize_encoding
 
 from .contender_planning import grammar_configuration, validate_contenders
 from .contenders import Contender, contenders
+from .documents import plan_document
 from .errors import DuplicateStudyTaskError, InvalidStudySpecError, StudyError, UnresolvedStudyTaskError
 from .identity import compute_plan_id, compute_task_digest, compute_task_id
+from .indicators import resolve_indicator_policy
 from .matrix import ProblemSetting, problem_settings, reject_duplicate_labels
-from .models import SCHEMA_VERSION, PlanTask, ResolvedStudyPlan, StudySpec
+from .models import PlanTask, ResolvedStudyPlan, StudySpec
 from .reference_planning import validate_nsgaiii_reference_directions, validate_rvea_reference_directions, validate_weight_vector_method
-from .serialization import document_self_hash
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,8 +71,9 @@ def resolve_spec(spec: StudySpec) -> ResolvedStudyPlan:
     reject_duplicate_labels(settings)
     sorted_tasks = tuple(sorted(tasks, key=lambda task: task.task_id))
     plan_id = compute_plan_id(task.task_id for task in sorted_tasks)
-    provisional = ResolvedStudyPlan(plan_id=plan_id, tasks=sorted_tasks, document_sha256="")
-    return ResolvedStudyPlan(plan_id=plan_id, tasks=sorted_tasks, document_sha256=_plan_hash(provisional))
+    indicators = resolve_indicator_policy(spec, sorted_tasks)
+    provisional = ResolvedStudyPlan(plan_id=plan_id, tasks=sorted_tasks, document_sha256="", indicators=indicators)
+    return ResolvedStudyPlan(plan_id, sorted_tasks, str(plan_document(provisional)["integrity"]["document_sha256"]), indicators)
 
 
 def _reject_unused_inputs(spec: StudySpec) -> None:
@@ -439,29 +441,6 @@ def _reject_duplicates(tasks: tuple[PlanTask, ...]) -> None:
                 action="Remove duplicate matrix values; no study directory was published.",
             )
         seen.add(task.task_id)
-
-
-def _plan_hash(plan: ResolvedStudyPlan) -> str:
-    tasks = [
-        {
-            "plan_index": task.plan_index,
-            "requested_run": deep_thaw(task.requested_run),
-            "resolved_run_spec": deep_thaw(task.resolved_run_spec),
-            "task_id": task.task_id,
-            "task_spec_sha256": task.task_spec_sha256,
-        }
-        for task in plan.tasks
-    ]
-    return document_self_hash(
-        {
-            "document_type": "vamos.resolved-study-plan",
-            "schema_version": SCHEMA_VERSION,
-            "plan_id": plan.plan_id,
-            "task_count": len(tasks),
-            "tasks": tasks,
-            "integrity": {},
-        }
-    )
 
 
 __all__ = ["resolve_spec"]

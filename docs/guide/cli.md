@@ -157,6 +157,8 @@ problem's own settings, such as `{"problem": "dtlz2", "n_obj": 3, "label":
 `algorithms` can be an object of named contenders, several configurations of
 one algorithm; see
 [Several configurations of one algorithm](studies.md#several-configurations-of-one-algorithm).
+`indicators` and `reference_front` ask for the quality indicators of each
+successful run; see [Quality indicators of each run](studies.md#quality-indicators-of-each-run).
 
 **VAMOS 1.2.0:** without `--json`, `vamos study summarize` prints
 its task table: one row per task with its index, state, problem, algorithm,

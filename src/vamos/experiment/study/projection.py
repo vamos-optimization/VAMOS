@@ -10,6 +10,7 @@ from vamos.experiment.artifacts.models import RunManifest, StoredRun, deep_freez
 
 from .contenders import contenders
 from .errors import StudyError
+from .indicator_records import indicator_metrics
 from .loading import load_study_projection
 from .matrix import matrix_cell, problem_settings
 from .models import AttemptRecord, PlanTask, Study, TaskRecord
@@ -170,6 +171,10 @@ def _summary_row(
     resolved = plan_task.resolved_run_spec
     outcome = _mapping(manifest.get("outcome")) if manifest is not None else {}
     metrics = _frozen_mapping(outcome.get("metrics")) if manifest is not None else None
+    # Development after 1.5.3: the indicators the selected attempt recorded, read and never computed here.
+    indicators = selected.indicators if selected is not None and manifest is not None else None
+    if indicators is not None:
+        metrics = _frozen_mapping({**(metrics or {}), **indicator_metrics(indicators)})
     failure = reported.failure if reported is not None else task.reason
     selected_reference = selected.run_reference if selected is not None else None
     return StudySummaryRow(
@@ -203,6 +208,7 @@ def _summary_row(
         run_manifest_sha256=_manifest_hash(manifest),
         problem_label=problem_label,
         contender=contender,
+        indicators=indicators,
     )
 
 

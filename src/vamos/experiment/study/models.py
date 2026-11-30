@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from vamos.experiment.artifacts.models import LoadLimits, deep_thaw
 
 from .contenders import Contenders, algorithm_entries
+from .indicators import indicator_request
 from .limits import StudyLoadLimits
 from .matrix import ProblemEntry, problem_entries
 from .spec_values import frozen_json_mapping as _frozen_json_mapping
@@ -63,6 +64,13 @@ class StudySpec:
     space. Contenders are ordered by name and take no ``algorithm_configs``;
     summary rows name each task's contender, and its resolved spec records the
     configuration it runs.
+
+    ``indicators`` (development after 1.5.3) names the quality indicators to
+    compute for each successful run, from ``hv``, ``igd``, ``igd_plus``,
+    ``epsilon_additive``, ``epsilon_multiplicative`` and ``avg_hausdorff``
+    (or their aliases, such as ``igd+``), against the problem's reference
+    front from ``reference_front``: ``"vamos"`` or ``"jmetal"``. The plan
+    records the policy; summary rows report the values in ``metrics``.
     """
 
     problems: Sequence[ProblemEntry]
@@ -81,11 +89,16 @@ class StudySpec:
     labels: Mapping[str, object] | None = None
     metadata: Mapping[str, object] | None = None
     study_id: str | None = field(default=None, init=False, repr=False, compare=False)
+    indicators: Sequence[str] = field(default=(), kw_only=True)
+    reference_front: str = field(default="vamos", kw_only=True)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "problems", problem_entries(self.problems))
         object.__setattr__(self, "algorithms", algorithm_entries(self.algorithms))
         object.__setattr__(self, "seeds", _seeds(self.seeds))
+        indicators, reference_front = indicator_request(self.indicators, self.reference_front)
+        object.__setattr__(self, "indicators", indicators)
+        object.__setattr__(self, "reference_front", reference_front)
         object.__setattr__(self, "max_evaluations", _positive_optional("max_evaluations", self.max_evaluations))
         object.__setattr__(self, "pop_size", _positive_optional("pop_size", self.pop_size))
         object.__setattr__(self, "n_var", _positive_optional("n_var", self.n_var))
@@ -109,6 +122,8 @@ class StudySpec:
 
     def as_intent_dict(self) -> dict[str, Any]:
         """Return a detached JSON representation without document identity."""
+        # A study without indicators keeps the VAMOS 1.5.3 encoding.
+        indicators = {"indicators": {"names": list(self.indicators), "reference_front": self.reference_front}} if self.indicators else {}
         return {
             "matrix": {
                 "problems": [deep_thaw(entry) for entry in self.problems],
@@ -131,6 +146,7 @@ class StudySpec:
             },
             "labels": deep_thaw(self.labels),
             "metadata": deep_thaw(self.metadata),
+            **indicators,
         }
 
 
@@ -148,6 +164,8 @@ class ResolvedStudyPlan:
     plan_id: str
     tasks: tuple[PlanTask, ...]
     document_sha256: str
+    #: Development after 1.5.3: the frozen indicator policy of a study that computes indicators.
+    indicators: Mapping[str, Any] | None = None
 
     @property
     def task_count(self) -> int:
@@ -241,6 +259,8 @@ class AttemptRecord:
     failure: Mapping[str, Any] | None
     run_reference: Mapping[str, Any] | None
     document_sha256: str
+    #: Development after 1.5.3: a succeeded attempt's indicators under the plan's policy.
+    indicators: Mapping[str, Any] | None = None
 
 
 @dataclass(frozen=True, slots=True)

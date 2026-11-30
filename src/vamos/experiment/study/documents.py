@@ -39,6 +39,7 @@ def plan_document(plan: ResolvedStudyPlan) -> dict[str, Any]:
         "plan_id": plan.plan_id,
         "task_count": plan.task_count,
         "tasks": [_plan_task(task) for task in plan.tasks],
+        **({"indicators": deep_thaw(plan.indicators)} if plan.indicators is not None else {}),
         "integrity": {},
     }
     return seal_document(payload)
@@ -139,6 +140,7 @@ def attempt_document(attempt: AttemptRecord) -> dict[str, Any]:
             "lease_evidence": None,
             "failure": deep_thaw(attempt.failure) if attempt.failure is not None else None,
             "run_reference": deep_thaw(attempt.run_reference) if attempt.run_reference is not None else None,
+            **({"indicators": deep_thaw(attempt.indicators)} if attempt.indicators is not None else {}),
             "integrity": {},
         }
     )
