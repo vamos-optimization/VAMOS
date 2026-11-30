@@ -177,31 +177,30 @@ def ranking_latex(ranking: Ranking, pivot: str, indicator: str) -> str:
     return "\n".join(lines)
 
 
+SAES_COLUMNS = ("algorithm", "instance", "metric", "run_id", "value", "maximize")
+
+
 def saes_csv(data: ComparisonData) -> str:
-    """Long-format results as the SAES statistical tool reads them."""
+    """The per-run indicator values as the one long-format CSV that SAES 2 reads.
+
+    Its columns are :data:`SAES_COLUMNS`. ``run_id`` is the run's seed, so the runs of the algorithms pair up
+    by seed even when a run failed. SAES requires finite values: a run without feasible solutions keeps its HV
+    row (0) but has no IGD+ row (+inf), and an undefined (NaN) value has no row.
+    """
     rows: list[dict[str, object]] = []
     for indicator, by_key in data.values.items():
         for (problem, algorithm), values in by_key.items():
-            for execution, value in enumerate(values):
-                if not np.isnan(value):  # +inf is the worst value of a run without feasible solutions.
-                    rows.append(
-                        {
-                            "Algorithm": algorithm,
-                            "Problem": problem,
-                            "MetricName": indicator,
-                            "ExecutionId": execution,
-                            "MetricValue": float(value),
-                        }
-                    )
+            seeds = [run.seed for run in data.runs if run.problem == problem and run.algorithm == algorithm]
+            for seed, value in zip(seeds, values, strict=True):
+                if np.isfinite(value):
+                    row = (algorithm, problem, indicator, seed, float(value), INDICATOR_DIRECTIONS[indicator])
+                    rows.append(dict(zip(SAES_COLUMNS, row, strict=True)))
     return csv_text(rows)
-
-
-def saes_metrics_csv(data: ComparisonData) -> str:
-    return csv_text([{"MetricName": name, "Maximize": INDICATOR_DIRECTIONS[name]} for name in data.indicators])
 
 
 __all__ = [
     "MARK_TEXT",
+    "SAES_COLUMNS",
     "TableRow",
     "comparison_html",
     "comparison_latex",
@@ -209,6 +208,5 @@ __all__ = [
     "ordered_algorithms",
     "ranking_latex",
     "saes_csv",
-    "saes_metrics_csv",
     "table_cells",
 ]
