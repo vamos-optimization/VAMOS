@@ -164,6 +164,8 @@ class StudySummaryRow:
     retryable: bool
     metrics: Mapping[str, Any] | None
     run_manifest_sha256: str | None
+    #: Development after 1.5.3: the label of the task's problem entry, the problem name unless the entry gives one.
+    problem_label: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -195,6 +197,7 @@ class StudySummaryRow:
             "retryable": self.retryable,
             "metrics": deep_thaw(self.metrics) if self.metrics is not None else None,
             "run_manifest_sha256": self.run_manifest_sha256,
+            "problem_label": self.problem_label,
         }
 
 

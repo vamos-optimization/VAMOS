@@ -151,6 +151,10 @@ document in JSON mode. Creation and execution are separate. `inspect` and an
 in-memory `summarize` are read-only; JSON/CSV summary files are written only
 when `--output` is explicit and never overwrite an existing path.
 
+**Development after 1.5.3:** an entry of `problems` can be an object with the
+problem's own settings, such as `{"problem": "dtlz2", "n_obj": 3, "label":
+"dtlz2-3obj"}`; see [Settings per problem](studies.md#settings-per-problem).
+
 **VAMOS 1.2.0:** without `--json`, `vamos study summarize` prints
 its task table: one row per task with its index, state, problem, algorithm,
 seed and evaluations. Its suggested next step reads

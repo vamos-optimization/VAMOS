@@ -9,6 +9,7 @@ from typing import cast
 from vamos.experiment.artifacts.errors import ArtifactResourceLimitError, DuplicateJSONKeyError, RunArtifactError
 from vamos.experiment.artifacts.jsonio import load_json_file
 from vamos.experiment.study.errors import InvalidStudySpecError
+from vamos.experiment.study.matrix import ProblemEntry
 from vamos.experiment.study.models import OnErrorPolicy, StudySpec
 
 _SPEC_FIELDS = {
@@ -66,7 +67,7 @@ def load_study_spec(path: Path) -> StudySpec:
 
 def _construct_spec(value: Mapping[str, object]) -> StudySpec:
     return StudySpec(
-        problems=cast(Sequence[str], value["problems"]),
+        problems=cast(Sequence[ProblemEntry], value["problems"]),
         algorithms=cast(Sequence[str], value["algorithms"]),
         seeds=cast(Sequence[int], value["seeds"]),
         max_evaluations=cast(int | None, value.get("max_evaluations")),

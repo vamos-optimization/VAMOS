@@ -58,7 +58,7 @@ def decode_spec(value: Mapping[str, Any]) -> StudySpec:
     require_fields(policy, {"on_error", "max_attempts_per_task"}, role=role)
     try:
         spec = StudySpec(
-            problems=_string_array(matrix.get("problems"), "$.matrix.problems", role),
+            problems=_problem_array(matrix.get("problems"), "$.matrix.problems", role),
             algorithms=_string_array(matrix.get("algorithms"), "$.matrix.algorithms", role),
             seeds=_int_array(matrix.get("seeds"), "$.matrix.seeds", role),
             max_evaluations=_optional_int(defaults.get("max_evaluations"), "$.run_defaults.max_evaluations", role),
@@ -304,6 +304,14 @@ def _optional_int(value: object, field: str, role: str) -> int | None:
 
 def _string_array(value: object, field: str, role: str) -> list[str]:
     return [_string(item, f"{field}[{index}]", role) for index, item in enumerate(_array(value, field, role))]
+
+
+def _problem_array(value: object, field: str, role: str) -> list[str | dict[str, Any]]:
+    """Problem names, and (development after 1.5.3) problem entry objects, which StudySpec validates."""
+    return [
+        _object(item, f"{field}[{index}]", role) if isinstance(item, Mapping) else _string(item, f"{field}[{index}]", role)
+        for index, item in enumerate(_array(value, field, role))
+    ]
 
 
 def _int_array(value: object, field: str, role: str) -> list[int]:
