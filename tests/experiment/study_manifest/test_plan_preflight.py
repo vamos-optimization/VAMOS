@@ -335,7 +335,7 @@ def test_pl_acceptance_inventory_is_contiguous_and_populated() -> None:
     path = Path(__file__).resolve().parents[3] / "docs" / "dev" / "study_plan_acceptance_tests.md"
     rows = [line for line in path.read_text(encoding="utf-8").splitlines() if re.match(r"^\| PL-\d{3} \|", line)]
     cells = [[cell.strip() for cell in row.strip().strip("|").split("|")] for row in rows]
-    assert [row[0] for row in cells] == [f"PL-{number:03d}" for number in range(1, 23)]
+    assert [row[0] for row in cells] == [f"PL-{number:03d}" for number in range(1, 24)]
     assert all(len(row) == 5 and all(row) for row in cells)
 
 
