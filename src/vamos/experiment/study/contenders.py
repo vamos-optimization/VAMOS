@@ -8,7 +8,7 @@ with the tuning grammar. A contender without ``config`` or ``space`` runs the al
 configuration.
 
 Contenders are ordered by name, the order a stored spec keeps, since canonical JSON sorts object
-keys. A contender's name is presentation: two contenders resolve to distinct tasks only when their
+keys. ``auto``, in any case, is not a contender name: it names the list form's automatic selection. A contender's name is presentation: two contenders resolve to distinct tasks only when their
 configurations differ, and each task's resolved spec records the configuration it runs, so replay
 needs neither the name nor the grammar.
 """
@@ -55,6 +55,17 @@ def _contenders(values: Mapping[Any, Any]) -> Contenders:
     entries: dict[str, Mapping[str, Any]] = {}
     for raw_name, raw in values.items():
         name = nonempty_string(f"algorithms.{raw_name}", raw_name)
+        if name.lower() == "auto":
+            # "auto" is the list form's automatic selection, which the summary readers show under the algorithm
+            # it resolved; a contender of that name would share a label with another contender of that algorithm.
+            raise InvalidStudySpecError(
+                operation="validate study spec",
+                reason="CONTENDER_NAME_COLLISION",
+                field=f"algorithms.{raw_name}",
+                expected="a contender name other than 'auto', which names automatic algorithm selection",
+                actual=name,
+                action="Rename the contender; no directory was published.",
+            )
         if name in entries:
             raise InvalidStudySpecError(
                 operation="validate study spec",

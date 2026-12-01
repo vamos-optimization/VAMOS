@@ -274,3 +274,27 @@ def test_cli_plans_and_creates_contenders_from_json(tmp_path: Path) -> None:
 
     assert planned["plan_id"] == created["plan_id"] == expected.plan_id
     assert [row.contender for row in vamos.load_study(tmp_path / "s").summarize().rows] == ["de", "tuned"]
+
+
+@pytest.mark.parametrize("name", ["auto", "AUTO", " Auto "])
+def test_auto_is_not_a_contender_name(name: str) -> None:
+    # "auto" names automatic algorithm selection in the list form; a contender of that name would share its label
+    # in the summary readers, which show list-form "auto" rows under the algorithm they resolved.
+    algorithms = {name: {"algorithm": "nsgaii"}, "nsgaii": {"algorithm": "nsgaii", "config": {"crossover": ["de", {}]}}}
+    with pytest.raises(InvalidStudySpecError) as caught:
+        _spec(algorithms)
+    assert caught.value.reason == "CONTENDER_NAME_COLLISION"
+    assert caught.value.field == f"algorithms.{name}"
+
+
+def test_list_form_auto_rows_keep_the_algorithm_they_resolved(tmp_path: Path) -> None:
+    pytest.importorskip("pandas")
+    from vamos.experiment.study_analysis import SummarySource, derive_summary_rows
+    from vamos.ux.analysis.tuning_viz import study_summary_to_dataframe
+
+    completed = vamos.create_study(_spec(["auto"], seeds=[0]), output=tmp_path / "s").run()
+    summary = completed.summarize()
+
+    assert [row.contender for row in summary.rows] == ["auto"]
+    assert list(study_summary_to_dataframe(summary)["algorithm"]) == ["nsgaii"]
+    assert [row["algorithm"] for row in derive_summary_rows([SummarySource(completed.root, summary, {})])] == ["nsgaii"]
