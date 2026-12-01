@@ -16,7 +16,7 @@ from vamos.engine.algorithm.catalog import (
     minimum_violation,
     quick_population,
 )
-from vamos.engine.algorithm.components.weight_vectors import bind_vector_file
+from vamos.engine.algorithm.components.weight_vectors import bind_default_weights, bind_vector_file
 from vamos.engine.algorithm.config.base import ReferenceDirectionPopulationError
 from vamos.engine.algorithm.config.ctaea import ctaea_weight_source
 from vamos.experiment.artifacts.models import deep_freeze, deep_thaw
@@ -133,7 +133,7 @@ def _resolve_candidate(spec: StudySpec, candidate: _Candidate) -> PlanTask:
                 operation="resolve study plan",
                 reason="REFERENCE_DIRECTION_POPULATION_MISMATCH",
                 field=f"$.matrix[{candidate.index}].pop_size",
-                expected=f"a population that fits a complete reference-direction lattice for n_obj={n_obj}",
+                expected=f"a population that a complete reference-direction lattice or the Riesz s-energy set fits for n_obj={n_obj}",
                 actual=population_size,
                 action=exc.message,
             ) from exc
@@ -241,6 +241,11 @@ def _resolved_algorithm_config(
     config = dict(built.to_dict())
     if own_vectors and config_pop_size is not None:
         config["pop_size"] = config_pop_size
+    if algorithm.lower() == "rvea" and overrides.get("n_partitions") is not None and "reference_vectors" not in overrides:
+        # Development after 1.5.3: an explicit n_partitions chooses the lattice. The Riesz s-energy set that the
+        # default takes for a population without a lattice gives way to it, so the checks below compare that
+        # lattice with the population, and one that does not fit fails as in VAMOS 1.5.3.
+        config.pop("reference_vectors", None)
     # A field that to_dict() leaves out at its default is still a field.
     known = set(config) | _config_fields(built)
     unknown = sorted(set(overrides) - known)
@@ -261,6 +266,12 @@ def _resolved_algorithm_config(
     if reads_weight_file and isinstance(pop_size, int) and config.get("weight_vectors") is not None:
         # VAMOS 1.5.0: a weight file that exists is bound to its digest, which the run checks (PPS: VAMOS 1.5.3).
         config["weight_vectors"] = bind_vector_file(config.get("weight_vectors"), n_obj, pop_size)
+    weights = config.get("weight_vectors")
+    if algorithm.lower() in {"moead", "pps"} and isinstance(pop_size, int):
+        # Development after 1.5.3: the task names the Riesz s-energy set that a population without a lattice runs.
+        # pop_size is the task's own, after a contender's configuration, so each contender gets the set of its population.
+        if (bound := bind_default_weights(weights, n_obj, pop_size)) is not weights:
+            config["weight_vectors"] = bound
     return config, overrides
 
 

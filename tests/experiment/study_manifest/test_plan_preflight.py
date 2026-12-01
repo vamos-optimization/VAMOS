@@ -96,8 +96,11 @@ def test_pl_008_nsgaiii_reference_direction_cardinality_is_preflighted() -> None
     assert caught.value.reason == "REFERENCE_DIRECTION_POPULATION_MISMATCH"
     assert caught.value.execution_occurred is False
 
+    # Development after 1.5.3: RVEA takes the Riesz s-energy set for a population without a lattice, such as 8, but
+    # none has fewer vectors than objectives.
+    assert vamos.plan_study(_spec(problems=["dtlz2"], algorithms=["rvea"], seeds=[0], n_obj=3, pop_size=8)).population_sizes == (8,)
     with pytest.raises(UnresolvedStudyTaskError) as rvea:
-        vamos.plan_study(_spec(problems=["dtlz2"], algorithms=["rvea"], seeds=[0], n_obj=3, pop_size=8))
+        vamos.plan_study(_spec(problems=["dtlz2"], algorithms=["rvea"], seeds=[0], n_obj=3, pop_size=2))
     assert rvea.value.reason == "REFERENCE_DIRECTION_POPULATION_MISMATCH"
 
 

@@ -308,7 +308,12 @@ you have not changed to its new default.
 
 NSGA-III, RVEA, and MOEA/D and PPS with three or more objectives take their population
 size from their reference directions or weight vectors, so Studio shows that
-size instead of accepting another one. For binary, integer, permutation, and
+size instead of accepting another one. **Development after 1.5.3:** only
+NSGA-III does. MOEA/D, PPS and RVEA take Studio's population, with the lattice
+of that size or else the Riesz s-energy set, which has vectors for every
+population from the number of objectives to 5000 (see
+[reference and weight vectors](../reference/algorithms.md#reference-and-weight-vectors)).
+For binary, integer, permutation, and
 mixed problems, some algorithms have no default operators for the encoding;
 Studio warns about them, and Customize offers operators for that encoding.
 

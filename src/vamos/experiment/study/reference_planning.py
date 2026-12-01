@@ -5,7 +5,9 @@ population (NSGA-III needs at least one individual per direction, RVEA exactly o
 VAMOS 1.5.3: a generated set (``method``, such as ``"riesz_energy"``) has one vector per
 individual, so it fits a problem of at least two objectives and a population from ``n_obj`` to
 ``RIESZ_ENERGY_MAX_POINTS`` individuals; its options, the objectives and the population are checked as the
-run checks them, for the weight vectors of MOEA/D and PPS too.
+run checks them, for the weight vectors of MOEA/D and PPS too. Development after 1.5.3: MOEA/D's and PPS's
+weight vectors without options, and RVEA's default reference vectors, are that set for a population that no
+lattice has, so planning checks its range for them too.
 """
 
 from __future__ import annotations
@@ -104,7 +106,8 @@ def _generated(raw: Mapping[str, Any], field: str, index: int, *, population: in
             field=f"$.matrix[{index}].pop_size",
             expected=f"from {n_obj} to {RIESZ_ENERGY_MAX_POINTS} for n_obj={n_obj} and method={raw['method']!r}",
             actual=population,
-            action=f"Use a pop_size from {n_obj} to {RIESZ_ENERGY_MAX_POINTS}: the method places one vector per individual.",
+            action=f"Use a pop_size from {n_obj} to {RIESZ_ENERGY_MAX_POINTS}: the method places one vector per individual. "
+            "MOEA/D, PPS and RVEA take it without vector options for a population that no Das-Dennis lattice has.",
         )
     return True
 

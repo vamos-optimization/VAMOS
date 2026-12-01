@@ -6,7 +6,7 @@ import math
 from dataclasses import dataclass
 from typing import Any, Self
 
-from vamos.engine.algorithm.components.weight_vectors import largest_weighted_population, vector_source
+from vamos.engine.algorithm.components.weight_vectors import bind_default_weights, largest_weighted_population, vector_source
 from vamos.engine.archive import ExternalArchiveConfig
 from vamos.foundation.exceptions import ConfigurationError
 
@@ -126,23 +126,24 @@ class PPSConfig(_SerializableConfig):
     def default(cls, pop_size: int | None = None, n_var: int | None = None, n_obj: int | None = None) -> PPSConfig:
         """Create the default PPS configuration: the paper's.
 
-        ``pop_size=None`` means the paper's 300, which has weight vectors with two and three
-        objectives (the lattice of 23 divisions); with ``n_obj`` of four or more, it means the
-        largest population up to 300 that has them, as MOEA/D's weight vectors need. ``neighbor_size``
-        is 30, or ``pop_size`` when it is smaller. The differential evolution has CR = 1.0 and
-        F = 0.5, the polynomial mutation probability ``1/n`` and distribution index 20; the stages
-        have the paper's parameters.
+        ``pop_size=None`` means the paper's 300: uniform weights with two objectives, the lattice of
+        23 divisions with three, and the Riesz s-energy set of seed 0 with four or more, as MOEA/D's
+        weight vectors. ``neighbor_size`` is 30, or ``pop_size`` when it is smaller. The differential
+        evolution has CR = 1.0 and F = 0.5, the polynomial mutation probability ``1/n`` and distribution
+        index 20; the stages have the paper's parameters.
+
+        **Development after 1.5.3:** 300 subproblems with any number of objectives (up to 300); with four
+        or more, VAMOS 1.5.3 took the largest population up to 300 with a lattice or a packaged jMetal
+        file (286 with four objectives, 156 with eight).
         """
         size = pop_size if pop_size is not None else largest_weighted_population(_PAPER_POP_SIZE, int(n_obj or 2))
         mut_prob = 1.0 / n_var if n_var else 0.1
-        return (
-            cls.builder()
-            .pop_size(size)
-            .neighbor_size(min(_PAPER_NEIGHBOR_SIZE, size))
-            .crossover("de", cr=1.0, f=0.5)
-            .mutation("pm", prob=mut_prob, eta=20.0)
-            .build()
-        )
+        builder = cls.builder().pop_size(size).neighbor_size(min(_PAPER_NEIGHBOR_SIZE, size))
+        # Development after 1.5.3: without a lattice of size vectors, the Riesz s-energy set of seed 0, named here.
+        weights = bind_default_weights(None, int(n_obj or 2), int(size))
+        if isinstance(weights, dict):
+            builder.weight_vectors(**weights)
+        return builder.crossover("de", cr=1.0, f=0.5).mutation("pm", prob=mut_prob, eta=20.0).build()
 
     @classmethod
     def builder(cls) -> _PPSConfigBuilder:

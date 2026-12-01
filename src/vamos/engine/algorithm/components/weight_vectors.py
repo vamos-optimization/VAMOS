@@ -9,21 +9,24 @@ from typing import Any
 import numpy as np
 
 from vamos.engine.algorithm.components.vector_files import (
+    DEFAULT_VECTOR_METHOD,
+    DEFAULT_VECTOR_SEED,
     VECTOR_METHODS,
     VECTOR_SOURCE_FIELDS,
     _checked_digest,
-    _load_weights,
-    _validated_weights,
     bind_config_vector_files,
+    bind_default_weights,
     bind_vector_file,
     describe_vector_file,
     existing_weight_file,
+    has_lattice,
+    names_vectors,
     read_weight_vectors,
     vector_digest,
     vector_source,
-    warn_repeated_vectors,
 )
 from vamos.engine.reference_directions import (
+    RIESZ_ENERGY_MAX_POINTS,
     FloatArray,
     das_dennis,
     largest_lattice_divisions,
@@ -67,10 +70,9 @@ def load_or_generate_weight_vectors(
     mode="exact" (RVEA): one vector per individual. The file must exist and hold ``pop_size`` vectors, and
     a lattice must have exactly ``pop_size`` vectors.
 
-    mode="jmetalpy" (MOEA/D) enforces jMetalPy-style behavior:
-    - n_obj == 2: uniform weights of size pop_size
-    - n_obj > 2: load W{n_obj}D_{pop_size}.dat when available, otherwise
-      generate an exact Das-Dennis lattice and reject incompatible sizes.
+    mode="jmetalpy" (MOEA/D and PPS): uniform weights of ``pop_size`` with two objectives; with more, the file
+    of ``path`` (a directory without ``W{n_obj}D_{pop_size}.dat`` gets the lattice of exactly ``pop_size``
+    vectors), the lattice of ``divisions``, or without either the lattice of exactly ``pop_size`` vectors.
 
     VAMOS 1.5.0: mode "exact", directories and ``inner_divisions`` in every mode, and a path
     that does not exist raises :class:`~vamos.exceptions.ConfigurationError` in every mode. Mode "auto"
@@ -81,13 +83,17 @@ def load_or_generate_weight_vectors(
     objectives from 2, the ``pop_size`` vectors of
     :func:`~vamos.engine.reference_directions.riesz_energy` for ``seed`` (0 when ``None``), one per
     individual; it excludes ``path``, ``divisions``, ``inner_divisions`` and ``sha256``.
+
+    **Development after 1.5.3:** mode "jmetalpy" without ``path`` or ``divisions`` runs the Riesz s-energy set of
+    seed 0 for a population that no lattice has (:func:`bind_default_weights`), where VAMOS 1.5.3 ran a packaged
+    jMetal file; a ``method`` outside the set's range, ``n_obj`` to 5000 vectors, raises ``ConfigurationError``.
     """
     if mode not in ("auto", "exact", "jmetalpy"):
         raise ValueError(f"Unknown weight vector mode {mode!r}; expected 'auto', 'exact' or 'jmetalpy'.")
     if method is not None:
         options = {"path": path, "divisions": divisions, "inner_divisions": inner_divisions, "sha256": sha256}
         vector_source({**options, "method": method, "seed": seed}, field="weight vectors", allow_method=True)
-        return riesz_energy(n_obj, pop_size, seed=0 if seed is None else seed)
+        return _generated_vectors(pop_size, n_obj, 0 if seed is None else seed)
     if inner_divisions is not None:
         return _two_layer_weights(pop_size, n_obj, path, divisions, inner_divisions, exact=mode != "auto")
     if mode == "jmetalpy":
@@ -152,11 +158,9 @@ def _load_or_generate_jmetalpy_weights(
         # VAMOS 1.5.0: a path that does not exist is an error; MOEA/D used to create it as a directory.
         existing_weight_file(path, n_obj, pop_size)
     weight_path = _resolve_jmetalpy_weight_path(path, n_obj, pop_size)
-    if weight_path is None and divisions is None and _exact_divisions(pop_size, n_obj) is None:
-        # No complete lattice has pop_size vectors: use the jMetal weights VAMOS ships for it, if any.
-        packaged = _packaged_weights(n_obj, pop_size)
-        if packaged is not None:
-            return warn_repeated_vectors(packaged, f"The packaged weight file 'W{n_obj}D_{pop_size}.dat'")
+    if weight_path is None and divisions is None and not has_lattice(n_obj, pop_size):
+        # Development after 1.5.3: no complete lattice has pop_size vectors, so the Riesz s-energy set of seed 0.
+        return _generated_vectors(pop_size, n_obj, DEFAULT_VECTOR_SEED)
     if weight_path is not None and os.path.exists(weight_path):
         weights = _checked_digest(read_weight_vectors(weight_path, n_obj), weight_path, sha256)
         if weights.shape[0] != pop_size:
@@ -203,12 +207,28 @@ def _load_or_generate_jmetalpy_weights(
     return weights
 
 
+def _generated_vectors(pop_size: int, n_obj: int, seed: int) -> FloatArray:
+    """The Riesz s-energy set of ``pop_size`` vectors, or ``ConfigurationError`` outside its range."""
+    if not 2 <= n_obj <= pop_size <= RIESZ_ENERGY_MAX_POINTS:
+        raise ConfigurationError(
+            f"No weight vectors for pop_size={pop_size} and n_obj={n_obj}: the Riesz s-energy set places one vector per "
+            f"individual, from n_obj to {RIESZ_ENERGY_MAX_POINTS} individuals with at least two objectives, and no "
+            "Das-Dennis lattice has that size.",
+            suggestion=f"Choose a population from {max(n_obj, 2)} to {RIESZ_ENERGY_MAX_POINTS}, or give the vectors with path or divisions.",
+        )
+    return riesz_energy(n_obj, pop_size, seed=seed)
+
+
 def vector_method(source: Mapping[str, object] | None) -> dict[str, Any]:
     """The ``method`` and ``seed`` of a checked vector source, as options of :func:`load_or_generate_weight_vectors`.
 
-    Empty for a source without a method. VAMOS 1.5.3: new.
+    Empty for a source without a method. VAMOS 1.5.3: new. Development after 1.5.3: a ``seed`` without a
+    ``method`` raises :class:`~vamos.exceptions.ConfigurationError`, as :func:`vector_source` does, instead
+    of being dropped, so that a run never takes the default vectors in place of the ones it names.
     """
     if not source or source.get("method") is None:
+        if source and source.get("seed") is not None:
+            vector_source(dict(source), field="vectors", allow_method=True)
         return {}
     return {"method": source["method"], "seed": source.get("seed")}
 
@@ -238,9 +258,9 @@ def describe_weight_vectors(
 
     The same choice as ``load_or_generate_weight_vectors(..., mode="jmetalpy")``, without writing a
     file: ``uniform`` with one or two objectives, ``file`` (a file of ``path``, by its name),
-    ``packaged_file`` (the jMetal file ``W{n_obj}D_{pop_size}.dat`` that VAMOS ships), or
-    ``das_dennis`` with its ``divisions``. ``vectors`` is the number of weight vectors, which is the
-    population. A size without weights raises ``ValueError``, as loading them would.
+    ``das_dennis`` with its ``divisions``, or the record of :func:`describe_generated_vectors`.
+    ``vectors`` is the number of weight vectors, which is the population. A size without weights raises
+    ``ValueError``, as loading them would.
 
     A run whose ``path`` lacks the file generates the lattice and saves it there, so a file that holds
     exactly that lattice is still ``das_dennis``: the description does not depend on whether an earlier
@@ -252,6 +272,10 @@ def describe_weight_vectors(
     ``pop_size`` vectors (a lattice that an earlier run saved), else ``file``.
 
     VAMOS 1.5.3: with ``method``, :func:`describe_generated_vectors`.
+
+    Development after 1.5.3: without options, a population that no lattice has is the Riesz s-energy set of seed 0
+    (:func:`bind_default_weights`), ``{"source": "riesz_energy", "seed": 0, ...}``; ``packaged_file``, the jMetal
+    file that VAMOS 1.5.3 ran for such a population, is no longer a source.
     """
     if method is not None:
         return describe_generated_vectors(pop_size, n_obj, method=method, seed=seed)
@@ -271,9 +295,8 @@ def describe_weight_vectors(
             return {"source": "das_dennis", "divisions": exact, "vectors": pop_size}
         return {"source": "file", "file": os.path.basename(path), "vectors": pop_size}
     weight_path = _resolve_jmetalpy_weight_path(path, n_obj, pop_size)
-    if weight_path is None and divisions is None and _exact_divisions(pop_size, n_obj) is None:
-        if _packaged_weights(n_obj, pop_size) is not None:
-            return {"source": "packaged_file", "file": f"W{n_obj}D_{pop_size}.dat", "vectors": pop_size}
+    if weight_path is None and divisions is None and not has_lattice(n_obj, pop_size):
+        return describe_generated_vectors(pop_size, n_obj, method=DEFAULT_VECTOR_METHOD, seed=DEFAULT_VECTOR_SEED)
     if weight_path is not None and os.path.exists(weight_path) and not _holds_saved_lattice(weight_path, pop_size, n_obj, divisions):
         return {"source": "file", "file": os.path.basename(weight_path), "vectors": pop_size}
     if divisions is None:
@@ -286,9 +309,13 @@ def describe_weight_vectors(
 def weighted_populations(n_obj: int, max_pop_size: int) -> tuple[int, ...]:
     """The populations, up to ``max_pop_size``, for which MOEA/D has weight vectors without options.
 
-    Every population from 2 with one or two objectives; with more, the sizes of the complete Das-Dennis
-    lattices and of the packaged jMetal files ``W{n_obj}D_{size}.dat``. This is
-    :func:`vamos.algorithms.moead_populations`. VAMOS 1.5.0: new.
+    Every population from 2 with one or two objectives (uniform weights). With more, every population in the
+    range of the Riesz s-energy set, from ``n_obj`` to
+    :data:`~vamos.engine.reference_directions.RIESZ_ENERGY_MAX_POINTS`, and beyond it the sizes of the
+    complete Das-Dennis lattices. This is :func:`vamos.algorithms.moead_populations`. VAMOS 1.5.0: new.
+
+    Development after 1.5.3: every population in the range of the Riesz s-energy set; VAMOS 1.5.3 listed the
+    sizes of the lattices and of the packaged jMetal files ``W{n_obj}D_{size}.dat``.
     """
     if isinstance(n_obj, bool) or not isinstance(n_obj, Integral) or n_obj < 1:
         raise ConfigurationError(f"n_obj must be a positive integer; got {n_obj!r}.")
@@ -296,20 +323,12 @@ def weighted_populations(n_obj: int, max_pop_size: int) -> tuple[int, ...]:
         raise ConfigurationError(f"max_pop_size must be a positive integer; got {max_pop_size!r}.")
     if n_obj <= 2:
         return tuple(range(2, int(max_pop_size) + 1))
-    sizes: set[int] = set()
+    sizes = set(range(int(n_obj), min(int(max_pop_size), RIESZ_ENERGY_MAX_POINTS) + 1))
     divisions = 1
     while (size := lattice_size(int(n_obj), divisions)) <= max_pop_size:
         sizes.add(size)
         divisions += 1
-    sizes.update(size for size in _packaged_sizes(int(n_obj)) if size <= max_pop_size and _packaged_weights(int(n_obj), size) is not None)
     return tuple(sorted(sizes))
-
-
-def _packaged_sizes(n_obj: int) -> list[int]:
-    """The populations of the jMetal weight files that VAMOS ships for ``n_obj`` objectives."""
-    from vamos.resources import weight_files
-
-    return sorted(weight_files(n_obj))
 
 
 def _holds_saved_lattice(path: str, pop_size: int, n_obj: int, divisions: int | None) -> bool:
@@ -343,17 +362,20 @@ def largest_weighted_population(pop_size: int, n_obj: int) -> int:
 
     MOEA/D needs one weight vector per individual. With one or two objectives every population
     has them. With more, its weights are the complete Das-Dennis lattice with exactly that many
-    vectors or the packaged jMetal file ``W{n_obj}D_{size}.dat``, so a size with neither gives way
-    to the next smaller one that has them. A lattice is never truncated.
+    vectors or the Riesz s-energy set, which places from ``n_obj`` to
+    :data:`~vamos.engine.reference_directions.RIESZ_ENERGY_MAX_POINTS` vectors, so ``pop_size`` itself up to
+    that maximum, and above it the largest lattice that fits. A lattice is never truncated.
+
+    Development after 1.5.3: every population from ``n_obj`` to the maximum has weights; VAMOS 1.5.3 gave way to
+    the next smaller size with a lattice or a packaged jMetal file (136 for 150 with three objectives).
     """
     if n_obj <= 2:
         return pop_size
     if pop_size < n_obj:
         raise ValueError(f"The smallest Das-Dennis lattice for n_obj={n_obj} has {n_obj} vectors, more than pop_size={pop_size}.")
-    size = pop_size
-    while _exact_divisions(size, n_obj) is None and _packaged_weights(n_obj, size) is None:
-        size -= 1
-    return size
+    if pop_size <= RIESZ_ENERGY_MAX_POINTS:
+        return pop_size
+    return max(RIESZ_ENERGY_MAX_POINTS, lattice_size(n_obj, largest_lattice_divisions(pop_size, n_obj)))
 
 
 def _exact_divisions(pop_size: int, n_obj: int) -> int | None:
@@ -361,25 +383,6 @@ def _exact_divisions(pop_size: int, n_obj: int) -> int | None:
         return _choose_exact_divisions(pop_size, n_obj)
     except ValueError:
         return None
-
-
-def _packaged_weights(n_obj: int, pop_size: int) -> FloatArray | None:
-    """The jMetal weights VAMOS ships for ``pop_size`` vectors, renormalized; ``None`` without a matching file.
-
-    jMetal's files round each component, so their rows sum to 1 only within about 2e-6.
-    """
-    from vamos.resources import weight_path
-
-    try:
-        path = weight_path(f"W{n_obj}D_{pop_size}.dat")
-    except ValueError:
-        return None
-    weights = _load_weights(str(path))
-    if weights.shape != (pop_size, n_obj):
-        return None
-    weights = _validated_weights(weights, n_obj)
-    normalized: FloatArray = weights / weights.sum(axis=1, keepdims=True)
-    return normalized
 
 
 def _resolve_jmetalpy_weight_path(path: str | None, n_obj: int, pop_size: int) -> str | None:
@@ -422,17 +425,22 @@ def _choose_exact_divisions(pop_size: int, n_obj: int) -> int:
 
 
 __all__ = [
+    "DEFAULT_VECTOR_METHOD",
+    "DEFAULT_VECTOR_SEED",
     "VECTOR_METHODS",
     "VECTOR_SOURCE_FIELDS",
     "bind_config_vector_files",
+    "bind_default_weights",
     "bind_vector_file",
     "check_two_layers",
     "describe_generated_vectors",
     "describe_vector_file",
     "describe_weight_vectors",
     "existing_weight_file",
+    "has_lattice",
     "largest_weighted_population",
     "load_or_generate_weight_vectors",
+    "names_vectors",
     "read_weight_vectors",
     "vector_digest",
     "vector_method",

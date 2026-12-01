@@ -13,10 +13,9 @@ from vamos.engine.algorithm._builder_common import (
 )
 from vamos.engine.algorithm.components.weight_vectors import vector_source
 from vamos.engine.algorithm.config import AlgorithmConfigProtocol, MOEADConfig, NSGAIIIConfig, RVEAConfig
-from vamos.engine.algorithm.config.rvea import rvea_partitions_for_population
+from vamos.engine.algorithm.config.moead import default_weight_divisions
 from vamos.foundation.kernel.backend import KernelBackend
 from vamos.foundation.problem.types import ProblemProtocol
-from vamos.resources import weight_path
 
 if TYPE_CHECKING:
     from vamos.engine.algorithm.moead import MOEAD
@@ -55,7 +54,9 @@ def build_moead_algorithm(
         builder.batch_size(moead_overrides["batch_size"])
     weight_cfg = moead_overrides.get("weight_vectors")
     if weight_cfg is None:
-        builder.weight_vectors(path=str(weight_path("W3D_91.dat").parent))
+        # Development after 1.5.3: the weights of optimize, the lattice of pop_size or else the Riesz s-energy set that the
+        # run binds; the command line read the packaged jMetal files, and wrote a missing lattice in their directory.
+        builder.weight_vectors(divisions=default_weight_divisions(pop_size, problem.n_obj))
     elif isinstance(weight_cfg, dict):
         builder.weight_vectors(**weight_cfg)
     else:
@@ -155,8 +156,13 @@ def build_rvea_algorithm(
     if partitions is not None:
         builder.n_partitions(int(partitions))
     elif not vectors:
-        # RVEA needs one reference vector per individual: derive the lattice from the population unless it is given.
-        builder.n_partitions(rvea_partitions_for_population(pop_size, problem.n_obj))
+        # RVEA needs one reference vector per individual: the lattice of the population unless it is given, or
+        # (Development after 1.5.3) the Riesz s-energy set of seed 0 without one, as RVEAConfig.default().
+        default = RVEAConfig.default(pop_size=pop_size, n_obj=problem.n_obj).to_dict()
+        if default.get("reference_vectors") is not None:
+            builder.reference_vectors(**cast("dict[str, Any]", default["reference_vectors"]))
+        else:
+            builder.n_partitions(int(cast(int, default["n_partitions"])))
     builder.alpha(float(rvea_overrides.get("alpha", 2.0)))
     builder.adapt_freq(rvea_overrides["adapt_freq"] if "adapt_freq" in rvea_overrides else 0.1)
     apply_operator_config(builder, method_name="crossover", operator_cfg=var_cfg["crossover"], key="crossover")

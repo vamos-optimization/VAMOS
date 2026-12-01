@@ -101,10 +101,3 @@ def test_a_run_given_the_packaged_directory_warns_for_w10d_275() -> None:
 
     with pytest.warns(RuntimeWarning, match=r"W10D_275\.dat' repeats 10 of its 275 vectors, 265 distinct"):
         vamos.optimize("dtlz2", algorithm="rvea", algorithm_config=config, n_obj=10, max_evaluations=550, seed=1, engine="numpy")
-
-
-@pytest.mark.parametrize("algorithm", ["moead", "pps"])
-def test_a_run_without_weight_options_that_takes_the_packaged_w8d_156_warns(algorithm: str) -> None:
-    # Eight objectives and 156 individuals have no Das-Dennis lattice, so MOEA/D's weights are the packaged file.
-    with pytest.warns(RuntimeWarning, match=r"W8D_156\.dat' repeats 8 of its 156 vectors, 148 distinct"):
-        vamos.optimize("dtlz2", algorithm=algorithm, pop_size=156, n_obj=8, max_evaluations=312, seed=1, engine="numpy")
