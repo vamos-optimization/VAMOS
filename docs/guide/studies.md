@@ -75,7 +75,7 @@ spec = StudySpec(
 
 An entry takes `problem` and, optionally, `label`, `n_var`, `n_obj` and `problem_kwargs`. A problem name is an entry without settings of its own. The study-wide `n_var`, `n_obj` and `problem_kwargs` still apply to every entry: an entry's `n_var` or `n_obj` replaces the study-wide value for that problem, and its `problem_kwargs` apply over the study-wide ones key by key. In VAMOS 1.5.3 these three fields held one value for the whole study, so ZDT1 and a three-objective DTLZ2 could not share a study.
 
-Summary rows name each entry with `problem_label`: its `label`, or the problem name. Labels must be unique, so two entries of one problem need labels; planning refuses repeated labels with `DUPLICATE_PROBLEM_LABEL`. Labels are presentation only. They do not enter task or plan identity, and a study written with problem names alone plans to the same plan and task IDs as in VAMOS 1.5.3. VAMOS 1.5.3 and earlier cannot load a study whose specification uses entry objects.
+Summary rows name each entry with `problem_label`: its `label`, or the problem name. Studio, its comparison and SAES export, `study_summary_to_dataframe` and the ablation and benchmark tables group runs by this label, so the entries stay apart. Labels must be unique, so two entries of one problem need labels; planning refuses repeated labels with `DUPLICATE_PROBLEM_LABEL`. Labels are presentation only. They do not enter task or plan identity, and a study written with problem names alone plans to the same plan and task IDs as in VAMOS 1.5.3. VAMOS 1.5.3 and earlier cannot load a study whose specification uses entry objects.
 
 ## 2. Plan before spending the budget
 

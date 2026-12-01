@@ -85,6 +85,10 @@ def load_runs_from_study(study_dir: Path, *, cache: dict[str, RunRecord] | None 
             if cache is not None:
                 cache[key] = run
         run.metadata["study_summary"] = row.as_dict()
+        # Development after 1.5.3: a study's problem entries are told apart by their labels, such as DTLZ2 with
+        # three and with five objectives; the component name stays for runs without one.
+        if row.problem_label:
+            run.problem_name = row.problem_label
         runs.append(run)
     return runs
 
