@@ -12,11 +12,14 @@ ALLOWED_PREFIXES = (
 PUBLIC_FACADES = (
     "src/vamos/api.py",
     "src/vamos/algorithms.py",
+    "src/vamos/indicators.py",
+    "src/vamos/parameter_spaces.py",
     "src/vamos/ux/api.py",
 )
 # The 1.0 contract exposes nine curated StudyManifest names. Keep the cap at the
 # exact top-level facade size so future additions still require explicit review.
-MAX_ALL_SIZE = 34
+# Development after 1.5.3: the two live-callback protocols of optimize, 34 -> 36.
+MAX_ALL_SIZE = 36
 
 
 def _repo_root() -> Path:
