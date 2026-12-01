@@ -349,3 +349,35 @@ def test_cli_reads_indicators_and_the_summary_reports_them(tmp_path: Path) -> No
     row = summary["payload"]["summary"]["rows"][0]
     study = vamos.load_study(tmp_path / "s")
     assert {name: row["metrics"][name] for name in ("hv", "igd_plus")} == _expected(_run_root(study, study.summarize().rows[0]), "zdt1", 2)
+
+
+@pytest.mark.parametrize(
+    ("F", "G", "expected"),
+    [
+        (np.array([[0.2, 0.5], [0.3, 0.6]]), np.array([0.0, 1.0]), [[0.2, 0.5]]),  # one constraint as a 1-D array
+        (np.array([[0.2, 0.5], [0.1, 0.9]]), np.zeros((2, 0)), [[0.1, 0.9], [0.2, 0.5]]),  # no constraint column
+        (np.array([[0.2, 0.5]]), np.array([[-1.0]]), [[0.2, 0.5]]),  # a single row
+        (np.zeros((0, 2)), np.zeros((0, 1)), []),  # no solution at all
+    ],
+)
+def test_run_front_takes_every_stored_shape_of_g(F: Any, G: Any, expected: list[list[float]]) -> None:
+    from vamos.experiment.study.indicators import run_front
+
+    front = run_front(SimpleNamespace(result=OptimizationResult({"F": F, "G": G})))
+
+    assert front.shape[1] == 2
+    assert sorted(front.tolist()) == expected
+
+
+def test_a_run_without_solutions_has_hypervolume_0_and_no_distance() -> None:
+    from vamos.experiment.study.indicators import IndicatorPlan
+
+    report = vamos.plan_study(_spec(problems=["zdt1"], seeds=[0]))
+    assert report.plan.indicators is not None
+    plan = IndicatorPlan(report.plan.indicators, {report.task_ids[0]: "zdt1"})
+    empty = SimpleNamespace(result=OptimizationResult({"F": np.zeros((0, 2)), "G": np.zeros((0, 1))}))
+
+    assert deep_thaw(plan.compute(report.task_ids[0], empty)) == {
+        "hv": {"value": 0.0, "reason": None},
+        "igd_plus": {"value": None, "reason": "NO_FEASIBLE_SOLUTION"},
+    }

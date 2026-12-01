@@ -714,3 +714,34 @@ def test_cancellation_takes_precedence_when_reconciliation_settles_the_last_task
     assert settled.events[-1].reason is not None and settled.events[-1].reason["code"] == "USER_CANCELLATION"
     assert not (root / "coordination" / "cancel.json").exists()
     assert _leases(root) == []
+
+
+def test_a_worker_records_the_indicators_of_a_run_without_solutions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A worker computes indicators through the owner's function, so a run without solutions gets HV 0."""
+    pytest.importorskip("moocore")
+    import vamos.experiment.study.execution as execution
+    from vamos.experiment.artifacts.models import deep_thaw
+
+    def without_solutions(reconstructed: Any, *, root: Path) -> OptimizationResult:
+        return OptimizationResult(
+            {
+                "F": np.zeros((0, reconstructed.n_obj)),
+                "X": np.zeros((0, reconstructed.n_var)),
+                "G": np.zeros((0, 1)),
+                "evaluations": 8,
+                "generations": 2,
+            }
+        )
+
+    monkeypatch.setattr(execution, "_execute_optimization", without_solutions)
+    _fake_pools(monkeypatch, ["runs"])
+    spec = vamos.StudySpec(problems=["zdt1"], algorithms=["nsgaii"], seeds=(0,), max_evaluations=8, pop_size=4, indicators=["hv", "igd+"])
+
+    completed = vamos.create_study(spec, output=tmp_path / "study").run(workers=1)
+
+    assert completed.status == "completed"
+    (attempt,) = completed.attempts
+    expected = {"hv": {"value": 0.0, "reason": None}, "igd_plus": {"value": None, "reason": "NO_FEASIBLE_SOLUTION"}}
+    assert deep_thaw(attempt.indicators) == expected
+    (succeeded,) = [event for event in completed.events if event.event_type == "attempt_succeeded"]
+    assert deep_thaw(succeeded.payload["indicators"]) == expected

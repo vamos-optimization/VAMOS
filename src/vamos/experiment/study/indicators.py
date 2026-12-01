@@ -199,7 +199,9 @@ def run_front(stored: StoredRun) -> NDArray[np.float64]:
     result = stored.result
     front = np.asarray(result.F, dtype=float)
     constraints = result.data.get("G") if isinstance(result.data, Mapping) else None
-    if constraints is not None:
+    # G is row-aligned with F: (n, k), or (n,) for one constraint. A run without solutions stores (0, k), which
+    # reshape(0, -1) cannot take, so it is the empty front directly, as is a run without constraint values.
+    if constraints is not None and len(front) and np.size(constraints):
         front = front[np.all(np.asarray(constraints, dtype=float).reshape(len(front), -1) <= 0.0, axis=1)]
     if not len(front):
         return front.reshape(0, front.shape[-1] if front.ndim == 2 else 0)
