@@ -54,6 +54,29 @@ Using the same seed list for every algorithm makes the random-seed schedule expl
 
 The example holds population size constant for clarity. That is not a universal rule for algorithm comparison. If algorithms need different scientifically justified settings, freeze those settings or their tuning protocol explicitly rather than forcing an inappropriate common configuration.
 
+### Settings per problem
+
+**Development after 1.5.3:** an entry of `problems` can be an object with the problem's own settings. One study can then hold problems with different numbers of objectives or variables, or one problem under several settings:
+
+```python
+spec = StudySpec(
+    problems=[
+        "zdt1",
+        {"problem": "dtlz2", "n_obj": 3, "label": "dtlz2-3obj"},
+        {"problem": "dtlz2", "n_obj": 5, "n_var": 14, "label": "dtlz2-5obj"},
+    ],
+    algorithms=["nsgaii"],
+    seeds=[0, 1],
+    max_evaluations=2_000,
+    pop_size=100,
+    engine="numpy",
+)
+```
+
+An entry takes `problem` and, optionally, `label`, `n_var`, `n_obj` and `problem_kwargs`. A problem name is an entry without settings of its own. The study-wide `n_var`, `n_obj` and `problem_kwargs` still apply to every entry: an entry's `n_var` or `n_obj` replaces the study-wide value for that problem, and its `problem_kwargs` apply over the study-wide ones key by key. In VAMOS 1.5.3 these three fields held one value for the whole study, so ZDT1 and a three-objective DTLZ2 could not share a study.
+
+Summary rows name each entry with `problem_label`: its `label`, or the problem name. Studio, its comparison and SAES export, `study_summary_to_dataframe` and the ablation and benchmark tables group runs by this label, so the entries stay apart. Labels must be unique, so two entries of one problem need labels; planning refuses repeated labels with `DUPLICATE_PROBLEM_LABEL`. Labels are presentation only. They do not enter task or plan identity, and a study written with problem names alone plans to the same plan and task IDs as in VAMOS 1.5.3. VAMOS 1.5.3 and earlier cannot load a study whose specification uses entry objects.
+
 ## 2. Plan before spending the budget
 
 `plan_study(...)` resolves the matrix without creating a study or executing an optimization:
@@ -133,6 +156,7 @@ summary = completed.summarize()
 
 for row in summary.rows:
     print(
+        row.problem_label,
         row.problem_id,
         row.algorithm_id,
         row.seed,
@@ -144,7 +168,7 @@ for row in summary.rows:
     )
 ```
 
-For a successful task, `selected_run_id` identifies the selected successful run and `run_manifest_path` points to its canonical manifest inside the study directory. The summary also carries fields such as `run_manifest_sha256`, `run_metadata_available`, termination information, runtime, and failure information when applicable.
+For a successful task, `selected_run_id` identifies the selected successful run and `run_manifest_path` points to its canonical manifest inside the study directory. **Development after 1.5.3:** `problem_label` names the task's problem entry, the problem name unless the entry gives a label; a study created by VAMOS 1.5.3 gets its problem names. The summary also carries fields such as `run_manifest_sha256`, `run_metadata_available`, termination information, runtime, and failure information when applicable.
 
 This is the key provenance chain:
 
@@ -235,6 +259,18 @@ vamos study summarize studies/example --format csv --output artifacts/studies/ex
 ```
 
 Plan first and review the task count and total budget before `create` or `run`. JSON mode writes one `vamos.study-command-result` document to stdout; diagnostics and warnings go to stderr.
+
+**Development after 1.5.3:** the configuration file takes problem entries as JSON objects, as in Python:
+
+```json
+{
+  "problems": ["zdt1", {"problem": "dtlz2", "n_obj": 3, "label": "dtlz2-3obj"}],
+  "algorithms": ["nsgaii"],
+  "seeds": [0, 1],
+  "max_evaluations": 2000,
+  "pop_size": 100
+}
+```
 
 ## Resume and retry
 

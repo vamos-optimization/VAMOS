@@ -72,6 +72,19 @@ vamos study retry studies/example --failed --json
 vamos study summarize studies/example --format csv --output artifacts/studies/example.csv --json
 ```
 
+**Development after 1.5.3:** an entry of `problems` is a problem name or an
+object with `problem` and the optional `label`, `n_var`, `n_obj` and
+`problem_kwargs` (`vamos.experiment.study.matrix`). Planning resolves each
+entry with its own settings: its `n_var` and `n_obj` replace the study-wide
+values, and its `problem_kwargs` apply over the study-wide ones key by key. The
+label, the problem name unless given, is unique within a study
+(`DUPLICATE_PROBLEM_LABEL`) and stays out of task identity. `plan_index`
+numbers the problem-algorithm-seed product, so the summary projection reads
+each row's `problem_label` from the stored spec and plan without resolving
+anything. A spec written with names alone keeps the VAMOS 1.5.3 plan and task
+IDs, which `test_plain_spec_identities.py` checks against identities recorded
+with 1.5.3.
+
 JSON mode emits one `vamos.study-command-result` version `1.0.0` document for
 every command. Planning does not create a study or run a task. Creation freezes
 the exact same plan and remains separate from execution. Mutating commands

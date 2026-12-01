@@ -129,7 +129,9 @@ def load_comparison_data(root: Path, *, cache: dict[str, RunRecord] | None = Non
     algorithms = tuple(dict.fromkeys(run.algorithm for run in runs))
     hv = normalized_hypervolumes(runs)
     values: dict[str, dict[tuple[str, str], list[float]]] = {HV: {}, IGD_PLUS: {}}
-    references = {problem: _reference_front(problem, runs) for problem in problems}
+    # A problem label (development after 1.5.3) groups the runs; the problem's registry name finds its front.
+    registry = {record.problem_name: _registry_name(record) for record in records}
+    references = {problem: _reference_front(problem, runs, registry.get(problem, problem)) for problem in problems}
     for run, hv_value in zip(runs, hv, strict=True):
         values[HV].setdefault((run.problem, run.algorithm), []).append(hv_value)
         reference = references[run.problem]
@@ -244,9 +246,20 @@ def median_run(data: ComparisonData, indicator: str, problem: str, algorithm: st
     return candidates[ordered[(len(ordered) - 1) // 2]]
 
 
-def _reference_front(problem: str, runs: Sequence[BatchRun]) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]] | None:
+def _registry_name(record: RunRecord) -> str:
+    """The registry name of a run's problem, from its summary row's component ID, else its problem name."""
+    summary = record.metadata.get("study_summary")
+    component = summary.get("problem_id") if isinstance(summary, Mapping) else None
+    if isinstance(component, str) and ":" in component:
+        return component.split(":", 1)[1].split("@", 1)[0]
+    return record.problem_name
+
+
+def _reference_front(
+    problem: str, runs: Sequence[BatchRun], registry_name: str
+) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]] | None:
     n_obj = next((run.F.shape[1] for run in runs if run.problem == problem), None)
-    path = resolve_reference_front_path(problem, None, n_obj=n_obj)
+    path = resolve_reference_front_path(registry_name, None, n_obj=n_obj)
     if path is None or n_obj is None:
         return None
     try:

@@ -1,0 +1,52 @@
+"""A StudySpec written with the plain forms plans exactly as VAMOS 1.5.3 planned it.
+
+``plain_spec_identities_1_5_3.json`` was recorded once with VAMOS 1.5.3 and is never regenerated: for
+each spec it holds the stored intent (``study-spec.json`` without its identity), every task's requested
+run and the identities of the plan. The resolved spec names the installed NumPy version, so both sides
+replace it with a placeholder before hashing; any other change of a resolved spec changes an identity.
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+import vamos
+from vamos.experiment.artifacts.jsonio import canonical_json_bytes
+from vamos.experiment.artifacts.models import deep_thaw
+
+FIXTURE = Path(__file__).with_name("plain_spec_identities_1_5_3.json")
+CASES: dict[str, Any] = json.loads(FIXTURE.read_text(encoding="utf-8"))["cases"]
+
+
+def _normalized_task_id(resolved: Any) -> str:
+    value = copy.deepcopy(deep_thaw(resolved))
+    value["backend"]["kernel"]["resolution"]["version"] = "<kernel-version>"
+    return "sha256:" + hashlib.sha256(canonical_json_bytes(value)).hexdigest()
+
+
+def test_fixture_was_recorded_by_vamos_1_5_3() -> None:
+    document = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    assert document["producer_version"] == "1.5.3"
+    assert len(CASES) == 5
+
+
+@pytest.mark.parametrize("name", sorted(CASES))
+def test_plain_spec_plans_to_the_1_5_3_identities(name: str) -> None:
+    case = CASES[name]
+    spec = vamos.StudySpec(**case["spec"])
+    report = vamos.plan_study(spec)
+
+    assert canonical_json_bytes(spec.as_intent_dict()) == canonical_json_bytes(case["intent"])
+    tasks = sorted(report.plan.tasks, key=lambda task: task.plan_index)
+    assert [task.plan_index for task in tasks] == [task["plan_index"] for task in case["tasks"]]
+    assert [deep_thaw(task.requested_run) for task in tasks] == [task["requested_run"] for task in case["tasks"]]
+    normalized = [_normalized_task_id(task.resolved_run_spec) for task in tasks]
+    assert normalized == [task["normalized_task_id"] for task in case["tasks"]]
+    plan_id = "sha256:" + hashlib.sha256(canonical_json_bytes(sorted(normalized))).hexdigest()
+    assert plan_id == case["normalized_plan_id"]

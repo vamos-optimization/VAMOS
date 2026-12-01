@@ -33,6 +33,7 @@ state. The IDs are contiguous and must not be renumbered.
 | PL-020 | Plan/create equivalence | Same `StudySpec` | Exact plan ID, task IDs, ordering, specs, seeds, operators, backend, population and budget | No second resolver exists |
 | PL-021 | Architecture quality | Public API, typing, architecture and remnant checks | All development ratchets pass | No legacy path, dependency, or typing debt is added |
 | PL-022 | Executability validation | `eval_strategy` `multiprocessing` or `dask`, or a negative seed | `UNSUPPORTED_EVALUATION_BACKEND` or `INVALID_STUDY_SPEC` from plan and create; nothing is published; every plannable `eval_strategy` runs to completion | A plan never promises a task that `Study.run()` cannot execute |
+| PL-023 | Per-problem settings | Problem entry objects with their own `n_var`, `n_obj`, `problem_kwargs` and `label` beside problem names and study-wide values | Each task resolves its entry's settings over the study-wide ones; repeated labels give `DUPLICATE_PROBLEM_LABEL`; summary rows report `problem_label`; specs with names alone keep their VAMOS 1.5.3 plan and task IDs | Labels are presentation and never enter task or plan identity |
 
 ## Stable JSON envelope
 

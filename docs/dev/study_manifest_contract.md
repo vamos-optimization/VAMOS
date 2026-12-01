@@ -178,6 +178,16 @@ contains exactly `on_error` and `max_attempts_per_task`; `labels` and
 `metadata` are bounded JSON objects. Optional run defaults are stored as
 `null`, not omitted, so one writer form exists.
 
+Development after 1.5.3: an entry of `matrix.problems` is a problem name or a
+problem entry object with exactly `problem` and the optional `label`, `n_var`,
+`n_obj` and `problem_kwargs`. The writer leaves out an optional entry field that
+is null or, for `problem_kwargs`, empty. An entry's `n_var` and `n_obj` replace
+the study-wide run defaults for that problem and its `problem_kwargs` apply over
+the study-wide ones key by key. The label, the problem name unless the entry
+gives one, is presentation: it is unique within a study, never enters a task or
+plan identity, and summary rows report it as `problem_label`. A spec without
+entry objects is byte-identical to its VAMOS 1.5.3 form.
+
 ### 5.2 ResolvedStudyPlan
 
 Resolution occurs once, before output publication. Every plan task contains the
@@ -188,6 +198,9 @@ the predicate exact reconstruction applies), a negative seed
 (`INVALID_STUDY_SPEC`), and a population or number of objectives below the
 algorithm's minimum (`INVALID_POPULATION_SIZE`, `UNSUPPORTED_OBJECTIVE_COUNT`).
 Plan tasks are serialized in ascending `task_id` order.
+Each task's `plan_index` is its position in the product of the problem,
+algorithm and seed entries, in that order, which lets a data-only projection
+find its matrix entries in the stored spec.
 This is the sole pre-execution owner of resolved run input inside the study;
 StudyManifest, TaskRecord, and AttemptRecord refer to its hash rather than copy
 it. A produced RunManifest independently owns the actual run's requested and
@@ -842,4 +855,4 @@ reconciles the ended prior single-process owner immediately; no lease expiry is
 modeled. SA-038 is limited to detectable same-process reentry refusal. Durable
 locks and live cross-process ownership remain Goal 6 work.
 Read-only planning uses the same resolver as creation and is governed by the separate
-[PL-001 through PL-022 specification](study_plan_acceptance_tests.md).
+[PL-001 through PL-023 specification](study_plan_acceptance_tests.md).

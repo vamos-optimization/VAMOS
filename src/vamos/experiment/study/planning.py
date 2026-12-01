@@ -29,6 +29,7 @@ from vamos.foundation.encoding import normalize_encoding
 
 from .errors import DuplicateStudyTaskError, InvalidStudySpecError, StudyError, UnresolvedStudyTaskError
 from .identity import compute_plan_id, compute_task_digest, compute_task_id
+from .matrix import ProblemSetting, problem_settings, reject_duplicate_labels
 from .models import SCHEMA_VERSION, PlanTask, ResolvedStudyPlan, StudySpec
 from .reference_planning import validate_nsgaiii_reference_directions, validate_rvea_reference_directions, validate_weight_vector_method
 from .serialization import document_self_hash
@@ -37,21 +38,28 @@ from .serialization import document_self_hash
 @dataclass(frozen=True, slots=True)
 class _Candidate:
     index: int
-    problem: str
+    setting: ProblemSetting
     algorithm: str
     seed: int
+
+    @property
+    def problem(self) -> str:
+        return self.setting.problem
 
 
 def resolve_spec(spec: StudySpec) -> ResolvedStudyPlan:
     """Resolve every matrix candidate and freeze one immutable sorted plan."""
     _reject_negative_seeds(spec.seeds)
     _reject_unused_inputs(spec)
+    settings = problem_settings(spec)
+    # plan_index numbers the problem-algorithm-seed product; matrix.matrix_cell reads it back.
     candidates = (
-        _Candidate(index, problem, algorithm, seed)
-        for index, (problem, algorithm, seed) in enumerate(product(spec.problems, spec.algorithms, spec.seeds))
+        _Candidate(index, setting, algorithm, seed)
+        for index, (setting, algorithm, seed) in enumerate(product(settings, spec.algorithms, spec.seeds))
     )
     tasks = tuple(_resolve_candidate(spec, candidate) for candidate in candidates)
     _reject_duplicates(tasks)
+    reject_duplicate_labels(settings)
     sorted_tasks = tuple(sorted(tasks, key=lambda task: task.task_id))
     plan_id = compute_plan_id(task.task_id for task in sorted_tasks)
     provisional = ResolvedStudyPlan(plan_id=plan_id, tasks=sorted_tasks, document_sha256="")
@@ -91,11 +99,12 @@ def _reject_negative_seeds(seeds: Sequence[int]) -> None:
 
 def _resolve_candidate(spec: StudySpec, candidate: _Candidate) -> PlanTask:
     try:
+        setting = candidate.setting
         problem = _resolve_problem(
             candidate.problem,
-            n_var=spec.n_var,
-            n_obj=spec.n_obj,
-            problem_kwargs=deep_thaw(spec.problem_kwargs),
+            n_var=setting.n_var,
+            n_obj=setting.n_obj,
+            problem_kwargs=deep_thaw(setting.problem_kwargs),
         )
         n_var = int(problem.n_var)
         n_obj = int(problem.n_obj)
@@ -127,9 +136,9 @@ def _resolve_candidate(spec: StudySpec, candidate: _Candidate) -> PlanTask:
             RunSpecInputs(
                 problem_built_in=is_registry_problem(candidate.problem, problem, candidate.problem),
                 problem_label=candidate.problem,
-                problem_kwargs=deep_thaw(spec.problem_kwargs),
-                n_var_requested=spec.n_var,
-                n_obj_requested=spec.n_obj,
+                problem_kwargs=deep_thaw(setting.problem_kwargs),
+                n_var_requested=setting.n_var,
+                n_obj_requested=setting.n_obj,
                 n_var=n_var,
                 n_obj=n_obj,
                 encoding=encoding,
