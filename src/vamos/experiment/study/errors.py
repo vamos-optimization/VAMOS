@@ -185,6 +185,22 @@ class ResumeEnvironmentIncompatibilityError(StudyInfrastructureError):
     category = "resume_environment_incompatibility"
 
 
+class StudyLockedError(StudyError):
+    """Another live process owns the study, or the study lock stayed held past its expiry."""
+
+    category = "study_locked"
+
+
+class TaskAlreadyClaimedError(StudyLockedError):
+    category = "task_already_claimed"
+
+
+class LeaseLostError(StudyLockedError):
+    """A worker's task lease was reclaimed or changed, so the worker may not publish an outcome."""
+
+    category = "lease_lost"
+
+
 __all__ = [
     "DuplicateStudyTaskError",
     "InvalidStudySpecError",
@@ -204,10 +220,13 @@ __all__ = [
     "StudyIntegrityError",
     "StudyCheckpointError",
     "InvalidStudyTransitionError",
+    "LeaseLostError",
+    "StudyLockedError",
     "StudyOutputCollisionError",
     "StudyRunPublicationError",
     "StudyRunVerificationError",
     "StudyResourceLimitError",
+    "TaskAlreadyClaimedError",
     "UnresolvedStudyTaskError",
     "UnsafeStudyPathError",
     "UnsupportedStudySchemaError",

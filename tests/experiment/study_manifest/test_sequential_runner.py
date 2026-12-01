@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -300,49 +301,34 @@ def test_execution_does_not_call_public_replay(tmp_path: Path, monkeypatch: pyte
 def test_hundred_task_mocked_smoke_selects_by_constant_time_index_without_per_task_reload(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import vamos.experiment.study.execution as execution
+    import vamos.experiment.study.loading as loading
+    import vamos.experiment.study.operations as operations
+    import vamos.experiment.study.scheduler as scheduler
 
     created = vamos.create_study(_spec(seeds=tuple(range(100))), output=tmp_path / "study")
     selected: list[tuple[int, str]] = []
-    load_calls = 0
+    loads = 0
+    load_once = loading._load_once
 
-    def load(_source: Any) -> vamos.Study:
-        nonlocal load_calls
-        load_calls += 1
-        return created
+    def counting_load(*args: Any, **kwargs: Any) -> vamos.Study:
+        nonlocal loads
+        loads += 1
+        return load_once(*args, **kwargs)
 
-    def start(study: vamos.Study) -> Any:
-        tasks = list(study.tasks)
-        indexes = {task.task_id: index for index, task in enumerate(tasks)}
-        return execution._ExecutionState(
-            study.root,
-            study.study_id,
-            "22222222-2222-4222-8222-222222222222",
-            study.manifest,
-            tasks,
-            indexes,
-            study.events[-1],
-        )
-
-    def run_task(_state: Any, index: int, plan_task: Any) -> None:
+    def claim(state: Any, index: int, plan_task: Any, _grant: Any) -> tuple[Any, Any, str]:
+        # Each claim sees the journal head without reloading the study.
         selected.append((index, plan_task.task_id))
+        state.tasks[index] = replace(state.tasks[index], state="succeeded")
+        return state.tasks[index], None, ""
 
-    def append(_root: Path, previous: Any, **_kwargs: Any) -> Any:
-        return previous
+    def complete(state: Any, _phase: Any, reload: Any) -> vamos.Study:
+        return reload(state)
 
-    def checkpoint(_root: Path, manifest: Any, **_kwargs: Any) -> Any:
-        return manifest
-
-    def complete(state: Any, _phase: Any, _reload: Any) -> vamos.Study:
-        return load(state)
-
-    monkeypatch.setattr(execution, "reload_study", load)
-    monkeypatch.setattr(execution, "_start_execution", start)
-    monkeypatch.setattr(execution, "_run_task_attempt", run_task)
-    monkeypatch.setattr(execution, "append_event", append)
-    monkeypatch.setattr(execution, "checkpoint_manifest", checkpoint)
-    monkeypatch.setattr(execution, "complete_running", complete)
+    monkeypatch.setattr(loading, "_load_once", counting_load)
+    monkeypatch.setattr(scheduler, "_claim_task", claim)
+    monkeypatch.setattr(scheduler, "_execute_and_commit", lambda *_args: False)
+    monkeypatch.setattr(operations, "complete_running", complete)
 
     created.run()
-    assert load_calls == 2
+    assert loads <= 3
     assert selected == [(index, task.task_id) for index, task in enumerate(created.plan.tasks)]

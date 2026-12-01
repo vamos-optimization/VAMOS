@@ -17,9 +17,12 @@ from vamos.experiment.cli.study_command import StudyCommandRequest, execute_stud
 from vamos.experiment.optimization_result import OptimizationResult
 from vamos.experiment.study.errors import (
     InvalidStudySpecError,
+    LeaseLostError,
     MalformedStudyError,
     StudyInfrastructureError,
+    StudyLockedError,
     StudyOutputCollisionError,
+    TaskAlreadyClaimedError,
     UnsupportedStudyExecutionStateError,
 )
 
@@ -33,6 +36,11 @@ def _run(*args: str) -> subprocess.CompletedProcess[str]:
         timeout=120,
         env=env,
     )
+
+
+def _canonical(root: Path) -> dict[str, bytes | None]:
+    # The canonical tree; operational coordination files record each acquisition of the study lock.
+    return {path: content for path, content in _tree(root).items() if not path.startswith("coordination")}
 
 
 def _write_spec(path: Path, *, seeds: list[int] | None = None, empty: bool = False) -> None:
@@ -62,7 +70,7 @@ def _result(reconstructed: Any) -> OptimizationResult:
     )
 
 
-@pytest.mark.parametrize("command", ["plan", "create", "run", "inspect", "resume", "retry", "summarize"])
+@pytest.mark.parametrize("command", ["plan", "create", "run", "inspect", "resume", "retry", "cancel", "summarize"])
 def test_every_study_command_has_side_effect_free_help(tmp_path: Path, command: str) -> None:
     before = set(tmp_path.iterdir())
     proc = _run(command, "--help")
@@ -96,7 +104,7 @@ def test_sa_069_plan_create_and_inspect_share_identity_and_one_envelope(tmp_path
     assert str(root) not in planned.stdout
     assert _tree(root) == before
     assert all(item.stdout.count("\n") == 1 for item in (planned, created, inspected))
-    assert "Concurrent mutation is unsupported" in created.stderr
+    assert "One process owns a study at a time" in created.stderr
     assert planned.stderr.count("Warning:") == 2
     assert inspected.stderr == ""
 
@@ -112,7 +120,7 @@ def test_human_create_and_inspect_disclose_single_owner_without_traceback(tmp_pa
     assert created.returncode == inspected.returncode == 0
     assert "Study create: created" in created.stdout
     assert "Canonical state changed: yes" in created.stdout
-    assert "Concurrent mutation is unsupported" in created.stderr
+    assert "One process owns a study at a time" in created.stderr
     assert "Study inspect: created" in inspected.stdout
     assert "Traceback" not in created.stderr + inspected.stderr
 
@@ -202,6 +210,117 @@ def test_empty_run_resume_and_retry_use_current_services(tmp_path: Path) -> None
     assert json.loads(completed.stdout)["status"] == "completed"
     assert json.loads(resumed.stdout)["changed"] is False
     assert json.loads(retried.stdout)["changed"] is False
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "two"])
+def test_workers_option_takes_a_positive_integer_before_anything_is_read(tmp_path: Path, value: str) -> None:
+    proc = _run("run", str(tmp_path / "missing"), "--workers", value, "--json")
+
+    assert proc.returncode == 2
+    assert "--workers" in proc.stderr and "positive integer" in proc.stderr
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_workers_reach_the_service_and_the_payload(tmp_path: Path) -> None:
+    config = tmp_path / "study.json"
+    root = tmp_path / "study"
+    _write_spec(config, empty=True)
+    assert _run("create", str(config), "--output", str(root), "--json").returncode == 0
+
+    completed = _run("run", str(root), "--workers", "2", "--json")
+    resumed = _run("resume", str(root), "--workers", "3", "--json")
+    default = _run("retry", str(root), "--failed", "--json")
+
+    assert completed.returncode == resumed.returncode == default.returncode == 0, completed.stderr
+    assert json.loads(completed.stdout)["status"] == "completed"
+    assert [json.loads(item.stdout)["payload"]["workers"] for item in (completed, resumed, default)] == [2, 3, None]
+
+
+def test_cancel_cancels_an_idle_study_and_refuses_a_terminal_one(tmp_path: Path) -> None:
+    config = tmp_path / "study.json"
+    root = tmp_path / "study"
+    _write_spec(config, seeds=[0, 1])
+    assert _run("create", str(config), "--output", str(root), "--json").returncode == 0
+
+    cancelled = _run("cancel", str(root), "--json")
+    human = _run("cancel", str(root))
+    again = _run("cancel", str(root), "--json")
+
+    envelope = json.loads(cancelled.stdout)
+    assert (cancelled.returncode, envelope["operation"], envelope["status"], envelope["changed"]) == (8, "cancel", "cancelled", True)
+    assert envelope["payload"]["cancellation_requested"] is False
+    assert envelope["payload"]["single_owner"] is False
+    assert cancelled.stderr == ""
+    assert [task.state for task in vamos.load_study(root).tasks] == ["cancelled", "cancelled"]
+    assert human.returncode == 4
+    assert "Error [study_execution_state]: UNSUPPORTED_STUDY_CANCELLATION_STATE" in human.stderr
+    assert "Traceback" not in human.stderr
+    assert again.returncode == 4
+    assert json.loads(again.stdout)["errors"][0]["reason"] == "UNSUPPORTED_STUDY_CANCELLATION_STATE"
+
+
+def test_cancel_of_a_running_study_records_a_request_that_the_running_command_honors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import vamos.experiment.study.execution as execution
+
+    root = tmp_path / "study"
+    vamos.create_study(
+        vamos.StudySpec(problems=["zdt1"], algorithms=["nsgaii"], seeds=[0, 1, 2], max_evaluations=8, pop_size=4),
+        output=root,
+    )
+    requests: list[Any] = []
+
+    def execute(reconstructed: Any, *, root: Path) -> OptimizationResult:
+        if not requests:
+            requests.append(execute_study_command(StudyCommandRequest(operation="cancel", study_dir=root, json_output=True)))
+        return _result(reconstructed)
+
+    monkeypatch.setattr(execution, "_execute_optimization", execute)
+    ran = execute_study_command(StudyCommandRequest(operation="run", study_dir=root, json_output=True))
+
+    (requested,) = requests
+    assert (requested.exit_code, requested.status, requested.changed) == (0, "running", False)
+    assert requested.payload["cancellation_requested"] is True
+    assert (ran.exit_code, ran.status) == (8, "cancelled")
+    study = vamos.load_study(root)
+    # As with Ctrl+C, the attempt in progress is cancelled without a run, and the unclaimed tasks with it.
+    assert [task.state for task in study.tasks] == ["cancelled", "cancelled", "cancelled"]
+    assert [(attempt.status, attempt.run_reference) for attempt in study.attempts] == [("cancelled", None)]
+    assert study.events[-1].reason is not None and study.events[-1].reason["code"] == "USER_CANCELLATION"
+    assert not (root / "coordination" / "cancel.json").exists()
+
+
+def test_a_second_owner_is_refused_with_exit_five_and_no_canonical_write(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import vamos.experiment.study.execution as execution
+
+    root = tmp_path / "study"
+    vamos.create_study(
+        vamos.StudySpec(problems=["zdt1"], algorithms=["nsgaii"], seeds=[0, 1], max_evaluations=8, pop_size=4),
+        output=root,
+    )
+    refused: list[tuple[Any, bool]] = []
+
+    def execute(reconstructed: Any, *, root: Path) -> OptimizationResult:
+        if not refused:
+            resolved = root.resolve()
+            execution._ACTIVE_ROOTS.pop(resolved)  # Act as another process, which this process's registry never covers.
+            try:
+                before = _canonical(root)
+                result = execute_study_command(StudyCommandRequest(operation="resume", study_dir=root, json_output=True))
+                refused.append((result, _canonical(root) == before))
+            finally:
+                execution._ACTIVE_ROOTS[resolved] = None
+        return _result(reconstructed)
+
+    monkeypatch.setattr(execution, "_execute_optimization", execute)
+    ran = execute_study_command(StudyCommandRequest(operation="run", study_dir=root, json_output=True))
+
+    ((result, unchanged),) = refused
+    assert (result.exit_code, result.status, result.changed) == (5, "error", False)
+    assert result.errors[0]["reason"] == "ACTIVE_LEASE"
+    assert unchanged
+    assert (ran.exit_code, ran.status) == (0, "completed")
 
 
 def test_cli_run_ctrl_c_uses_durable_graceful_cancellation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -422,6 +541,10 @@ def test_sa_072_exit_code_table_is_stable() -> None:
     assert map_exit_code("run", MalformedStudyError(reason="MALFORMED_JSON", **common)) == 3
     assert map_exit_code("run", UnsupportedStudyExecutionStateError(reason="INVALID_STATE_TRANSITION", **common)) == 4
     assert map_exit_code("run", StudyOutputCollisionError(reason="OUTPUT_COLLISION", **common)) == 5
+    for reason in ("ACTIVE_LEASE", "ACTIVE_STUDY_OWNER", "STUDY_LOCK_EXPIRED"):
+        assert map_exit_code("resume", StudyLockedError(reason=reason, **common)) == 5
+    assert map_exit_code("run", TaskAlreadyClaimedError(reason="ACTIVE_LEASE", **common)) == 5
+    assert map_exit_code("run", LeaseLostError(reason="LEASE_FENCE_REJECTED", **common)) == 5
     assert map_exit_code("run", StudyInfrastructureError(reason="INFRASTRUCTURE", **common)) == 7
     assert map_exit_code("run", "cancelled") == 8
 

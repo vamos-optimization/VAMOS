@@ -173,6 +173,16 @@ owner for a study. There is no cross-process cancel command; foreground Ctrl+C
 uses graceful durable cancellation, and a cancelled study cannot be resumed
 (see [Resume and retry](studies.md#resume-and-retry)).
 
+**Development after 1.5.3:** `vamos study run`, `resume`, and `retry` accept
+`--workers N` to run up to N tasks at a time in worker processes, and the new
+`vamos study cancel STUDY_DIR [--json]` cancels a study, or asks the process
+that runs it to cancel it. Both are experimental. A second `run`, `resume`, or
+`retry` while another process runs the study exits 5 without changing it. A
+cancellation request exits 0 with `"cancellation_requested": true` in its
+payload, and the command that ran the study then exits 8; cancelling a study
+that nothing runs exits 8 at once. See
+[Worker processes and cancellation](studies.md#worker-processes-and-cancellation).
+
 **VAMOS 1.3.0:** a Ctrl+C that arrives while the study writes a
 journal event and the checkpoints that record it takes effect once those writes
 finish, so the cancelled study always loads. Before, a Ctrl+C right after

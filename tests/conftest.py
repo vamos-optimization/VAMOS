@@ -38,6 +38,8 @@ SLOW_TESTS = frozenset(
         "tests/ux/test_studio_batch_and_ranking.py::test_every_algorithm_offered_for_an_encoding_runs_in_a_batch[permutation]",
         "tests/ux/test_studio_comparison.py::test_comparison_of_a_study",
         "tests/ux/test_studio_panel_pages.py::test_compare_page_analyzes_a_study",
+        # Study worker processes: fast in-process tests cover the same lease recovery.
+        "tests/experiment/study_manifest/test_study_workers.py::test_a_killed_owner_leaves_a_study_that_resume_recovers_with_workers",
         # Release tooling, which tools/release_check.py exercises in full.
         "tests/test_release_automation.py::test_clean_wheel_install_and_lock_ignore_checkout_metadata",
     }

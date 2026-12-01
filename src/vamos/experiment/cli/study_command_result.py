@@ -18,6 +18,7 @@ from vamos.experiment.study.errors import (
     RetryNotAllowedError,
     StudyError,
     StudyInfrastructureError,
+    StudyLockedError,
     StudyOutputCollisionError,
     UnresolvedStudyTaskError,
     UnsupportedStudyExecutionStateError,
@@ -27,7 +28,7 @@ from vamos.experiment.study.report_models import StudyReport
 
 COMMAND_DOCUMENT_TYPE = "vamos.study-command-result"
 COMMAND_SCHEMA_VERSION = "1.0.0"
-Operation = Literal["plan", "create", "run", "inspect", "resume", "retry", "summarize"]
+Operation = Literal["plan", "create", "run", "inspect", "resume", "retry", "cancel", "summarize"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,7 +109,7 @@ _ERROR_EXIT_ROWS: tuple[tuple[tuple[type[StudyError], ...], int], ...] = (
         ),
         4,
     ),
-    ((StudyOutputCollisionError,), 5),
+    ((StudyOutputCollisionError, StudyLockedError), 5),
     ((ResumeEnvironmentIncompatibilityError, StudyInfrastructureError), 7),
     ((MalformedStudyError,), 3),
 )

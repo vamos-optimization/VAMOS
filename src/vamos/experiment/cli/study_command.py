@@ -22,7 +22,7 @@ from .study_command_result import (
 from .study_spec_io import load_study_spec
 from .study_summary_output import SummaryFormat, write_summary
 
-SINGLE_OWNER_WARNING = "Concurrent mutation is unsupported: use one process and one mutation owner for each study."
+SINGLE_OWNER_WARNING = "One process owns a study at a time: run, resume, and retry from another process are refused while it runs."
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +35,7 @@ class StudyCommandRequest:
     retry_failed: bool = False
     failed_only: bool = True
     summary_format: SummaryFormat = "json"
+    workers: int | None = None
 
 
 def execute_study_command(request: StudyCommandRequest) -> StudyCommandResult:
@@ -91,8 +92,8 @@ def _create(request: StudyCommandRequest) -> StudyCommandResult:
 def _run(request: StudyCommandRequest) -> StudyCommandResult:
     study = load_study(_required(request.study_dir, "study_dir"))
     before = study.inspect()
-    completed = study.run()
-    return _mutation_result("run", before, completed)
+    completed = study.run(workers=request.workers)
+    return _mutation_result("run", before, completed, workers=request.workers)
 
 
 def _inspect(request: StudyCommandRequest) -> StudyCommandResult:
@@ -104,15 +105,30 @@ def _inspect(request: StudyCommandRequest) -> StudyCommandResult:
 def _resume(request: StudyCommandRequest) -> StudyCommandResult:
     study = load_study(_required(request.study_dir, "study_dir"))
     before = study.inspect()
-    completed = study.resume(retry_failed=request.retry_failed)
-    return _mutation_result("resume", before, completed)
+    completed = study.resume(retry_failed=request.retry_failed, workers=request.workers)
+    return _mutation_result("resume", before, completed, workers=request.workers)
 
 
 def _retry(request: StudyCommandRequest) -> StudyCommandResult:
     study = load_study(_required(request.study_dir, "study_dir"))
     before = study.inspect()
-    completed = study.retry(failed_only=request.failed_only)
-    return _mutation_result("retry", before, completed)
+    completed = study.retry(failed_only=request.failed_only, workers=request.workers)
+    return _mutation_result("retry", before, completed, workers=request.workers)
+
+
+def _cancel(request: StudyCommandRequest) -> StudyCommandResult:
+    study = load_study(_required(request.study_dir, "study_dir"))
+    before = study.inspect()
+    current = study.cancel()
+    report = current.inspect()
+    changed = (before.event_head_sequence, before.event_head_sha256) != (report.event_head_sequence, report.event_head_sha256)
+    return _report_result(
+        "cancel",
+        replace(report, changed=changed),
+        execution_began=False,
+        root=current.root,
+        extra={"cancellation_requested": current.status == "running"},
+    )
 
 
 def _summarize(request: StudyCommandRequest) -> StudyCommandResult:
@@ -139,7 +155,7 @@ def _summarize(request: StudyCommandRequest) -> StudyCommandResult:
     )
 
 
-def _mutation_result(operation: Operation, before: StudyReport, completed: Any) -> StudyCommandResult:
+def _mutation_result(operation: Operation, before: StudyReport, completed: Any, *, workers: int | None) -> StudyCommandResult:
     report = completed.inspect()
     changed = (before.event_head_sequence, before.event_head_sha256) != (report.event_head_sequence, report.event_head_sha256)
     execution_began = any(
@@ -151,6 +167,7 @@ def _mutation_result(operation: Operation, before: StudyReport, completed: Any) 
         execution_began=execution_began,
         root=completed.root,
         warnings=(SINGLE_OWNER_WARNING,),
+        extra={"workers": workers},
     )
 
 
@@ -161,6 +178,7 @@ def _report_result(
     execution_began: bool,
     root: Path,
     warnings: tuple[str, ...] = (),
+    extra: dict[str, object] | None = None,
 ) -> StudyCommandResult:
     return StudyCommandResult(
         operation=operation,
@@ -174,6 +192,7 @@ def _report_result(
             "study_root": root,
             "execution_began": execution_began,
             "single_owner": operation in {"create", "run", "resume", "retry"},
+            **(extra or {}),
         },
         warnings=warnings,
         errors=tuple(item.as_dict() for item in report.issues),
@@ -199,7 +218,7 @@ def _error_result(operation: Operation, error: StudyError) -> StudyCommandResult
 def _interrupted_result(operation: Operation) -> StudyCommandResult:
     # A cancellation that execution confirms comes back as a cancelled report, never here, so this result
     # does not know whether the study changed: it points to the journal instead of claiming an outcome.
-    mutating = operation in {"create", "run", "resume", "retry"}
+    mutating = operation in {"create", "run", "resume", "retry", "cancel"}
     action = (
         "The command was interrupted before it reported an outcome. Inspect the study: its journal holds the current state."
         if mutating
@@ -265,6 +284,7 @@ _COMMANDS = {
     "inspect": _inspect,
     "resume": _resume,
     "retry": _retry,
+    "cancel": _cancel,
     "summarize": _summarize,
 }
 
