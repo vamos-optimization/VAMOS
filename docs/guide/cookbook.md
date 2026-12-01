@@ -95,8 +95,14 @@ public API.
 
 ## 3. Progress callback
 
-**Experimental custom interface.** `live_viz` expects `on_start`,
+**Experimental custom interface in VAMOS 1.5.3.** `live_viz` expects `on_start`,
 `on_generation`, and `on_end`; it does not call `__call__(algorithm)`.
+
+**Development after 1.5.3:** the interface is stable. `vamos.LiveVisualization`
+describes it, and `vamos.StoppableLiveVisualization` adds the optional
+`should_stop()`, which ends the run when it returns true; see
+[Live callbacks](../reference/api/live-callbacks.md).
+
 A console observer needs no plotting extra:
 
 ```python

@@ -37,7 +37,7 @@ Read [Architecture Health](docs/dev/architecture_health.md) before adding a modu
 
 ## Public and internal APIs
 
-User examples and public docs use the curated facades: the stable `vamos` (with `vamos.api`, which exports the same names), `vamos.algorithms`, `vamos.problems`, `vamos.run_artifacts`, and `vamos.study_artifacts`, and the experimental `vamos.ux.api`, as listed in [Stability and versioning](docs/project/stability-and-versioning.md). Deep imports are for implementation and contributor tests only. Public exports are guarded by `tests/architecture/test_public_api_snapshot.py`.
+User examples and public docs use the curated facades: the stable `vamos` (with `vamos.api`, which exports the same names), `vamos.algorithms`, `vamos.problems`, `vamos.indicators`, `vamos.parameter_spaces`, `vamos.run_artifacts`, and `vamos.study_artifacts`, and the experimental `vamos.ux.api`, as listed in [Stability and versioning](docs/project/stability-and-versioning.md). Deep imports are for implementation and contributor tests only. Public exports are guarded by `tests/architecture/test_public_api_snapshot.py`.
 
 The canonical run lifecycle is:
 

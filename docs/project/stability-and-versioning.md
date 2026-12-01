@@ -23,6 +23,12 @@ Every supported surface has one of three labels:
 An importable name is not automatically stable. A surface is stable only when
 it is listed here and represented in the VAMOS 1.0 compatibility baseline.
 
+**Development after 1.5.3:** a surface made stable after VAMOS 1.0, such as
+`vamos.exceptions` (VAMOS 1.2.0) or the
+[names added after 1.5.3](#indicators-vectors-live-callbacks-and-parameter-spaces),
+is stable because this policy lists it with the release that made it stable;
+the VAMOS 1.0 baseline does not represent it.
+
 **VAMOS 1.3.0:** during 1.x, a stable function, method or class may
 gain optional keyword-only arguments, so every call that worked keeps working.
 The compatibility check accepts such an argument when it has a default and still
@@ -44,6 +50,11 @@ cover even though a stable facade exports them: `select_survivors` and
 and `vamos.api`, and `GenericAlgorithmConfig`, `discover_algorithm_plugins`,
 and `resolve_algorithm` (custom and plugin algorithms) from `vamos.algorithms`.
 Their docstrings say so.
+
+**Development after 1.5.3:** `vamos.indicators` and `vamos.parameter_spaces`
+are stable facades too, and `vamos`, `vamos.api`, `vamos.algorithms` and
+`vamos.problems` gain stable names; see
+[Indicators, vectors, live callbacks and parameter spaces](#indicators-vectors-live-callbacks-and-parameter-spaces).
 
 ### Core optimization
 
@@ -133,6 +144,61 @@ Study mutation is single-owner in VAMOS 1.5.3. Do not run concurrent
 `run`, `resume`, or `retry` operations against the same study. There is no
 cross-process cancellation command. Inspection and summary are immutable,
 data-only projections.
+
+### Indicators, vectors, live callbacks and parameter spaces
+
+**Development after 1.5.3:** tools built on VAMOS, such as VAMOS-Studio,
+used internal or experimental modules for these surfaces. They are stable now:
+
+- `vamos.indicators`, the quality indicators: `get_indicator`,
+  `available_indicators`, `canonical_indicator_name`,
+  `REFERENCE_POINT_INDICATORS`, `REFERENCE_FRONT_INDICATORS`,
+  `HV_APPROX_METHODS`, `has_moocore`, `QualityIndicator`, `IndicatorResult`, and
+  the classes `HVIndicator`, `HVContributionsIndicator`, `HVApproxIndicator`,
+  `WHVRectIndicator`, `IGDIndicator`, `IGDPlusIndicator`,
+  `EpsilonAdditiveIndicator`, `EpsilonMultiplicativeIndicator` and
+  `AvgHausdorffIndicator`. They compute with MooCore, which the `compute` extra
+  installs. The experimental `vamos.ux.api` keeps exporting `HVIndicator`,
+  `HVApproxIndicator`, `HV_APPROX_METHODS` and `IndicatorResult`, the same
+  objects; until now the exact hypervolume was not stable either.
+- `vamos.problems.reference_front(name, n_obj=None, *, source="vamos")`, which
+  returns a `ReferenceFront` with the `points`, the `source` and the `file`
+  read, or `None` when the problem has no front of that source and number of
+  objectives, and `REFERENCE_FRONT_SOURCES`. The lookup rules are stable; a
+  release may add packaged fronts.
+- In `vamos.algorithms`: `select_subset(F, k, method, *, rng_seed=None,
+  seed=None)` and `SUBSET_SELECTION_METHODS`, which select exactly the rows
+  that `external_archive(final_selection=method, final_size=k)` reports when a
+  run ends; `read_vector_file(path, n_obj)`, which reads and checks a weight or
+  reference vector file as a run does, and `packaged_vector_files(n_obj)`,
+  which lists the packaged ones; and `config_from_values(space, values, *,
+  n_obj=None, pop_size=None)`, which builds the algorithm configuration of a
+  parameter space's values.
+- In `vamos` and `vamos.api`: `LiveVisualization`, the interface of
+  `optimize(..., live_viz=...)`, and `StoppableLiveVisualization`, which adds
+  `should_stop()`. The stable contract is the methods and their parameters
+  (`on_start(ctx)`, `on_generation(generation, F, X, stats)`,
+  `on_end(final_F, final_stats)` and `should_stop()`), generation 0 as the
+  evaluated initial population, `stats["evals"]` (the evaluations used so far)
+  in every `on_generation` call, and `stats["archive"]`, the external archive as
+  `{"X": ..., "F": ...}`, with `live_callback_mode="population_archive"` when
+  the run has one. `stats` may gain keys, and the attributes of `ctx` are not
+  covered. `should_stop` is optional: every built-in algorithm calls it at least
+  after each generation it reports, and ends the run when it returns true.
+- `vamos.parameter_spaces`, the parameter-space grammars: `ParameterSpace`,
+  `Parameter`, `ParameterConfiguration`, `SpaceIdentity`, `ParameterSpaceError`,
+  `builtin_parameter_space`, `builtin_parameter_space_names`, `configuration`,
+  `default_configuration`, `configuration_from_command_line`,
+  `configuration_from_document` and `load_parameter_space`, with the documented
+  fields and methods of the classes, and the schemas `vamos.parameter-space`
+  1.0.0 and `vamos.parameter-configuration` 1.0.0. The built-in spaces are not
+  covered: which spaces exist, and their parameters, ranges and defaults, may
+  change in any release (VAMOS 1.5.3 added constraint-handling options, for
+  example). Each space's SHA-256, in its `identity`, identifies its content; a
+  `ParameterConfiguration` records it, and `configuration_from_document` and
+  `config_from_values` reject a configuration of another content.
+  `config_from_values` reads only the space's own parameter names; the
+  experimental tuning bridges also read earlier ones.
 
 ### Exceptions
 

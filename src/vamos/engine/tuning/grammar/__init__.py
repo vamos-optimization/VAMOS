@@ -19,10 +19,16 @@ The schema has no forbidden clauses, because a space offers only configurations 
 range per parameter, the same for tuning and for editing by hand. The built-in tuning spaces are
 grammars packaged with VAMOS (:func:`builtin_parameter_space`), and the tuners sample their flat
 views (:func:`to_algorithm_config_space`). This package is Experimental, as the tuning spaces are.
+
+Development after 1.5.3: the stable :mod:`vamos.parameter_spaces` re-exports the model and its readers,
+and :func:`vamos.algorithms.config_from_values` builds the configuration of a space's values (see
+``docs/project/stability-and-versioning.md``). The contents of the built-in spaces and the rest of this
+package stay experimental.
 """
 
 from __future__ import annotations
 
+from .algorithm_config import config_from_values
 from .builtin import builtin_parameter_space, builtin_parameter_space_names
 from .configuration import (
     ParameterConfiguration,
@@ -60,6 +66,7 @@ __all__ = [
     "builtin_parameter_space_names",
     "canonical_json",
     "check_default_configuration",
+    "config_from_values",
     "configuration",
     "configuration_from_command_line",
     "configuration_from_document",

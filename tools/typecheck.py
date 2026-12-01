@@ -75,6 +75,8 @@ STABLE_API_PATHS = (
     "src/vamos/__init__.py",
     "src/vamos/api.py",
     "src/vamos/algorithms.py",
+    "src/vamos/indicators.py",
+    "src/vamos/parameter_spaces.py",
     "src/vamos/problems.py",
     "src/vamos/run_artifacts.py",
     "src/vamos/study_artifacts.py",

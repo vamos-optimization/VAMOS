@@ -4,6 +4,10 @@ Problem facade: curated benchmark and real-world problem classes.
 The classes cover the problems used most in examples and tests, not the whole
 catalog. Use `make_problem_selection()` (or `optimize("name")`) to build any
 registered problem by name; `docs/reference/problems.md` lists them.
+
+**Development after 1.5.3:** `reference_front(name, n_obj=None, *, source="vamos")` returns a
+registered problem's reference front as a `ReferenceFront` (its points, the source and the file),
+or None when VAMOS has none; `REFERENCE_FRONT_SOURCES` lists the sources. All three are stable.
 """
 
 from __future__ import annotations
@@ -17,6 +21,7 @@ from vamos.foundation.problem.lircmop import LIRCMOPProblem
 from vamos.foundation.problem.real_world.engineering import WeldedBeamDesignProblem
 from vamos.foundation.problem.real_world.feature_selection import FeatureSelectionProblem
 from vamos.foundation.problem.real_world.hyperparam import HyperparameterTuningProblem
+from vamos.foundation.problem.reference_front import REFERENCE_FRONT_SOURCES, ReferenceFront, reference_front
 from vamos.foundation.problem.tsp import TSPProblem
 from vamos.foundation.problem.wfg import (
     WFG1Problem,
@@ -101,4 +106,7 @@ __all__ = [
     "FeatureSelectionProblem",
     "HyperparameterTuningProblem",
     "WeldedBeamDesignProblem",
+    "REFERENCE_FRONT_SOURCES",
+    "ReferenceFront",
+    "reference_front",
 ]
