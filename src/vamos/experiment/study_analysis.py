@@ -39,7 +39,9 @@ class SummarySource:
 @dataclass(slots=True)
 class _DerivedRow:
     record: dict[str, Any]
-    problem_id: str | None
+    # The problem's component ID and its entry's label (development after 1.5.3): the rows measured together.
+    # A label is unique within a study only, so the component ID keeps two studies' problems of one label apart.
+    problem: tuple[str | None, str | None]
     # Feasible objective vectors of the selected run; None when the task has no run.
     front: NDArray[np.float64] | None
 
@@ -52,7 +54,8 @@ def derive_summary_rows(
     """Add caller metrics to summary rows without reinterpreting study state.
 
     Indicator references are built per problem: rows that share a problem
-    identity and objective count, across all sources, are measured against one
+    (its component ID and, development after 1.5.3, its entry's label) and an
+    objective count, across all sources, are measured against one
     HV reference point and one non-dominated reference front derived only from
     their own fronts.
 
@@ -69,10 +72,10 @@ def derive_summary_rows(
 
 
 def _problem_groups(rows: Sequence[_DerivedRow]) -> tuple[list[_DerivedRow], ...]:
-    groups: dict[tuple[str | None, int], list[_DerivedRow]] = {}
+    groups: dict[tuple[tuple[str | None, str | None], int], list[_DerivedRow]] = {}
     for row in rows:
         if row.front is not None:
-            groups.setdefault((row.problem_id, row.front.shape[-1]), []).append(row)
+            groups.setdefault((row.problem, row.front.shape[-1]), []).append(row)
     return tuple(groups.values())
 
 
@@ -93,8 +96,9 @@ def _load_row(source: SummarySource, row: StudySummaryRow) -> _DerivedRow:
     record = row.as_dict()
     metrics = record.pop("metrics")
     record.update(source.annotations)
-    record["problem"] = _component_name(row.problem_id)
-    record["algorithm"] = _component_name(row.algorithm_id)
+    record["problem"] = row.problem_label or _component_name(row.problem_id)
+    # The task's contender (development after 1.5.3), except "auto", which keeps the algorithm it resolved.
+    record["algorithm"] = row.contender if row.contender not in (None, "auto") else _component_name(row.algorithm_id)
     record["engine"] = _component_name(row.backend_id)
     record["time_ms"] = row.runtime_ms
     record["evals"] = row.evaluations
@@ -104,11 +108,11 @@ def _load_row(source: SummarySource, row: StudySummaryRow) -> _DerivedRow:
         record["evals_per_sec"] = float(row.evaluations * 1000.0 / row.runtime_ms)
     loaded = _load_front(source.root, row)
     if loaded is None:
-        return _DerivedRow(record, row.problem_id, None)
+        return _DerivedRow(record, (row.problem_id, row.problem_label), None)
     front, feasibility_known = loaded
     record["n_feasible"] = int(front.shape[0])
     record["feasibility_known"] = feasibility_known
-    return _DerivedRow(record, row.problem_id, front)
+    return _DerivedRow(record, (row.problem_id, row.problem_label), front)
 
 
 def _load_front(root: Path, row: StudySummaryRow) -> tuple[NDArray[np.float64], bool] | None:

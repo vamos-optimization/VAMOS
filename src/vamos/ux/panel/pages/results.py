@@ -12,7 +12,7 @@ import param
 
 from vamos.ux.panel.components.background import BackgroundWork
 from vamos.ux.panel.components.plots import overlay_figure
-from vamos.ux.studio.algorithm_catalog import algorithm_label
+from vamos.ux.studio.algorithm_catalog import contender_label
 from vamos.ux.studio.batch import csv_text
 from vamos.ux.studio.experiment_setup import ExperimentSetup, setup_from_run
 from vamos.ux.studio.front_filters import filter_fronts, have_constraints, objective_bounds, solution_count
@@ -140,7 +140,9 @@ class ResultsState(param.Parameterized):
     @param.depends("problem", "runs", watch=True)
     def _sync_problem_selection(self) -> None:
         runs = [] if self.source == "demo" else [run for run in self.runs if run.problem_name == self.problem]
-        self.param.rerun.objects = {f"{algorithm_label(run.algorithm_name)} · seed {run.seed}": run.experiment_id for run in runs}
+        self.param.rerun.objects = {
+            f"{contender_label(run.algorithm_name, run.contender)} · seed {run.seed}": run.experiment_id for run in runs
+        }
         self.rerun = runs[0].experiment_id if runs else None
         self.objective_ranges = []
 
@@ -195,7 +197,7 @@ class ResultsState(param.Parameterized):
         if not fronts:
             return pn.pane.Markdown("*No solution passes the filters.*")
         title = f"Fronts on {self.problem}" + (" (synthetic demo data)" if self.source == "demo" else "")
-        figure = overlay_figure([(algorithm_label(front.algorithm_name), front.points_F) for front in fronts], title=title)
+        figure = overlay_figure([(contender_label(front.algorithm_name, front.contender), front.points_F) for front in fronts], title=title)
         return pn.pane.Plotly(figure, sizing_mode="stretch_width")
 
     @pn.depends("fronts")

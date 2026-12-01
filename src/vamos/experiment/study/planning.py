@@ -27,40 +27,60 @@ from vamos.experiment.optimize import _build_algorithm_config
 from vamos.experiment.runtime.catalog import resolve_engine_details
 from vamos.foundation.encoding import normalize_encoding
 
+from .contender_planning import grammar_configuration, validate_contenders
+from .contenders import Contender, contenders
+from .documents import plan_document
 from .errors import DuplicateStudyTaskError, InvalidStudySpecError, StudyError, UnresolvedStudyTaskError
 from .identity import compute_plan_id, compute_task_digest, compute_task_id
-from .models import SCHEMA_VERSION, PlanTask, ResolvedStudyPlan, StudySpec
+from .indicators import resolve_indicator_policy
+from .matrix import ProblemSetting, problem_settings, reject_duplicate_labels
+from .models import PlanTask, ResolvedStudyPlan, StudySpec
 from .reference_planning import validate_nsgaiii_reference_directions, validate_rvea_reference_directions, validate_weight_vector_method
-from .serialization import document_self_hash
 
 
 @dataclass(frozen=True, slots=True)
 class _Candidate:
     index: int
-    problem: str
-    algorithm: str
+    setting: ProblemSetting
+    contender: Contender
     seed: int
+
+    @property
+    def problem(self) -> str:
+        return self.setting.problem
+
+    @property
+    def algorithm(self) -> str:
+        """The requested algorithm: a built-in's name, or ``auto`` in the list form."""
+        return self.contender.algorithm
 
 
 def resolve_spec(spec: StudySpec) -> ResolvedStudyPlan:
     """Resolve every matrix candidate and freeze one immutable sorted plan."""
     _reject_negative_seeds(spec.seeds)
+    validate_contenders(spec)
     _reject_unused_inputs(spec)
+    settings = problem_settings(spec)
+    # plan_index numbers the problem-algorithm-seed product; matrix.matrix_cell reads it back.
     candidates = (
-        _Candidate(index, problem, algorithm, seed)
-        for index, (problem, algorithm, seed) in enumerate(product(spec.problems, spec.algorithms, spec.seeds))
+        _Candidate(index, setting, contender, seed)
+        for index, (setting, contender, seed) in enumerate(product(settings, contenders(spec), spec.seeds))
     )
     tasks = tuple(_resolve_candidate(spec, candidate) for candidate in candidates)
     _reject_duplicates(tasks)
+    reject_duplicate_labels(settings)
     sorted_tasks = tuple(sorted(tasks, key=lambda task: task.task_id))
     plan_id = compute_plan_id(task.task_id for task in sorted_tasks)
-    provisional = ResolvedStudyPlan(plan_id=plan_id, tasks=sorted_tasks, document_sha256="")
-    return ResolvedStudyPlan(plan_id=plan_id, tasks=sorted_tasks, document_sha256=_plan_hash(provisional))
+    indicators = resolve_indicator_policy(spec, sorted_tasks)
+    provisional = ResolvedStudyPlan(plan_id=plan_id, tasks=sorted_tasks, document_sha256="", indicators=indicators)
+    return ResolvedStudyPlan(plan_id, sorted_tasks, str(plan_document(provisional)["integrity"]["document_sha256"]), indicators)
 
 
 def _reject_unused_inputs(spec: StudySpec) -> None:
     # Validated when planning, so that studies published before this check still load.
     # An empty matrix (for example seeds=[]) stays a valid, ready zero-task plan (PL-002, SA-002).
+    if isinstance(spec.algorithms, Mapping):
+        return  # Named contenders carry their own configurations; validate_contenders refuses algorithm_configs.
     usable = set(spec.algorithms) | (set(ENABLED_ALGORITHMS) if "auto" in spec.algorithms else set())
     unused = sorted(str(key) for key in (spec.algorithm_configs or {}) if key not in usable)
     if unused:
@@ -91,11 +111,12 @@ def _reject_negative_seeds(seeds: Sequence[int]) -> None:
 
 def _resolve_candidate(spec: StudySpec, candidate: _Candidate) -> PlanTask:
     try:
+        setting = candidate.setting
         problem = _resolve_problem(
             candidate.problem,
-            n_var=spec.n_var,
-            n_obj=spec.n_obj,
-            problem_kwargs=deep_thaw(spec.problem_kwargs),
+            n_var=setting.n_var,
+            n_obj=setting.n_obj,
+            problem_kwargs=deep_thaw(setting.problem_kwargs),
         )
         n_var = int(problem.n_var)
         n_obj = int(problem.n_obj)
@@ -106,7 +127,7 @@ def _resolve_candidate(spec: StudySpec, candidate: _Candidate) -> PlanTask:
         budget = spec.max_evaluations or _compute_max_evaluations(n_var, n_obj)
         engine, engine_source = resolve_engine_details(spec.engine, algorithm=algorithm)
         try:
-            config = _resolved_algorithm_config(spec, candidate.algorithm, algorithm, population_size, n_var, n_obj, encoding)
+            config, overrides = _resolved_algorithm_config(spec, candidate, algorithm, population_size, n_var, n_obj, encoding)
         except ReferenceDirectionPopulationError as exc:
             raise UnresolvedStudyTaskError(
                 operation="resolve study plan",
@@ -127,16 +148,16 @@ def _resolve_candidate(spec: StudySpec, candidate: _Candidate) -> PlanTask:
             RunSpecInputs(
                 problem_built_in=is_registry_problem(candidate.problem, problem, candidate.problem),
                 problem_label=candidate.problem,
-                problem_kwargs=deep_thaw(spec.problem_kwargs),
-                n_var_requested=spec.n_var,
-                n_obj_requested=spec.n_obj,
+                problem_kwargs=deep_thaw(setting.problem_kwargs),
+                n_var_requested=setting.n_var,
+                n_obj_requested=setting.n_obj,
                 n_var=n_var,
                 n_obj=n_obj,
                 encoding=encoding,
                 algorithm_requested=candidate.algorithm,
                 algorithm=algorithm,
                 algorithm_config=config,
-                algorithm_config_explicit=bool(_algorithm_overrides(spec, candidate.algorithm, algorithm)),
+                algorithm_config_explicit=bool(overrides),
                 max_evaluations_requested=spec.max_evaluations,
                 termination=("max_evaluations", budget),
                 pop_size_requested=spec.pop_size,
@@ -151,7 +172,7 @@ def _resolve_candidate(spec: StudySpec, candidate: _Candidate) -> PlanTask:
                     "pop_size": "explicit" if spec.pop_size is not None else "auto",
                     "max_evaluations": "explicit" if spec.max_evaluations is not None else "auto",
                     "engine": engine_source,
-                    "algorithm_config": "explicit" if _algorithm_overrides(spec, candidate.algorithm, algorithm) else "auto",
+                    "algorithm_config": "explicit" if overrides else "auto",
                 },
             )
         )
@@ -185,17 +206,25 @@ def _resolve_candidate(spec: StudySpec, candidate: _Candidate) -> PlanTask:
 
 def _resolved_algorithm_config(
     spec: StudySpec,
-    requested_algorithm: str,
+    candidate: _Candidate,
     algorithm: str,
     population_size: int,
     n_var: int,
     n_obj: int,
     encoding: str,
-) -> dict[str, Any]:
-    overrides = _algorithm_overrides(spec, requested_algorithm, algorithm)
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The task's resolved configuration and the explicit values it applies over the default one."""
+    contender = candidate.contender
+    overrides = _algorithm_overrides(spec, contender, algorithm) if contender.space is None else {}
     # Without a study population, MOEA/D, NSGA-III and RVEA size it from their vectors, and PPS takes the largest with weights.
     config_pop_size = population_size if spec.pop_size is not None else quick_population(algorithm, population_size, n_obj)
-    # A per-algorithm population replaces the shared one before the default derives its lattice from it.
+    if contender.space is not None:
+        # A parameter space's configuration completed with the task's population, as when tuning (development after 1.5.3).
+        # Without a study population, the space's configuration takes the quick default VAMOS computes for the problem.
+        target = config_pop_size if config_pop_size is not None else population_size
+        overrides = grammar_configuration(contender, pop_size=target, n_obj=n_obj, encoding=encoding, index=candidate.index)
+    # A per-algorithm population, given or resolved by a parameter space's configuration (RVEA's lattice under the
+    # study's population), replaces the shared one before the default derives its lattice from it.
     override_pop_size = overrides.get("pop_size")
     if isinstance(override_pop_size, int) and not isinstance(override_pop_size, bool):
         config_pop_size = override_pop_size
@@ -219,7 +248,7 @@ def _resolved_algorithm_config(
         raise UnresolvedStudyTaskError(
             operation="resolve study plan",
             reason="UNRESOLVED_TASK",
-            field=f"$.algorithm_configs.{algorithm}",
+            field=f"$.algorithms.{contender.name}.config" if isinstance(spec.algorithms, Mapping) else f"$.algorithm_configs.{algorithm}",
             expected=f"known configuration fields: {sorted(config)}",
             actual={"unknown": unknown},
             action="Remove unknown algorithm configuration fields; no study directory was published.",
@@ -232,7 +261,7 @@ def _resolved_algorithm_config(
     if reads_weight_file and isinstance(pop_size, int) and config.get("weight_vectors") is not None:
         # VAMOS 1.5.0: a weight file that exists is bound to its digest, which the run checks (PPS: VAMOS 1.5.3).
         config["weight_vectors"] = bind_vector_file(config.get("weight_vectors"), n_obj, pop_size)
-    return config
+    return config, overrides
 
 
 def _config_fields(config: object) -> set[str]:
@@ -243,9 +272,11 @@ def _config_fields(config: object) -> set[str]:
         return set()
 
 
-def _algorithm_overrides(spec: StudySpec, requested: str, resolved: str) -> dict[str, Any]:
+def _algorithm_overrides(spec: StudySpec, contender: Contender, resolved: str) -> dict[str, Any]:
+    requested = contender.algorithm
     configs = spec.algorithm_configs or {}
-    raw = configs.get(requested, configs.get(resolved, {}))
+    # A named contender gives its own configuration; a name of the list form takes algorithm_configs'.
+    raw: object = (contender.config or {}) if isinstance(spec.algorithms, Mapping) else configs.get(requested, configs.get(resolved, {}))
     if not isinstance(raw, Mapping):
         raise UnresolvedStudyTaskError(
             operation="resolve study plan",
@@ -411,29 +442,6 @@ def _reject_duplicates(tasks: tuple[PlanTask, ...]) -> None:
                 action="Remove duplicate matrix values; no study directory was published.",
             )
         seen.add(task.task_id)
-
-
-def _plan_hash(plan: ResolvedStudyPlan) -> str:
-    tasks = [
-        {
-            "plan_index": task.plan_index,
-            "requested_run": deep_thaw(task.requested_run),
-            "resolved_run_spec": deep_thaw(task.resolved_run_spec),
-            "task_id": task.task_id,
-            "task_spec_sha256": task.task_spec_sha256,
-        }
-        for task in plan.tasks
-    ]
-    return document_self_hash(
-        {
-            "document_type": "vamos.resolved-study-plan",
-            "schema_version": SCHEMA_VERSION,
-            "plan_id": plan.plan_id,
-            "task_count": len(tasks),
-            "tasks": tasks,
-            "integrity": {},
-        }
-    )
 
 
 __all__ = ["resolve_spec"]

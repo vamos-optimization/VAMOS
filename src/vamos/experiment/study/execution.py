@@ -32,6 +32,7 @@ from .coordination import pending_cancellation
 from .errors import StudyEventAppendError, UnsupportedStudyExecutionStateError
 from .execution_errors import finalization_error, state_error, state_error_for_task
 from .identity import new_uuid4
+from .indicators import IndicatorPlan, indicator_plan
 from .journal_sync import Selection
 from .leases import Lease
 from .limits import StudyLoadLimits
@@ -58,6 +59,7 @@ class _ExecutionState:
     objective_evaluation_began: bool = False
     limits: StudyLoadLimits = field(default_factory=StudyLoadLimits)
     run_limits: LoadLimits = field(default_factory=LoadLimits)
+    indicators: IndicatorPlan | None = None
     # The lease of the attempt this participant runs, the scope of its outcome commits (lock, journal refresh,
     # lease fence), and its cancellation of that attempt; a reconciling owner commits under commit_section only.
     lease: Lease | None = None
@@ -171,7 +173,16 @@ def _start_execution(study: Study, *, parent_execution_id: str | None = None) ->
     tasks = list(study.tasks)
     indexes = {task.task_id: index for index, task in enumerate(tasks)}
     return _ExecutionState(
-        study.root, study.study_id, execution_id, manifest, tasks, indexes, event, limits=study.limits, run_limits=study.run_limits
+        study.root,
+        study.study_id,
+        execution_id,
+        manifest,
+        tasks,
+        indexes,
+        event,
+        limits=study.limits,
+        run_limits=study.run_limits,
+        indicators=indicator_plan(study),
     )
 
 
@@ -316,6 +327,9 @@ def _execute_and_commit(
     stored = publish_success(state, task, plan_task, run_id, result, _execution_phase)
     del result
     reference = run_reference(stored, study_root=state.root)
+    # Development after 1.5.3: the run's indicators under the plan's policy, from its verified stored front,
+    # computed before the outcome commit takes the study lock.
+    indicators = state.indicators.compute(task.task_id, stored) if state.indicators is not None else None
     with state.guard():
         state.event = append_event(
             state.root,
@@ -326,7 +340,7 @@ def _execute_and_commit(
             transition_from="running",
             transition_to="succeeded",
             execution_id=state.execution_id,
-            payload={"task_id": task.task_id, "run_reference": reference},
+            payload={"task_id": task.task_id, "run_reference": reference, **({"indicators": indicators} if indicators else {})},
         )
         _execution_phase("after_terminal_success_event")
         timestamps = dict(attempt.timestamps)
@@ -337,6 +351,7 @@ def _execute_and_commit(
             timestamps=deep_freeze(timestamps),
             failure=None,
             run_reference=reference,
+            indicators=indicators,
         )
         attempt, attempt_ref = checkpoint_attempt(state.root, attempt)
         _execution_phase("before_terminal_task_checkpoint")

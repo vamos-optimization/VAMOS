@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import numbers
-import operator
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, NoReturn, cast
+from typing import TYPE_CHECKING, Any, Literal
 
-from vamos.experiment.artifacts.errors import RunArtifactError
-from vamos.experiment.artifacts.jsonio import canonical_json_bytes, normalize_json
-from vamos.experiment.artifacts.models import LoadLimits, deep_freeze, deep_thaw
+from vamos.experiment.artifacts.models import LoadLimits, deep_thaw
 
-from .errors import InvalidStudySpecError
+from .contenders import Contenders, algorithm_entries
+from .indicators import indicator_request
 from .limits import StudyLoadLimits
+from .matrix import ProblemEntry, problem_entries
+from .spec_values import frozen_json_mapping as _frozen_json_mapping
+from .spec_values import invalid_spec as _invalid
+from .spec_values import positive_optional as _positive_optional
 
 if TYPE_CHECKING:
     from .report_models import StudyReport, StudySummary
@@ -24,36 +26,6 @@ OnErrorPolicy = Literal["fail_fast", "continue"]
 StudyState = Literal["created", "running", "paused", "completed", "completed_with_failures", "failed", "cancelled"]
 TaskState = Literal["pending", "running", "succeeded", "failed", "interrupted", "cancelled", "skipped"]
 AttemptState = Literal["created", "running", "succeeded", "failed", "interrupted", "cancelled"]
-
-
-def _invalid(field_name: str, expected: object, actual: object, *, reason: str = "INVALID_STUDY_SPEC") -> NoReturn:
-    raise InvalidStudySpecError(
-        operation="validate study spec",
-        reason=reason,
-        field=field_name,
-        expected=expected,
-        actual=actual,
-        action="Correct the StudySpec before creating a study; no directory was published.",
-    )
-
-
-def _positive_optional(name: str, value: object) -> int | None:
-    if value is None:
-        return None
-    if isinstance(value, bool) or not isinstance(value, numbers.Integral) or int(value) < 1:
-        _invalid(name, "positive integer or None", value)
-    return operator.index(value)
-
-
-def _names(name: str, values: Sequence[str]) -> tuple[str, ...]:
-    if isinstance(values, (str, bytes)) or not isinstance(values, Sequence):
-        _invalid(name, "sequence of non-empty strings", type(values).__name__)
-    result: list[str] = []
-    for index, value in enumerate(values):
-        if not isinstance(value, str) or not value.strip():
-            _invalid(f"{name}[{index}]", "non-empty string", value)
-        result.append(value.strip())
-    return tuple(result)
 
 
 def _seeds(values: Sequence[int]) -> tuple[int, ...]:
@@ -67,33 +39,42 @@ def _seeds(values: Sequence[int]) -> tuple[int, ...]:
     return tuple(result)
 
 
-def _frozen_json_mapping(name: str, value: Mapping[str, object] | None, *, max_bytes: int) -> Mapping[str, Any]:
-    raw: Mapping[str, object] = {} if value is None else value
-    if not isinstance(raw, Mapping):
-        _invalid(name, "JSON object", type(raw).__name__)
-    try:
-        normalized = normalize_json(raw, field=f"$.{name}")
-        encoded = canonical_json_bytes(normalized)
-    except RunArtifactError as exc:
-        reason = "NON_FINITE_NUMBER" if "non-finite" in exc.reason else "INVALID_STUDY_SPEC"
-        _invalid(name, "bounded JSON-only object", exc.actual, reason=reason)
-    if not isinstance(normalized, dict):
-        raise AssertionError("normalized mapping is not an object")
-    if len(encoded) > max_bytes:
-        _invalid(name, f"at most {max_bytes} canonical JSON bytes", len(encoded), reason="RESOURCE_LIMIT")
-    return cast(Mapping[str, Any], deep_freeze(normalized))
-
-
 @dataclass(frozen=True, slots=True)
 class StudySpec:
     """Validated, immutable user intent for a deterministic study plan.
 
     Seeds are explicit. All defaults selected during creation are frozen into
     each task's resolved run specification before publication.
+
+    An entry of ``problems`` is a problem name or (development after 1.5.3) an object with
+    the problem's own settings: ``{"problem": "dtlz2", "n_obj": 5, "label":
+    "dtlz2-5obj"}`` with the optional fields ``label``, ``n_var``, ``n_obj``
+    and ``problem_kwargs``. An entry's ``n_var`` and ``n_obj`` replace the
+    study-wide ones for that problem, and its ``problem_kwargs`` apply over the
+    study-wide ``problem_kwargs`` key by key. Summary rows name each entry by
+    its label, the problem name unless the entry gives one; labels must be
+    unique, so two entries of one problem need labels.
+
+    ``algorithms`` is a sequence of algorithm names or (development after
+    1.5.3) a mapping from contender names to contenders, several
+    configurations of one algorithm in one study: ``{"algorithm": "nsgaii",
+    "config": {...}}`` with the configuration fields that
+    ``algorithm_configs`` takes, or ``{"algorithm": "nsgaii", "space":
+    "nsgaii", "values": {...}}``, a configuration of a built-in parameter
+    space. Contenders are ordered by name and take no ``algorithm_configs``;
+    summary rows name each task's contender, and its resolved spec records the
+    configuration it runs.
+
+    ``indicators`` (development after 1.5.3) names the quality indicators to
+    compute for each successful run, from ``hv``, ``igd``, ``igd_plus``,
+    ``epsilon_additive``, ``epsilon_multiplicative`` and ``avg_hausdorff``
+    (or their aliases, such as ``igd+``), against the problem's reference
+    front from ``reference_front``: ``"vamos"`` or ``"jmetal"``. The plan
+    records the policy; summary rows report the values in ``metrics``.
     """
 
-    problems: Sequence[str]
-    algorithms: Sequence[str]
+    problems: Sequence[ProblemEntry]
+    algorithms: Sequence[str] | Contenders
     seeds: Sequence[int]
     max_evaluations: int | None = None
     pop_size: int | None = None
@@ -108,11 +89,16 @@ class StudySpec:
     labels: Mapping[str, object] | None = None
     metadata: Mapping[str, object] | None = None
     study_id: str | None = field(default=None, init=False, repr=False, compare=False)
+    indicators: Sequence[str] = field(default=(), kw_only=True)
+    reference_front: str = field(default="vamos", kw_only=True)
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "problems", _names("problems", self.problems))
-        object.__setattr__(self, "algorithms", _names("algorithms", self.algorithms))
+        object.__setattr__(self, "problems", problem_entries(self.problems))
+        object.__setattr__(self, "algorithms", algorithm_entries(self.algorithms))
         object.__setattr__(self, "seeds", _seeds(self.seeds))
+        indicators, reference_front = indicator_request(self.indicators, self.reference_front)
+        object.__setattr__(self, "indicators", indicators)
+        object.__setattr__(self, "reference_front", reference_front)
         object.__setattr__(self, "max_evaluations", _positive_optional("max_evaluations", self.max_evaluations))
         object.__setattr__(self, "pop_size", _positive_optional("pop_size", self.pop_size))
         object.__setattr__(self, "n_var", _positive_optional("n_var", self.n_var))
@@ -136,10 +122,12 @@ class StudySpec:
 
     def as_intent_dict(self) -> dict[str, Any]:
         """Return a detached JSON representation without document identity."""
+        # A study without indicators keeps the VAMOS 1.5.3 encoding.
+        indicators = {"indicators": {"names": list(self.indicators), "reference_front": self.reference_front}} if self.indicators else {}
         return {
             "matrix": {
-                "problems": list(self.problems),
-                "algorithms": list(self.algorithms),
+                "problems": [deep_thaw(entry) for entry in self.problems],
+                "algorithms": deep_thaw(self.algorithms) if isinstance(self.algorithms, Mapping) else list(self.algorithms),
                 "seeds": list(self.seeds),
             },
             "run_defaults": {
@@ -158,6 +146,7 @@ class StudySpec:
             },
             "labels": deep_thaw(self.labels),
             "metadata": deep_thaw(self.metadata),
+            **indicators,
         }
 
 
@@ -175,6 +164,8 @@ class ResolvedStudyPlan:
     plan_id: str
     tasks: tuple[PlanTask, ...]
     document_sha256: str
+    #: Development after 1.5.3: the frozen indicator policy of a study that computes indicators.
+    indicators: Mapping[str, Any] | None = None
 
     @property
     def task_count(self) -> int:
@@ -268,6 +259,8 @@ class AttemptRecord:
     failure: Mapping[str, Any] | None
     run_reference: Mapping[str, Any] | None
     document_sha256: str
+    #: Development after 1.5.3: a succeeded attempt's indicators under the plan's policy.
+    indicators: Mapping[str, Any] | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -18,6 +18,7 @@ import numpy as np
 import pytest
 
 import vamos
+from vamos.experiment.artifacts.models import deep_thaw
 from vamos.experiment.study.coordination import live_workers
 
 _VOLATILE_ROW_FIELDS = {
@@ -97,6 +98,38 @@ def test_workers_produce_the_rows_runs_and_arrays_of_a_sequential_run(tmp_path: 
     assert claimed == sorted(claimed) and len(claimed) == len(parallel.tasks)
     assert len({event.execution_id for event in parallel.events if event.execution_id is not None}) == 1
     _no_coordination_left(parallel.root)
+
+
+def test_workers_store_the_indicators_of_a_sequential_run(tmp_path: Path) -> None:
+    pytest.importorskip("moocore")
+    spec = vamos.StudySpec(
+        problems=["zdt1", {"problem": "dtlz2", "n_obj": 3, "label": "dtlz2-3"}],
+        algorithms=["nsgaii"],
+        seeds=(0,),
+        max_evaluations=200,
+        pop_size=20,
+        indicators=["hv", "igd+"],
+    )
+    serial = vamos.create_study(spec, output=tmp_path / "s").run()
+    parallel = vamos.create_study(spec, output=tmp_path / "p").run(workers=2)
+
+    def stored(study: vamos.Study) -> tuple[dict[str, Any], dict[str, Any]]:
+        attempts = {attempt.task_id: deep_thaw(attempt.indicators) for attempt in study.attempts if attempt.status == "succeeded"}
+        events = {
+            str(event.payload["task_id"]): deep_thaw(event.payload.get("indicators"))
+            for event in study.events
+            if event.event_type == "attempt_succeeded"
+        }
+        return attempts, events
+
+    assert serial.status == parallel.status == "completed"
+    serial_attempts, serial_events = stored(serial)
+    parallel_attempts, parallel_events = stored(parallel)
+    assert len(serial_attempts) == 2 and all(record is not None for record in serial_attempts.values())
+    assert all(record["hv"]["value"] is not None for record in serial_attempts.values())
+    # The worker processes compute the same values from the same fronts, in the event and in the attempt record.
+    assert parallel_attempts == serial_attempts == serial_events == parallel_events
+    assert _stable_rows(parallel) == _stable_rows(serial)
 
 
 def test_progress_is_readable_from_another_process_and_a_cancellation_request_stops_a_running_study(tmp_path: Path) -> None:

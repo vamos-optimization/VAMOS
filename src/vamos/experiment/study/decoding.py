@@ -12,6 +12,7 @@ from vamos.experiment.artifacts.models import deep_freeze
 
 from .errors import InvalidStudySpecError, MalformedStudyError, PlanMismatchError, StudyIntegrityError
 from .identity import compute_plan_id, compute_task_digest, compute_task_id
+from .indicator_records import check_indicator_policy
 from .models import (
     AttemptReference,
     DocumentReference,
@@ -41,9 +42,15 @@ def decode_spec(value: Mapping[str, Any]) -> StudySpec:
     role = "study_spec"
     require_fields(
         value,
-        {"document_type", "schema_version", "study_id", "matrix", "run_defaults", "policy", "labels", "metadata", "integrity"},
+        {"document_type", "schema_version", "study_id", "matrix", "run_defaults", "policy", "labels", "metadata", "integrity"}
+        | ({"indicators"} if "indicators" in value else set()),
         role=role,
     )
+    # Development after 1.5.3: a study that computes indicators names them; one without them has no such field.
+    requested = (
+        _object(value.get("indicators"), "$.indicators", role) if "indicators" in value else {"names": [], "reference_front": "vamos"}
+    )
+    require_fields(requested, {"names", "reference_front"}, role=role)
     validate_header(value, role=role, document_type="vamos.study-spec")
     study_id = require_uuid4(value.get("study_id"), field="$.study_id", role=role)
     matrix = _object(value.get("matrix"), "$.matrix", role)
@@ -58,8 +65,8 @@ def decode_spec(value: Mapping[str, Any]) -> StudySpec:
     require_fields(policy, {"on_error", "max_attempts_per_task"}, role=role)
     try:
         spec = StudySpec(
-            problems=_string_array(matrix.get("problems"), "$.matrix.problems", role),
-            algorithms=_string_array(matrix.get("algorithms"), "$.matrix.algorithms", role),
+            problems=_problem_array(matrix.get("problems"), "$.matrix.problems", role),
+            algorithms=_algorithm_entries(matrix.get("algorithms"), "$.matrix.algorithms", role),
             seeds=_int_array(matrix.get("seeds"), "$.matrix.seeds", role),
             max_evaluations=_optional_int(defaults.get("max_evaluations"), "$.run_defaults.max_evaluations", role),
             pop_size=_optional_int(defaults.get("pop_size"), "$.run_defaults.pop_size", role),
@@ -75,6 +82,8 @@ def decode_spec(value: Mapping[str, Any]) -> StudySpec:
             ),
             labels=_object(value.get("labels"), "$.labels", role),
             metadata=_object(value.get("metadata"), "$.metadata", role),
+            indicators=_string_array(requested.get("names"), "$.indicators.names", role),
+            reference_front=_string(requested.get("reference_front"), "$.indicators.reference_front", role),
         )
     except InvalidStudySpecError as exc:
         raise MalformedStudyError(
@@ -93,7 +102,8 @@ def decode_spec(value: Mapping[str, Any]) -> StudySpec:
 
 def decode_plan(value: Mapping[str, Any]) -> ResolvedStudyPlan:
     role = "resolved_plan"
-    require_fields(value, {"document_type", "schema_version", "plan_id", "task_count", "tasks", "integrity"}, role=role)
+    optional = {"indicators"} if "indicators" in value else set()
+    require_fields(value, {"document_type", "schema_version", "plan_id", "task_count", "tasks", "integrity"} | optional, role=role)
     validate_header(value, role=role, document_type="vamos.resolved-study-plan")
     plan_id = require_digest(value.get("plan_id"), field="$.plan_id", role=role, prefixed=True)
     count = require_int(value.get("task_count"), field="$.task_count", role=role)
@@ -116,8 +126,14 @@ def decode_plan(value: Mapping[str, Any]) -> ResolvedStudyPlan:
             actual=plan_id,
             action="Restore the immutable published plan or create a new study for changed science.",
         )
+    indicators = None
+    if optional:
+        try:
+            indicators = check_indicator_policy(value["indicators"])
+        except ValueError as exc:
+            _malformed(role, "INVALID_FIELD", "$.indicators", "the indicator policy of a study plan", str(exc))
     integrity = _verify_integrity(value, role)
-    return ResolvedStudyPlan(plan_id=plan_id, tasks=tasks, document_sha256=integrity)
+    return ResolvedStudyPlan(plan_id=plan_id, tasks=tasks, document_sha256=integrity, indicators=indicators)
 
 
 def _decode_plan_task(value: object, index: int) -> PlanTask:
@@ -304,6 +320,19 @@ def _optional_int(value: object, field: str, role: str) -> int | None:
 
 def _string_array(value: object, field: str, role: str) -> list[str]:
     return [_string(item, f"{field}[{index}]", role) for index, item in enumerate(_array(value, field, role))]
+
+
+def _problem_array(value: object, field: str, role: str) -> list[str | dict[str, Any]]:
+    """Problem names, and (development after 1.5.3) problem entry objects, which StudySpec validates."""
+    return [
+        _object(item, f"{field}[{index}]", role) if isinstance(item, Mapping) else _string(item, f"{field}[{index}]", role)
+        for index, item in enumerate(_array(value, field, role))
+    ]
+
+
+def _algorithm_entries(value: object, field: str, role: str) -> list[str] | dict[str, Any]:
+    """Algorithm names, or (development after 1.5.3) contenders by name, which StudySpec validates."""
+    return _object(value, field, role) if isinstance(value, Mapping) else _string_array(value, field, role)
 
 
 def _int_array(value: object, field: str, role: str) -> list[int]:

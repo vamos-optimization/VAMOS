@@ -54,6 +54,76 @@ Using the same seed list for every algorithm makes the random-seed schedule expl
 
 The example holds population size constant for clarity. That is not a universal rule for algorithm comparison. If algorithms need different scientifically justified settings, freeze those settings or their tuning protocol explicitly rather than forcing an inappropriate common configuration.
 
+### Settings per problem
+
+**Development after 1.5.3:** an entry of `problems` can be an object with the problem's own settings. One study can then hold problems with different numbers of objectives or variables, or one problem under several settings:
+
+```python
+spec = StudySpec(
+    problems=[
+        "zdt1",
+        {"problem": "dtlz2", "n_obj": 3, "label": "dtlz2-3obj"},
+        {"problem": "dtlz2", "n_obj": 5, "n_var": 14, "label": "dtlz2-5obj"},
+    ],
+    algorithms=["nsgaii"],
+    seeds=[0, 1],
+    max_evaluations=2_000,
+    pop_size=100,
+    engine="numpy",
+)
+```
+
+An entry takes `problem` and, optionally, `label`, `n_var`, `n_obj` and `problem_kwargs`. A problem name is an entry without settings of its own. The study-wide `n_var`, `n_obj` and `problem_kwargs` still apply to every entry: an entry's `n_var` or `n_obj` replaces the study-wide value for that problem, and its `problem_kwargs` apply over the study-wide ones key by key. In VAMOS 1.5.3 these three fields held one value for the whole study, so ZDT1 and a three-objective DTLZ2 could not share a study.
+
+Summary rows name each entry with `problem_label`: its `label`, or the problem name. Studio, its comparison and SAES export, `study_summary_to_dataframe` and the ablation and benchmark tables group runs by this label, so the entries stay apart; tables built from several studies also keep apart two problems that share a label. Labels must be unique, so two entries of one problem need labels; planning refuses repeated labels with `DUPLICATE_PROBLEM_LABEL`. Labels are presentation only. They do not enter task or plan identity, and a study written with problem names alone plans to the same plan and task IDs as in VAMOS 1.5.3. VAMOS 1.5.3 and earlier cannot load a study whose specification uses entry objects.
+
+### Several configurations of one algorithm
+
+**Development after 1.5.3:** `algorithms` can be a mapping from a contender's name to a contender. One study then compares several configurations of one algorithm, such as NSGA-II with SBX and with differential evolution, or a tuned configuration with the default one:
+
+```python
+spec = StudySpec(
+    problems=["zdt1", "zdt2"],
+    algorithms={
+        "nsgaii": {"algorithm": "nsgaii"},
+        "nsgaii-de": {"algorithm": "nsgaii", "config": {"crossover": ["de", {}]}},
+        "nsgaii-tuned": {
+            "algorithm": "nsgaii",
+            "space": "nsgaii",
+            "values": {
+                "offspring_ratio": 1.0,
+                "selection": "tournament",
+                "tournament_size": 2,
+                "external_archive": "none",
+                "initial_solutions": "auto",
+                "crossover": "sbx",
+                "crossover_probability": 1.0,
+                "sbx_distribution_index": 5.0,
+                "mutation": "polynomial",
+                "mutation_probability_factor": 1.0,
+                "polynomial_mutation_distribution_index": 20.0,
+                "repair": "auto",
+            },
+        },
+    },
+    seeds=[0, 1],
+    max_evaluations=2_000,
+    pop_size=100,
+    engine="numpy",
+)
+```
+
+A contender gives `algorithm` and its configuration in one of two forms:
+
+- `config`: the configuration fields that `algorithm_configs` takes for that algorithm.
+- `space` and `values`: a configuration of a built-in parameter space, one of the spaces that `vamos tune` samples (see [Parameter spaces as grammars](../topics/tuning.md#parameter-spaces-as-grammars)). `values` holds a value for each parameter that the configuration activates, as a tuning result reports them. Planning turns it into the algorithm's configuration with the task's population and number of objectives, as tuning does.
+
+A contender with neither runs the algorithm's default configuration. Each task's resolved specification records the configuration it runs, so a replay needs neither the contender's name nor the parameter space. Summary rows name each task's contender in `contender`, which is the algorithm's name in the list form; the plan orders contenders by name. Studio, its comparison and SAES export, `study_summary_to_dataframe` and the ablation and benchmark tables group runs by contender and show its name as given, so `tuned` and `TUNED`, or `nsgaii` and `NSGA-II`, stay two contenders; `"auto"` keeps the name of the algorithm it resolved.
+
+Contender names are presentation, like problem labels. Two contenders that resolve to the same configuration are one task, which planning refuses with `DUPLICATE_CANONICAL_TASK`. A name may be its own algorithm's name but not another algorithm's (`CONTENDER_NAME_COLLISION`). With contenders, `algorithm_configs` is refused, since each contender carries its configuration, and `"auto"` stays in the list form. Planning also refuses an unknown algorithm (`UNKNOWN_ALGORITHM`), a space that is not a built-in space of the contender's algorithm or of the problem's encoding (`UNKNOWN_PARAMETER_SPACE`, `UNRESOLVED_TASK`), and values that are not a configuration of the space (`INVALID_PARAMETER_VALUES`). As with `algorithm_configs`, a configuration can use only the operators that exact replay supports: a parameter-space configuration with BLX-α crossover is refused with `UNAVAILABLE_COMPONENT`.
+
+In VAMOS 1.5.3 an algorithm could appear once in a study, with one configuration from `algorithm_configs`. VAMOS 1.5.3 and earlier cannot load a study whose specification uses contenders.
+
 ## 2. Plan before spending the budget
 
 `plan_study(...)` resolves the matrix without creating a study or executing an optimization:
@@ -135,7 +205,9 @@ summary = completed.summarize()
 
 for row in summary.rows:
     print(
+        row.problem_label,
         row.problem_id,
+        row.contender,
         row.algorithm_id,
         row.seed,
         row.evaluation_budget,
@@ -146,7 +218,7 @@ for row in summary.rows:
     )
 ```
 
-For a successful task, `selected_run_id` identifies the selected successful run and `run_manifest_path` points to its canonical manifest inside the study directory. The summary also carries fields such as `run_manifest_sha256`, `run_metadata_available`, termination information, runtime, and failure information when applicable.
+For a successful task, `selected_run_id` identifies the selected successful run and `run_manifest_path` points to its canonical manifest inside the study directory. **Development after 1.5.3:** `problem_label` names the task's problem entry, the problem name unless the entry gives a label, and `contender` names its contender, the algorithm's name in the list form; a study created by VAMOS 1.5.3 gets its problem and algorithm names. The summary also carries fields such as `run_manifest_sha256`, `run_metadata_available`, termination information, runtime, and failure information when applicable.
 
 This is the key provenance chain:
 
@@ -163,6 +235,37 @@ run manifest and numerical artifacts
 ```
 
 Do not discard `problem_id`, `algorithm_id`, `seed`, or the run identifiers when exporting results for downstream analysis. A table of indicator values without provenance is much harder to audit or reproduce.
+
+### Quality indicators of each run
+
+**Development after 1.5.3:** a study can compute quality indicators for each successful run and keep them with the study:
+
+```python
+spec = StudySpec(
+    problems=["zdt1", {"problem": "dtlz2", "n_obj": 3, "label": "dtlz2-3obj"}],
+    algorithms=["nsgaii", "moead"],
+    seeds=[0, 1],
+    max_evaluations=2_000,
+    pop_size=100,
+    engine="numpy",
+    indicators=["hv", "igd_plus"],
+    reference_front="vamos",
+)
+completed = create_study(spec, output="studies/indicators").run()
+for row in completed.summarize().rows:
+    print(row.problem_label, row.contender, row.seed, row.metrics["hv"], row.metrics["igd_plus"])
+```
+
+`indicators` takes `hv`, `igd`, `igd_plus`, `epsilon_additive`, `epsilon_multiplicative` and `avg_hausdorff`, or their aliases such as `igd+`; MooCore computes them (`pip install "vamos-optimization[compute]"`). `reference_front` chooses the packaged reference fronts: `"vamos"` (the default) or `"jmetal"`. When a run succeeds, the study computes the indicators and records them with the attempt; `summarize()` reads them into each row's `metrics`, next to `hv_reached`, and into `indicators`, which gives each one's value or the reason it has none. Summarizing computes nothing. In VAMOS 1.5.3, `metrics` held only `hv_reached`.
+
+Every indicator follows one policy, which the plan records (`plan_study(...).plan.indicators`, and the `indicators` object of `vamos study plan --json`):
+
+- **Front:** the run's feasible solutions (every stored constraint `G <= 0`) that no other one dominates, from its stored `F`.
+- **Reference front:** the problem's packaged front for its number of objectives from the chosen source. The plan records its file name, SHA-256 and number of points; a run whose installed file differs gets no value, with the reason `REFERENCE_FRONT_CHANGED`.
+- **Hypervolume reference point:** the nadir of the reference front plus 10% of its range in each objective, the point that the command line's hypervolume termination (`--hv-threshold`, which sets `hv_reached`) and `vamos profile` derive from the reference front. The plan records it. Solutions that do not dominate it add no volume, and a run without feasible solutions has hypervolume 0.
+- **Normalization:** none; the indicators measure the problem's own objective values.
+
+A problem without a packaged front for its number of objectives gets no indicator, with the reason `NO_REFERENCE_FRONT`, and so does one with `problem_kwargs` (`PROBLEM_OPTIONS`), since the packaged fronts are those of the default options. A run without feasible solutions gets the reason `NO_FEASIBLE_SOLUTION` for the indicators other than the hypervolume. VAMOS never substitutes a value. The indicators do not change the plan or task identities, and a study without them keeps its VAMOS 1.5.3 files. VAMOS 1.5.3 and earlier cannot load a study that computes indicators.
 
 ## 6. Separate durable evidence from statistical conclusions
 
@@ -237,6 +340,22 @@ vamos study summarize studies/example --format csv --output artifacts/studies/ex
 ```
 
 Plan first and review the task count and total budget before `create` or `run`. JSON mode writes one `vamos.study-command-result` document to stdout; diagnostics and warnings go to stderr.
+
+**Development after 1.5.3:** the configuration file takes problem entries and contenders as JSON objects, and `indicators` and `reference_front`, as in Python:
+
+```json
+{
+  "problems": ["zdt1", {"problem": "dtlz2", "n_obj": 3, "label": "dtlz2-3obj"}],
+  "algorithms": {
+    "nsgaii": {"algorithm": "nsgaii"},
+    "nsgaii-de": {"algorithm": "nsgaii", "config": {"crossover": ["de", {}]}}
+  },
+  "seeds": [0, 1],
+  "max_evaluations": 2000,
+  "pop_size": 100,
+  "indicators": ["hv", "igd_plus"]
+}
+```
 
 ## Resume and retry
 

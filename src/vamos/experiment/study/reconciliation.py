@@ -20,6 +20,7 @@ from .coordination import clear_cancellation, pending_cancellation
 from .documents import attempt_document, manifest_checkpoint_document, semantic_hash, task_checkpoint_document
 from .errors import ReferencedRunCorruptError
 from .failure_policy import complete_running, pause_after_task_failure, pause_with_runnable_work
+from .indicators import indicator_plan
 from .leases import append_lease_reclaimed, lease_status, leased_digests, read_lease, remove_lease
 from .loading import reload_study
 from .models import AttemptRecord, AttemptReference, PlanTask, Study, TaskRecord
@@ -293,6 +294,8 @@ def _commit_interrupted(study: Study, attempt: AttemptRecord) -> None:
 def _commit_recovered_run(study: Study, attempt: AttemptRecord, stored: StoredRun) -> None:
     reference = run_reference(stored, study_root=study.root)
     failure = _recovered_failure(stored) if stored.status == "failed" else None
+    plan = indicator_plan(study) if stored.status == "succeeded" else None
+    indicators = plan.compute(attempt.task_id, stored) if plan is not None else None
     with commit_section():
         event = append_event(
             study.root,
@@ -304,7 +307,12 @@ def _commit_recovered_run(study: Study, attempt: AttemptRecord, stored: StoredRu
             transition_to=cast(Any, stored.status),
             execution_id=attempt.execution_id,
             reason=failure,
-            payload={"task_id": attempt.task_id, "run_reference": reference, **({"failure": failure} if failure else {})},
+            payload={
+                "task_id": attempt.task_id,
+                "run_reference": reference,
+                **({"failure": failure} if failure else {}),
+                **({"indicators": indicators} if indicators else {}),
+            },
         )
         timestamps = dict(attempt.timestamps)
         timestamps["completed_at"] = event.timestamp
@@ -316,6 +324,7 @@ def _commit_recovered_run(study: Study, attempt: AttemptRecord, stored: StoredRu
                 timestamps=deep_freeze(timestamps),
                 failure=failure,
                 run_reference=reference,
+                indicators=indicators,
             ),
         )
         task = _task(study, attempt.task_id)
@@ -381,7 +390,9 @@ def _settle_reconciled_execution(study: Study, *, trigger_task_id: str | None, c
         cancelled = cancel_loaded(study, code=code)
         clear_cancellation(study.root)  # Honored: the request is deleted only now.
         return cancelled
-    state = _state_from_study(study)
+    from .scheduler import state_from_study
+
+    state = state_from_study(study)
     if all(task.state == "succeeded" for task in study.tasks):
         return complete_running(state, lambda _phase: None, reload_study)
     failed = next(
@@ -447,23 +458,6 @@ def _refresh_lagging_checkpoints(study: Study) -> Study:
         )
         changed = True
     return reload_study(study) if changed else study
-
-
-def _state_from_study(study: Study) -> Any:
-    from .execution import _ExecutionState
-
-    tasks = list(study.tasks)
-    return _ExecutionState(
-        study.root,
-        study.study_id,
-        cast(str, study.manifest.execution_id),
-        study.manifest,
-        tasks,
-        {task.task_id: index for index, task in enumerate(tasks)},
-        study.events[-1],
-        limits=study.limits,
-        run_limits=study.run_limits,
-    )
 
 
 def _task(study: Study, task_id: str) -> TaskRecord:

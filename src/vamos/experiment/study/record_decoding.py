@@ -18,6 +18,7 @@ from .decoding import (
     _string,
     _verify_integrity,
 )
+from .indicator_records import check_indicator_record
 from .models import AttemptRecord, Retryability, StudyEvent, TaskRecord
 from .serialization import require_digest, require_fields, require_int, require_timestamp, require_uuid4, validate_header
 
@@ -149,7 +150,8 @@ def decode_attempt(value: Mapping[str, Any]) -> AttemptRecord:
             "failure",
             "run_reference",
             "integrity",
-        },
+        }
+        | ({"indicators"} if "indicators" in value else set()),
         role=role,
     )
     validate_header(value, role=role, document_type="vamos.study-attempt")
@@ -158,6 +160,15 @@ def decode_attempt(value: Mapping[str, Any]) -> AttemptRecord:
     lease = _decode_lease(value.get("lease_evidence"), role)
     failure = _decode_failure(value.get("failure"), status, role)
     run_reference = _decode_run_reference(value.get("run_reference"), role)
+    indicators = None
+    if "indicators" in value:
+        # Development after 1.5.3: the indicators of a succeeded attempt's run.
+        try:
+            indicators = check_indicator_record(value["indicators"]) if status == "succeeded" else None
+        except ValueError as exc:
+            _malformed(role, "INVALID_FIELD", "$.indicators", "indicator values or reasons", str(exc))
+        if indicators is None:
+            _malformed(role, "INVALID_FIELD", "$.indicators", "indicators of a succeeded attempt only", status)
     return AttemptRecord(
         study_id=require_uuid4(value.get("study_id"), field="$.study_id", role=role),
         task_id=require_digest(value.get("task_id"), field="$.task_id", role=role, prefixed=True),
@@ -170,6 +181,7 @@ def decode_attempt(value: Mapping[str, Any]) -> AttemptRecord:
         failure=failure,
         run_reference=run_reference,
         document_sha256=_verify_integrity(value, role),
+        indicators=indicators,
     )
 
 

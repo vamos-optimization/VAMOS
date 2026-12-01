@@ -1,0 +1,567 @@
+{
+  "cases": {
+    "auto_algorithm_defaults": {
+      "intent": {
+        "labels": {},
+        "matrix": {
+          "algorithms": [
+            "auto"
+          ],
+          "problems": [
+            "zdt1"
+          ],
+          "seeds": [
+            0
+          ]
+        },
+        "metadata": {},
+        "policy": {
+          "max_attempts_per_task": 3,
+          "on_error": "fail_fast"
+        },
+        "run_defaults": {
+          "algorithm_configs": {},
+          "engine": "numpy",
+          "eval_strategy": "serial",
+          "max_evaluations": null,
+          "n_obj": null,
+          "n_var": null,
+          "pop_size": null,
+          "problem_kwargs": {}
+        }
+      },
+      "normalized_plan_id": "sha256:0d04a70303402f24eefebf4e3932f420785c3066afd681f0f0fda781bc0b9282",
+      "spec": {
+        "algorithms": [
+          "auto"
+        ],
+        "engine": "numpy",
+        "problems": [
+          "zdt1"
+        ],
+        "seeds": [
+          0
+        ]
+      },
+      "tasks": [
+        {
+          "normalized_task_id": "sha256:a238f9e686ee06211eedd03b55e3720eaf19a3f90b5d4cf61c4f80daf2bcd699",
+          "plan_index": 0,
+          "requested_run": {
+            "defaults": {
+              "engine": "numpy",
+              "seed": 0
+            },
+            "problems": {
+              "zdt1": {}
+            },
+            "version": "1"
+          }
+        }
+      ]
+    },
+    "empty_matrix": {
+      "intent": {
+        "labels": {},
+        "matrix": {
+          "algorithms": [
+            "nsgaii"
+          ],
+          "problems": [
+            "zdt1"
+          ],
+          "seeds": []
+        },
+        "metadata": {},
+        "policy": {
+          "max_attempts_per_task": 3,
+          "on_error": "fail_fast"
+        },
+        "run_defaults": {
+          "algorithm_configs": {},
+          "engine": null,
+          "eval_strategy": "serial",
+          "max_evaluations": null,
+          "n_obj": null,
+          "n_var": null,
+          "pop_size": null,
+          "problem_kwargs": {}
+        }
+      },
+      "normalized_plan_id": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "spec": {
+        "algorithms": [
+          "nsgaii"
+        ],
+        "problems": [
+          "zdt1"
+        ],
+        "seeds": []
+      },
+      "tasks": []
+    },
+    "problem_kwargs_and_algorithm_configs": {
+      "intent": {
+        "labels": {
+          "study": "plain"
+        },
+        "matrix": {
+          "algorithms": [
+            "nsgaii"
+          ],
+          "problems": [
+            "zdt1"
+          ],
+          "seeds": [
+            0,
+            5
+          ]
+        },
+        "metadata": {
+          "purpose": "identity fixture"
+        },
+        "policy": {
+          "max_attempts_per_task": 2,
+          "on_error": "continue"
+        },
+        "run_defaults": {
+          "algorithm_configs": {
+            "nsgaii": {
+              "crossover": [
+                "sbx",
+                {
+                  "eta": 5.0,
+                  "prob": 1.0
+                }
+              ]
+            }
+          },
+          "engine": "numpy",
+          "eval_strategy": "serial",
+          "max_evaluations": 120,
+          "n_obj": null,
+          "n_var": 12,
+          "pop_size": 20,
+          "problem_kwargs": {}
+        }
+      },
+      "normalized_plan_id": "sha256:2c5ce1468c26a963fcdab10ed37b2b942ff5d273c67cec41480942f61e0f9a81",
+      "spec": {
+        "algorithm_configs": {
+          "nsgaii": {
+            "crossover": [
+              "sbx",
+              {
+                "eta": 5.0,
+                "prob": 1.0
+              }
+            ]
+          }
+        },
+        "algorithms": [
+          "nsgaii"
+        ],
+        "engine": "numpy",
+        "labels": {
+          "study": "plain"
+        },
+        "max_attempts_per_task": 2,
+        "max_evaluations": 120,
+        "metadata": {
+          "purpose": "identity fixture"
+        },
+        "n_var": 12,
+        "on_error": "continue",
+        "pop_size": 20,
+        "problems": [
+          "zdt1"
+        ],
+        "seeds": [
+          0,
+          5
+        ]
+      },
+      "tasks": [
+        {
+          "normalized_task_id": "sha256:b23ca64f93e689e83508ceb2b5ae0ce4ad8ba977dad80a4e2b610e20d4fd9808",
+          "plan_index": 0,
+          "requested_run": {
+            "algorithms": {
+              "nsgaii": {
+                "constraint_handling": null,
+                "constraint_mode": "feasibility",
+                "crossover": [
+                  "sbx",
+                  {
+                    "eta": 5.0,
+                    "prob": 1.0
+                  }
+                ],
+                "external_archive": null,
+                "generation_callback": null,
+                "generation_callback_copy": true,
+                "immigration": null,
+                "initializer": null,
+                "live_callback_mode": "nd_only",
+                "mutation": [
+                  "pm",
+                  {
+                    "eta": 20.0,
+                    "prob": 0.08333333333333333
+                  }
+                ],
+                "mutation_prob_factor": null,
+                "offspring_size": null,
+                "parent_selection_filter": null,
+                "pop_size": 20,
+                "repair": "auto",
+                "replacement_size": null,
+                "result_mode": "population",
+                "selection": [
+                  "tournament",
+                  {}
+                ],
+                "steady_state": false,
+                "track_genealogy": false
+              }
+            },
+            "defaults": {
+              "algorithm": "nsgaii",
+              "engine": "numpy",
+              "max_evaluations": 120,
+              "population_size": 20,
+              "seed": 0
+            },
+            "problems": {
+              "zdt1": {
+                "n_var": 12
+              }
+            },
+            "version": "1"
+          }
+        },
+        {
+          "normalized_task_id": "sha256:483c7ab891c9f4bf9cd3477afecd70d389b2f677b2ddb3a3834c818de63e201e",
+          "plan_index": 1,
+          "requested_run": {
+            "algorithms": {
+              "nsgaii": {
+                "constraint_handling": null,
+                "constraint_mode": "feasibility",
+                "crossover": [
+                  "sbx",
+                  {
+                    "eta": 5.0,
+                    "prob": 1.0
+                  }
+                ],
+                "external_archive": null,
+                "generation_callback": null,
+                "generation_callback_copy": true,
+                "immigration": null,
+                "initializer": null,
+                "live_callback_mode": "nd_only",
+                "mutation": [
+                  "pm",
+                  {
+                    "eta": 20.0,
+                    "prob": 0.08333333333333333
+                  }
+                ],
+                "mutation_prob_factor": null,
+                "offspring_size": null,
+                "parent_selection_filter": null,
+                "pop_size": 20,
+                "repair": "auto",
+                "replacement_size": null,
+                "result_mode": "population",
+                "selection": [
+                  "tournament",
+                  {}
+                ],
+                "steady_state": false,
+                "track_genealogy": false
+              }
+            },
+            "defaults": {
+              "algorithm": "nsgaii",
+              "engine": "numpy",
+              "max_evaluations": 120,
+              "population_size": 20,
+              "seed": 5
+            },
+            "problems": {
+              "zdt1": {
+                "n_var": 12
+              }
+            },
+            "version": "1"
+          }
+        }
+      ]
+    },
+    "study_wide_dimensions": {
+      "intent": {
+        "labels": {},
+        "matrix": {
+          "algorithms": [
+            "nsgaiii"
+          ],
+          "problems": [
+            "dtlz2"
+          ],
+          "seeds": [
+            3
+          ]
+        },
+        "metadata": {},
+        "policy": {
+          "max_attempts_per_task": 3,
+          "on_error": "fail_fast"
+        },
+        "run_defaults": {
+          "algorithm_configs": {},
+          "engine": "numpy",
+          "eval_strategy": "serial",
+          "max_evaluations": 200,
+          "n_obj": 3,
+          "n_var": 12,
+          "pop_size": 91,
+          "problem_kwargs": {}
+        }
+      },
+      "normalized_plan_id": "sha256:6062e4b7cd79b86ea5c9e99c32ebbfc838d2f2525b3a28f7bab14607daf06b7c",
+      "spec": {
+        "algorithms": [
+          "nsgaiii"
+        ],
+        "engine": "numpy",
+        "max_evaluations": 200,
+        "n_obj": 3,
+        "n_var": 12,
+        "pop_size": 91,
+        "problems": [
+          "dtlz2"
+        ],
+        "seeds": [
+          3
+        ]
+      },
+      "tasks": [
+        {
+          "normalized_task_id": "sha256:e948535703a4d0763602f39047e1ed62a5af5ad073dd59465b84ad5d5560ed67",
+          "plan_index": 0,
+          "requested_run": {
+            "defaults": {
+              "algorithm": "nsgaiii",
+              "engine": "numpy",
+              "max_evaluations": 200,
+              "population_size": 91,
+              "seed": 3
+            },
+            "problems": {
+              "dtlz2": {
+                "n_obj": 3,
+                "n_var": 12
+              }
+            },
+            "version": "1"
+          }
+        }
+      ]
+    },
+    "two_problems_two_algorithms": {
+      "intent": {
+        "labels": {},
+        "matrix": {
+          "algorithms": [
+            "nsgaii",
+            "moead"
+          ],
+          "problems": [
+            "zdt1",
+            "zdt2"
+          ],
+          "seeds": [
+            0,
+            1
+          ]
+        },
+        "metadata": {},
+        "policy": {
+          "max_attempts_per_task": 3,
+          "on_error": "fail_fast"
+        },
+        "run_defaults": {
+          "algorithm_configs": {},
+          "engine": "numpy",
+          "eval_strategy": "serial",
+          "max_evaluations": 100,
+          "n_obj": null,
+          "n_var": null,
+          "pop_size": 20,
+          "problem_kwargs": {}
+        }
+      },
+      "normalized_plan_id": "sha256:32d377321f7316efa69ca8e46a4a08e0d5873a48015119c4aa8cad44df50c816",
+      "spec": {
+        "algorithms": [
+          "nsgaii",
+          "moead"
+        ],
+        "engine": "numpy",
+        "max_evaluations": 100,
+        "pop_size": 20,
+        "problems": [
+          "zdt1",
+          "zdt2"
+        ],
+        "seeds": [
+          0,
+          1
+        ]
+      },
+      "tasks": [
+        {
+          "normalized_task_id": "sha256:e3ac87d0f65b7c8dd19d717372bcc7e4b9b5c173c6eca12e93ff6b62f28e06f8",
+          "plan_index": 0,
+          "requested_run": {
+            "defaults": {
+              "algorithm": "nsgaii",
+              "engine": "numpy",
+              "max_evaluations": 100,
+              "population_size": 20,
+              "seed": 0
+            },
+            "problems": {
+              "zdt1": {}
+            },
+            "version": "1"
+          }
+        },
+        {
+          "normalized_task_id": "sha256:637f3a70a1992d0e9a19007ecebda075e0b004369f0f2d4cb6c14cd457222d0c",
+          "plan_index": 1,
+          "requested_run": {
+            "defaults": {
+              "algorithm": "nsgaii",
+              "engine": "numpy",
+              "max_evaluations": 100,
+              "population_size": 20,
+              "seed": 1
+            },
+            "problems": {
+              "zdt1": {}
+            },
+            "version": "1"
+          }
+        },
+        {
+          "normalized_task_id": "sha256:6f75e9474e44ec44c0a15f9a2fce117eb86c015f86dea6d9bd5c422017c7fa7f",
+          "plan_index": 2,
+          "requested_run": {
+            "defaults": {
+              "algorithm": "moead",
+              "engine": "numpy",
+              "max_evaluations": 100,
+              "population_size": 20,
+              "seed": 0
+            },
+            "problems": {
+              "zdt1": {}
+            },
+            "version": "1"
+          }
+        },
+        {
+          "normalized_task_id": "sha256:d3e3bc96aa63e6d93fe4ed41371097309a064e773b37a623473571a4c12f3a08",
+          "plan_index": 3,
+          "requested_run": {
+            "defaults": {
+              "algorithm": "moead",
+              "engine": "numpy",
+              "max_evaluations": 100,
+              "population_size": 20,
+              "seed": 1
+            },
+            "problems": {
+              "zdt1": {}
+            },
+            "version": "1"
+          }
+        },
+        {
+          "normalized_task_id": "sha256:c7ec7129056aefa81bacb601d800818d6300b013d2a2f9b2c5d1df721a47cbad",
+          "plan_index": 4,
+          "requested_run": {
+            "defaults": {
+              "algorithm": "nsgaii",
+              "engine": "numpy",
+              "max_evaluations": 100,
+              "population_size": 20,
+              "seed": 0
+            },
+            "problems": {
+              "zdt2": {}
+            },
+            "version": "1"
+          }
+        },
+        {
+          "normalized_task_id": "sha256:192dc1f7cb19277f53e76ce5fd321aec86b6ce13ea32b85da2e22cff588010ce",
+          "plan_index": 5,
+          "requested_run": {
+            "defaults": {
+              "algorithm": "nsgaii",
+              "engine": "numpy",
+              "max_evaluations": 100,
+              "population_size": 20,
+              "seed": 1
+            },
+            "problems": {
+              "zdt2": {}
+            },
+            "version": "1"
+          }
+        },
+        {
+          "normalized_task_id": "sha256:6aa35c833c8c7ec365eba0904a639ab9ca543e18429d9a5cd78a42169cb5eacc",
+          "plan_index": 6,
+          "requested_run": {
+            "defaults": {
+              "algorithm": "moead",
+              "engine": "numpy",
+              "max_evaluations": 100,
+              "population_size": 20,
+              "seed": 0
+            },
+            "problems": {
+              "zdt2": {}
+            },
+            "version": "1"
+          }
+        },
+        {
+          "normalized_task_id": "sha256:0d38305b05271c2dae444c0416db3bf95f3c7e981570a3d8d92c44eac07f1877",
+          "plan_index": 7,
+          "requested_run": {
+            "defaults": {
+              "algorithm": "moead",
+              "engine": "numpy",
+              "max_evaluations": 100,
+              "population_size": 20,
+              "seed": 1
+            },
+            "problems": {
+              "zdt2": {}
+            },
+            "version": "1"
+          }
+        }
+      ]
+    }
+  },
+  "document_type": "vamos.test-plain-study-identities",
+  "kernel_version_placeholder": "<kernel-version>",
+  "producer_version": "1.5.3"
+}

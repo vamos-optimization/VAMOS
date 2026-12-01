@@ -14,6 +14,7 @@ from .commits import commit_section
 from .coordination import Participant, pending_cancellation, request_cancellation
 from .errors import LeaseLostError
 from .execution import _claim_task, _execute_and_commit, _ExecutionState
+from .indicators import indicator_plan
 from .journal_sync import ExecutionView, JournalLagError, Selection, sync_state
 from .leases import Lease, LeaseStatus
 from .loading import reload_study
@@ -281,6 +282,7 @@ def state_from_study(study: Study) -> _ExecutionState:
         study.events[-1],
         limits=study.limits,
         run_limits=study.run_limits,
+        indicators=indicator_plan(study),  # A worker computes its runs' indicators as the owner would.
     )
 
 

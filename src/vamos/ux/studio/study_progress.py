@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from vamos.study_artifacts import load_study
-from vamos.ux.studio.algorithm_catalog import algorithm_label
+from vamos.ux.studio.algorithm_catalog import contender_label
 from vamos.ux.studio.batch import BatchFailure, BatchRun, normalized_hypervolumes, run_rows, summary_rows
 from vamos.ux.studio.data import RunRecord, load_runs_from_study
 
@@ -83,7 +83,8 @@ def study_progress(root: Path, *, now: datetime | None = None) -> StudyProgress:
     study = load_study(root)
     report = study.inspect().as_dict()
     summary = study.summarize().as_dict()
-    rows = [_task_row(row) for row in _mappings(summary.get("rows"))]
+    named = isinstance(study.spec.algorithms, Mapping)
+    rows = [_task_row(row, named=named) for row in _mappings(summary.get("rows"))]
     attempts = _mappings(report.get("attempts"))
     counts = {str(key): int(value) for key, value in _mapping(report.get("counts")).items() if isinstance(value, int)}
     elapsed, eta = _timing(attempts, counts, terminal=str(report.get("state")) in TERMINAL_STUDY_STATES, now=now)
@@ -123,7 +124,7 @@ def study_hypervolume(
     runs = [
         BatchRun(
             problem=run.problem_name,
-            algorithm=algorithm_label(run.algorithm_name),
+            algorithm=contender_label(run.algorithm_name, run.contender),
             seed=run.seed,
             F=np.atleast_2d(np.asarray(run.fun, dtype=float)),
             G=None if run.constraints is None else np.atleast_2d(np.asarray(run.constraints, dtype=float)),
@@ -149,12 +150,15 @@ def format_duration(seconds: float | None) -> str:
     return f"{secs} s"
 
 
-def _task_row(row: Mapping[str, object]) -> TaskRow:
+def _task_row(row: Mapping[str, object], *, named: bool = False) -> TaskRow:
     failure = _mapping(row.get("failure"))
     seed = row.get("seed")
+    # Development after 1.5.3: the names the runs get in load_runs_from_study, the problem entry's label and a
+    # named contender, so that a task's failures and runs share a row.
+    contender = row.get("contender") if named else None
     return TaskRow(
-        problem=component_name(row.get("problem_id")),
-        algorithm=algorithm_label(component_name(row.get("algorithm_id"))),
+        problem=str(row.get("problem_label") or component_name(row.get("problem_id"))),
+        algorithm=contender_label(component_name(row.get("algorithm_id")), contender if isinstance(contender, str) else None),
         seed=seed if isinstance(seed, int) else None,
         state=str(row.get("state", "unknown")),
         failure=str(failure.get("message") or row.get("failure_code") or ""),
