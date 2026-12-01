@@ -64,7 +64,7 @@ python t02-constrained-problem.py
 
 <!-- tutorial:code -->
 ```python
-"""T02: generated from examples/tutorials/fundamentals.py; VAMOS 1.5.3, core dependencies only."""
+"""T02: generated from examples/tutorials/fundamentals.py; VAMOS 1.6.0, core dependencies only."""
 
 
 def process_objectives(x):

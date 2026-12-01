@@ -45,7 +45,7 @@ KNOWN_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
     "smpso": {},
     # SMS-EMOA's command line leaves out the reference point vector that optimize records as null.
     "smsemoa": {**_RESULT_MODE, "algorithm.config.reference_point.vector": (ABSENT, None)},
-    # Development after 1.5.3: both build MOEA/D's weights from the population, the lattice or the Riesz s-energy
+    # VAMOS 1.6.0: both build MOEA/D's weights from the population, the lattice or the Riesz s-energy
     # set; the command line read the directory of packaged weight files, and recorded it.
     "moead": dict(_RESULT_MODE),
     # The command line derives the reference directions from the population when the run starts;
@@ -56,8 +56,8 @@ KNOWN_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
         "algorithm.config.reference_directions.path": (ABSENT, None),
     },
 }
-# Differences of one problem only: (algorithm, problem) -> key -> (command line, optimize). Development after
-# 1.5.3: none; with three objectives MOEA/D ran a packaged jMetal file on the command line and the lattice with optimize.
+# Differences of one problem only: (algorithm, problem) -> key -> (command line, optimize). VAMOS
+# 1.6.0: none; with three objectives MOEA/D ran a packaged jMetal file on the command line and the lattice with optimize.
 PROBLEM_DIFFERENCES: dict[tuple[str, str], dict[str, tuple[object, object]]] = {}
 
 

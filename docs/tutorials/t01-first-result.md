@@ -52,7 +52,7 @@ summary without creating any files.
 
 <!-- tutorial:code -->
 ```python
-"""T01: generated from examples/tutorials/fundamentals.py; VAMOS 1.5.3, core dependencies only."""
+"""T01: generated from examples/tutorials/fundamentals.py; VAMOS 1.6.0, core dependencies only."""
 
 
 def run_t01(max_evaluations=400):

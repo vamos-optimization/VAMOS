@@ -119,7 +119,7 @@ def test_invalid_arguments() -> None:
 
 @pytest.mark.parametrize(("name", "file"), [("zdt1", "ZDT1.csv"), ("zdt5", "ZDT5.csv"), ("zdt2", "zdt2.csv"), ("ZDT2", "zdt2.csv")])
 def test_file_is_the_packaged_name_on_every_filesystem(name: str, file: str) -> None:
-    # Development after 1.5.3: a case-insensitive filesystem (Windows, macOS) answered with the name asked for,
+    # VAMOS 1.6.0: a case-insensitive filesystem (Windows, macOS) answered with the name asked for,
     # zdt1.csv, where Linux gave ZDT1.csv, so the file named a front differently on each platform.
     assert Path(str(resolve_reference_front_path(name, None))).name == file
     if name.islower():

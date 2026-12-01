@@ -66,7 +66,7 @@ with exactly N vectors and, when there is none, takes the N vectors of the
 Riesz s-energy set instead (lesson
 [Reference directions](reference-directions.md#weight-files-and-uniformity)),
 for N from m to 5000. Without a population size it uses p = 99 for two
-objectives, 12 for three and 6 for four or more. **Development after 1.5.3:**
+objectives, 12 for three and 6 for four or more. **VAMOS 1.6.0:**
 without a lattice of N vectors, VAMOS 1.5.3 raised an error naming the two
 nearest valid sizes.
 

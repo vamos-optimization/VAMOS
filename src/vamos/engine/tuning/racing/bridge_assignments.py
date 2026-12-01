@@ -25,14 +25,14 @@ def config_from_assignment(algorithm_name: str, assignment: dict[str, Any]) -> A
     ``assignment["n_obj"]`` for the algorithms that depend on it. RVEA runs ``pop_size`` for ``n_obj``
     (two objectives without it) with the Das-Dennis lattice of exactly that size, or else the Riesz
     s-energy set of seed 0, from ``n_obj`` to 5000 vectors; above 5000 without a lattice, the population
-    MOEA/D runs; and the lattice of ``n_partitions`` when the assignment has one. Development after
-    1.5.3: VAMOS 1.5.3 ran RVEA's largest complete lattice with at most ``pop_size`` directions.
+    MOEA/D runs; and the lattice of ``n_partitions`` when the assignment has one. VAMOS
+    1.6.0: VAMOS 1.5.3 ran RVEA's largest complete lattice with at most ``pop_size`` directions.
     MOEA/D with ``n_obj`` runs the
     largest population, at most the sampled ``pop_size``, that has weight vectors, and so does PPS
     (VAMOS 1.5.3): with three or more objectives every population from ``n_obj`` to 5000, whose weights
     are a complete Das-Dennis lattice or else the Riesz s-energy set, and above 5000 the lattices (see
     :func:`~vamos.engine.algorithm.components.weight_vectors.largest_weighted_population`);
-    without it, exactly ``pop_size``. Development after 1.5.3: so a sampled population up to 5000 runs as
+    without it, exactly ``pop_size``. VAMOS 1.6.0: so a sampled population up to 5000 runs as
     it is; VAMOS 1.5.3 ran the largest size up to it with a lattice or a packaged jMetal file.
 
     The assignment may name its parameters as the spaces do, after Evolver's names
@@ -59,7 +59,7 @@ def assignment_adjustments(algorithm_name: str, assignment: dict[str, Any]) -> d
 
     Only the populations of MOEA/D, PPS and RVEA change: with ``n_obj`` of three or more in the assignment,
     a sampled ``pop_size`` without weight or reference vectors runs the largest population up to it that
-    has them. Development after 1.5.3: every population from ``n_obj`` to 5000 has them, so only a
+    has them. VAMOS 1.6.0: every population from ``n_obj`` to 5000 has them, so only a
     sampled population above 5000 without a lattice changes (6000 runs the 5995 vectors of the lattice of
     108 divisions with three objectives); VAMOS 1.5.3 ran 136 for a sampled 150. RVEA is new here: VAMOS
     1.5.3 ran the largest lattice up to the sampled population without recording it. An RVEA assignment

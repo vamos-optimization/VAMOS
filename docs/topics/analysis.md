@@ -4,7 +4,7 @@ VAMOS includes optional post-processing helpers for statistical comparison,
 visualization, and multi-criteria decision making (MCDM). These tools are useful
 after optimization; they are not required by the core optimization runtime.
 
-!!! warning "Experimental surface in VAMOS 1.5.3"
+!!! warning "Experimental surface in VAMOS 1.6.0"
     `vamos.ux.api`, statistical analysis, visualization, and MCDM helpers are
     **experimental**. They are supported for evaluation, but may change
     incompatibly in a minor release. See
@@ -13,7 +13,7 @@ after optimization; they are not required by the core optimization runtime.
 ## Install the analysis extras
 
 ```bash
-python -m pip install "vamos-optimization[analysis]==1.5.3"
+python -m pip install "vamos-optimization[analysis]==1.6.0"
 ```
 
 For environment setup and other extras, see [Installation](../guide/installation.md).
@@ -28,7 +28,7 @@ Both take an explicit reference point, minimize every objective unless
 outside the reference box, and return an `IndicatorResult` with `value` and
 `details`. Larger values are better.
 
-**Development after 1.5.3:** the stable `vamos.indicators` exports them, the
+**VAMOS 1.6.0:** the stable `vamos.indicators` exports them, the
 same objects, with the other quality indicators, such as IGD+ and the additive
 epsilon; see [Quality indicators](../reference/api/indicators.md). The example
 below imports them from there.

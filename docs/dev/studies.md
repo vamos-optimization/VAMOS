@@ -72,7 +72,7 @@ vamos study retry studies/example --failed --json
 vamos study summarize studies/example --format csv --output artifacts/studies/example.csv --json
 ```
 
-**Development after 1.5.3:** an entry of `problems` is a problem name or an
+**VAMOS 1.6.0:** an entry of `problems` is a problem name or an
 object with `problem` and the optional `label`, `n_var`, `n_obj` and
 `problem_kwargs` (`vamos.experiment.study.matrix`). Planning resolves each
 entry with its own settings: its `n_var` and `n_obj` replace the study-wide
@@ -85,7 +85,7 @@ anything. A spec written with names alone keeps the VAMOS 1.5.3 plan and task
 IDs, which `test_plain_spec_identities.py` checks against identities recorded
 with 1.5.3.
 
-**Development after 1.5.3:** `algorithms` is a sequence of algorithm names or a
+**VAMOS 1.6.0:** `algorithms` is a sequence of algorithm names or a
 mapping from contender names to contenders (`vamos.experiment.study.contenders`),
 each `{"algorithm", "config"}` or `{"algorithm", "space", "values"}`. `StudySpec`
 checks their structure and orders them by name, the order canonical JSON stores.
@@ -103,7 +103,7 @@ lattice that the default derives from the population. The resolved run spec reco
 result, so replay never reads the grammar. A contender's name, like a problem
 label, stays out of task identity; summary rows report it as `contender`.
 
-**Development after 1.5.3:** `StudySpec.indicators` and `reference_front` ask
+**VAMOS 1.6.0:** `StudySpec.indicators` and `reference_front` ask
 for quality indicators (`vamos.experiment.study.indicators`). Planning freezes
 one policy per problem label in the plan's optional `indicators` object: the
 names, the reference-front source, the front, reference-point and
@@ -126,8 +126,9 @@ task.
 JSON mode emits one `vamos.study-command-result` version `1.0.0` document for
 every command. Planning does not create a study or run a task. Creation freezes
 the exact same plan and remains separate from execution. Mutating commands
-declare the one-process, one-owner boundary; no cross-process cancel command
-is available.
+declare the one-process, one-owner boundary. **VAMOS 1.6.0:** a second owner
+exits 5 (`StudyLockedError`), `--workers N` runs worker processes, and
+`vamos study cancel` cancels a study that another process runs.
 
 `create_study` performs no optimization. It freezes the problem, dimensions,
 algorithm, typed configuration, operators, backend, evaluation strategy,
@@ -290,6 +291,9 @@ identities and root-relative references.
 
 There is no parallelism, cross-process ownership guarantee, lock, lease,
 heartbeat, worker, migration, or cross-process cancellation in this slice.
+**VAMOS 1.6.0:** Goal 6 adds the study lock, task leases, heartbeats,
+fencing, worker processes, and cross-process cancellation; see §15.1 and §27
+of the [StudyManifest v1 contract](study_manifest_contract.md).
 The CLI can write an explicit derived JSON/CSV summary atomically, but summary
 files never become canonical state and existing destinations always collide.
 Calling `run()` on `running`, `paused`, `completed`,

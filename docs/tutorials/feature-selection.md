@@ -33,7 +33,7 @@ python feature_selection.py --output feature_selection-local.svg
 ??? example "Complete runnable script"
 
     ```python
-    """Verified VAMOS 1.5.3 lesson: feature_selection. See coverage-setup for dependencies."""
+    """Verified VAMOS 1.6.0 lesson: feature_selection. See coverage-setup for dependencies."""
 
 
     def execute_example(problem, algorithm, config, budget, seed=42, engine="numpy"):

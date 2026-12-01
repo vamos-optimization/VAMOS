@@ -408,7 +408,7 @@ def _terminal_payload(
             _integrity("INVALID_TERMINAL_EVENT", "study_event", "bounded reason and empty payload", event)
         return cast(Mapping[str, Any], deep_freeze({"failure": None, "run_reference": None}))
     expected_fields = {"task_id", "run_reference"} | ({"failure"} if status == "failed" else set())
-    # Development after 1.5.3: a success carries its run's indicators when the study computes them.
+    # VAMOS 1.6.0: a success carries its run's indicators when the study computes them.
     expected_fields |= {"indicators"} if status == "succeeded" and "indicators" in payload else set()
     if set(payload) != expected_fields or payload.get("task_id") != task_id:
         _integrity("INVALID_TERMINAL_EVENT", "study_event", sorted(expected_fields), dict(payload))

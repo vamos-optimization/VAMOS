@@ -18,7 +18,7 @@ PUBLIC_FACADES = (
 )
 # The 1.0 contract exposes nine curated StudyManifest names. Keep the cap at the
 # exact top-level facade size so future additions still require explicit review.
-# Development after 1.5.3: the two live-callback protocols of optimize, 34 -> 36.
+# VAMOS 1.6.0: the two live-callback protocols of optimize, 34 -> 36.
 MAX_ALL_SIZE = 36
 
 

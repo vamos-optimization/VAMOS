@@ -71,15 +71,15 @@ VAMOS generates them as jMetal does:
   lattice has exactly the requested size, VAMOS places that many vectors with
   the Riesz s-energy method (lesson [Reference directions](../advanced/reference-directions.md#weight-files-and-uniformity)),
   with seed 0, for any size from m to 5000: a lattice is never truncated, and
-  the population size is never changed behind your back. **Development after
-  1.5.3:** VAMOS 1.5.3 used the weight file that jMetal distributes for that
+  the population size is never changed behind your back. **VAMOS
+  1.6.0:** VAMOS 1.5.3 used the weight file that jMetal distributes for that
   size when it shipped one (`W3D_100.dat` for 100 individuals with three
   objectives) and otherwise stopped with an error; the files now run when
   `weight_vectors(path=...)` names them.
 
 `MOEADConfig.default(...)` chooses the population for you when you give none:
 100 vectors with two objectives, the lattice of 91 with three, and 100 Riesz
-s-energy vectors with four or more (**Development after 1.5.3:** the lattice
+s-energy vectors with four or more (**VAMOS 1.6.0:** the lattice
 with p = 6 before). `weight_vectors(path=...)` reads your own vectors from a
 file instead.
 
@@ -312,7 +312,7 @@ Output:
 
 With five objectives, 5 and 15 are the lattices of one and two divisions; the
 other sizes get the Riesz s-energy set. With ten objectives, 5005 is the lattice
-of six divisions. **Development after 1.5.3:** VAMOS 1.5.3 listed only the
+of six divisions. **VAMOS 1.6.0:** VAMOS 1.5.3 listed only the
 lattices and the sizes of jMetal's files, such as 100 with three objectives.
 
 The aggregation function matters most when the front is not convex. ZDT2 [8]

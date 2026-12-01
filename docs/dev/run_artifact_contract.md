@@ -148,7 +148,7 @@ derived from the configuration, so verification rebuilds it like the rest of
 the resolved spec; a MOEA/D run stored before it does not match its
 reconstruction and is not verified as exact.
 
-**Development after 1.5.3:** `packaged_file` is no longer a source. A MOEA/D
+**VAMOS 1.6.0:** `packaged_file` is no longer a source. A MOEA/D
 or PPS run without weight options whose population has no Das-Dennis lattice
 runs the Riesz s-energy set of seed 0, and its resolved configuration names it
 (`weight_vectors` with `method="riesz_energy"` and `seed=0`), so the record is

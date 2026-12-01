@@ -1,10 +1,10 @@
 # CLI and config files
 
 Install the [published package](installation.md) before using these commands.
-The examples target VAMOS 1.5.3; use `vamos --help` or `vamos <command> --help`
+The examples target VAMOS 1.6.0; use `vamos --help` or `vamos <command> --help`
 for the parser in your installed version.
 
-| Command family | Status in 1.5.3 | Use it for |
+| Command family | Status in 1.6.0 | Use it for |
 | --- | --- | --- |
 | Main optimization runner | **Stable** core invocation | One run or a configured problem set |
 | `results inspect`, `results verify`, `reproduce` | **Stable** | Canonical run inspection, integrity, and exact replay |
@@ -151,7 +151,7 @@ document in JSON mode. Creation and execution are separate. `inspect` and an
 in-memory `summarize` are read-only; JSON/CSV summary files are written only
 when `--output` is explicit and never overwrite an existing path.
 
-**Development after 1.5.3:** an entry of `problems` can be an object with the
+**VAMOS 1.6.0:** an entry of `problems` can be an object with the
 problem's own settings, such as `{"problem": "dtlz2", "n_obj": 3, "label":
 "dtlz2-3obj"}`; see [Settings per problem](studies.md#settings-per-problem).
 `algorithms` can be an object of named contenders, several configurations of
@@ -168,12 +168,12 @@ header, without the table, and suggested a bare `inspect`.
 
 Use `vamos study resume STUDY_DIR` for eligible pending/interrupted work and
 `vamos study retry STUDY_DIR --failed` for explicit bounded failed-task retry.
-Concurrent mutation is unsupported: one process must remain the only mutation
-owner for a study. There is no cross-process cancel command; foreground Ctrl+C
-uses graceful durable cancellation, and a cancelled study cannot be resumed
+One process at a time owns a study's mutation. VAMOS 1.5.3 had no
+cross-process cancel command; foreground Ctrl+C uses graceful durable
+cancellation, and a cancelled study cannot be resumed
 (see [Resume and retry](studies.md#resume-and-retry)).
 
-**Development after 1.5.3:** `vamos study run`, `resume`, and `retry` accept
+**VAMOS 1.6.0:** `vamos study run`, `resume`, and `retry` accept
 `--workers N` to run up to N tasks at a time in worker processes, and the new
 `vamos study cancel STUDY_DIR [--json]` cancels a study, or asks the process
 that runs it to cancel it. Both are experimental. A second `run`, `resume`, or
@@ -239,7 +239,7 @@ vamos --problem zdt1 --experiment backends --max-evaluations 2000
 ```
 
 Install optional kernels with
-`python -m pip install "vamos-optimization[compute]==1.5.3"`.
+`python -m pip install "vamos-optimization[compute]==1.6.0"`.
 The `--experiment backends` comparison skips unavailable optional kernels with
 a warning. An explicit single-run `--engine numba` or `--engine moocore`
 instead fails if that dependency is missing; it never switches silently.
@@ -296,7 +296,7 @@ A population with no exact Das-Dennis lattice for the problem's objectives,
 such as 100 on three objectives, is rejected before optimizing, and the error
 names the nearest valid sizes (91 or 105).
 
-**Development after 1.5.3:** such a population runs the Riesz s-energy set
+**VAMOS 1.6.0:** such a population runs the Riesz s-energy set
 of seed 0, from the number of objectives to 5000 individuals, as `optimize`
 does. MOEA/D's weights without a `weight_vectors` option are those of
 `optimize` too, the lattice of the population or the Riesz s-energy set,
@@ -338,7 +338,7 @@ Key flags
 ---------
 
 - `--algorithm`: agemoea, ccmo, cmoeams, ctaea, gde3, ibea, moead, nsgaii, nsgaiii, paes, pesa2, pps, rvea, smpso, smsemoa, spea2, top, or both
-- `--engine`: numpy | numba | moocore | auto. The deterministic default is `numpy`; `auto` prefers available Numba with a NumPy fallback. See the [automatic engine policy](../reference/algorithms.md#automatic-engine-selection) for the selection and replay rules in VAMOS 1.5.3.
+- `--engine`: numpy | numba | moocore | auto. The deterministic default is `numpy`; `auto` prefers available Numba with a NumPy fallback. See the [automatic engine policy](../reference/algorithms.md#automatic-engine-selection) for the selection and replay rules in VAMOS 1.6.0.
 - `--problem`: any registry key (see [Problems](../reference/problems.md))
 - `--problem-set`: predefined sets (e.g., `families`)
 - `--validate-config`: validate `--config` with the checks that precede a run and exit

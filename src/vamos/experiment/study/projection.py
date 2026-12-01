@@ -171,7 +171,7 @@ def _summary_row(
     resolved = plan_task.resolved_run_spec
     outcome = _mapping(manifest.get("outcome")) if manifest is not None else {}
     metrics = _frozen_mapping(outcome.get("metrics")) if manifest is not None else None
-    # Development after 1.5.3: the indicators the selected attempt recorded, read and never computed here.
+    # VAMOS 1.6.0: the indicators the selected attempt recorded, read and never computed here.
     indicators = selected.indicators if selected is not None and manifest is not None else None
     if indicators is not None:
         metrics = _frozen_mapping({**(metrics or {}), **indicator_metrics(indicators)})

@@ -2,7 +2,7 @@
 
 Read the parameter spaces of the algorithms, build and check their configurations, and turn a configuration into the algorithm's configuration class.
 
-**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md#indicators-vectors-live-callbacks-and-parameter-spaces) defines the supported surface; import from the public facade shown below. **Development after 1.5.3:** new.
+**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md#indicators-vectors-live-callbacks-and-parameter-spaces) defines the supported surface; import from the public facade shown below. **VAMOS 1.6.0:** new.
 
 ```python
 from vamos.algorithms import config_from_values

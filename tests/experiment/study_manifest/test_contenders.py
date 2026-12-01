@@ -1,4 +1,4 @@
-"""Named contenders: several configurations of one algorithm in one study (development after 1.5.3)."""
+"""Named contenders: several configurations of one algorithm in one study (VAMOS 1.6.0)."""
 
 from __future__ import annotations
 

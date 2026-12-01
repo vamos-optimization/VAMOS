@@ -1,6 +1,6 @@
 """The problem entries of a study matrix and the settings each one plans with.
 
-An entry of ``StudySpec.problems`` is a problem name, or (development after 1.5.3) an object with the problem's
+An entry of ``StudySpec.problems`` is a problem name, or (VAMOS 1.6.0) an object with the problem's
 own settings: ``{"problem": "dtlz2", "label": "dtlz2-3", "n_obj": 3}``. An entry's ``n_var`` and
 ``n_obj`` replace the study-wide values for that problem, and its ``problem_kwargs`` are applied over
 the study-wide ``problem_kwargs`` key by key. A name is the entry with no settings of its own.

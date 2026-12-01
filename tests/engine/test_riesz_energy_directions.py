@@ -236,7 +236,7 @@ def test_without_the_option_every_algorithm_starts_from_the_vectors_it_always_ha
     lattice = das_dennis(3, 12)
 
     np.testing.assert_array_equal(_start("moead", MOEADConfig.default(pop_size=91, n_obj=3), 3), lattice)
-    # Development after 1.5.3: a population without a lattice takes the Riesz s-energy set of seed 0, where VAMOS
+    # VAMOS 1.6.0: a population without a lattice takes the Riesz s-energy set of seed 0, where VAMOS
     # 1.5.3 took the packaged W3D_100.dat (test_riesz_default_vectors.py).
     np.testing.assert_array_equal(_start("moead", MOEADConfig.default(pop_size=100, n_obj=3), 3), riesz_energy(3, 100, seed=0))
     np.testing.assert_array_equal(_start("moead", _moead(105, {}), 3), das_dennis(3, 13))

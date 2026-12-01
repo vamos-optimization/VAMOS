@@ -207,7 +207,7 @@ two layers m=8, 3 + 2  156 rows, 156 distinct, nearest neighbour 0.306 to 0.468
   corners repeat corners of the first layer, so only 148 of its 156 rows are
   distinct. VAMOS runs it only when a configuration names it with `path=`;
   `weight_vectors(divisions=3, inner_divisions=2)` gives the 156 distinct
-  vectors instead. **Development after 1.5.3:** reading it warns that it repeats
+  vectors instead. **VAMOS 1.6.0:** reading it warns that it repeats
   8 of its 156 vectors; VAMOS 1.5.3 also ran it for MOEA/D with 8 objectives
   and 156 individuals without weight options.
 
@@ -219,7 +219,7 @@ bound as two points meet; VAMOS generates its sets for MOEA/D, PPS, NSGA-III and
 RVEA with `method="riesz_energy"` and a `seed`, one vector per individual (see
 [reference and weight vectors](../../reference/algorithms.md#reference-and-weight-vectors)).
 Without options, MOEA/D, PPS and RVEA take it, with seed 0, for every population
-that no lattice has, from m to 5000 individuals (**Development after 1.5.3**).
+that no lattice has, from m to 5000 individuals (**VAMOS 1.6.0**).
 With 100 vectors and three objectives its closest pair is about 0.10 apart, as
 in `W3D_100.dat`. Even spacing
 on the simplex is not even spacing on the front: where the solutions end up
@@ -268,8 +268,8 @@ the lattice of exactly N vectors or else the Riesz s-energy set of N vectors;
 NSGA-III takes the largest complete lattice that fits in its population, and
 RVEA the lattice of `n_partitions` divisions (12 by default), which must have
 exactly N vectors; RVEA's default configuration for N individuals takes the
-lattice of N vectors or else the Riesz s-energy set. **Development after
-1.5.3:** MOEA/D used the jMetal file of size N where VAMOS shipped one, and
+lattice of N vectors or else the Riesz s-energy set. **VAMOS
+1.6.0:** MOEA/D used the jMetal file of size N where VAMOS shipped one, and
 RVEA's default raised an error without a lattice of N vectors.
 
 Given the same options, the three algorithms start from the same vectors.
@@ -376,7 +376,7 @@ pop_size=156: 156 solutions, median distance to the origin 1.104
 
 MOEA/D and RVEA run 156 individuals with eight objectives without options
 too, from the Riesz s-energy set, and with `divisions=3, inner_divisions=2`
-from the two layers. **Development after 1.5.3:** MOEA/D ran jMetal's
+from the two layers. **VAMOS 1.6.0:** MOEA/D ran jMetal's
 `W8D_156.dat` there, and RVEA needed the option.
 
 ## Key points

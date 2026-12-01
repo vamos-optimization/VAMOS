@@ -1,4 +1,4 @@
-"""Quality indicators of a study's successful runs (development after 1.5.3)."""
+"""Quality indicators of a study's successful runs (VAMOS 1.6.0)."""
 
 from __future__ import annotations
 

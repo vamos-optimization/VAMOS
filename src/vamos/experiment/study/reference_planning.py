@@ -5,7 +5,7 @@ population (NSGA-III needs at least one individual per direction, RVEA exactly o
 VAMOS 1.5.3: a generated set (``method``, such as ``"riesz_energy"``) has one vector per
 individual, so it fits a problem of at least two objectives and a population from ``n_obj`` to
 ``RIESZ_ENERGY_MAX_POINTS`` individuals; its options, the objectives and the population are checked as the
-run checks them, for the weight vectors of MOEA/D and PPS too. Development after 1.5.3: MOEA/D's and PPS's
+run checks them, for the weight vectors of MOEA/D and PPS too. VAMOS 1.6.0: MOEA/D's and PPS's
 weight vectors without options, and RVEA's default reference vectors, are that set for a population that no
 lattice has, so planning checks its range for them too.
 """

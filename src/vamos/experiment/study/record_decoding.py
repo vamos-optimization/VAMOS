@@ -162,7 +162,7 @@ def decode_attempt(value: Mapping[str, Any]) -> AttemptRecord:
     run_reference = _decode_run_reference(value.get("run_reference"), role)
     indicators = None
     if "indicators" in value:
-        # Development after 1.5.3: the indicators of a succeeded attempt's run.
+        # VAMOS 1.6.0: the indicators of a succeeded attempt's run.
         try:
             indicators = check_indicator_record(value["indicators"]) if status == "succeeded" else None
         except ValueError as exc:

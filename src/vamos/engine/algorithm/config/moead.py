@@ -91,7 +91,7 @@ class MOEADConfig(_SerializableConfig):
     own weights, the Riesz s-energy set of ``pop_size`` vectors (see
     :func:`~vamos.engine.reference_directions.riesz_energy`).
 
-    **Development after 1.5.3:** without weight options, a population that no lattice has runs the Riesz
+    **VAMOS 1.6.0:** without weight options, a population that no lattice has runs the Riesz
     s-energy set of seed 0, instead of the packaged jMetal file of its size (``W3D_100.dat``, ``W8D_156.dat``)
     or an error; jMetal's files run only when ``weight_vectors(path=...)`` names them. The tuning bridge runs
     the sampled population as it is, where it took the largest size with a lattice or a file (136 for 150 with
@@ -170,7 +170,7 @@ class MOEADConfig(_SerializableConfig):
         Discrete and mixed ``encoding`` values take their crossover and mutation
         from the shared encoding table, and the variant's aggregation.
 
-        **Development after 1.5.3:** 100 individuals without ``pop_size`` from
+        **VAMOS 1.6.0:** 100 individuals without ``pop_size`` from
         four objectives up, with the Riesz s-energy set; the lattice of 6
         divisions had 84, 462, 1716 and 5005 vectors with 4, 6, 8 and 10
         objectives. With ``pop_size``, the Riesz s-energy set replaces the
@@ -185,12 +185,12 @@ class MOEADConfig(_SerializableConfig):
             divisions = 99 if n_obj == 2 else (12 if n_obj == 3 else 6)
             pop_size = divisions + 1 if n_obj == 2 else comb(divisions + n_obj - 1, n_obj - 1)
         else:
-            # Development after 1.5.3: without pop_size, 100 individuals from four objectives up (the Riesz s-energy set).
+            # VAMOS 1.6.0: without pop_size, 100 individuals from four objectives up (the Riesz s-energy set).
             pop_size = max(_DEFAULT_MANY_OBJECTIVE_POP_SIZE, n_obj) if pop_size is None else pop_size
             divisions = default_weight_divisions(int(pop_size), n_obj)
         mut_prob = 1.0 / n_var if n_var else 0.1
         crossover, mutation = _encoding_operators(encoding, mut_prob, real=(real_crossover, ("pm", {"prob": mut_prob, "eta": 20.0})))
-        # Development after 1.5.3: without a lattice of pop_size vectors, the Riesz s-energy set of seed 0, named here.
+        # VAMOS 1.6.0: without a lattice of pop_size vectors, the Riesz s-energy set of seed 0, named here.
         weights = cast("dict[str, Any]", bind_default_weights({"path": None, "divisions": divisions}, n_obj, int(pop_size)))
         return (
             cls.builder()
@@ -365,7 +365,7 @@ class _MOEADConfigBuilder(
         )
 
 
-# The population of MOEA/D's default from four objectives up, without pop_size (Development after 1.5.3).
+# The population of MOEA/D's default from four objectives up, without pop_size (VAMOS 1.6.0).
 _DEFAULT_MANY_OBJECTIVE_POP_SIZE = 100
 
 
@@ -374,7 +374,7 @@ def default_weight_divisions(pop_size: int, n_obj: int) -> int | None:
 
     ``pop_size - 1`` with two objectives (uniform weights), the divisions of the lattice of exactly ``pop_size``
     vectors with three or more, or ``None`` without one (the run then takes the Riesz s-energy set), and 6 with
-    one objective, whose weight vectors are all ``(1,)``. Development after 1.5.3: new; the command line records
+    one objective, whose weight vectors are all ``(1,)``. VAMOS 1.6.0: new; the command line records
     them as ``optimize`` does.
     """
     if n_obj == 2:

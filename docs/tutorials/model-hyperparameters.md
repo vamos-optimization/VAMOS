@@ -33,7 +33,7 @@ python model_tuning.py --output model_tuning-local.svg
 ??? example "Complete runnable script"
 
     ```python
-    """Verified VAMOS 1.5.3 lesson: model_tuning. See coverage-setup for dependencies."""
+    """Verified VAMOS 1.6.0 lesson: model_tuning. See coverage-setup for dependencies."""
 
 
     def execute_example(problem, algorithm, config, budget, seed=42, engine="numpy"):

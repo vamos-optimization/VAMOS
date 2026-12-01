@@ -327,7 +327,7 @@ def _execute_and_commit(
     stored = publish_success(state, task, plan_task, run_id, result, _execution_phase)
     del result
     reference = run_reference(stored, study_root=state.root)
-    # Development after 1.5.3: the run's indicators under the plan's policy, from its verified stored front,
+    # VAMOS 1.6.0: the run's indicators under the plan's policy, from its verified stored front,
     # computed before the outcome commit takes the study lock.
     indicators = state.indicators.compute(task.task_id, stored) if state.indicators is not None else None
     with state.guard():

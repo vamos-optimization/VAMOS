@@ -3,7 +3,7 @@
 :func:`config_from_values` is :func:`vamos.algorithms.config_from_values`: it reads the space's own
 parameter names only and validates them against the space, then builds the configuration with the
 tuning bridges (:func:`~vamos.engine.tuning.racing.bridge_assignments.config_from_assignment`), which
-also read the names of earlier spaces. Development after 1.5.3: new.
+also read the names of earlier spaces. VAMOS 1.6.0: new.
 """
 
 from __future__ import annotations

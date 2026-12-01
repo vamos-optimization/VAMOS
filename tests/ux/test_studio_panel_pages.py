@@ -257,7 +257,7 @@ def test_batch_plans_creates_and_monitors_a_study(tmp_path: Path, monkeypatch: p
 
 def test_batch_refuses_an_impossible_plan(tmp_path: Path) -> None:
     # RVEA needs one individual per reference vector, and no set of three-objective vectors has 5001: no lattice
-    # (4950 or 5050 do), and (Development after 1.5.3) the Riesz s-energy set places at most 5000.
+    # (4950 or 5050 do), and (VAMOS 1.6.0) the Riesz s-energy set places at most 5000.
     state = batch.BatchState(study_dir=str(tmp_path), algorithms=["rvea"], problems=["dtlz2"], default_population=False, pop_size=5001)
 
     state.launch()

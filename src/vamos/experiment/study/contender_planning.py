@@ -1,4 +1,4 @@
-"""Planning checks and configurations of named contenders (development after 1.5.3).
+"""Planning checks and configurations of named contenders (VAMOS 1.6.0).
 
 The structural checks of a contender belong to ``StudySpec``; the checks that depend on what this VAMOS
 offers (its algorithms and built-in parameter spaces) run when a study is planned, so a stored study

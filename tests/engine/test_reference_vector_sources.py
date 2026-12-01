@@ -438,7 +438,7 @@ def test_study_planning_checks_an_nsgaiii_two_layer_lattice() -> None:
 
 
 def test_moead_populations_lists_every_population_of_the_riesz_range_and_the_lattices_above() -> None:
-    # Development after 1.5.3: VAMOS 1.5.3 listed the lattices and the packaged files, (4, 10, 20, 35, 56, 84, 100, 120, 165).
+    # VAMOS 1.6.0: VAMOS 1.5.3 listed the lattices and the packaged files, (4, 10, 20, 35, 56, 84, 100, 120, 165).
     assert moead_populations(3, max_pop_size=110) == tuple(range(3, 111))
     assert moead_populations(4, max_pop_size=200) == tuple(range(4, 201))
     assert moead_populations(2, max_pop_size=5) == (2, 3, 4, 5)

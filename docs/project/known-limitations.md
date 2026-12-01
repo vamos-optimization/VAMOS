@@ -1,4 +1,4 @@
-# Known limitations in VAMOS 1.5.3
+# Known limitations in VAMOS 1.6.0
 
 These limitations are part of the current release scope. They describe
 unsupported behavior rather than future compatibility promises.
@@ -24,7 +24,7 @@ unsupported behavior rather than future compatibility promises.
     archive pruning and `top_k(method="reference_directions")` had the same
     bias. NSGA-III and RVEA with two objectives default to 100 directions, or
     `pop_size`, instead of 7.
-  - **Development after 1.5.3:** MOEA/D, PPS and RVEA without vector options
+  - **VAMOS 1.6.0:** MOEA/D, PPS and RVEA without vector options
     take the Riesz s-energy set of seed 0 for a population that no lattice has,
     so every population from the number of objectives to 5000 runs; above 5000
     only the lattice sizes do, and other sizes still fail.
@@ -194,10 +194,10 @@ unsupported behavior rather than future compatibility promises.
 
 ## Durable studies
 
-- Study mutation is single-owner. Do not run, resume, or retry the same study
-  concurrently from multiple processes: nothing detects a second owner, so a
-  task can run twice, and one process usually stops with
-  `EVENT_APPEND_COLLISION`.
+- Study mutation is single-owner: one process at a time runs, resumes, or
+  retries a study. VAMOS 1.5.3 detected no second owner, so a task could run
+  twice and one process usually stopped with `EVENT_APPEND_COLLISION`; see
+  the VAMOS 1.6.0 entry below.
 - Ctrl+C cancels a running study, and a cancelled study cannot be resumed; a
   killed or crashed process leaves it resumable. See
   [Resume and retry](../guide/studies.md#resume-and-retry).
@@ -206,7 +206,7 @@ unsupported behavior rather than future compatibility promises.
   never leaves a partial document or run under its final name.
 - Study execution is sequential in 1.5.3. Distributed workers, multiprocess
   ownership, and cross-process cancellation are unsupported.
-- **Development after 1.5.3:** a study refuses a second owner with
+- **VAMOS 1.6.0:** a study refuses a second owner with
   `StudyLockedError` instead of running a task twice, `workers=N` runs up to N
   tasks at a time in worker processes, and `vamos study cancel` cancels a study
   that another process runs. These are experimental. Coordination needs a local
@@ -217,9 +217,10 @@ unsupported behavior rather than future compatibility promises.
 - **VAMOS 1.2.0:** study tasks run with serial evaluation only;
   planning and creation reject `eval_strategy="multiprocessing"` or `"dask"`
   with `UNSUPPORTED_EVALUATION_BACKEND`.
-- Cancellation is cooperative and local to the process that owns execution.
+- Cancellation is cooperative: the process that runs a study honors a request
+  at the end of the current optimization, and a worker process at once.
   Studio's token-addressed worker stop ends the worker and requires reconciliation
-  on resume; it is not durable cross-process cancellation of the study API.
+  on resume; it does not cancel the study.
 
 ## Analysis and tuning
 

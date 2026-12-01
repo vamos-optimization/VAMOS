@@ -1,6 +1,6 @@
 # VAMOS durable study and StudyManifest v1 contract
 
-Status: approved pre-release contract; create/load, sequential execution, failure policy, cancellation, reconciliation, resume, retry, inspection, summary projection/output, and the single-owner lifecycle CLI implemented; development after 1.5.3: local coordinated execution (study lock, task leases, heartbeats, fencing, lease reclaim, worker processes, and cross-process cancellation) implemented
+Status: approved pre-release contract; create/load, sequential execution, failure policy, cancellation, reconciliation, resume, retry, inspection, summary projection/output, and the single-owner lifecycle CLI implemented; VAMOS 1.6.0: local coordinated execution (study lock, task leases, heartbeats, fencing, lease reclaim, worker processes, and cross-process cancellation) implemented
 
 Primary document identity: `vamos.study-manifest`
 
@@ -24,7 +24,7 @@ single-owner lifecycle CLI with explicit derived summary output, and canonical
 package/research caller integration are implemented. Locks, leases, and
 parallelism remain deferred.
 
-**Development after 1.5.3:** the local coordination of §15 is implemented:
+**VAMOS 1.6.0:** the local coordination of §15 is implemented:
 the study lock, task leases with heartbeats and fencing, lease reclaim, worker
 processes, and cross-process cancellation (§15.1 and §27). Distributed
 coordination remains deferred.
@@ -54,7 +54,7 @@ that format and never redefines it.
 
 The current bounded implementation does not provide parallel workers,
 distributed coordination, new algorithms, or statistical reporting.
-**Development after 1.5.3:** local worker processes are implemented;
+**VAMOS 1.6.0:** local worker processes are implemented;
 distributed coordination is still a non-goal of this implementation. It does
 not support plan mutation, successful-task force retry, custom-code loading,
 or a second persisted format.
@@ -117,7 +117,7 @@ with full verification before `attempt_succeeded` enters the journal.
 
 This slice deliberately has no coordination path, lock, lease, heartbeat,
 worker identity, cross-process ownership guarantee, or parallelism.
-**Development after 1.5.3:** every execution now claims and commits under
+**VAMOS 1.6.0:** every execution now claims and commits under
 the coordination of §15.1, and `run`, `resume`, and `retry` accept an optional
 `workers` count; without it, execution stays sequential in the calling
 process and keeps every rule of this section. The CLI is
@@ -189,7 +189,7 @@ contains exactly `on_error` and `max_attempts_per_task`; `labels` and
 `metadata` are bounded JSON objects. Optional run defaults are stored as
 `null`, not omitted, so one writer form exists.
 
-Development after 1.5.3: an entry of `matrix.problems` is a problem name or a
+VAMOS 1.6.0: an entry of `matrix.problems` is a problem name or a
 problem entry object with exactly `problem` and the optional `label`, `n_var`,
 `n_obj` and `problem_kwargs`. The writer leaves out an optional entry field that
 is null or, for `problem_kwargs`, empty. An entry's `n_var` and `n_obj` replace
@@ -199,7 +199,7 @@ gives one, is presentation: it is unique within a study, never enters a task or
 plan identity, and summary rows report it as `problem_label`. A spec without
 entry objects is byte-identical to its VAMOS 1.5.3 form.
 
-Development after 1.5.3: `matrix.algorithms` is an array of algorithm names or
+VAMOS 1.6.0: `matrix.algorithms` is an array of algorithm names or
 an object from contender names to contenders, each with exactly `algorithm` and
 either an optional nonempty `config` or both `space` and `values`; `auto`, in
 any case, is not a contender name, since it names the list form's automatic
@@ -210,7 +210,7 @@ spec records it and never the space. With contenders, `run_defaults.algorithm_co
 is empty. A contender's name never enters a task or plan identity, and summary
 rows report it as `contender`.
 
-Development after 1.5.3: a spec that computes quality indicators has an
+VAMOS 1.6.0: a spec that computes quality indicators has an
 optional top-level `indicators` object with exactly `names` (distinct canonical
 indicator names) and `reference_front` (`vamos` or `jmetal`); a spec without
 indicators has no such field and keeps its VAMOS 1.5.3 bytes.
@@ -228,7 +228,7 @@ Plan tasks are serialized in ascending `task_id` order.
 Each task's `plan_index` is its position in the product of the problem,
 algorithm and seed entries, in that order, which lets a data-only projection
 find its matrix entries in the stored spec.
-Development after 1.5.3: the plan of a study that computes indicators has an
+VAMOS 1.6.0: the plan of a study that computes indicators has an
 optional `indicators` object, the frozen policy: `names`,
 `reference_front_source`, `front` (`non_dominated_feasible`),
 `hv_reference_point` (`reference_front_nadir_plus_10_percent_of_range`),
@@ -438,7 +438,7 @@ An infrastructure failure is not a task failure. If canonical state is still
 writable it transitions the study to `failed`; otherwise the next data-only load
 reports corruption without pretending that a transition committed.
 
-**Development after 1.5.3:** a cancellation request is a durable operational
+**VAMOS 1.6.0:** a cancellation request is a durable operational
 file, `coordination/cancel.json`, that names the execution it cancels. Any
 process may write it under the study lock; `Study.cancel()` writes it when a
 live process runs the study and cancels an idle study at once, as before. Every
@@ -484,7 +484,7 @@ Resume executes this ordered protocol:
 2. Verify document identities, hashes, confined paths, spec, and immutable plan.
 3. Verify the event hash chain and replay events beyond checkpoints.
 4. Inspect the one prior running attempt and reject detectable same-process
-   ownership. **Development after 1.5.3:** refuse with `StudyLockedError`
+   ownership. **VAMOS 1.6.0:** refuse with `StudyLockedError`
    while another live process takes part in the study, then settle every open
    attempt, each of which belongs to an ended process.
 5. For each expected run path, use the canonical data-only run verifier.
@@ -561,7 +561,7 @@ the next sequence, sets `previous_event_sha256`, writes/fsyncs a sibling
 temporary file, and atomically renames it. The current sequential slice provides
 only same-process reentry exclusion; the future coordination Goal places this
 commit under the short study lock. One event per file avoids partial-line append
-behavior across Windows and POSIX. **Development after 1.5.3:** every event
+behavior across Windows and POSIX. **VAMOS 1.6.0:** every event
 and the checkpoints that record it are written under the study lock, by a
 process that first applied every event appended since its previous commit.
 
@@ -575,7 +575,7 @@ Normative event types are:
 
 Events carry only bounded transition data and artifact descriptors sufficient
 to replay checkpoints. Lease heartbeats and summary generation are not events.
-**Development after 1.5.3:** `lease_reclaimed` has the task as its entity, the
+**VAMOS 1.6.0:** `lease_reclaimed` has the task as its entity, the
 current execution ID, a transition from the task's settled state
 (`interrupted`, `succeeded`, or `failed`) to the same state, a reason with code
 `LEASE_HOLDER_ENDED` or `LEASE_EXPIRED`, and the payload `attempt_id` (the
@@ -628,7 +628,7 @@ This section is the future coordinated-execution contract. The implemented
 sequential slice writes no operational coordination state and makes no
 cross-process exclusion guarantee.
 
-**Development after 1.5.3:** this section is implemented as §15.1 describes,
+**VAMOS 1.6.0:** this section is implemented as §15.1 describes,
 and every `run`, `resume`, `retry`, and `cancel` coordinates through it, with or
 without worker processes.
 
@@ -660,7 +660,7 @@ and unambiguous.
 
 ### 15.1 Implemented local coordination
 
-**Development after 1.5.3.** The implementation keeps every rule above and
+**VAMOS 1.6.0.** The implementation keeps every rule above and
 fixes these details; §27 explains the choices.
 
 - **Study lock.** `coordination/study.lock` is held through an
@@ -783,7 +783,7 @@ environment documents, provenance, outcome, or replay evidence. Fast indexes
 may cache bounded scalar status/metric values, but readers verify them against
 the run and never treat them as authority.
 
-Development after 1.5.3: the quality indicators that a study computes are
+VAMOS 1.6.0: the quality indicators that a study computes are
 study records, not RunManifest truth. When a run succeeds, and when
 reconciliation recovers a published successful run, the study computes them
 from the verified stored run under the plan's policy, before the
@@ -822,7 +822,7 @@ cancelled, and skipped tasks remain explicit. Aggregation calls canonical study
 and run readers; it does not infer from directory names. Deleting every derived
 file changes neither inspection nor resume. The in-memory summary uses the
 persisted effective-state update timestamp as its deterministic generation
-timestamp. Development after 1.5.3: a row's `metrics` adds the selected
+timestamp. VAMOS 1.6.0: a row's `metrics` adds the selected
 attempt's recorded indicator values to the run's own metrics, and its
 `indicators` field gives each value or reason; the projection reads them and
 never computes one.
@@ -872,7 +872,7 @@ reload through one metadata-only projection service and never reconcile or
 write. The stateful single-owner study CLI delegates to these services. Internal journal types are not public, and no
 lock/lease type exists in the implemented slice.
 
-**Development after 1.5.3:** `run`, `resume`, and `retry` accept an optional
+**VAMOS 1.6.0:** `run`, `resume`, and `retry` accept an optional
 keyword `workers` (a positive integer, experimental) and otherwise keep the
 behavior above. `cancel()` called while a live process runs the study, in this
 process or another, records a durable cancellation request and returns the
@@ -901,7 +901,7 @@ Creation and execution remain deliberately separate. There is no cross-process
 cancel command; foreground interruption uses the existing graceful in-process
 cancellation path.
 
-**Development after 1.5.3:** `vamos study run`, `resume`, and `retry` accept
+**VAMOS 1.6.0:** `vamos study run`, `resume`, and `retry` accept
 `--workers N`, and `vamos study cancel STUDY_DIR [--json]` cancels an idle
 study (exit 8) or records a cancellation request for the process that runs it
 (exit 0, `cancellation_requested: true` in the payload). Both are experimental
@@ -937,7 +937,7 @@ All typed errors expose operation, entity ID, current state, required state,
 
 Additional typed failures include `ReferencedRunMissingError`,
 `ReferencedRunCorruptError`, `RetryNotAllowedError`, `RetryLimitError`,
-`NoRunnableTasksError`, and `LeaseLostError`. **Development after 1.5.3:**
+`NoRunnableTasksError`, and `LeaseLostError`. **VAMOS 1.6.0:**
 `StudyLockedError`, its subclasses `TaskAlreadyClaimedError` and
 `LeaseLostError` exist and exit 5; a worker process that cannot start or makes
 no progress raises `StudyInfrastructureError` (`WORKER_START_FAILED`,
@@ -989,7 +989,7 @@ Dependencies are strictly ordered: Goal 1 precedes all others; Goal 2 precedes
 policies; Goal 3 precedes resume; Goals 2–4 precede public caller cleanup; Goal
 5 precedes parallel UX; distributed work follows proven local fencing.
 
-**Development after 1.5.3:** Goal 6 is implemented as §15.1 describes and
+**VAMOS 1.6.0:** Goal 6 is implemented as §15.1 describes and
 covers SA-056 through SA-060, SA-031, SA-036, SA-038, and the coordination
 paths of SA-066.
 
@@ -1038,7 +1038,7 @@ Read-only planning uses the same resolver as creation and is governed by the sep
 
 ## 27. Coordinated-execution decisions
 
-**Development after 1.5.3.** Goal 6 fixes these choices:
+**VAMOS 1.6.0.** Goal 6 fixes these choices:
 
 - **Operating-system locks.** Exclusive file creation with a lock broken after
   its expiry can hand the lock to two processes when the holder is only slow,

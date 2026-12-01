@@ -4,6 +4,173 @@ All notable public changes to VAMOS are documented here.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-01
+
+VAMOS 1.6.0 is a minor release. It makes stable the quality indicators,
+reference fronts, archive subset selection, vector files, live callbacks and
+parameter-space grammars that tools built on VAMOS use; gives durable studies
+settings per problem, named contenders, quality indicators of each run and,
+as experimental features, worker processes and cancellation from another
+process; and runs the Riesz s-energy vectors for every MOEA/D, PPS and RVEA
+population that no lattice has. This changes the results of those runs and
+MOEA/D's default population from four objectives. See the
+[1.6.0 release notes](docs/project/release-notes-1.6.0.md).
+
+### Added
+
+- Stable surfaces for tools built on VAMOS, such as VAMOS-Studio (see
+  "Indicators, vectors, live callbacks and parameter spaces" in the stability
+  policy) (#417):
+  - `vamos.indicators`, a new stable facade for the quality indicators:
+    `get_indicator`, `available_indicators()` (new),
+    `canonical_indicator_name`, `REFERENCE_POINT_INDICATORS`,
+    `REFERENCE_FRONT_INDICATORS`, `HV_APPROX_METHODS`, `has_moocore`,
+    `QualityIndicator`, `IndicatorResult` and the classes `HVIndicator`,
+    `HVContributionsIndicator`, `HVApproxIndicator`, `WHVRectIndicator`,
+    `IGDIndicator`, `IGDPlusIndicator`, `EpsilonAdditiveIndicator`,
+    `EpsilonMultiplicativeIndicator` and `AvgHausdorffIndicator`.
+    `vamos.ux.api` keeps exporting the same objects.
+  - `vamos.problems.reference_front(name, n_obj=None, *, source="vamos")`,
+    which returns a problem's reference front as a `ReferenceFront`
+    (`points`, `source`, `file`) or `None`, and `REFERENCE_FRONT_SOURCES`.
+  - `vamos.algorithms.select_subset(F, k, method, *, rng_seed=None, seed=None)`
+    and `SUBSET_SELECTION_METHODS`, which select exactly the subset that an
+    external archive's `final_selection` reports.
+  - `vamos.algorithms.read_vector_file(path, n_obj)` and
+    `packaged_vector_files(n_obj)`, which read and check a weight or reference
+    vector file, and list the packaged ones by size.
+  - `vamos.algorithms.config_from_values(space, values, *, n_obj=None, pop_size=None)`,
+    which builds the algorithm configuration of a parameter space's values,
+    given with the space's own parameter names and validated against it.
+  - `vamos.LiveVisualization`, the interface of `optimize(..., live_viz=...)`,
+    and `vamos.StoppableLiveVisualization`, which adds the optional
+    `should_stop()`; the stable payload is `stats["evals"]` and, with
+    `live_callback_mode="population_archive"`, `stats["archive"]`.
+  - `vamos.parameter_spaces`, a new stable facade for the parameter-space
+    grammars: `ParameterSpace`, `Parameter`, `ParameterConfiguration`,
+    `SpaceIdentity`, `ParameterSpaceError`, `builtin_parameter_space`,
+    `builtin_parameter_space_names`, `configuration`,
+    `default_configuration`, `configuration_from_command_line`,
+    `configuration_from_document` and `load_parameter_space`. The model and
+    the schemas `vamos.parameter-space` 1.0.0 and
+    `vamos.parameter-configuration` 1.0.0 are stable; the contents of the
+    built-in spaces are not.
+  - API reference pages: Live callbacks, Quality indicators, Reference fronts,
+    Archive subsets and vector files, and Parameter-space grammars.
+- Studies: settings per problem (#416). An entry of `StudySpec.problems` can
+  be an object with the problem's own `n_var`, `n_obj`, `problem_kwargs` and
+  a `label`, such as `{"problem": "dtlz2", "n_obj": 5, "label": "dtlz2-5obj"}`,
+  so one study holds ZDT1 and a three-objective DTLZ2, or DTLZ2 with three
+  and five objectives. The study-wide values apply to entries that do not set
+  their own. Summary rows name each entry with `problem_label`; labels are
+  unique and never change a task or plan ID. A study of problem names plans
+  to the same plan and task IDs as in 1.5.3.
+- Studies: named contenders (#418, #424). `StudySpec.algorithms` can be a
+  mapping from a contender's name to `{"algorithm": ..., "config": {...}}`
+  (the fields `algorithm_configs` takes) or
+  `{"algorithm": ..., "space": ..., "values": {...}}` (a configuration of a
+  built-in parameter space, turned into the algorithm's configuration when
+  the study is planned), so one study compares several configurations of one
+  algorithm, such as NSGA-II with SBX and with differential evolution, or a
+  tuned configuration with the default. Each task's resolved spec records the
+  configuration it runs, so replay does not depend on the parameter space.
+  Summary rows name each task's `contender`, and Studio, its comparison and
+  its SAES export show each contender's name as given. `"auto"`, which names
+  automatic selection in the list form, is not a contender name
+  (`CONTENDER_NAME_COLLISION`).
+- Studies: quality indicators of each successful run (#420).
+  `StudySpec(indicators=["hv", "igd_plus"], reference_front="vamos")`
+  computes `hv`, `igd`, `igd_plus`, `epsilon_additive`,
+  `epsilon_multiplicative` or `avg_hausdorff` when each run succeeds, against
+  the packaged `"vamos"` or `"jmetal"` reference front, and records them with
+  the study; `summarize()` reports them in each row's `metrics` and
+  `indicators`. The plan records the policy: the run's non-dominated feasible
+  solutions, the reference front's file and SHA-256, and a hypervolume
+  reference point at the reference front's nadir plus 10% of its range,
+  without normalization. A problem without a packaged front gets a stated
+  reason instead of a value, and a run without solutions a hypervolume of 0.
+- `vamos study plan` and `vamos study create` read problem entries,
+  contenders, `indicators` and `reference_front` from the JSON config
+  (#416, #418, #420).
+- Studies: experimental worker processes (#421).
+  `Study.run/resume/retry(workers=N)` and
+  `vamos study run/resume/retry --workers N` run up to N tasks at a time, with
+  the results, indicators and summary rows of a sequential run.
+- Studies: experimental cancellation from another process (#421).
+  `Study.cancel()` on a study that another process runs records a durable
+  request that it honors, and `vamos study cancel STUDY_DIR` does the same
+  from the command line.
+
+### Changed
+
+- Weight and reference vectors: the Riesz s-energy set of seed 0
+  (`method="riesz_energy"`) is the vectors of every population from the
+  number of objectives to 5000 that no Das-Dennis lattice has, for MOEA/D and
+  PPS without weight options and for RVEA's default configuration (#419).
+  MOEA/D and PPS ran jMetal's packaged file of that size where VAMOS shipped
+  one (`W3D_100.dat`, `W8D_156.dat`, ...) and failed otherwise; RVEA raised
+  `ReferenceDirectionPopulationError`. The packaged files run only when
+  `path=` names them, and the command line builds MOEA/D's weights as
+  `optimize` does instead of reading their directory. The resolved
+  configuration records `method="riesz_energy"` and `seed=0`, and
+  `algorithm.resolution` the set's digest, so replay never chooses the
+  vectors again; a run or study task of VAMOS 1.5.3 that recorded a
+  `packaged_file` is refused with `ResolvedSpecMismatchError` instead of
+  being replayed with other vectors. Two objectives, lattice sizes, NSGA-III,
+  C-TAEA and explicit `path`, `divisions`, `inner_divisions` and `method` are
+  unchanged.
+- MOEA/D: without `pop_size`, 100 individuals with the Riesz s-energy set
+  from four objectives up, instead of the lattice of 6 divisions (84 to 5005
+  individuals with 4 to 10 objectives), so
+  `optimize("dtlz2", algorithm="moead", n_obj=10, max_evaluations=1000)` runs
+  (#419). PPS's default keeps the paper's 300 subproblems with any number of
+  objectives. `moead_populations` lists every population from `n_obj` to
+  5000, `vamos tune` runs a sampled MOEA/D, PPS or RVEA population as it is
+  (RVEA with the lattice of that size or else the Riesz s-energy set, and its
+  `effective` population is now recorded), and Studio lets MOEA/D, PPS and
+  RVEA take its population.
+- An explicit vector choice always takes the place of the Riesz s-energy set:
+  a study's RVEA `n_partitions` that does not fit the population fails
+  planning with `REFERENCE_DIRECTION_POPULATION_MISMATCH`, and a weight source
+  with a `seed` but no `method` raises `ConfigurationError` (#419).
+- Studies: a study refuses a second owner (#421). `run`, `resume` or `retry`
+  while another process runs the study raise `StudyLockedError` (CLI exit
+  code 5) before any change, instead of possibly running a task twice and
+  stopping with `EVENT_APPEND_COLLISION`. A killed or stalled process's
+  running task is recovered by lease, and the journal records each takeover
+  as a `lease_reclaimed` event. Loading a study while another process
+  commits to it retries a read that overlapped a write.
+- `vamos.ux.visualization.live_viz` re-exports the engine's
+  `LiveVisualization` and `NoOpLiveVisualization` instead of defining its own
+  copies (#417).
+- Rule G7 (`check_default_configuration`) builds the configuration of a
+  space's defaults with `config_from_values`; the configuration it builds is
+  unchanged (#417).
+
+### Fixed
+
+- Studio Panel: the Compare page's SAES export is the single CSV that SAES 2
+  reads (`algorithm, instance, metric, run_id, value, maximize`), replacing
+  SAES 1's results and metrics files, whose `Problem` column SAES 1 did not
+  read (#414). `run_id` is the run's seed, so runs pair up by seed even when
+  one failed. Runs without a feasible solution keep their HV row and have no
+  IGD+ row (+inf), since SAES requires finite values.
+- Weight and reference vectors: reading a vector file that repeats vectors
+  gives a `RuntimeWarning` with the counts, such as "repeats 8 of its 156
+  vectors, 148 distinct"; a row repeats an earlier one when every component
+  is within `1e-5` of it, the reader's rounding tolerance (#415). jMetal's
+  `W8D_156.dat` and `W10D_275.dat`, which VAMOS ships, are the union of the
+  boundary lattices of 3 and 2 divisions and repeat their axes; MOEA/D, PPS,
+  NSGA-III, RVEA and C-TAEA ran them silently. The file is still read as it
+  is. The algorithms reference lists which packaged files are lattices and
+  which are not.
+- Reference fronts: on Windows and macOS, the path of a packaged reference
+  front named the file in the casing it was asked for (`zdt1.csv`) rather
+  than its packaged name (`ZDT1.csv`), so the file recorded for the same front
+  differed from Linux. `vamos.problems.reference_front(...).file`, a study
+  plan's indicator policy and the front path of the hypervolume termination
+  now name the packaged file on every platform (#420).
+
 ## [1.5.3] - 2026-11-30
 
 VAMOS 1.5.3 is a patch release. It adds four algorithms (PPS, PAES, GDE3 and
@@ -1513,7 +1680,8 @@ development markers; they are not prior public releases.
 - Studio, tuning, visualization, provider integrations, plugin interfaces, and
   non-stable CLI commands remain experimental.
 
-[Unreleased]: https://github.com/vamos-optimization/VAMOS/compare/v1.5.3...HEAD
+[Unreleased]: https://github.com/vamos-optimization/VAMOS/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/vamos-optimization/VAMOS/releases/tag/v1.6.0
 [1.5.3]: https://github.com/vamos-optimization/VAMOS/releases/tag/v1.5.3
 [1.5.2]: https://github.com/vamos-optimization/VAMOS/releases/tag/v1.5.2
 [1.5.1]: https://github.com/vamos-optimization/VAMOS/releases/tag/v1.5.1

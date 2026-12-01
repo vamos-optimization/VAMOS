@@ -2,7 +2,7 @@
 
 Choose a problem by its **formulation, encoding and dimensions**, then check the
 [algorithm compatibility matrix](algorithms.md). This catalog describes the
-405 registered problems in VAMOS **1.5.3**; **VAMOS 1.5.0:**
+405 registered problems in VAMOS **1.6.0**; **VAMOS 1.5.0:**
 CTP1–CTP7 and IDTLZ1 and IDTLZ2 are new, so 251 become 260; **VAMOS 1.5.1:**
 the 20 MODAct problems bring them to 280; **VAMOS 1.5.2:** the 23
 [reformulated RCM problems](#reformulated-rcm-problems) bring them to 303.
@@ -950,7 +950,7 @@ has a penalized version with *N* = 0, which is unconstrained:
 
 ### Learning and mixed engineering examples
 
-Install `python -m pip install "vamos-optimization[examples]==1.5.3"` for the two
+Install `python -m pip install "vamos-optimization[examples]==1.6.0"` for the two
 classifier examples. The base package is sufficient for `welded_beam`.
 See [Installation](../guide/installation.md) for environments and extras.
 
@@ -1051,7 +1051,7 @@ for those cases had the wrong number of objectives. The C-DTLZ and DC-DTLZ
 files of 1.1.0 (`c1dtlz1.csv` and so on, two-objective) are replaced by
 `<key>.2d.csv` and `<key>.3d.csv`.
 
-**Development after 1.5.3:** `vamos.problems.reference_front` applies this
+**VAMOS 1.6.0:** `vamos.problems.reference_front` applies this
 lookup and returns the front's `points`, its `source` and the `file` read, or
 `None` without a front; `source="jmetal"` looks up jMetal's files instead (see
 [Reference fronts](api/reference-fronts.md)).

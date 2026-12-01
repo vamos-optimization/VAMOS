@@ -11538,9 +11538,9 @@
       {
         "variant": "baseline",
         "seed": 11,
-        "study_id": "7adfc897-99a2-48a3-bf9b-de25e16b9257",
+        "study_id": "8517c2f2-fc4e-40de-8adf-789bb4e70cf7",
         "task_id": "sha256:fec766409a84e06d641636c7d5f7865cf42c0101e21346c007c3736536c2a0a2",
-        "run_id": "dc04a4c4-f2c9-48af-8aa0-3a3a1ca86ca3",
+        "run_id": "ca434cbc-1540-497e-a606-26a28c9c9297",
         "state": "succeeded",
         "hv": 10.912801022966152,
         "evaluations": 400,
@@ -11590,9 +11590,9 @@
       {
         "variant": "baseline",
         "seed": 22,
-        "study_id": "7adfc897-99a2-48a3-bf9b-de25e16b9257",
+        "study_id": "8517c2f2-fc4e-40de-8adf-789bb4e70cf7",
         "task_id": "sha256:9054580cf77b2e938b9cf7941e1ac05ab50c5c7f7330b846f28f332a4ea7e804",
-        "run_id": "cb27b1b0-b7f8-4de8-a890-4bd88051de03",
+        "run_id": "79460a6e-8697-454d-8896-4de4840a6b35",
         "state": "succeeded",
         "hv": 10.84305854483867,
         "evaluations": 400,
@@ -11678,9 +11678,9 @@
       {
         "variant": "baseline",
         "seed": 33,
-        "study_id": "7adfc897-99a2-48a3-bf9b-de25e16b9257",
+        "study_id": "8517c2f2-fc4e-40de-8adf-789bb4e70cf7",
         "task_id": "sha256:62f37907ce178c4de3833b797b4eaf7c9af97e44d54b0bb94944eaac3d7b9342",
-        "run_id": "dbfeaab8-017e-4925-bd53-61234e390aec",
+        "run_id": "da033526-e3b7-418d-9ced-5634ced8848d",
         "state": "succeeded",
         "hv": 10.841080247952002,
         "evaluations": 400,
@@ -11726,9 +11726,9 @@
       {
         "variant": "without-mutation",
         "seed": 11,
-        "study_id": "e8d4dbf0-8784-4d8e-ad3b-3520802ba2c2",
+        "study_id": "00ee7459-2680-466b-b65f-d9c1b5b3943b",
         "task_id": "sha256:87292cab9efb3dcd212e1696beff4259a8d33c0ba5f2bc7f9cad0e5a6b688d3f",
-        "run_id": "64d0c39e-0da2-4c55-ba5e-c0fb952a8500",
+        "run_id": "6238bdbb-d573-465e-843b-3f8f1fd4f0d3",
         "state": "succeeded",
         "hv": 10.885577365644995,
         "evaluations": 400,
@@ -11770,9 +11770,9 @@
       {
         "variant": "without-mutation",
         "seed": 22,
-        "study_id": "e8d4dbf0-8784-4d8e-ad3b-3520802ba2c2",
+        "study_id": "00ee7459-2680-466b-b65f-d9c1b5b3943b",
         "task_id": "sha256:d25d8c3e44785077dd5ae255ea80f320202a0df87b6f48f49e2ab85bb7f60d2d",
-        "run_id": "d99b5efa-ffb8-4f5c-9d89-c411a365873f",
+        "run_id": "4bd0f2c6-cd72-4497-acaa-fd8f1fe6ca68",
         "state": "succeeded",
         "hv": 10.552095240270265,
         "evaluations": 400,
@@ -11830,9 +11830,9 @@
       {
         "variant": "without-mutation",
         "seed": 33,
-        "study_id": "e8d4dbf0-8784-4d8e-ad3b-3520802ba2c2",
+        "study_id": "00ee7459-2680-466b-b65f-d9c1b5b3943b",
         "task_id": "sha256:6d86039a91ec3f005322c6097a91a5eb168125c2f9776ef33ed1a99f172926e3",
-        "run_id": "6ab198ef-e58a-47a4-98fe-9a75671890b5",
+        "run_id": "98c55a54-7ac0-41da-ba6e-36bc8675b54f",
         "state": "succeeded",
         "hv": 10.67506852829258,
         "evaluations": 400,
@@ -11921,7 +11921,7 @@
       "processor": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
       "logical_cpus": 22,
       "packages": {
-        "vamos-optimization": "1.5.3",
+        "vamos-optimization": "1.6.0",
         "numpy": "2.1.3",
         "scipy": "1.15.3",
         "numba": "0.67.0",
@@ -11939,7 +11939,7 @@
         "phase": "first",
         "backend": "numpy",
         "seed": 42,
-        "seconds": 0.014532800065353513,
+        "seconds": 0.014234300004318357,
         "evaluations": 400,
         "hv": 10.89357209185353
       },
@@ -11947,7 +11947,7 @@
         "phase": "first",
         "backend": "numba",
         "seed": 42,
-        "seconds": 3.7052266999380663,
+        "seconds": 5.573691900004633,
         "evaluations": 400,
         "hv": 10.89357209185353
       },
@@ -11955,7 +11955,7 @@
         "phase": "first",
         "backend": "moocore",
         "seed": 42,
-        "seconds": 0.007507900008931756,
+        "seconds": 0.02190569997765124,
         "evaluations": 400,
         "hv": 10.89357209185353
       },
@@ -11963,7 +11963,7 @@
         "phase": "subsequent",
         "backend": "numpy",
         "seed": 0,
-        "seconds": 0.008258700021542609,
+        "seconds": 0.02443190000485629,
         "evaluations": 400,
         "hv": 10.503064370573671
       },
@@ -11971,7 +11971,7 @@
         "phase": "subsequent",
         "backend": "numba",
         "seed": 0,
-        "seconds": 0.0037501000333577394,
+        "seconds": 0.010575099964626133,
         "evaluations": 400,
         "hv": 10.503064370573671
       },
@@ -11979,7 +11979,7 @@
         "phase": "subsequent",
         "backend": "moocore",
         "seed": 0,
-        "seconds": 0.010530599975027144,
+        "seconds": 0.01735110010486096,
         "evaluations": 400,
         "hv": 10.503064370573671
       },
@@ -11987,7 +11987,7 @@
         "phase": "subsequent",
         "backend": "numba",
         "seed": 1,
-        "seconds": 0.0047221999848261476,
+        "seconds": 0.009961600066162646,
         "evaluations": 400,
         "hv": 10.854054978681441
       },
@@ -11995,7 +11995,7 @@
         "phase": "subsequent",
         "backend": "moocore",
         "seed": 1,
-        "seconds": 0.005870699998922646,
+        "seconds": 0.012380599975585938,
         "evaluations": 400,
         "hv": 10.854054978681441
       },
@@ -12003,7 +12003,7 @@
         "phase": "subsequent",
         "backend": "numpy",
         "seed": 1,
-        "seconds": 0.008724799961782992,
+        "seconds": 0.01684880000539124,
         "evaluations": 400,
         "hv": 10.854054978681441
       },
@@ -12011,7 +12011,7 @@
         "phase": "subsequent",
         "backend": "moocore",
         "seed": 2,
-        "seconds": 0.00717819994315505,
+        "seconds": 0.011463299975730479,
         "evaluations": 400,
         "hv": 10.724946367391127
       },
@@ -12019,7 +12019,7 @@
         "phase": "subsequent",
         "backend": "numpy",
         "seed": 2,
-        "seconds": 0.011699399910867214,
+        "seconds": 0.012833400047384202,
         "evaluations": 400,
         "hv": 10.724946367391127
       },
@@ -12027,7 +12027,7 @@
         "phase": "subsequent",
         "backend": "numba",
         "seed": 2,
-        "seconds": 0.007982700015418231,
+        "seconds": 0.010559100075624883,
         "evaluations": 400,
         "hv": 10.724946367391127
       }

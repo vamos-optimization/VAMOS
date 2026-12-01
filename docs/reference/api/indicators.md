@@ -2,7 +2,7 @@
 
 Measure a front with the quality indicators of `vamos.indicators`: by name with `get_indicator`, or with their classes.
 
-**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md#indicators-vectors-live-callbacks-and-parameter-spaces) defines the supported surface; import from the public facade shown below. **Development after 1.5.3:** new.
+**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md#indicators-vectors-live-callbacks-and-parameter-spaces) defines the supported surface; import from the public facade shown below. **VAMOS 1.6.0:** new.
 
 ```python
 from vamos.indicators import available_indicators, get_indicator, HVIndicator, IGDPlusIndicator

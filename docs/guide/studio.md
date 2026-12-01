@@ -14,7 +14,7 @@ ZDT1, NSGA-II and MOEA/D, seeds 42 and 43, population 100, NumPy backend,
 10,000 evaluations per run. The two seeds are pooled for each algorithm.
 This is a walkthrough dataset, not evidence that one algorithm is better.*
 
-This guide targets **VAMOS 1.5.3**. Since VAMOS 1.1.0 the launcher serves the
+This guide targets **VAMOS 1.6.0**. Since VAMOS 1.1.0 the launcher serves the
 application and honors its study directory. Users of 1.0.2 should upgrade to
 obtain these fixes and the durable batch and comparison pages described here.
 
@@ -84,7 +84,7 @@ ranking table shown on the page, filters included. Use the
 Studio's optional dependencies are installed from PyPI:
 
 ```bash
-python -m pip install "vamos-optimization[studio]==1.5.3"
+python -m pip install "vamos-optimization[studio]==1.6.0"
 ```
 
 The packaged command and its intended study-root argument are:
@@ -277,7 +277,7 @@ process may be running in another process, such as `vamos study run` in a
 terminal; Studio asks you to confirm that no other process owns it before
 resuming it.
 
-**Development after 1.5.3:** the study itself refuses a second owner. If
+**VAMOS 1.6.0:** the study itself refuses a second owner. If
 another process still runs the study, **Resume** and **Retry failed runs** end
 with `StudyLockedError` and leave the study unchanged, so confirming by mistake
 can no longer run a task twice. Studio still runs a batch one task at a time.
@@ -308,7 +308,7 @@ you have not changed to its new default.
 
 NSGA-III, RVEA, and MOEA/D and PPS with three or more objectives take their population
 size from their reference directions or weight vectors, so Studio shows that
-size instead of accepting another one. **Development after 1.5.3:** only
+size instead of accepting another one. **VAMOS 1.6.0:** only
 NSGA-III does. MOEA/D, PPS and RVEA take Studio's population, with the lattice
 of that size or else the Riesz s-energy set, which has vectors for every
 population from the number of objectives to 5000 (see
@@ -363,7 +363,7 @@ out of IGD+, so an algorithm that
 was feasible in a few runs could appear significantly better than one that was
 always feasible.
 
-**Development after 1.5.3:** the SAES export is the single long-format CSV of
+**VAMOS 1.6.0:** the SAES export is the single long-format CSV of
 SAES 2, with the columns `algorithm`, `instance`, `metric`, `run_id`, `value`
 and `maximize`. It replaces the results and metrics files of SAES 1, whose
 `Problem` column SAES 1 did not read (it reads `Instance`). `run_id` is the

@@ -164,11 +164,11 @@ class StudySummaryRow:
     retryable: bool
     metrics: Mapping[str, Any] | None
     run_manifest_sha256: str | None
-    #: Development after 1.5.3: the label of the task's problem entry, the problem name unless the entry gives one.
+    #: VAMOS 1.6.0: the label of the task's problem entry, the problem name unless the entry gives one.
     problem_label: str | None = None
-    #: Development after 1.5.3: the task's contender, its name in a mapping of contenders or its algorithm's in a list.
+    #: VAMOS 1.6.0: the task's contender, its name in a mapping of contenders or its algorithm's in a list.
     contender: str | None = None
-    #: Development after 1.5.3: the selected run's indicators, each a value or the reason it has none.
+    #: VAMOS 1.6.0: the selected run's indicators, each a value or the reason it has none.
     indicators: Mapping[str, Any] | None = None
 
     def as_dict(self) -> dict[str, Any]:

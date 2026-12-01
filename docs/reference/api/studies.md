@@ -12,7 +12,7 @@ from vamos import create_study, load_study, Study
 
 Creation performs no optimization; loading is data-only. Study mutation is single-owner and sequential in VAMOS 1.5.3: do not run concurrent `run`, `resume`, or `retry` operations against the same study. There is no cross-process cancellation command.
 
-**Development after 1.5.3:** a second process's `run`, `resume`, or `retry` raises `StudyLockedError`, a `StudyError`, while another process owns the study. The experimental `workers=N` argument of `run`, `resume`, and `retry` runs up to N tasks at a time in worker processes with the results of a sequential run, and `cancel()` called while another process runs the study records a durable cancellation request and returns the running study. `inspect()` and `summarize()` read a study safely while another process runs it. See [Worker processes and cancellation](../../guide/studies.md#worker-processes-and-cancellation).
+**VAMOS 1.6.0:** a second process's `run`, `resume`, or `retry` raises `StudyLockedError`, a `StudyError`, while another process owns the study. The experimental `workers=N` argument of `run`, `resume`, and `retry` runs up to N tasks at a time in worker processes with the results of a sequential run, and `cancel()` called while another process runs the study records a durable cancellation request and returns the running study. `inspect()` and `summarize()` read a study safely while another process runs it. See [Worker processes and cancellation](../../guide/studies.md#worker-processes-and-cancellation).
 
 ::: vamos.study_artifacts.create_study
     options:

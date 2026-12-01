@@ -41,7 +41,7 @@ def _resolved(pop_size: int, n_obj: int, config: MOEADConfig | None = None) -> d
     [
         (91, 3, {"source": "das_dennis", "divisions": 12, "vectors": 91}),
         (136, 3, {"source": "das_dennis", "divisions": 15, "vectors": 136}),
-        # Development after 1.5.3: the Riesz s-energy set of seed 0, where VAMOS 1.5.3 ran the packaged W3D_100.dat.
+        # VAMOS 1.6.0: the Riesz s-energy set of seed 0, where VAMOS 1.5.3 ran the packaged W3D_100.dat.
         (100, 3, None),
         # VAMOS also ships W3D_120.dat, but a complete lattice with that size comes first.
         (120, 3, {"source": "das_dennis", "divisions": 14, "vectors": 120}),
@@ -61,7 +61,7 @@ def test_the_resolved_spec_records_the_population_and_the_weights(pop_size: int,
 
 
 def test_a_population_without_a_lattice_is_planned_with_the_riesz_energy_set() -> None:
-    # No lattice has 40 vectors for three objectives: Development after 1.5.3, the Riesz s-energy set of seed 0,
+    # No lattice has 40 vectors for three objectives: VAMOS 1.6.0, the Riesz s-energy set of seed 0,
     # which the task names; VAMOS 1.5.3 planned the task without a record, and its run failed.
     spec = vamos.StudySpec(problems=["dtlz2"], algorithms=["moead"], seeds=[0], pop_size=40, max_evaluations=200, engine="numpy")
 
@@ -194,7 +194,7 @@ def test_tune_records_the_population_moead_ran(tmp_path: Path) -> None:
         budget_per_run=300,
     )
     # 5001 individuals have no weight vectors with three objectives (no lattice, and the Riesz s-energy set stops at
-    # 5000): MOEA/D runs 5000. Development after 1.5.3: 150, which ran 136 before, runs as it is.
+    # 5000): MOEA/D runs 5000. VAMOS 1.6.0: 150, which ran 136 before, runs as it is.
     history = [TrialResult(0, {"pop_size": 5001}, 0.5), TrialResult(1, {"pop_size": 91}, 0.4), TrialResult(2, {"pop_size": 150}, 0.6)]
     args = argparse.Namespace(
         backend="random",

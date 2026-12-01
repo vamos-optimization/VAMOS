@@ -33,7 +33,7 @@ def _same_fields(built: dict[str, Any], stored: dict[str, Any]) -> dict[str, tup
 def _built(name: str, assignment: dict[str, Any], stored: dict[str, Any]) -> dict[str, Any]:
     """The configuration an assignment builds now, with the population that VAMOS 1.3.0 ran.
 
-    Development after 1.5.3: MOEA/D and RVEA run their sampled population with three or more objectives,
+    VAMOS 1.6.0: MOEA/D and RVEA run their sampled population with three or more objectives,
     which has weight or reference vectors (the Riesz s-energy set), where VAMOS 1.3.0 ran the largest
     lattice up to it. With the population of 1.3.0, a lattice size, the assignment builds the
     configuration of 1.3.0.

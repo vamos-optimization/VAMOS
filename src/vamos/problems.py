@@ -5,7 +5,7 @@ The classes cover the problems used most in examples and tests, not the whole
 catalog. Use `make_problem_selection()` (or `optimize("name")`) to build any
 registered problem by name; `docs/reference/problems.md` lists them.
 
-**Development after 1.5.3:** `reference_front(name, n_obj=None, *, source="vamos")` returns a
+**VAMOS 1.6.0:** `reference_front(name, n_obj=None, *, source="vamos")` returns a
 registered problem's reference front as a `ReferenceFront` (its points, the source and the file),
 or None when VAMOS has none; `REFERENCE_FRONT_SOURCES` lists the sources. All three are stable.
 """

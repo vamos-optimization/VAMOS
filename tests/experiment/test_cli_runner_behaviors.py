@@ -382,7 +382,7 @@ def test_cli_rvea_runs_with_default_population(monkeypatch, tmp_path):
 
 
 def test_cli_rvea_population_without_vectors_fails_before_optimizing(monkeypatch, tmp_path, capsys):
-    # Development after 1.5.3: the default population, 100, runs the Riesz s-energy set (test_riesz_default_vectors.py);
+    # VAMOS 1.6.0: the default population, 100, runs the Riesz s-energy set (test_riesz_default_vectors.py);
     # above 5000, only the lattices have vectors.
     output_root = tmp_path / "results"
     with pytest.raises(SystemExit) as excinfo:

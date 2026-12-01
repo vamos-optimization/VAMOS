@@ -39,7 +39,7 @@ def read_weight_vectors(path: str, n_obj: int) -> FloatArray:
     **VAMOS 1.5.0:** commas and whitespace in every file, and the rounding tolerance of 1e-5
     (1e-6 before, without the negative rounding).
 
-    **Development after 1.5.3:** a file that repeats vectors is still read as it is, with a
+    **VAMOS 1.6.0:** a file that repeats vectors is still read as it is, with a
     ``RuntimeWarning`` that gives how many of its rows repeat an earlier one and how many are distinct
     (see :func:`repeated_vectors`): jMetal's ``W8D_156.dat`` repeats 8 of its 156 vectors.
     """
@@ -58,7 +58,7 @@ def repeated_vectors(vectors: FloatArray) -> int:
     within which :func:`read_weight_vectors` takes a row as a point of the simplex, as two directions of a
     two-layer lattice are the same when they are the same point of its grid
     (:func:`~vamos.engine.reference_directions.two_layer_shared`). The distinct vectors are the rows less
-    the repeats. Development after 1.5.3: new.
+    the repeats. VAMOS 1.6.0: new.
     """
     ordered = vectors[np.argsort(vectors[:, 0], kind="stable")]
     # Only the earlier rows whose first component is within the tolerance can be repeated by a row.
@@ -73,7 +73,7 @@ def repeated_vectors(vectors: FloatArray) -> int:
 def warn_repeated_vectors(vectors: FloatArray, origin: str) -> FloatArray:
     """``vectors``, unchanged, after a ``RuntimeWarning`` when some repeat an earlier one (:func:`repeated_vectors`).
 
-    ``origin`` names them in the message, such as ``"Weight vector file 'W8D_156.dat'"``. Development after 1.5.3: new.
+    ``origin`` names them in the message, such as ``"Weight vector file 'W8D_156.dat'"``. VAMOS 1.6.0: new.
     """
     repeats = repeated_vectors(vectors)
     if repeats:
@@ -233,7 +233,7 @@ def bind_config_vector_files(config: Any, n_obj: int) -> Any:
     ``_uniform_two_objective_weights = False`` (C-TAEA's) reads its weight file with any number of objectives,
     so it is bound with two objectives too.
 
-    Development after 1.5.3: the ``weight_vectors`` of the other configurations, MOEA/D's and PPS's, are also
+    VAMOS 1.6.0: the ``weight_vectors`` of the other configurations, MOEA/D's and PPS's, are also
     bound by :func:`bind_default_weights`, so that the resolved configuration of a population without a
     Das-Dennis lattice names the Riesz s-energy set that the run takes.
     """
@@ -258,17 +258,17 @@ def bind_config_vector_files(config: Any, n_obj: int) -> Any:
 
 DEFAULT_VECTOR_METHOD = "riesz_energy"
 """The method of the vectors of a population without a Das-Dennis lattice: MOEA/D's and PPS's weights without
-options and RVEA's default reference vectors, with :data:`DEFAULT_VECTOR_SEED`. Development after 1.5.3: new."""
+options and RVEA's default reference vectors, with :data:`DEFAULT_VECTOR_SEED`. VAMOS 1.6.0: new."""
 
 DEFAULT_VECTOR_SEED = 0
-"""The seed of :data:`DEFAULT_VECTOR_METHOD`, the same for every run seed. Development after 1.5.3: new."""
+"""The seed of :data:`DEFAULT_VECTOR_METHOD`, the same for every run seed. VAMOS 1.6.0: new."""
 
 
 def names_vectors(source: object) -> bool:
     """Whether a vector source names its vectors: a path, ``divisions``, ``inner_divisions``, a ``method`` or a ``seed``.
 
     A ``seed`` alone names a method's vectors without the method, which :func:`vector_source` rejects: it
-    counts so that the default never replaces it. Development after 1.5.3: new.
+    counts so that the default never replaces it. VAMOS 1.6.0: new.
     """
     if isinstance(source, (str, os.PathLike)):
         return True
@@ -279,7 +279,7 @@ def names_vectors(source: object) -> bool:
 def has_lattice(n_obj: int, pop_size: int) -> bool:
     """Whether a complete Das-Dennis lattice for ``n_obj`` objectives has exactly ``pop_size`` vectors.
 
-    Development after 1.5.3: new.
+    VAMOS 1.6.0: new.
     """
     divisions = 1
     while (size := lattice_size(n_obj, divisions)) < pop_size:
@@ -298,7 +298,7 @@ def bind_default_weights(source: object, n_obj: int, pop_size: int) -> object:
     instead of choosing them again. Any other source is returned unchanged. A population outside the range of
     the Riesz s-energy set, from ``n_obj`` to 5000 vectors, is bound too, and fails when the run starts.
 
-    Development after 1.5.3: new; VAMOS 1.5.3 ran a packaged jMetal file, such as ``W3D_100.dat``, when it had
+    VAMOS 1.6.0: new; VAMOS 1.5.3 ran a packaged jMetal file, such as ``W3D_100.dat``, when it had
     one for the population, and failed otherwise.
     """
     if n_obj < 3 or names_vectors(source) or has_lattice(n_obj, pop_size):

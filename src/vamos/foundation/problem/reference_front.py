@@ -1,7 +1,7 @@
 """The reference front of a registered problem, as its points and the file they come from.
 
 :func:`reference_front` is :func:`vamos.problems.reference_front`; it reads the file that
-:func:`~vamos.foundation.problem.resolver.resolve_reference_front_path` finds. Development after 1.5.3: new.
+:func:`~vamos.foundation.problem.resolver.resolve_reference_front_path` finds. VAMOS 1.6.0: new.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ class ReferenceFront:
         can be another problem's when two problems share a front, such as ``dtlz2.4d.csv`` for DTLZ3 and
         DTLZ4 with four objectives.
 
-    **Development after 1.5.3:** new.
+    **VAMOS 1.6.0:** new.
     """
 
     points: NDArray[np.float64]
@@ -73,7 +73,7 @@ def reference_front(name: str, n_obj: int | None = None, *, source: str = "vamos
     ConfigurationError
         If ``n_obj`` is not a positive integer or ``source`` is unknown.
 
-    **Development after 1.5.3:** new.
+    **VAMOS 1.6.0:** new.
     """
     specs = get_problem_specs()
     if name not in specs:

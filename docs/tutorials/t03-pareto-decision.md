@@ -66,7 +66,7 @@ python t03-pareto-decision.py
 
 <!-- tutorial:code -->
 ```python
-"""T03: generated from examples/tutorials/fundamentals.py; VAMOS 1.5.3, core dependencies only."""
+"""T03: generated from examples/tutorials/fundamentals.py; VAMOS 1.6.0, core dependencies only."""
 
 
 def process_objectives(x):

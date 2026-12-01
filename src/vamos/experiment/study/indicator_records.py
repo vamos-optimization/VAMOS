@@ -1,4 +1,4 @@
-"""Closed checks of the stored indicator policy and indicator values of a study (development after 1.5.3).
+"""Closed checks of the stored indicator policy and indicator values of a study (VAMOS 1.6.0).
 
 The plan's ``indicators`` object and each succeeded attempt's ``indicators`` object (also in its
 success event) have one form, which these checks enforce when a study is read; a mismatch raises

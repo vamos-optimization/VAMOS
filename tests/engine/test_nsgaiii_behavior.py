@@ -268,7 +268,7 @@ def test_rvea_default_derives_partitions_or_names_valid_populations() -> None:
     assert RVEAConfig.default(pop_size=91, n_obj=3).n_partitions == 12
     assert RVEAConfig.default(pop_size=105, n_obj=3).n_partitions == 13
     assert RVEAConfig.default(n_obj=3).pop_size == 91
-    # Development after 1.5.3: a population without a lattice takes the Riesz s-energy set, up to 5000.
+    # VAMOS 1.6.0: a population without a lattice takes the Riesz s-energy set, up to 5000.
     assert RVEAConfig.default(pop_size=100, n_obj=3).reference_vectors == {
         "path": None,
         "divisions": None,

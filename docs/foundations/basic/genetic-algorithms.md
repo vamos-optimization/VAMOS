@@ -427,7 +427,7 @@ follow the same trajectory for every built-in algorithm, and the repository's
 tests compare NumPy with Numba and with MooCore; bitwise equality across
 engines and environments is nevertheless outside the stability promise.
 Numba and MooCore are optional: install them with the `compute` extra,
-`python -m pip install "vamos-optimization[compute]==1.5.3"`.
+`python -m pip install "vamos-optimization[compute]==1.6.0"`.
 
 Numba's speed has a price at the start. Its first call compiles the kernels:
 the tutorial [Measure backend performance](../../tutorials/measure-performance.md)
