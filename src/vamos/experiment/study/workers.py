@@ -29,6 +29,8 @@ if TYPE_CHECKING:
 
 WORKER_MODULE = "vamos.experiment.study.worker"
 READY_SECONDS = 300.0
+# The workers could not go on, but the study is intact: it stays running, and resume continues it.
+RESUMABLE_WORKER_FAILURES = ("WORKER_START_FAILED", "WORKER_NO_PROGRESS")
 SHUTDOWN_SECONDS = 30.0
 
 
@@ -225,6 +227,7 @@ def run_with_workers(
         participation = ownership.participation
         message = _go_message(ownership.state, selection)
         while True:
+            claimed = participation.durable_claims()
             pool.go(message)
             reports = pool.wait(lambda: _request_cancellation(ownership))
             pool.shutdown()
@@ -234,7 +237,9 @@ def run_with_workers(
             remaining = participation.claimable_count()
             if remaining == 0:
                 return finalize(ownership)
-            if not any(int(report.get("claims", 0)) for report in reports):
+            # Progress is what the journal records: a killed worker reports nothing, yet its claim counts, and
+            # the task it abandoned was recovered above. Every claim uses an attempt, so the rounds are finite.
+            if participation.durable_claims() == claimed:
                 raise StudyInfrastructureError(
                     operation=f"{ownership.operation} study",
                     reason="WORKER_NO_PROGRESS",

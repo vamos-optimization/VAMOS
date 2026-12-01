@@ -86,10 +86,9 @@ class Participation:
         """Claim the claimable task with the lowest task ID, or say why this participant stops."""
         state = self.state
         with self.locked():
-            stop = self._stop_reason()
+            stop = self._settle_then_stop_reason()
             if stop is not None:
                 return stop
-            self._reclaim_settled()
             leased = leases.leased_digests(state.root)
             while self._cursor < len(self.plan):
                 plan_task = self.plan[self._cursor]
@@ -106,9 +105,8 @@ class Participation:
     def claimable_count(self) -> int:
         """How many tasks remain claimable now, after recovering the leases of ended workers."""
         with self.locked():
-            if self._stop_reason() is not None:
+            if self._settle_then_stop_reason() is not None:
                 return 0
-            self._reclaim_settled()
             leased = leases.leased_digests(self.state.root)
             return sum(
                 1
@@ -116,6 +114,11 @@ class Participation:
                 if plan_task.task_id.removeprefix("sha256:") not in leased
                 and self._claimable(self.state.tasks[self.state.task_indexes[plan_task.task_id]])
             )
+
+    def durable_claims(self) -> int:
+        """How many claims of this execution the journal records, whichever participant made them."""
+        with self.locked():
+            return self.view.claims
 
     def recover_ended_leases(self) -> None:
         """Settle the attempts whose workers ended or whose leases expired."""
@@ -178,6 +181,14 @@ class Participation:
                 continue  # The outcome commit reports the lost lease.
             except Exception:  # A missed heartbeat only ages the lease; the next one retries.
                 _logger().debug("Cannot renew the study task lease.", exc_info=True)
+
+    def _settle_then_stop_reason(self) -> str | None:
+        """Why this participant stops, judged after recovering ended leases: a recovered failure counts for fail_fast."""
+        stop = self._stop_reason()
+        if stop is not None:
+            return stop  # The execution ended, or stops anyway; its owner settles the ended leases.
+        self._reclaim_settled()
+        return self._stop_reason()
 
     def _stop_reason(self) -> str | None:
         state = self.state

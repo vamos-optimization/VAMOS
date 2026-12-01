@@ -637,7 +637,9 @@ fixes these details; §27 explains the choices.
   holds it, and *expired* after its expiry even if the worker lives. Ended and
   expired leases are recovered alike; an ended one at once.
 - **Claims.** Under the study lock, a process applies the events appended
-  since its last commit, recovers every ended or expired lease, and claims the
+  since its last commit, recovers every ended or expired lease, and, unless
+  the execution is cancelled or a task failure of this execution, recovered
+  ones included, stops it under `fail_fast`, claims the
   lowest claimable task ID: it writes the lease
   `coordination/leases/<task-digest>.json` (`vamos.study-lease`: task ID,
   worker UUID, attempt ID, claim epoch, token, acquisition, heartbeat, and
@@ -668,8 +670,10 @@ fixes these details; §27 explains the choices.
   the calling script runs again in them. The owner sends the execution ID, the
   selected tasks, and the load limits over standard input; a worker treats the
   end of its standard input as the owner's death and stops without writing.
-  Workers never finalize. Once they ended, the owner starts new workers while
-  tasks remain claimable, then finalizes: it cancels, pauses after this
+  Workers never finalize. Once they ended, the owner recovers their leases and
+  starts new workers while tasks remain claimable and the journal records a
+  claim since the previous workers started; a killed worker reports nothing,
+  but its claim counts. Then it finalizes: it cancels, pauses after this
   execution's first task failure under `fail_fast`, or completes as §9 says.
 - **Reading.** Loading takes no lock and writes nothing. A load that fails
   while the journal or the root checkpoint changed under it, or while the root
@@ -878,7 +882,8 @@ Additional typed failures include `ReferencedRunMissingError`,
 `StudyLockedError`, its subclasses `TaskAlreadyClaimedError` and
 `LeaseLostError` exist and exit 5; a worker process that cannot start or makes
 no progress raises `StudyInfrastructureError` (`WORKER_START_FAILED`,
-`WORKER_NO_PROGRESS`, exit 7). A continue-policy study with task
+`WORKER_NO_PROGRESS`, exit 7) and leaves the study `running` with every task
+of the ended workers recovered, so `resume` continues it. A continue-policy study with task
 failures is valid `completed_with_failures` and exits 6; infrastructure failure
 exits 7 and never masquerades as task failure.
 

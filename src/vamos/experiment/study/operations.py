@@ -82,6 +82,10 @@ def _execute(ownership: _Ownership, workers: int | None, select: Select, start: 
         if ownership.state is None:
             raise
         enrich_execution_error(exc, snapshot, ownership.state)
+        from .workers import RESUMABLE_WORKER_FAILURES
+
+        if exc.reason in RESUMABLE_WORKER_FAILURES:
+            raise  # Every worker ended and their tasks were recovered: resume continues the study.
         recorded = _record(ownership, exc)
         if recorded is exc:
             raise

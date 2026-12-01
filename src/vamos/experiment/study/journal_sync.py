@@ -29,10 +29,11 @@ class SyncedState(Protocol):
 
 @dataclass(slots=True)
 class ExecutionView:
-    """What a participant tracks beyond the checkpoints: attempt owners and this execution's task failures."""
+    """What a participant tracks beyond the checkpoints: attempt owners, and this execution's failures and claims."""
 
     attempt_tasks: dict[str, str] = field(default_factory=dict)
     failed: list[str] = field(default_factory=list)
+    claims: int = 0  # Durable claims of this execution by any participant, a dead one included.
 
     @classmethod
     def from_study(cls, study: Study, execution_id: str) -> ExecutionView:
@@ -47,6 +48,8 @@ class ExecutionView:
             attempt_id = event.payload.get("attempt_id")
             if event.event_type == "task_claimed" and isinstance(attempt_id, str):
                 self.attempt_tasks[attempt_id] = event.entity_id
+            if event.event_type == "task_claimed" and event.execution_id == execution_id:
+                self.claims += 1
             return event.entity_id
         if event.entity_kind == "attempt":
             named = event.payload.get("task_id")

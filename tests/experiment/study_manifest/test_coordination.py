@@ -23,6 +23,7 @@ from vamos.experiment.cli.study_command import map_exit_code
 from vamos.experiment.optimization_result import OptimizationResult
 from vamos.experiment.study.errors import (
     LeaseLostError,
+    StudyInfrastructureError,
     StudyIntegrityError,
     StudyLockedError,
     TaskAlreadyClaimedError,
@@ -500,3 +501,143 @@ def test_sa_066_a_linked_coordination_directory_is_refused_before_any_write(tmp_
 
     assert list(outside.iterdir()) == []
     assert _canonical(root) == before
+
+
+@pytest.mark.parametrize("method", ["claim_next", "claimable_count"])
+def test_a_failure_recovered_from_an_ended_worker_stops_fail_fast_claims(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, method: str
+) -> None:
+    import vamos.experiment.study.execution as execution
+    import vamos.experiment.study.run_publication as run_publication
+    from vamos.experiment.study.coordination import Participant
+    from vamos.experiment.study.journal_sync import Selection
+    from vamos.experiment.study.scheduler import Participation, state_from_study
+
+    root = tmp_path / "study"
+    spec = vamos.StudySpec(problems=["zdt1"], algorithms=["nsgaii"], seeds=(0, 1, 2), max_evaluations=8, pop_size=4, on_error="fail_fast")
+    created = vamos.create_study(spec, output=root)
+    real_reference = run_publication.run_reference
+
+    def fail(_reconstructed: Any, *, root: Path) -> OptimizationResult:
+        raise RuntimeError("injected task failure")
+
+    def die_after_failed_publication(stored: Any, *, study_root: Path) -> Any:
+        if stored.status == "failed":
+            raise SystemExit("injected process death")  # The failed run is published; its failure event is not.
+        return real_reference(stored, study_root=study_root)
+
+    monkeypatch.setattr(execution, "_execute_optimization", fail)
+    monkeypatch.setattr(run_publication, "run_reference", die_after_failed_publication)
+    with pytest.raises(SystemExit):
+        created.run()
+    monkeypatch.setattr(run_publication, "run_reference", real_reference)
+    crashed = vamos.load_study(root)
+    (lease_file,) = _leases(root)
+    failed_task = json.loads(lease_file.read_bytes())["task_id"]
+    assert crashed.status == "running"
+    assert [attempt.status for attempt in crashed.attempts] == ["running"]
+
+    # Another participant of the execution recovers that failure; fail_fast must stop it before any other claim.
+    other = Participant(crashed.root)
+    with other.lock.held():
+        other.register()
+    try:
+        selection = Selection(frozenset(task.task_id for task in crashed.tasks), include_failed=False)
+        outcome = getattr(Participation(other, state_from_study(crashed), crashed, selection), method)()
+    finally:
+        other.close()
+
+    assert outcome == ("failed_fast" if method == "claim_next" else 0)
+    study = vamos.load_study(root)
+    assert [(attempt.task_id, attempt.status) for attempt in study.attempts] == [(failed_task, "failed")]
+    types = [event.event_type for event in study.events]
+    assert types.count("task_claimed") == 1
+    assert types[-2:] == ["attempt_failed", "lease_reclaimed"]
+
+
+_ENDED_WITHOUT_REPORT = {"event": "exit", "reason": "ended", "claims": 0, "error": None}
+
+
+def _in_process_worker(root: Path, message: dict[str, Any], behavior: str) -> dict[str, Any]:
+    """One worker of the execution, run in this process: it claims and dies, never claims, or runs every task."""
+    from vamos.experiment.study.coordination import Participant
+    from vamos.experiment.study.journal_sync import Selection
+    from vamos.experiment.study.scheduler import Participation, participate, state_from_study
+
+    participant = Participant(root)
+    with participant.lock.held():
+        participant.register()
+        study = vamos.load_study(root)
+    selection = Selection(frozenset(message["task_ids"]), bool(message["include_failed"]))
+    participation = Participation(participant, state_from_study(study), study, selection)
+    try:
+        if behavior == "claims_then_dies":
+            assert not isinstance(participation.claim_next(), str)
+        if behavior in {"claims_then_dies", "never_claims"}:
+            # A killed worker sends no exit report; the owner's pool reports this in its place.
+            return dict(_ENDED_WITHOUT_REPORT)
+        reason = participate(participation)
+        return {"event": "exit", "reason": reason, "claims": participation.claims, "error": None}
+    finally:
+        participant.close()  # The process ends: the system releases its liveness lock.
+
+
+def _fake_pools(monkeypatch: pytest.MonkeyPatch, rounds: list[str | BaseException]) -> None:
+    """Replace the worker pool: each pool the owner starts is one round of in-process workers."""
+    import vamos.experiment.study.workers as workers
+
+    class FakePool:
+        def __init__(self, root: Path, _owner: str, _count: int) -> None:
+            behavior = rounds.pop(0)
+            if isinstance(behavior, BaseException):
+                raise behavior
+            self.root, self.behavior = root, behavior
+
+        def go(self, message: dict[str, Any]) -> None:
+            self.message = message
+
+        def wait(self, _on_interrupt: Any) -> list[dict[str, Any]]:
+            return [_in_process_worker(self.root, self.message, self.behavior)]
+
+        def shutdown(self) -> None:
+            return None
+
+    monkeypatch.setattr(workers, "WorkerPool", FakePool)
+
+
+def test_a_worker_killed_after_its_claim_is_replaced_and_its_task_runs_again(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _mock(monkeypatch)
+    _fake_pools(monkeypatch, ["claims_then_dies", "runs"])
+
+    completed = vamos.create_study(_spec(seeds=(0, 1, 2)), output=tmp_path / "study").run(workers=1)
+
+    assert completed.status == "completed"
+    (reclaimed,) = [event for event in completed.events if event.event_type == "lease_reclaimed"]
+    assert reclaimed.reason is not None and reclaimed.reason["code"] == "LEASE_HOLDER_ENDED"
+    statuses = [attempt.status for attempt in completed.attempts if attempt.task_id == reclaimed.entity_id]
+    assert statuses == ["interrupted", "succeeded"]
+    assert all(task.state == "succeeded" for task in completed.tasks)
+    assert _leases(completed.root) == []
+
+
+@pytest.mark.parametrize("case", ["no_progress", "replacement_start_failure"])
+def test_workers_that_cannot_go_on_leave_the_study_resumable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str) -> None:
+    from vamos.experiment.study.workers import _start_failure
+
+    _mock(monkeypatch)
+    rounds: list[str | BaseException] = ["never_claims"] if case == "no_progress" else ["claims_then_dies", _start_failure("exit code 1")]
+    _fake_pools(monkeypatch, rounds)
+    root = tmp_path / "study"
+    created = vamos.create_study(_spec(seeds=(0, 1, 2)), output=root)
+
+    with pytest.raises(StudyInfrastructureError) as raised:
+        created.run(workers=1)
+
+    assert raised.value.reason == ("WORKER_NO_PROGRESS" if case == "no_progress" else "WORKER_START_FAILED")
+    assert map_exit_code("run", raised.value) == 7
+    stopped = vamos.load_study(root)
+    assert stopped.status == "running"
+    assert "study_failed" not in [event.event_type for event in stopped.events]
+    resumed = stopped.resume()
+    assert resumed.status == "completed"
+    assert all(task.state == "succeeded" for task in resumed.tasks)
