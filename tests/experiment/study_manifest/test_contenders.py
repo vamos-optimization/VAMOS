@@ -176,15 +176,34 @@ def test_contenders_plan_as_the_list_form_and_algorithm_configs() -> None:
     assert sorted(plain.task_ids) == sorted(named.task_ids)
 
 
+@pytest.mark.parametrize("pop_size", [91, 100])
 @pytest.mark.parametrize("name", [name for name in builtin_parameter_space_names() if builtin_parameter_space(name).encoding == "real"])
-def test_the_default_configuration_of_every_real_space_plans(name: str) -> None:
+def test_the_default_configuration_of_every_real_space_plans(name: str, pop_size: int) -> None:
     space = builtin_parameter_space(name)
     constrained = "constrained" in name or space.algorithm in {"ccmo", "ctaea", "top", "cmoeams", "pps"}
     problem: Any = {"problem": "c1dtlz1", "n_obj": 3} if constrained else {"problem": "dtlz2", "n_obj": 3}
     contender = {"algorithm": space.algorithm, "space": name, "values": space.default_values()}
     # NSGA-III's bridge leaves its reference directions to the run; the study freezes the lattice of its population.
-    report = vamos.plan_study(_spec({"default": contender}, problems=[problem], seeds=[0], max_evaluations=5_000, pop_size=91))
+    # 91 is a lattice for three objectives and 100 is not: the bridge may run another population than the study's.
+    report = vamos.plan_study(_spec({"default": contender}, problems=[problem], seeds=[0], max_evaluations=5_000, pop_size=pop_size))
     assert report.task_count == 1
+
+
+def test_a_grammar_contender_plans_and_runs_the_population_its_configuration_resolves(tmp_path: Path) -> None:
+    space = builtin_parameter_space("rvea")
+    contender = {"algorithm": "rvea", "space": "rvea", "values": space.default_values()}
+    spec = _spec({"rvea": contender}, problems=[{"problem": "dtlz2", "n_obj": 3}], seeds=[0], max_evaluations=400, pop_size=100)
+    expected = config_from_assignment(space.variant, {**space.default_values(), "pop_size": 100, "n_obj": 3}).to_dict()["pop_size"]
+
+    report = vamos.plan_study(spec)
+
+    # The configuration's population, not the study's, sizes the default the configuration applies over.
+    assert report.population_sizes == (expected,)
+    resolved = _resolved(report.plan.tasks[0])
+    assert resolved["algorithm"]["config"]["pop_size"] == resolved["population"]["initial_size"] == expected
+    completed = vamos.create_study(spec, output=tmp_path / "s").run()
+    assert completed.status == "completed"
+    assert completed.summarize().rows[0].population_size == expected
 
 
 def test_a_grammar_space_of_another_encoding_is_refused() -> None:

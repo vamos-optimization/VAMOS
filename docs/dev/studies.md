@@ -95,7 +95,9 @@ and its values. It turns a space configuration into the algorithm's
 configuration with `config_from_assignment`, completed with the task's
 population (the study's `pop_size`, or the default VAMOS computes for the
 problem) and number of objectives, and applies it like a contender's `config`,
-over the default configuration. NSGA-III's bridge leaves the reference
+over the default configuration, which it sizes with the population the
+configuration resolves (RVEA's bridge runs the largest lattice up to the study's
+population, 91 for 100 individuals and three objectives). NSGA-III's bridge leaves the reference
 directions to the run (`{}`), so planning drops that field and freezes the
 lattice that the default derives from the population. The resolved run spec records the
 result, so replay never reads the grammar. A contender's name, like a problem

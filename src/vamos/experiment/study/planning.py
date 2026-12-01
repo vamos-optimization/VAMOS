@@ -218,15 +218,16 @@ def _resolved_algorithm_config(
     overrides = _algorithm_overrides(spec, contender, algorithm) if contender.space is None else {}
     # Without a study population, MOEA/D, NSGA-III and RVEA size it from their vectors, and PPS takes the largest with weights.
     config_pop_size = population_size if spec.pop_size is not None else quick_population(algorithm, population_size, n_obj)
-    # A per-algorithm population replaces the shared one before the default derives its lattice from it.
-    override_pop_size = overrides.get("pop_size")
-    if isinstance(override_pop_size, int) and not isinstance(override_pop_size, bool):
-        config_pop_size = override_pop_size
     if contender.space is not None:
         # A parameter space's configuration completed with the task's population, as when tuning (development after 1.5.3).
         # Without a study population, the space's configuration takes the quick default VAMOS computes for the problem.
         target = config_pop_size if config_pop_size is not None else population_size
         overrides = grammar_configuration(contender, pop_size=target, n_obj=n_obj, encoding=encoding, index=candidate.index)
+    # A per-algorithm population, given or resolved by a parameter space's configuration (RVEA's lattice under the
+    # study's population), replaces the shared one before the default derives its lattice from it.
+    override_pop_size = overrides.get("pop_size")
+    if isinstance(override_pop_size, int) and not isinstance(override_pop_size, bool):
+        config_pop_size = override_pop_size
     # VAMOS 1.5.0: RVEA's reference_vectors set its vectors, so its default does not derive a
     # lattice from the population, which then need not be a lattice; the planning checks below compare them.
     own_vectors = algorithm.lower() == "rvea" and overrides.get("reference_vectors") is not None
