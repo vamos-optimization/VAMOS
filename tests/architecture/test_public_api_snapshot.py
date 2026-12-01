@@ -18,6 +18,8 @@ FACADE_PATHS = {
     "vamos.run_artifacts": SRC_ROOT / "run_artifacts.py",
     "vamos.study_artifacts": SRC_ROOT / "study_artifacts.py",
     "vamos.exceptions": SRC_ROOT / "exceptions.py",
+    "vamos.indicators": SRC_ROOT / "indicators.py",
+    "vamos.parameter_spaces": SRC_ROOT / "parameter_spaces.py",
     "vamos.selection": SRC_ROOT / "selection.py",
     "vamos.ux.api": SRC_ROOT / "ux" / "api.py",
 }

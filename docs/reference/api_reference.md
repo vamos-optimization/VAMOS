@@ -13,6 +13,11 @@ New to VAMOS? Start with the [Quickstart](../guide/zero_to_hero.md) or [solve yo
 | Inspect decision variables and objective values | [Results](api/results.md) |
 | Find supported problem, algorithm, or operator identifiers | [Discovery](api/discovery.md) |
 | Set algorithm parameters | [Algorithm configuration](api/algorithms/index.md) |
+| Follow or stop a run while it executes | [Live callbacks](api/live-callbacks.md) |
+| Measure a front: hypervolume, IGD+, epsilon | [Quality indicators](api/indicators.md) |
+| Read a problem's reference front | [Reference fronts](api/reference-fronts.md) |
+| Preview the archive subset a run reports, read weight vector files | [Archive subsets and vector files](api/archive-subsets-and-vectors.md) |
+| Read parameter spaces and build a configuration from their values | [Parameter-space grammars](api/parameter-spaces.md) |
 
 ## Reproducible runs and studies
 
@@ -26,7 +31,7 @@ New to VAMOS? Start with the [Quickstart](../guide/zero_to_hero.md) or [solve yo
 
 ## Stability and advanced APIs
 
-The references above use the public facades `vamos`, `vamos.algorithms`, `vamos.run_artifacts`, and `vamos.study_artifacts`. Only the surfaces listed in [Stability and versioning](../project/stability-and-versioning.md) and frozen under `tests/compatibility/v1_0_0/` have a 1.x compatibility commitment.
+The references above use the public facades `vamos`, `vamos.algorithms`, `vamos.problems`, `vamos.indicators`, `vamos.parameter_spaces`, `vamos.run_artifacts`, and `vamos.study_artifacts`. Only the surfaces listed in [Stability and versioning](../project/stability-and-versioning.md) have a 1.x compatibility commitment; those of VAMOS 1.0 are also frozen under `tests/compatibility/v1_0_0/`.
 
 [Tuning](api/experimental/tuning.md), [parameter spaces](api/experimental/parameter-spaces.md), and [development diagnostics](api/experimental/diagnostics.md) are **experimental**. [Constraint internals](api/internal/constraints.md), [problem adapters and encodings](api/internal/problem-types.md), and [generic configuration](api/internal/generic-configuration.md) are **implementation references**, not stable imports.
 

@@ -7,6 +7,9 @@ results, and the run and study lifecycles. ``select_survivors``,
 ``EnvironmentalSelectionResult``, ``configure_logging`` and ``run_self_check``
 are experimental. See ``docs/project/stability-and-versioning.md``.
 
+Development after 1.5.3: ``LiveVisualization`` and ``StoppableLiveVisualization``,
+the interfaces of ``optimize``'s ``live_viz`` callback, are new and stable.
+
 The layered packages (``vamos.foundation``, ``vamos.engine``,
 ``vamos.experiment``, ``vamos.ux``) are internal implementation.
 """
@@ -20,6 +23,7 @@ from typing import TYPE_CHECKING
 from vamos.foundation.logging import configure_vamos_logging
 
 if TYPE_CHECKING:
+    from vamos.engine.hooks.live_viz import LiveVisualization, StoppableLiveVisualization
     from vamos.experiment.diagnostics.self_check import run_self_check
     from vamos.experiment.optimization_result import OptimizationResult, StudyResult
     from vamos.experiment.unified import optimize
@@ -60,6 +64,8 @@ if TYPE_CHECKING:
 # VAMOS module, which runs vamos/__init__.py, does not import the experiment layer and the
 # algorithms; ``from vamos.api import optimize`` and ``vamos.api.optimize`` work as before.
 _LAZY_NAMES: dict[str, str] = {
+    "LiveVisualization": "vamos.engine.hooks.live_viz",
+    "StoppableLiveVisualization": "vamos.engine.hooks.live_viz",
     "run_self_check": "vamos.experiment.diagnostics.self_check",
     "OptimizationResult": "vamos.experiment.optimization_result",
     "StudyResult": "vamos.experiment.optimization_result",
@@ -145,6 +151,9 @@ __all__ = [
     "create_study",
     "load_study",
     "plan_study",
+    # Live callbacks of optimize(..., live_viz=...)
+    "LiveVisualization",
+    "StoppableLiveVisualization",
 ]
 
 

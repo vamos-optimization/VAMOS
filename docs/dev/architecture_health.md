@@ -62,9 +62,9 @@ The canonical environment, path inventory, diagnostic fingerprint schema, baseli
 - experiment may depend on experiment/foundation/engine/ux/resources.
 - ux may depend on ux/foundation/engine/resources.
 - resources must not import other VAMOS layers.
-- A root module belongs to the layer it re-exports: `vamos`, `vamos.api`, `vamos.exceptions`, `vamos.run_artifacts` and `vamos.study_artifacts` to experiment, `vamos.algorithms` to engine, `vamos.problems` and `vamos.selection` to foundation. `tests/architecture/test_layer_boundaries.py` classifies every root module and fails on one it does not know.
+- A root module belongs to the layer it re-exports: `vamos`, `vamos.api`, `vamos.exceptions`, `vamos.run_artifacts` and `vamos.study_artifacts` to experiment, `vamos.algorithms` and `vamos.parameter_spaces` to engine, `vamos.problems`, `vamos.indicators` and `vamos.selection` to foundation. `tests/architecture/test_layer_boundaries.py` classifies every root module and fails on one it does not know.
 - ux reaches experiment only to read stored runs and studies, through `vamos.run_artifacts` and `vamos.study_artifacts`. No layer imports any other facade (`tests/architecture/test_no_facade_imports.py`).
-- Facades: prefer `vamos.api`, `vamos.algorithms`, `vamos.problems`, `vamos.ux.api`.
+- Facades: prefer `vamos.api`, `vamos.algorithms`, `vamos.problems`, `vamos.indicators`, `vamos.parameter_spaces`, `vamos.ux.api`.
 
 ## Optional Dependencies Policy
 `tests/test_optional_deps_policy.py` reads the optional packages from `[project.optional-dependencies]`, by import name, and checks module-level imports:

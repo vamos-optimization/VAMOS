@@ -9,7 +9,16 @@ LAYER_DIRS = ("foundation", "engine", "ux", "experiment", "assist")
 # Layers import the modules these facades re-export. The artifact facades
 # `vamos.run_artifacts` and `vamos.study_artifacts` are the exception: ux reads
 # stored runs and studies through them (tests/architecture/test_layer_boundaries.py).
-FACADES = {"vamos.api", "vamos.algorithms", "vamos.ux.api", "vamos.problems", "vamos.exceptions", "vamos.selection"}
+FACADES = {
+    "vamos.api",
+    "vamos.algorithms",
+    "vamos.ux.api",
+    "vamos.problems",
+    "vamos.exceptions",
+    "vamos.selection",
+    "vamos.indicators",
+    "vamos.parameter_spaces",
+}
 
 
 def _iter_layer_files() -> list[Path]:

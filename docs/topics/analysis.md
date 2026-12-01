@@ -28,6 +28,11 @@ Both take an explicit reference point, minimize every objective unless
 outside the reference box, and return an `IndicatorResult` with `value` and
 `details`. Larger values are better.
 
+**Development after 1.5.3:** the stable `vamos.indicators` exports them, the
+same objects, with the other quality indicators, such as IGD+ and the additive
+epsilon; see [Quality indicators](../reference/api/indicators.md). The example
+below imports them from there.
+
 The cost of the exact hypervolume grows exponentially with the number of
 objectives. From about six objectives it can take seconds to minutes: on one
 laptop, fronts near DTLZ2's sphere of 2000 points with six objectives, 400 with
@@ -55,7 +60,7 @@ approximate value with an exact one.
 ```python
 import numpy as np
 
-from vamos.ux.api import HVApproxIndicator, HVIndicator
+from vamos.indicators import HVApproxIndicator, HVIndicator
 
 # 200 points of DTLZ2's front with six objectives.
 directions = np.abs(np.random.default_rng(0).normal(size=(200, 6)))
