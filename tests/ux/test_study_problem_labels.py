@@ -111,3 +111,61 @@ def test_auto_keeps_the_name_of_the_algorithm_it_resolves(tmp_path: Path) -> Non
     runs, _ = load_studio_data(create_study(spec, output=tmp_path / "s").run().root)
 
     assert [run.algorithm_name for run in runs] == ["nsgaii"]
+
+
+def test_case_distinct_contender_names_stay_apart_in_every_studio_view(tmp_path: Path) -> None:
+    from vamos.ux.studio.data import build_fronts
+    from vamos.ux.studio.ranking import front_summary_rows, rank_fronts
+    from vamos.ux.studio.study_progress import study_hypervolume
+
+    # Studio's display names would make "tuned" and "TUNED" both TUNED, and "nsgaii" and "NSGA-II" both NSGA-II.
+    sbx = ["sbx", {"prob": 1.0, "eta": 5.0}]
+    algorithms = {
+        "nsgaii": {"algorithm": "nsgaii"},
+        "NSGA-II": {"algorithm": "nsgaii", "config": {"crossover": ["de", {}]}},
+        "tuned": {"algorithm": "nsgaii", "config": {"crossover": sbx}},
+        "TUNED": {"algorithm": "nsgaii", "config": {"crossover": sbx, "mutation": ["pm", {"prob": 0.5, "eta": 5.0}]}},
+    }
+    names = sorted(algorithms)
+    spec = StudySpec(problems=["zdt1"], algorithms=algorithms, seeds=[0, 1], max_evaluations=24, pop_size=8, engine="numpy")
+    root = create_study(spec, output=tmp_path / "s").run().root
+
+    data = load_comparison_data(root)
+    assert sorted(data.algorithms) == names
+    assert all(len(data.values[IGD_PLUS][("zdt1", name)]) == 2 for name in names)
+    assert sorted({line.split(",")[0] for line in saes_csv(data).splitlines()[1:]}) == names
+    summary, _ = study_hypervolume(root)
+    assert sorted(str(row["Algorithm"]) for row in summary) == names
+    _, fronts = load_studio_data(root)
+    assert sorted(str(row["Algorithm"]) for row in front_summary_rows(fronts)) == names
+    assert sorted({str(row["Algorithm"]) for row in rank_fronts(fronts, method="knee", top_k=1).rows}) == names
+    assert len(build_fronts(load_studio_data(root)[0])) == 4
+
+
+def test_study_progress_names_failures_as_the_runs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import vamos.experiment.study.execution as execution
+    from vamos.ux.studio.study_progress import study_hypervolume, study_progress
+
+    original = execution._execute_optimization
+
+    def fail_seed_one(reconstructed: object, *, root: Path) -> object:
+        if getattr(reconstructed, "seed", None) == 1:
+            raise RuntimeError("transient objective failure")
+        return original(reconstructed, root=root)
+
+    monkeypatch.setattr(execution, "_execute_optimization", fail_seed_one)
+    spec = StudySpec(
+        problems=[{"problem": "zdt1", "label": "zdt1-30"}],
+        algorithms={"NSGA-II-de": {"algorithm": "nsgaii", "config": {"crossover": ["de", {}]}}},
+        seeds=[0, 1],
+        max_evaluations=24,
+        pop_size=8,
+        engine="numpy",
+        on_error="continue",
+    )
+    root = create_study(spec, output=tmp_path / "s").run().root
+
+    progress = study_progress(root)
+    assert [(row.problem, row.algorithm, row.seed) for row in progress.failures] == [("zdt1-30", "NSGA-II-de", 1)]
+    summary, _ = study_hypervolume(root, progress.failures)
+    assert [(row["Problem"], row["Algorithm"], row["Runs"], row["Failed"]) for row in summary] == [("zdt1-30", "NSGA-II-de", 1, 1)]

@@ -18,7 +18,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from vamos.foundation.problem.resolver import resolve_reference_front_path
-from vamos.ux.studio.algorithm_catalog import algorithm_label
+from vamos.ux.studio.algorithm_catalog import contender_label
 from vamos.ux.studio.batch import BatchRun, normalized_hypervolumes
 from vamos.ux.studio.comparison_stats import (
     a12,
@@ -114,11 +114,11 @@ def load_comparison_data(root: Path, *, cache: dict[str, RunRecord] | None = Non
     for record in records:
         runtime = record.metadata.get("study_summary", {}).get("runtime_ms")
         if isinstance(runtime, (int, float)):
-            runtimes.setdefault((record.problem_name, algorithm_label(record.algorithm_name)), []).append(float(runtime))
+            runtimes.setdefault((record.problem_name, contender_label(record.algorithm_name, record.contender)), []).append(float(runtime))
     runs = tuple(
         BatchRun(
             record.problem_name,
-            algorithm_label(record.algorithm_name),
+            contender_label(record.algorithm_name, record.contender),
             record.seed,
             np.atleast_2d(np.asarray(record.fun, dtype=float)),
             record.constraints,

@@ -6,7 +6,7 @@ import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from vamos.ux.studio.algorithm_catalog import algorithm_label
+from vamos.ux.studio.algorithm_catalog import contender_label
 from vamos.ux.studio.data import FrontRecord
 from vamos.ux.studio.dm import build_decision_view, feasible_indices, rank_by_score
 from vamos.ux.studio.front_filters import filter_front
@@ -50,12 +50,12 @@ def rank_fronts(
         if feasible_only and front.constraints is not None:
             front = filter_front(front, feasible_only=True)
             if not front.points_F.shape[0]:
-                ranking.warnings.append(f"{algorithm_label(front.algorithm_name)} has no feasible solutions to rank.")
+                ranking.warnings.append(f"{contender_label(front.algorithm_name, front.contender)} has no feasible solutions to rank.")
                 continue
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always", UserWarning)
             view = build_decision_view(front, methods=[method])
-        label = algorithm_label(front.algorithm_name)
+        label = contender_label(front.algorithm_name, front.contender)
         for item in caught:
             if issubclass(item.category, UserWarning):
                 ranking.warnings.append(f"{label}: {item.message}")
@@ -65,7 +65,7 @@ def rank_fronts(
             order = rank_by_score(view, method)
         except ValueError:
             ranking.warnings.append(
-                f"{MCDM_METHODS.get(method, method)} cannot rank the {front.points_F.shape[0]} solutions of {algorithm_label(front.algorithm_name)}."
+                f"{MCDM_METHODS.get(method, method)} cannot rank the {front.points_F.shape[0]} solutions of {contender_label(front.algorithm_name, front.contender)}."
             )
             continue
         scores = view.mcdm_scores[method]
@@ -73,7 +73,7 @@ def rank_fronts(
         for rank, index in enumerate(order[: max(int(top_k), 1)], start=1):
             row: dict[str, object] = {
                 "Problem": front.problem_name,
-                "Algorithm": algorithm_label(front.algorithm_name),
+                "Algorithm": contender_label(front.algorithm_name, front.contender),
                 "Rank": rank,
                 "Score": float(scores[index]),
             }
@@ -89,7 +89,7 @@ def front_summary_rows(fronts: Sequence[FrontRecord]) -> list[dict[str, object]]
     return [
         {
             "Problem": front.problem_name,
-            "Algorithm": algorithm_label(front.algorithm_name),
+            "Algorithm": contender_label(front.algorithm_name, front.contender),
             "Seeds": len(front.extra.get("seeds", []) or []),
             "Solutions": int(front.points_F.shape[0]),
             "Objectives": int(front.points_F.shape[1]),

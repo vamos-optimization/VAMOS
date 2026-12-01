@@ -52,6 +52,15 @@ def algorithm_label(algorithm: str) -> str:
     return ALGORITHM_LABELS.get(algorithm, algorithm.upper())
 
 
+def contender_label(algorithm: str, contender: str | None) -> str:
+    """Studio's name for the runs of a study: a named contender's name as given, else the algorithm's label.
+
+    Development after 1.5.3: a study's contenders differ by name only, so their names are never normalized
+    (``algorithm_label`` would show "tuned" and "TUNED", or "nsgaii" and "NSGA-II", alike).
+    """
+    return contender if contender is not None else algorithm_label(algorithm)
+
+
 def grammar_for(algorithm: str, encoding: str | None) -> ParameterSpace | None:
     """The grammar of ``algorithm``'s tuning space for ``encoding``, if VAMOS defines one."""
     suffix = _SPACE_SUFFIX.get(str(encoding or "real").lower())
