@@ -106,6 +106,11 @@ def test_data_only_load_does_not_resolve_execute_import_pickle_shell_or_network(
 
     import vamos.experiment.study.planning as planning
 
+    # The `vamos` facade loads `load_study` through importlib on its first access in a process,
+    # so resolve it before import_module is forbidden; otherwise the test fails whenever it is the
+    # first one in its worker to touch vamos.load_study.
+    load_study = vamos.load_study
+
     monkeypatch.setattr(planning, "_resolve_problem", forbidden)
     monkeypatch.setattr(vamos, "optimize", forbidden)
     monkeypatch.setattr(importlib, "import_module", forbidden)
@@ -115,7 +120,7 @@ def test_data_only_load_does_not_resolve_execute_import_pickle_shell_or_network(
     monkeypatch.setattr(subprocess, "Popen", forbidden)
     monkeypatch.setattr(urllib.request, "urlopen", forbidden)
 
-    loaded = vamos.load_study(root)
+    loaded = load_study(root)
     assert loaded.status == "created"
     report = loaded.inspect()
     summary = loaded.summarize()
