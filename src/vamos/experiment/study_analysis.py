@@ -96,7 +96,8 @@ def _load_row(source: SummarySource, row: StudySummaryRow) -> _DerivedRow:
     metrics = record.pop("metrics")
     record.update(source.annotations)
     record["problem"] = row.problem_label or _component_name(row.problem_id)
-    record["algorithm"] = _component_name(row.algorithm_id)
+    # The task's contender (development after 1.5.3), except "auto", which keeps the algorithm it resolved.
+    record["algorithm"] = row.contender if row.contender not in (None, "auto") else _component_name(row.algorithm_id)
     record["engine"] = _component_name(row.backend_id)
     record["time_ms"] = row.runtime_ms
     record["evals"] = row.evaluations

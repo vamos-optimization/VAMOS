@@ -89,6 +89,9 @@ def load_runs_from_study(study_dir: Path, *, cache: dict[str, RunRecord] | None 
         # three and with five objectives; the component name stays for runs without one.
         if row.problem_label:
             run.problem_name = row.problem_label
+        # Likewise a named contender, such as NSGA-II with two crossovers; "auto" keeps the algorithm it resolved.
+        if row.contender and row.contender != "auto":
+            run.algorithm_name = row.contender
         runs.append(run)
     return runs
 

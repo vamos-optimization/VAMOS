@@ -75,3 +75,39 @@ def test_plain_studies_keep_their_problem_names(tmp_path: Path) -> None:
     runs, fronts = load_studio_data(_completed(tmp_path / "s", ["zdt1"]).root)
 
     assert {run.problem_name for run in runs} == {front.problem_name for front in fronts} == {"zdt1"}
+
+
+@pytest.fixture(scope="module")
+def contenders_study(tmp_path_factory: pytest.TempPathFactory) -> Study:
+    """Two configurations of NSGA-II, which the algorithm's component name alone does not tell apart."""
+    algorithms = {"nsgaii-sbx": {"algorithm": "nsgaii"}, "nsgaii-de": {"algorithm": "nsgaii", "config": {"crossover": ["de", {}]}}}
+    spec = StudySpec(problems=["zdt1"], algorithms=algorithms, seeds=[0, 1], max_evaluations=24, pop_size=8, engine="numpy")
+    return create_study(spec, output=tmp_path_factory.mktemp("contenders") / "s").run()
+
+
+def test_studio_and_comparison_group_runs_by_contender(contenders_study: Study) -> None:
+    runs, fronts = load_studio_data(contenders_study.root)
+
+    assert [run.algorithm_name for run in runs] == ["nsgaii-de"] * 2 + ["nsgaii-sbx"] * 2
+    assert sorted(front.algorithm_name for front in fronts) == ["nsgaii-de", "nsgaii-sbx"]
+    data = load_comparison_data(contenders_study.root)
+    assert len(data.algorithms) == 2
+    assert all(len(data.values[IGD_PLUS][("zdt1", algorithm)]) == 2 for algorithm in data.algorithms)
+
+
+def test_analysis_rows_name_the_contender(contenders_study: Study) -> None:
+    pytest.importorskip("pandas")
+    from vamos.experiment.study_analysis import SummarySource, derive_summary_rows
+    from vamos.ux.analysis.tuning_viz import study_summary_to_dataframe
+
+    expected = ["nsgaii-de"] * 2 + ["nsgaii-sbx"] * 2
+    assert list(study_summary_to_dataframe(contenders_study.summarize())["algorithm"]) == expected
+    rows = derive_summary_rows([SummarySource(contenders_study.root, contenders_study.summarize(), {})])
+    assert [row["algorithm"] for row in rows] == expected
+
+
+def test_auto_keeps_the_name_of_the_algorithm_it_resolves(tmp_path: Path) -> None:
+    spec = StudySpec(problems=["zdt1"], algorithms=["auto"], seeds=[0], max_evaluations=24, pop_size=8, engine="numpy")
+    runs, _ = load_studio_data(create_study(spec, output=tmp_path / "s").run().root)
+
+    assert [run.algorithm_name for run in runs] == ["nsgaii"]
