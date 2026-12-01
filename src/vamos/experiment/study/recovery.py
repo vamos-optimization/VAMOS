@@ -57,14 +57,17 @@ def _operate(
 
     def select(original: Study, current: Study) -> tuple[Study, Selection] | Study:
         _validate_snapshot(original, current, operation)
+        was_running = current.status == "running"
         current = reconcile_study(current)
+        if was_running and current.status == "cancelled":
+            return current  # The process that ran the study ended before it could honor a cancellation request.
         request = pending_cancellation(current.root, current.manifest.execution_id)
         if request is not None and current.status in {"created", "paused"}:
-            # The process that ran the study ended before it could honor a cancellation request.
             cancelled = cancel_loaded(current, code=request.code)
             clear_cancellation(current.root)
             return cancelled
-        clear_cancellation(current.root)
+        if request is None:
+            clear_cancellation(current.root)  # Only a request that names another, ended execution can remain.
         selected = _select_tasks(
             current,
             operation=operation,

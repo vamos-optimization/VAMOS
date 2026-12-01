@@ -20,7 +20,8 @@ from .models import AttemptRecord, AttemptReference, Study, TaskRecord
 def cancel_snapshot(snapshot: Study, active_roots: Mapping[Path, object]) -> Study:
     """Cancel an idle study now, or record a durable request that the processes running it honor.
 
-    A running study whose processes all ended is reconciled first and then cancelled.
+    A running study whose processes all ended is reconciled first and then cancelled, even when the work it
+    recovers would complete the execution: its owner would have cancelled it too.
     """
     from .reconciliation import reconcile_study
 
@@ -33,7 +34,9 @@ def cancel_snapshot(snapshot: Study, active_roots: Mapping[Path, object]) -> Stu
             if execution_id is not None and (root in active_roots or live_workers(root)):
                 request_cancellation(root, execution_id, "USER_CANCELLATION")
                 return current
-            current = reconcile_study(current)
+            current = reconcile_study(current, cancellation="USER_CANCELLATION")
+            if current.status == "cancelled":
+                return current
         if current.status not in {"created", "paused"}:
             raise UnsupportedStudyExecutionStateError(
                 operation="cancel study",

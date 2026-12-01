@@ -350,7 +350,9 @@ the attempt as interrupted and runs the task again. When the owning process is
 killed, its workers stop without writing, the study stays `running`, and
 `resume()` recovers every unfinished task the same way. The journal records
 each recovery as a `lease_reclaimed` event. A request to cancel that the owner
-could not honor before it died is honored by the next `resume()`.
+could not honor before it died is honored by the next `resume()`, and so is a
+`cancel()` after it died: the study is cancelled even when the runs it left
+complete every task, as the owner would have done. Those runs are kept.
 
 Coordination needs a local filesystem on one host. The study keeps
 operational files under `coordination/`: the study lock, one lease per running

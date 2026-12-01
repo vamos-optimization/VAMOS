@@ -14,7 +14,9 @@ from vamos.experiment.artifacts.models import StoredRun, deep_freeze
 from vamos.experiment.artifacts.persistence import load_run
 from vamos.experiment.artifacts.verification import verify_run
 
+from .cancellation import cancel_loaded
 from .commits import append_event, checkpoint_attempt, checkpoint_manifest, checkpoint_task, commit_section, run_reference
+from .coordination import clear_cancellation, pending_cancellation
 from .documents import attempt_document, manifest_checkpoint_document, semantic_hash, task_checkpoint_document
 from .errors import ReferencedRunCorruptError
 from .failure_policy import complete_running, pause_after_task_failure, pause_with_runnable_work
@@ -25,12 +27,14 @@ from .serialization import stored_document_bytes
 from .writing import remove_writer_temporaries
 
 
-def reconcile_study(snapshot: Study) -> Study:
+def reconcile_study(snapshot: Study, *, cancellation: str | None = None) -> Study:
     """Write only proven checkpoint/outcome corrections; loading stays inert.
 
     The caller holds the study lock and has checked that no other live process takes part in the study, so
     every open attempt belongs to a process that ended: each is recovered from its expected run or
-    interrupted, and the lease it left is reclaimed.
+    interrupted, and the lease it left is reclaimed. The execution is then settled as finalization settles
+    it: a cancellation, the execution's pending request or the ``cancellation`` code the caller asks for, takes
+    precedence over pausing or completing it.
     """
     _remove_orphaned_temporaries(snapshot)
     current = _refresh_lagging_checkpoints(snapshot)
@@ -62,7 +66,7 @@ def reconcile_study(snapshot: Study) -> Study:
     _remove_stale_leases(current)
     failed = [task.task_id for task in current.tasks if task.task_id in reconciled and task.state == "failed"]
     trigger_task_id = failed[0] if failed else (reconciled[0] if reconciled else None)
-    return _settle_reconciled_execution(current, trigger_task_id=trigger_task_id)
+    return _settle_reconciled_execution(current, trigger_task_id=trigger_task_id, cancellation=cancellation)
 
 
 def _remove_stale_leases(study: Study) -> None:
@@ -368,9 +372,15 @@ def _recovered_failure(stored: StoredRun) -> Mapping[str, Any]:
     )
 
 
-def _settle_reconciled_execution(study: Study, *, trigger_task_id: str | None) -> Study:
+def _settle_reconciled_execution(study: Study, *, trigger_task_id: str | None, cancellation: str | None) -> Study:
     if study.status != "running" or any(task.state == "running" for task in study.tasks):
         return study
+    request = pending_cancellation(study.root, study.manifest.execution_id)
+    code = request.code if request is not None else cancellation
+    if code is not None:
+        cancelled = cancel_loaded(study, code=code)
+        clear_cancellation(study.root)  # Honored: the request is deleted only now.
+        return cancelled
     state = _state_from_study(study)
     if all(task.state == "succeeded" for task in study.tasks):
         return complete_running(state, lambda _phase: None, reload_study)

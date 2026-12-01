@@ -321,10 +321,10 @@ def test_cancel_reconciles_a_running_study_whose_process_ended(tmp_path: Path, m
 
     assert cancelled.status == "cancelled"
     assert sorted(task.state for task in cancelled.tasks) == ["cancelled", "interrupted"]
-    assert [event.event_type for event in cancelled.events][-4:] == [
+    # As in finalization, the cancellation takes precedence over pausing the execution with runnable work.
+    assert [event.event_type for event in cancelled.events][-3:] == [
         "attempt_interrupted",
         "lease_reclaimed",
-        "study_paused",
         "study_cancelled",
     ]
 
@@ -641,3 +641,76 @@ def test_workers_that_cannot_go_on_leave_the_study_resumable(tmp_path: Path, mon
     resumed = stopped.resume()
     assert resumed.status == "completed"
     assert all(task.state == "succeeded" for task in resumed.tasks)
+
+
+@pytest.mark.parametrize(
+    ("outcome", "on_error"),
+    [("succeeded", "fail_fast"), ("failed", "continue"), ("failed", "fail_fast")],
+    ids=["completed", "completed_with_failures", "paused_by_fail_fast"],
+)
+@pytest.mark.parametrize("operation", ["resume", "cancel"])
+def test_cancellation_takes_precedence_when_reconciliation_settles_the_last_task(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, operation: str, outcome: str, on_error: str
+) -> None:
+    """The owner dies after publishing the last task's run, before it finalizes; the study must not complete.
+
+    With ``resume``, a cancellation request was recorded before the death; with ``cancel``, the user asks after it.
+    Normal finalization gives a cancellation precedence over completing or pausing the execution, and so must
+    reconciliation; the ids name what reconciliation did instead.
+    """
+    import vamos.experiment.study.execution as execution
+    import vamos.experiment.study.run_publication as run_publication
+
+    root = tmp_path / "study"
+    spec = vamos.StudySpec(problems=["zdt1"], algorithms=["nsgaii"], seeds=(0, 1), max_evaluations=8, pop_size=4, on_error=on_error)
+    created = vamos.create_study(spec, output=root)
+    real_reference = run_publication.run_reference
+    optimizations: list[int] = []
+    publications: list[str] = []
+
+    def die(request: bool) -> None:
+        if request:
+            assert vamos.load_study(root).cancel().status == "running"  # The owner lives: a request is recorded.
+        raise SystemExit("injected process death")
+
+    def execute(reconstructed: Any, *, root: Path) -> OptimizationResult:
+        optimizations.append(1)
+        if outcome == "failed" and len(optimizations) == 2:
+            raise RuntimeError("injected task failure")  # Tasks run in task-ID order: this is the last one.
+        return _result(reconstructed)
+
+    def phase(observed: str) -> None:
+        if observed == "after_canonical_run_publication":
+            publications.append(observed)
+            if outcome == "succeeded" and len(publications) == 2:
+                die(operation == "resume")
+
+    def reference(stored: Any, *, study_root: Path) -> Any:
+        if stored.status == "failed":
+            die(operation == "resume")  # The failed run is published; its failure event is not.
+        return real_reference(stored, study_root=study_root)
+
+    monkeypatch.setattr(execution, "_execute_optimization", execute)
+    monkeypatch.setattr(execution, "_execution_phase", phase)
+    monkeypatch.setattr(run_publication, "run_reference", reference)
+    with pytest.raises(SystemExit):
+        created.run()
+    monkeypatch.setattr(execution, "_execution_phase", lambda observed: None)
+    monkeypatch.setattr(run_publication, "run_reference", real_reference)
+    crashed = vamos.load_study(root)
+    assert crashed.status == "running"
+    assert [attempt.status for attempt in crashed.attempts] == ["succeeded", "running"]
+    assert (root / "coordination" / "cancel.json").exists() is (operation == "resume")
+
+    settled = crashed.resume() if operation == "resume" else crashed.cancel()
+
+    assert settled.status == "cancelled"
+    assert [task.state for task in settled.tasks] == ["succeeded", outcome]  # The recovered run is kept.
+    last = settled.attempts[-1]
+    assert last.status == outcome and last.run_reference is not None
+    types = [event.event_type for event in settled.events]
+    assert "study_completed" not in types
+    assert types[-3:] == [f"attempt_{outcome}", "lease_reclaimed", "study_cancelled"]
+    assert settled.events[-1].reason is not None and settled.events[-1].reason["code"] == "USER_CANCELLATION"
+    assert not (root / "coordination" / "cancel.json").exists()
+    assert _leases(root) == []

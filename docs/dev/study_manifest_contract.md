@@ -412,8 +412,13 @@ attempt `cancelled` without a run; the owner, once its workers ended, settles
 the attempts of ended workers (§15.1), cancels every unclaimed task, commits
 `study_cancelled`, and deletes the request. A request whose owner died is
 honored by the next `resume` or `retry`, and `cancel()` on a running study that
-no live process runs reconciles it first. Ctrl+C in the owning process writes
-the same request with the code `PROCESS_INTERRUPTION`.
+no live process runs reconciles it first. Reconciliation settles the execution
+as finalization does: once it has recovered or interrupted every open attempt,
+a cancellation of the execution, its request or that `cancel()`, takes
+precedence over pausing or completing it, even when the recovered runs finish
+every task. A request is deleted only once it is honored, or when it names
+another execution. Ctrl+C in the owning process writes the same request with
+the code `PROCESS_INTERRUPTION`.
 
 ## 10. Retry policy
 
