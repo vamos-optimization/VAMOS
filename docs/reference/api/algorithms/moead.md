@@ -48,11 +48,27 @@ With `optimize`, a complete lattice still comes before a packaged file of the
 same size, and the populations of the other sizes are unchanged.
 
 **Development after 1.5.3:** `W8D_156.dat` and `W10D_275.dat` repeat the
-axes (148 and 265 of their vectors are distinct), so reading them, from a
-`path` or as the packaged weights of 156 individuals with eight objectives
-and 275 with ten, gives a `RuntimeWarning`; see
+axes (148 and 265 of their vectors are distinct), so reading them with a
+`path` gives a `RuntimeWarning`; see
 [reference and weight vectors](../../algorithms.md#reference-and-weight-vectors)
 for which packaged files are lattices and which are not.
+
+**Development after 1.5.3:** the packaged files run only when
+`weight_vectors(path=...)` names them. Without weight options, a population
+that no complete lattice has runs the Riesz s-energy set of `pop_size` vectors
+and seed 0, the vectors of `weight_vectors(method="riesz_energy", seed=0)`, for
+any population from `n_obj` to 5000: 100 individuals with three objectives run
+it instead of `W3D_100.dat`, and 150 run instead of failing. The resolved
+configuration records `{"path": null, "divisions": null, "method":
+"riesz_energy", "seed": 0}` in `weight_vectors` and the resolved spec
+`{"source": "riesz_energy", "seed": 0, "vectors": 100, "sha256": ...}`;
+`packaged_file` is no longer a source, and a run of VAMOS 1.5.3 that records
+it is refused by reconstruction instead of being replayed with other vectors.
+Without `pop_size`, `MOEADConfig.default()` takes 100 individuals from four
+objectives up, where the lattice of 6 divisions gave 84 with four objectives
+and 5005 with ten. The command line now builds the weights of `optimize`
+instead of reading the directory of packaged files. See
+[reference and weight vectors](../../algorithms.md#reference-and-weight-vectors).
 
 **VAMOS 1.5.0:** `weight_vectors(divisions=H1, inner_divisions=H2)`
 runs Deb and Jain's two-layer lattice, the boundary lattice of `H1` divisions
@@ -172,10 +188,16 @@ and of the packaged jMetal files. With four objectives up to 200 they are 4, 10,
 with eight up to 400, 8, 36, 120, 156 and 330. Other sizes need a file or a two-layer
 lattice.
 
+**Development after 1.5.3:** every population from `n_obj` to 5000 has
+weights, the Riesz s-energy set when no lattice has it, so
+`moead_populations` lists all of them, and above 5000 the lattices only.
+Studio and `vamos tune` run such a population as it is.
+
 ```python
 from vamos.algorithms import moead_populations
 
-print(moead_populations(4, max_pop_size=200))  # (4, 10, 20, 35, 56, 84, 100, 120, 165)
+print(moead_populations(4, max_pop_size=10))  # (4, 5, 6, 7, 8, 9, 10)
+print(moead_populations(10, max_pop_size=6000)[-3:])  # (4999, 5000, 5005)
 ```
 
 ::: vamos.algorithms.moead_populations

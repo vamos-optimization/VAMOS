@@ -98,6 +98,7 @@ def reconstruct_resolved_run(resolved_spec: Mapping[str, Any], *, root: Path) ->
     eval_strategy = _evaluation_strategy(resolved)
     seed = _integer(resolved.get("seed"), root, "$.resolved_spec.seed")
     _assert_problem_registered(problem, n_var, n_obj, encoding, options, root)
+    _refuse_packaged_weight_file(resolved, root)
     _assert_semantic_equality(resolved, problem, n_var, n_obj, encoding, options, algorithm, config, termination, engine, seed, root)
     return ReconstructedRun(
         resolved_spec=cast(Mapping[str, Any], deep_freeze(resolved)),
@@ -269,6 +270,33 @@ def _assert_semantic_equality(
         expected=sha256_bytes(expected_bytes),
         actual=sha256_bytes(actual_bytes),
         action="Regenerate the source with the current complete canonical spec; current defaults were not substituted.",
+    )
+
+
+def _refuse_packaged_weight_file(resolved: Mapping[str, Any], root: Path) -> None:
+    """Refuse a run whose weight vectors were a packaged jMetal file that VAMOS 1.5.3 chose without weight options.
+
+    VAMOS 1.5.3 recorded such a choice of MOEA/D or PPS as ``{"source": "packaged_file", "file": "W3D_100.dat"}``
+    without naming the file in the configuration. VAMOS now runs the Riesz s-energy set there, so the stored
+    configuration no longer gives the vectors the run read: replay would run others. Development after 1.5.3: new.
+    """
+    record = _mapping(_mapping(_mapping(resolved.get("algorithm")).get("resolution")).get("weight_vectors"))
+    if record.get("source") != "packaged_file":
+        return
+    raise ResolvedSpecMismatchError(
+        operation="reconstruct resolved run",
+        field="$.resolved_spec.algorithm.resolution.weight_vectors",
+        path=root,
+        reason=(
+            f"records the packaged jMetal file {record.get('file')!r} that VAMOS 1.5.3 chose without weight options; this "
+            "VAMOS runs the Riesz s-energy set for that population, so the stored configuration no longer gives the run's vectors"
+        ),
+        expected="weight vectors that the stored configuration names",
+        actual=dict(record),
+        action=(
+            "Verify and replay the run with the VAMOS version that created it. To run that file now, name it with "
+            "weight_vectors path=...; VAMOS 1.5.3 divided each row by its sum, which can change a component by about 1e-6."
+        ),
     )
 
 

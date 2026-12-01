@@ -473,14 +473,16 @@ def test_configuration_validates_its_fields() -> None:
 def test_default_population_has_weight_vectors_for_the_objectives() -> None:
     from vamos.engine.algorithm.components.weight_vectors import largest_weighted_population
 
-    # 300 is the lattice of 23 divisions with three objectives; with four, the largest population up to 300 with weights.
+    # 300 is the lattice of 23 divisions with three objectives; with four (Development after 1.5.3), the Riesz
+    # s-energy set of 300 vectors, where VAMOS 1.5.3 took the largest population up to 300 with a lattice, 286.
     assert PPSConfig.default(n_obj=2).pop_size == PPSConfig.default(n_obj=3).pop_size == 300
     four = PPSConfig.default(n_obj=4)
-    assert four.pop_size == largest_weighted_population(300, 4) < 300
+    assert four.pop_size == largest_weighted_population(300, 4) == 300
+    assert four.weight_vectors == {"path": None, "divisions": None, "method": "riesz_energy", "seed": 0}
     assert PPSConfig.default(pop_size=100, n_obj=4).pop_size == 100
-    # Without pop_size, optimize takes the largest population up to its quick default, 200, with weights: 190 with three objectives.
+    # Without pop_size, optimize takes its quick default, 200, which has the Riesz s-energy set (190, a lattice, before).
     result = vamos.optimize("lircmop13", algorithm="pps", max_evaluations=600, seed=1, engine="numpy")
-    assert result.data["population"]["F"].shape == (190, 3)
+    assert result.data["population"]["F"].shape == (200, 3)
     assert vamos.optimize("lircmop2", algorithm="pps", max_evaluations=400, seed=1, engine="numpy").data["population"]["F"].shape == (
         200,
         2,
@@ -505,8 +507,8 @@ def test_tuning_space_builds_the_default_and_adapts_the_population() -> None:
     default = build(300, 2)
     assert {name: getattr(default, name) for name in PAPER_SETTINGS} == PAPER_SETTINGS
     assert (default.crossover, default.mutation) == (("de", {"cr": 1.0, "f": 0.5}), ("polynomial", {"prob": "1.0/n", "eta": 20.0}))
-    # A population without weight vectors for the objectives gives way to the largest one that has them, as MOEA/D's.
-    assert build(200, 3).pop_size == 190
+    # Development after 1.5.3: every population from n_obj to 5000 has weight vectors, so 200 runs as it is (190 before).
+    assert build(200, 3).pop_size == 200
     assert build(10, 2).neighbor_size == 10
 
 

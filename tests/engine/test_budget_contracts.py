@@ -261,12 +261,16 @@ def test_nsgaiii_accepts_n_at_least_h_and_rvea_rejects_incompatible_pop_size() -
     assert smaller.data["reference_directions"].shape == (78, 3)
     assert smaller.meta["run_artifact_resolved_spec"]["population"]["initial_size"] == 90
 
-    with pytest.raises(ValueError, match="no Das-Dennis lattice for n_obj=3 has 100 vectors"):
+    # Development after 1.5.3: RVEA runs the Riesz s-energy set for a population without a lattice, such as 100,
+    # and rejects one above 5000 without a lattice.
+    rvea = optimize(problem, algorithm="rvea", max_evaluations=100, pop_size=100, seed=1, engine="numpy")
+    assert rvea.meta["run_artifact_resolved_spec"]["population"]["initial_size"] == 100
+    with pytest.raises(ValueError, match="nor the Riesz s-energy set, which places at most 5000 vectors, has 5001"):
         optimize(
             problem,
             algorithm="rvea",
-            max_evaluations=100,
-            pop_size=100,
+            max_evaluations=10002,
+            pop_size=5001,
             seed=1,
             engine="numpy",
         )

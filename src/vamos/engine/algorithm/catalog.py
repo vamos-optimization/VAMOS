@@ -186,8 +186,12 @@ def quick_population(algorithm: str, pop_size: int, n_obj: int) -> int | None:
 
     ``None`` for MOEA/D, NSGA-III and RVEA, whose default configurations size it from their
     reference directions or weight vectors; for PPS, which needs one weight vector per
-    subproblem, the largest population up to ``pop_size`` that has them (190 for 200 and three
-    objectives); and ``pop_size`` for the other algorithms.
+    subproblem, the largest population up to ``pop_size`` that has them; and ``pop_size`` for
+    the other algorithms.
+
+    Development after 1.5.3: every population from ``n_obj`` to 5000 has weight vectors, the Riesz s-energy set
+    when no lattice has it, so PPS takes ``pop_size`` itself (200 with three objectives, where VAMOS 1.5.3
+    took the 190 of the lattice of 18 divisions).
     """
     key = algorithm.strip().lower()
     if key in DERIVED_POPULATIONS:

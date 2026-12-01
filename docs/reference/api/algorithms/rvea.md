@@ -47,6 +47,15 @@ task id, of VAMOS 1.4.0. The resolved spec of a run with a file records it in
 rejects a path, as it does for NSGA-III, and checks that `pop_size` equals the
 vectors of `divisions` and `inner_divisions`.
 
+**Development after 1.5.3:** `RVEAConfig.default(pop_size=...)`, and so
+`optimize`, studies, Studio and the command line, takes
+`reference_vectors(method="riesz_energy", seed=0)` for a population that no
+complete lattice has, from `n_obj` to 5000 individuals, instead of raising
+`ReferenceDirectionPopulationError`: 100 individuals with three objectives run
+the Riesz s-energy set, recorded as `{"source": "riesz_energy", "seed": 0,
+"vectors": 100, "sha256": ...}` in `algorithm.resolution.reference_vectors`.
+An explicit `n_partitions` must still give `pop_size` vectors.
+
 **VAMOS 1.5.0:** `variant` chooses the reading of the survival:
 `"pymoo"` (default, the results of VAMOS 1.4.0) or `"platemo"`, the authors'
 PlatEMO code and jMetal, with M equal to the number of objectives in the angle

@@ -40,8 +40,8 @@ _SPACE_SUFFIX = {
 _ARCHIVE_PARAMETERS = {"external_archive", "use_external_archive", "archive_unbounded", "archive_prune_policy"}
 _CROSSOVER_PREFIXES = ("blx", "wa_", "laplace_", "fuzzy_", "pcx_", "undx_", "simplex_", "de_")
 _MUTATION_PREFIXES = ("nonuniform_", "gaussian_", "cauchy_", "uniform_", "levy_", "power_", "creep_")
-# Algorithms whose population size must equal their number of reference directions.
-_REFERENCE_DIRECTION_ALGORITHMS = {"nsgaiii", "rvea"}
+# Algorithms whose default configuration takes its population from its reference directions.
+_REFERENCE_DIRECTION_ALGORITHMS = {"nsgaiii"}
 
 
 def studio_algorithms() -> tuple[str, ...]:
@@ -91,11 +91,12 @@ def population_is_derived(algorithm: str, n_obj: int | None) -> bool:
 
     These algorithms preserve their population/reference-direction cardinality,
     so Studio lets VAMOS choose the population instead of passing its own size.
+
+    Development after 1.5.3: only NSGA-III. MOEA/D, PPS and RVEA have vectors for every population from
+    ``n_obj`` to 5000, the Riesz s-energy set when no Das-Dennis lattice has it, so Studio passes its own
+    population to them; with three or more objectives VAMOS 1.5.3 chose theirs from the lattices.
     """
-    if algorithm in _REFERENCE_DIRECTION_ALGORITHMS:
-        return True
-    # MOEA/D and PPS need one weight vector per individual, which three objectives or more have for some sizes only.
-    return algorithm in {"moead", "pps"} and (n_obj or 2) >= 3
+    return algorithm in _REFERENCE_DIRECTION_ALGORITHMS
 
 
 def default_algorithm_config(

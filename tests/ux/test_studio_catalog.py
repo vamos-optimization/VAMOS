@@ -73,7 +73,10 @@ def test_parameter_rows_show_vamos_defaults_and_allowed_values() -> None:
 
 def test_population_rule_follows_reference_directions() -> None:
     assert "reference directions" in population_rule("nsgaiii", 2)
-    assert "weight vectors" in population_rule("moead", 3)
+    assert "reference directions" in population_rule("rvea", 2)
+    # Development after 1.5.3: with three or more objectives, the lattice or else the Riesz s-energy set.
+    for algorithm in ("moead", "pps", "rvea"):
+        assert "Riesz s-energy set" in population_rule(algorithm, 3)
     assert "free setting" in population_rule("moead", 2)
 
 

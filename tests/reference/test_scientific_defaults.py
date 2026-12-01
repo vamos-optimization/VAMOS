@@ -200,8 +200,9 @@ def test_optimize_without_a_configuration_resolves_the_defaults(algorithm: str) 
     _assert_resolves_the_defaults(algorithm, result.explain_defaults()["resolved_spec"])
 
 
+# Development after 1.5.3: the command line builds MOEA/D's weights as optimize does, instead of giving it the
+# directory of packaged weight files.
 _CLI_DIVERGENCES = {
-    "moead": "the CLI gives MOEA/D the packaged weights directory instead of the default lattice",
     "nsgaiii": "the CLI builds NSGA-III with SBX eta 20 instead of the default 30",
 }
 

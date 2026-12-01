@@ -18,7 +18,7 @@ import vamos
 from vamos.engine.algorithm.components import weight_vectors
 from vamos.engine.algorithm.components.weight_vectors import load_or_generate_weight_vectors
 from vamos.engine.algorithm.config import MOEADConfig
-from vamos.engine.reference_directions import das_dennis
+from vamos.engine.reference_directions import das_dennis, riesz_energy
 from vamos.resources import weight_path
 
 
@@ -41,31 +41,38 @@ def _resolved(pop_size: int, n_obj: int, config: MOEADConfig | None = None) -> d
     [
         (91, 3, {"source": "das_dennis", "divisions": 12, "vectors": 91}),
         (136, 3, {"source": "das_dennis", "divisions": 15, "vectors": 136}),
-        (100, 3, {"source": "packaged_file", "file": "W3D_100.dat", "vectors": 100}),
+        # Development after 1.5.3: the Riesz s-energy set of seed 0, where VAMOS 1.5.3 ran the packaged W3D_100.dat.
+        (100, 3, None),
         # VAMOS also ships W3D_120.dat, but a complete lattice with that size comes first.
         (120, 3, {"source": "das_dennis", "divisions": 14, "vectors": 120}),
         (165, 4, {"source": "das_dennis", "divisions": 8, "vectors": 165}),
-        (156, 8, {"source": "packaged_file", "file": "W8D_156.dat", "vectors": 156}),
+        (156, 8, None),  # W8D_156.dat in VAMOS 1.5.3
         (50, 2, {"source": "uniform", "vectors": 50}),
     ],
 )
-def test_the_resolved_spec_records_the_population_and_the_weights(pop_size: int, n_obj: int, expected: dict[str, Any]) -> None:
+def test_the_resolved_spec_records_the_population_and_the_weights(pop_size: int, n_obj: int, expected: dict[str, Any] | None) -> None:
     resolved = _resolved(pop_size, n_obj)
 
+    if expected is None:
+        digest = weight_vectors.vector_digest(riesz_energy(n_obj, pop_size, seed=0))
+        expected = {"source": "riesz_energy", "seed": 0, "vectors": pop_size, "sha256": digest}
     assert resolved["population"]["initial_size"] == pop_size
     assert resolved["algorithm"]["resolution"]["weight_vectors"] == expected
 
 
-def test_a_population_without_weights_is_planned_and_fails_when_its_run_starts() -> None:
-    # No lattice has 40 vectors for three objectives, and VAMOS ships no W3D_40.dat.
+def test_a_population_without_a_lattice_is_planned_with_the_riesz_energy_set() -> None:
+    # No lattice has 40 vectors for three objectives: Development after 1.5.3, the Riesz s-energy set of seed 0,
+    # which the task names; VAMOS 1.5.3 planned the task without a record, and its run failed.
     spec = vamos.StudySpec(problems=["dtlz2"], algorithms=["moead"], seeds=[0], pop_size=40, max_evaluations=200, engine="numpy")
 
     plan = vamos.plan_study(spec)
 
     assert plan.valid
-    assert "weight_vectors" not in plan.plan.tasks[0].resolved_run_spec["algorithm"]["resolution"]
-    with pytest.raises(ValueError, match="pop_size=40"):
-        vamos.optimize("dtlz2", algorithm="moead", pop_size=40, n_obj=3, max_evaluations=80, seed=1, engine="numpy")
+    algorithm = plan.plan.tasks[0].resolved_run_spec["algorithm"]
+    assert algorithm["config"]["weight_vectors"] == {"path": None, "divisions": None, "method": "riesz_energy", "seed": 0}
+    assert algorithm["resolution"]["weight_vectors"]["source"] == "riesz_energy"
+    result = vamos.optimize("dtlz2", algorithm="moead", pop_size=40, n_obj=3, max_evaluations=80, seed=1, engine="numpy")
+    np.testing.assert_array_equal(result.data["weights"], riesz_energy(3, 40, seed=0))
 
 
 def test_a_weight_file_is_recorded_by_its_name(tmp_path: Path) -> None:
@@ -88,9 +95,9 @@ def test_the_description_names_the_weights_the_run_uses(pop_size: int, n_obj: in
     assert described["vectors"] == len(weights)
     if described["source"] == "das_dennis":
         np.testing.assert_array_equal(weights, das_dennis(n_obj, int(described["divisions"])))
-    elif described["source"] == "packaged_file":
-        stored = np.loadtxt(weight_path(str(described["file"])))
-        np.testing.assert_array_equal(weights, stored / stored.sum(axis=1, keepdims=True))
+    elif described["source"] == "riesz_energy":
+        np.testing.assert_array_equal(weights, riesz_energy(n_obj, pop_size, seed=0))
+        assert described["sha256"] == weight_vectors.vector_digest(weights)
     else:
         assert described == {"source": "uniform", "vectors": pop_size}
 
@@ -167,7 +174,7 @@ def test_a_study_whose_weight_directory_starts_empty_records_the_lattice_for_eve
         assert vamos.verify_run(run).effective_replayability == "exact"
 
 
-def test_a_moead_run_with_packaged_weights_still_replays_exactly(tmp_path: Path) -> None:
+def test_a_moead_run_with_the_riesz_energy_set_without_options_replays_exactly(tmp_path: Path) -> None:
     result = vamos.optimize("dtlz2", algorithm="moead", pop_size=100, n_obj=3, max_evaluations=200, seed=1, engine="numpy")
     source = vamos.save_result(result, tmp_path / "source")
 
@@ -186,8 +193,9 @@ def test_tune_records_the_population_moead_ran(tmp_path: Path) -> None:
         seeds=[1],
         budget_per_run=300,
     )
-    # 150 individuals have no weight vectors with three objectives: MOEA/D runs 136, a complete lattice.
-    history = [TrialResult(0, {"pop_size": 150}, 0.5), TrialResult(1, {"pop_size": 91}, 0.4)]
+    # 5001 individuals have no weight vectors with three objectives (no lattice, and the Riesz s-energy set stops at
+    # 5000): MOEA/D runs 5000. Development after 1.5.3: 150, which ran 136 before, runs as it is.
+    history = [TrialResult(0, {"pop_size": 5001}, 0.5), TrialResult(1, {"pop_size": 91}, 0.4), TrialResult(2, {"pop_size": 150}, 0.6)]
     args = argparse.Namespace(
         backend="random",
         problem="dtlz2",
@@ -200,13 +208,13 @@ def test_tune_records_the_population_moead_ran(tmp_path: Path) -> None:
         failure_score=0.0,
     )
 
-    persist_artifacts(tmp_path, args, task, {"pop_size": 150}, history, 1.0, 1, available_backends_fn=dict)
+    persist_artifacts(tmp_path, args, task, {"pop_size": 5001}, history, 1.0, 1, available_backends_fn=dict)
 
     records = json.loads((tmp_path / "tuning_history.json").read_text(encoding="utf-8"))
-    assert records[0]["details"]["effective"] == {"pop_size": 136}
-    assert "effective" not in records[1]["details"]
+    assert records[0]["details"]["effective"] == {"pop_size": 5000}
+    assert "effective" not in records[1]["details"] and "effective" not in records[2]["details"]
     summary = json.loads((tmp_path / "tuning_summary.json").read_text(encoding="utf-8"))
-    assert summary["best_config_effective"] == {"pop_size": 136}
+    assert summary["best_config_effective"] == {"pop_size": 5000}
 
 
 def test_tune_records_the_population_pps_ran() -> None:
@@ -214,7 +222,8 @@ def test_tune_records_the_population_pps_ran() -> None:
     from vamos.engine.tuning.racing.bridge_assignments import assignment_adjustments
     from vamos.experiment.cli._tune_smoke import smallest_population
 
-    assert assignment_adjustments("pps", {"pop_size": 150, "n_obj": 3}) == {"pop_size": 136}
+    assert assignment_adjustments("pps", {"pop_size": 5001, "n_obj": 3}) == {"pop_size": 5000}
+    assert assignment_adjustments("pps", {"pop_size": 150, "n_obj": 3}) == {}
     assert assignment_adjustments("pps", {"pop_size": 150, "n_obj": 2}) == {}
     assert (smallest_population("pps", 3), smallest_population("pps", 2)) == (3, 2)
 
@@ -237,7 +246,9 @@ def test_a_moead_run_without_the_record_is_not_verified_as_exact(tmp_path: Path)
 def test_assignment_adjustments_name_only_what_changes() -> None:
     from vamos.engine.tuning.racing.bridge_assignments import assignment_adjustments
 
-    assert assignment_adjustments("moead", {"pop_size": 150, "n_obj": 3}) == {"pop_size": 136}
+    assert assignment_adjustments("moead", {"pop_size": 5001, "n_obj": 3}) == {"pop_size": 5000}
+    assert assignment_adjustments("moead_permutation", {"pop_size": 6000, "n_obj": 3}) == {"pop_size": 5995}
+    assert assignment_adjustments("moead", {"pop_size": 150, "n_obj": 3}) == {}
     assert assignment_adjustments("moead", {"pop_size": 150, "n_obj": 2}) == {}
     assert assignment_adjustments("moead", {"pop_size": 150}) == {}
     assert assignment_adjustments("moead", {"pop_size": 2, "n_obj": 3}) == {}
