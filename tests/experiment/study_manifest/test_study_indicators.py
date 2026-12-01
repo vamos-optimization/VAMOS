@@ -120,7 +120,7 @@ def test_pl_025_the_plan_records_the_policy_of_each_problem() -> None:
     }
     zdt1 = policy["problems"]["zdt1"]
     assert (zdt1["reference_front"]["file"], zdt1["reference_front"]["points"], zdt1["hv_reference_point"]) == (
-        "zdt1.csv",
+        "ZDT1.csv",
         1000,
         [1.1, 1.1],
     )

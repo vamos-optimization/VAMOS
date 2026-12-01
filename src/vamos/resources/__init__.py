@@ -73,24 +73,19 @@ def reference_front_path(name: str) -> Path:
     for base in _reference_front_locations():
         if not base.is_dir():
             continue
-        candidates = (
-            f"{name}.csv",
-            f"{name.lower()}.csv",
-            f"{name.upper()}.csv",
-        )
-        for cand in candidates:
-            p = base / cand
-            if p.is_file():
-                return Path(str(p))
-
-        # Case-insensitive lookup for robustness across filesystems and naming.
+        # Development after 1.5.3: the path names the file as its directory lists it. A case-insensitive
+        # filesystem (Windows, macOS) also opens ZDT1.csv as zdt1.csv, which then named the front differently
+        # on each platform.
         try:
-            entries = tuple(base.iterdir())
+            names = sorted(entry.name for entry in base.iterdir())
         except OSError:
             continue
-        for entry in entries:
-            if entry.name.lower() == target and entry.is_file():
-                return Path(str(entry))
+        candidates = (f"{name}.csv", f"{name.lower()}.csv", f"{name.upper()}.csv")
+        matches = [cand for cand in candidates if cand in names] + [listed for listed in names if listed.lower() == target]
+        for listed in matches:
+            path = base / listed
+            if path.is_file():
+                return Path(str(path))
 
     raise ValueError(f"Unknown reference front '{name}'.")
 

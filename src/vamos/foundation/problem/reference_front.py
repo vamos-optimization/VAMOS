@@ -30,8 +30,9 @@ class ReferenceFront:
         The packaged fronts it was looked up in, ``"vamos"`` or ``"jmetal"`` (see
         :data:`REFERENCE_FRONT_SOURCES`).
     file : pathlib.Path
-        The CSV file read. Its name can be another problem's when two problems share a front, such as
-        ``dtlz2.4d.csv`` for DTLZ3 and DTLZ4 with four objectives.
+        The CSV file read, named as it is packaged on every filesystem (``ZDT1.csv`` for ZDT1). Its name
+        can be another problem's when two problems share a front, such as ``dtlz2.4d.csv`` for DTLZ3 and
+        DTLZ4 with four objectives.
 
     **Development after 1.5.3:** new.
     """
