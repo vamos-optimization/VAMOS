@@ -54,6 +54,23 @@ def test_the_fixed_population_reaches_every_algorithm(name: str) -> None:
     assert config.pop_size == 48
 
 
+@pytest.mark.parametrize("name", sorted(builtin_parameter_space_names()))
+def test_the_recorded_adjustment_is_the_population_the_configuration_runs(name: str) -> None:
+    # assignment_adjustments must name every population that config_from_assignment changes, in every space:
+    # moead_permutation ran 5995 for 6000 with three objectives and recorded nothing (Codex review of #419).
+    from vamos.engine.tuning.racing.bridge_assignments import assignment_adjustments
+
+    space = builtin_parameter_space(name)
+    for n_obj in (2, 3):
+        # 5001 and 6000 have no lattice with three objectives: they run 5000 (the Riesz s-energy set) and 5995.
+        for pop_size in (20, 150, 5001, 6000):
+            assignment = {**space.default_values(), "pop_size": pop_size, "n_obj": n_obj}
+            built = config_from_assignment(name, dict(assignment)).pop_size
+
+            expected = {} if built == pop_size else {"pop_size": built}
+            assert assignment_adjustments(name, assignment) == expected, (n_obj, pop_size)
+
+
 @pytest.mark.parametrize("name", ["nsgaii", "spea2", "smpso", "moead", "rvea"])
 def test_an_assignment_without_a_population_runs_the_default_size(name: str) -> None:
     space = builtin_parameter_space(name)

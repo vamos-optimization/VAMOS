@@ -73,7 +73,7 @@ def assignment_adjustments(algorithm_name: str, assignment: dict[str, Any]) -> d
     try:
         if algo in RVEA_NAMES:
             effective = _rvea_population(assignment)[0]
-        elif algo in MOEAD_NAMES or algo == "pps":
+        elif algo in MOEAD_NAMES or algo in {"moead_permutation", "pps"}:  # MOEAD_NAMES leaves out the permutation space
             effective = _moead_pop_size(assignment)
         else:
             return {}

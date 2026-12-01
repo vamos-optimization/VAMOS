@@ -247,6 +247,7 @@ def test_assignment_adjustments_name_only_what_changes() -> None:
     from vamos.engine.tuning.racing.bridge_assignments import assignment_adjustments
 
     assert assignment_adjustments("moead", {"pop_size": 5001, "n_obj": 3}) == {"pop_size": 5000}
+    assert assignment_adjustments("moead_permutation", {"pop_size": 6000, "n_obj": 3}) == {"pop_size": 5995}
     assert assignment_adjustments("moead", {"pop_size": 150, "n_obj": 3}) == {}
     assert assignment_adjustments("moead", {"pop_size": 150, "n_obj": 2}) == {}
     assert assignment_adjustments("moead", {"pop_size": 150}) == {}
