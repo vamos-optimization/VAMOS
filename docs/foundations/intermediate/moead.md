@@ -68,15 +68,20 @@ VAMOS generates them as jMetal does:
   every vector whose components are multiples of 1/p, for p divisions, which
   gives H = C(p + m − 1, m − 1) vectors. The population must have exactly H
   members, for example 91 for three objectives and p = 12. When no complete
-  lattice has exactly the requested size, VAMOS uses the weight file that jMetal
-  distributes for that size if it ships one (`W3D_100.dat` gives 100 individuals
-  with three objectives), and otherwise stops with an error: a lattice is never
-  truncated, and the population size is never changed behind your back.
+  lattice has exactly the requested size, VAMOS places that many vectors with
+  the Riesz s-energy method (lesson [Reference directions](../advanced/reference-directions.md#weight-files-and-uniformity)),
+  with seed 0, for any size from m to 5000: a lattice is never truncated, and
+  the population size is never changed behind your back. **Development after
+  1.5.3:** VAMOS 1.5.3 used the weight file that jMetal distributes for that
+  size when it shipped one (`W3D_100.dat` for 100 individuals with three
+  objectives) and otherwise stopped with an error; the files now run when
+  `weight_vectors(path=...)` names them.
 
-`MOEADConfig.default(...)` chooses the lattice for you when you give no
-population size: 100 vectors with two objectives, 91 with three and the lattice
-with p = 6 beyond that. `weight_vectors(path=...)` reads your own vectors from
-a file instead.
+`MOEADConfig.default(...)` chooses the population for you when you give none:
+100 vectors with two objectives, the lattice of 91 with three, and 100 Riesz
+s-energy vectors with four or more (**Development after 1.5.3:** the lattice
+with p = 6 before). `weight_vectors(path=...)` reads your own vectors from a
+file instead.
 
 ## Neighbourhoods
 
@@ -278,33 +283,37 @@ aggregation: ('pbi', {'theta': 5.0})
 variant 'de': ('tchebycheff', {})
 2 objectives: pop_size 100, weight vectors {'path': None, 'divisions': 99}
 3 objectives: pop_size 91, weight vectors {'path': None, 'divisions': 12}
-5 objectives: pop_size 210, weight vectors {'path': None, 'divisions': 6}
+5 objectives: pop_size 100, weight vectors {'path': None, 'divisions': None, 'method': 'riesz_energy', 'seed': 0}
 ```
 
 Without `variant`, VAMOS pairs MOEA/D-DE's operators with PBI, its own choice;
 the [MOEA/D lesson](../../algorithms/moead.md#what-the-configuration-means)
 records this and the planned change of default.
 
-With three or more objectives, only some population sizes have weight
-vectors. `moead_populations` lists them; any other `pop_size` needs your own
-vectors, given with `weight_vectors(path=...)`, or the run stops with an error:
+With three or more objectives, every population from the number of
+objectives to 5000 has weight vectors: the lattice when one has that size, and
+otherwise the Riesz s-energy set. `moead_populations` lists them; above 5000
+only the lattices remain, and other sizes need your own vectors, given with
+`weight_vectors(path=...)`:
 
 ```python
 from vamos.algorithms import moead_populations
 
-print("3 objectives:", moead_populations(3, max_pop_size=120))
-print("5 objectives:", moead_populations(5, max_pop_size=300))
+print("5 objectives:", moead_populations(5, max_pop_size=16))
+print("10 objectives, the largest:", moead_populations(10, max_pop_size=6000)[-3:])
 ```
 
 Output:
 
 ```text
-3 objectives: (3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78, 91, 100, 105, 120)
-5 objectives: (5, 15, 35, 70, 126, 210)
+5 objectives: (5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+10 objectives, the largest: (4999, 5000, 5005)
 ```
 
-Every size is a complete lattice except 100 with three objectives, which comes
-from the weight file of jMetal.
+With five objectives, 5 and 15 are the lattices of one and two divisions; the
+other sizes get the Riesz s-energy set. With ten objectives, 5005 is the lattice
+of six divisions. **Development after 1.5.3:** VAMOS 1.5.3 listed only the
+lattices and the sizes of jMetal's files, such as 100 with three objectives.
 
 The aggregation function matters most when the front is not convex. ZDT2 [8]
 has the concave front f₂ = 1 − f₁². With the same operators and budget,

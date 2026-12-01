@@ -62,9 +62,13 @@ keeps at most one solution per vector, so in VAMOS the population must have
 **exactly** H individuals. `n_partitions` sets p (12 by default). A run whose
 `pop_size` differs from H stops before the first evaluation with a
 `ValueError`. `RVEAConfig.default(pop_size=N, n_obj=m)` looks for the lattice
-with exactly N vectors and, when there is none, raises an error naming the two
-nearest valid sizes. Without a population size it uses p = 99 for two
-objectives, 12 for three and 6 for four or more.
+with exactly N vectors and, when there is none, takes the N vectors of the
+Riesz s-energy set instead (lesson
+[Reference directions](reference-directions.md#weight-files-and-uniformity)),
+for N from m to 5000. Without a population size it uses p = 99 for two
+objectives, 12 for three and 6 for four or more. **Development after 1.5.3:**
+without a lattice of N vectors, VAMOS 1.5.3 raised an error naming the two
+nearest valid sizes.
 
 ## Translation and association by angle
 
@@ -195,7 +199,7 @@ Things to try:
 ## In VAMOS
 
 The example first asks `RVEAConfig.default` for a population that matches no
-lattice. It then runs RVEA on WFG4 [6], whose front
+lattice, which gets the Riesz s-energy set. It then runs RVEA on WFG4 [6], whose front
 (f₁/2)² + (f₂/4)² + (f₃/6)² = 1 has very different scales, with and without
 adaptation, and counts how many of the 91 Das and Dennis directions are the
 nearest direction of at least one solution once the front is mapped onto the
@@ -208,10 +212,7 @@ from vamos import optimize
 from vamos.algorithms import RVEAConfig
 from vamos.problems import WFG4
 
-try:
-    RVEAConfig.default(pop_size=100, n_obj=3)
-except ValueError as error:
-    print(error)
+print(RVEAConfig.default(pop_size=100, n_obj=3).reference_vectors)  # no lattice has 100 vectors
 
 problem = WFG4(n_var=12, n_obj=3)  # front: (f₁/2)² + (f₂/4)² + (f₃/6)² = 1
 W = np.array([(i, j, 12 - i - j) for i in range(13) for j in range(13 - i)], dtype=float)
@@ -244,7 +245,7 @@ for adapt_freq in (0.1, None):
 Output:
 
 ```text
-RVEA needs one individual per reference vector, and no Das-Dennis lattice for n_obj=3 has 100 vectors. Use pop_size=91 (12 partitions) or pop_size=105 (13 partitions).
+{'path': None, 'divisions': None, 'method': 'riesz_energy', 'seed': 0}
 adapt_freq=0.1: 91 solutions, 90 of 91 directions occupied
 adapt_freq=None: 91 solutions, 65 of 91 directions occupied
 ```

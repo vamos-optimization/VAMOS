@@ -461,8 +461,12 @@ def test_progress_and_hypervolume_of_a_completed_study(tmp_path: Path) -> None:
 
 
 def test_failed_tasks_are_listed_with_their_failure(tmp_path: Path) -> None:
-    # MOEA/D needs 91 weight vectors for three objectives, so its task fails.
-    study = create_study(_tiny_spec(problems=["dtlz2"], algorithms=["moead"], seeds=[0]), output=tmp_path / "study").run()
+    # MOEA/D reads W3D_8.dat from a weight directory that lacks it, and no lattice has 8 vectors, so its task fails.
+    weights = tmp_path / "weights"
+    weights.mkdir()
+    options = {"moead": {"weight_vectors": {"path": str(weights), "divisions": None}}}
+    spec = _tiny_spec(problems=["dtlz2"], algorithms=["moead"], seeds=[0], algorithm_configs=options)
+    study = create_study(spec, output=tmp_path / "study").run()
 
     progress = study_progress(study.root)
 
@@ -503,8 +507,9 @@ def test_runner_actions_follow_the_study_and_its_runner() -> None:
 
 
 def test_plan_check_explains_an_impossible_population(tmp_path: Path) -> None:
-    # RVEA needs one individual per reference vector: no three-objective lattice has 50 (45 or 55 do).
-    spec = batch_spec(problems=["dtlz2"], algorithms=["rvea"], seeds=[0], max_evaluations=100, pop_size=50, on_error="continue")
+    # RVEA needs one individual per reference vector, and no set of three-objective vectors has 2: a lattice or
+    # the Riesz s-energy set has at least one per objective.
+    spec = batch_spec(problems=["dtlz2"], algorithms=["rvea"], seeds=[0], max_evaluations=100, pop_size=2, on_error="continue")
 
     plan = check_plan(spec, tmp_path / "batch")
 

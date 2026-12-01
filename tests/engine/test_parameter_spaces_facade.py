@@ -74,9 +74,23 @@ def test_a_value_reaches_the_configuration_and_runs() -> None:
 def test_moead_runs_the_largest_population_with_weight_vectors() -> None:
     values = default_configuration(builtin_parameter_space("moead")).to_values()
 
-    assert config_from_values("moead", values, n_obj=3, pop_size=150).to_dict()["pop_size"] == 136
+    # Development after 1.5.3: 150 has weight vectors with three objectives, the Riesz s-energy set (136 before);
+    # above 5000 without a lattice, the largest population that has them.
+    assert config_from_values("moead", values, n_obj=3, pop_size=150).to_dict()["pop_size"] == 150
+    assert config_from_values("moead", values, n_obj=3, pop_size=5001).to_dict()["pop_size"] == 5000
     assert config_from_values("moead", values, pop_size=150).to_dict()["pop_size"] == 150
     assert config_from_values("moead", values).to_dict()["pop_size"] == 100
+
+
+def test_rvea_runs_its_population_with_the_lattice_or_the_riesz_set() -> None:
+    values = default_configuration(builtin_parameter_space("rvea")).to_values()
+
+    # Development after 1.5.3: the lattice of exactly pop_size, or else the Riesz s-energy set (136 before).
+    lattice = config_from_values("rvea", values, n_obj=3, pop_size=91).to_dict()
+    assert (lattice["pop_size"], lattice["n_partitions"], lattice.get("reference_vectors")) == (91, 12, None)
+    riesz = config_from_values("rvea", values, n_obj=3, pop_size=150).to_dict()
+    assert riesz["pop_size"] == 150
+    assert riesz["reference_vectors"] == {"path": None, "divisions": None, "method": "riesz_energy", "seed": 0}
 
 
 def _defaults(name: str = "nsgaii") -> dict[str, Any]:

@@ -124,6 +124,16 @@ def representative_problem(encoding: str, entries: list[ProblemEntry] | None = N
 
 
 def population_rule(algorithm: str, n_obj: int) -> str:
+    """One sentence on the population sizes an algorithm accepts, for the catalog page.
+
+    Development after 1.5.3: MOEA/D, PPS and RVEA with three or more objectives take the Das-Dennis lattice of
+    the population or else the Riesz s-energy set, so any population from ``n_obj`` to 5000 runs.
+    """
+    if algorithm in {"moead", "pps", "rvea"} and n_obj >= 3:
+        return (
+            "Each individual has one weight vector: the Das-Dennis lattice of that size, or else the Riesz "
+            "s-energy set, which has vectors for every population from the number of objectives to 5000."
+        )
     if algorithm in {"nsgaiii", "rvea"}:
         return "The population size equals the number of reference directions for the number of objectives."
     if population_is_derived(algorithm, n_obj):

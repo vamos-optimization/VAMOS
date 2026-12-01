@@ -5,7 +5,7 @@ from typing import Any
 
 import numpy as np
 
-from vamos.engine.algorithm.components.weight_vectors import largest_weighted_population
+from vamos.engine.algorithm.components.weight_vectors import DEFAULT_VECTOR_METHOD, DEFAULT_VECTOR_SEED, largest_weighted_population
 from vamos.engine.algorithm.config import (
     AGEMOEAConfig,
     IBEAConfig,
@@ -106,8 +106,8 @@ def build_nsgaii_config(assignment: dict[str, Any], *, mixed: bool = False) -> N
 def _moead_pop_size(assignment: dict[str, Any]) -> int:
     """The run's ``pop_size``; with ``n_obj`` in the assignment, the largest population up to it that has MOEA/D weights.
 
-    With three or more objectives MOEA/D runs only populations whose weights are a complete
-    Das-Dennis lattice or a packaged jMetal file, which the sampled range does not know about.
+    With three or more objectives MOEA/D runs the populations from ``n_obj`` to 5000, with a Das-Dennis lattice or
+    the Riesz s-energy set, and above 5000 only the lattices, which the sampled range does not know about.
     """
     pop_size = run_pop_size(assignment)
     if "n_obj" in assignment:
@@ -375,26 +375,40 @@ def build_agemoea_config(assignment: dict[str, Any], *, mixed: bool = False) -> 
     return builder.build()
 
 
-def _rvea_population(assignment: dict[str, Any]) -> tuple[int, int]:
-    """RVEA's population and partitions: one individual per direction of a complete Das-Dennis lattice.
+def _rvea_population(assignment: dict[str, Any]) -> tuple[int, int | None]:
+    """RVEA's population and its lattice's partitions, ``None`` for the Riesz s-energy set: one individual per vector.
 
-    The lattice is the largest with at most the run's ``pop_size`` directions (100 without it) for the
-    assignment's ``n_obj`` (two objectives without it). An assignment with ``n_partitions``, saved from
-    a space of VAMOS 1.2.1, keeps that lattice.
+    An assignment with ``n_partitions``, saved from a space of VAMOS 1.2.1, keeps that lattice. Otherwise
+    RVEA runs the run's ``pop_size`` (100 without it) for the assignment's ``n_obj`` (two objectives
+    without it) as its default configuration does: the Das-Dennis lattice of exactly that size, or else
+    the Riesz s-energy set of seed 0, which has from ``n_obj`` to 5000 vectors. Above 5000 without a
+    lattice it runs what MOEA/D runs, the larger of 5000 and the largest lattice that fits (see
+    :func:`~vamos.engine.algorithm.components.weight_vectors.largest_weighted_population`).
+
+    Development after 1.5.3: VAMOS 1.5.3 ran the largest lattice with at most ``pop_size`` directions,
+    136 for 150 with three objectives.
     """
     n_obj = max(2, int(assignment.get("n_obj", 2)))
     if "n_partitions" in assignment:
         n_partitions = int(assignment["n_partitions"])
-    else:
-        n_partitions = largest_lattice_divisions(run_pop_size(assignment), n_obj)
-    return lattice_size(n_obj, n_partitions), n_partitions
+        return lattice_size(n_obj, n_partitions), n_partitions
+    pop_size = run_pop_size(assignment)
+    if n_obj >= 3:
+        pop_size = largest_weighted_population(pop_size, n_obj)
+    divisions = largest_lattice_divisions(pop_size, n_obj)
+    return pop_size, (divisions if lattice_size(n_obj, divisions) == pop_size else None)
 
 
 def build_rvea_config(assignment: dict[str, Any], *, mixed: bool = False) -> RVEAConfig:
     builder = RVEAConfig.builder()
     pop_size, n_partitions = _rvea_population(assignment)
     builder.pop_size(pop_size)
-    builder.n_partitions(n_partitions)
+    if n_partitions is None:
+        # Development after 1.5.3: no lattice has pop_size vectors, so the Riesz s-energy set of seed 0, as
+        # RVEAConfig.default(pop_size=...) takes.
+        builder.reference_vectors(method=DEFAULT_VECTOR_METHOD, seed=DEFAULT_VECTOR_SEED)
+    else:
+        builder.n_partitions(n_partitions)
     builder.alpha(float(assignment.get("alpha", 2.0)))
     builder.adapt_freq(float(assignment.get("adapt_freq", 0.1)))
     apply_initializer(builder, assignment, pop_size)
