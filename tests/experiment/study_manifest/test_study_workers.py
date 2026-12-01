@@ -60,6 +60,64 @@ def _no_coordination_left(root: Path) -> None:
     assert live_workers(root) == []
 
 
+# A worker entry point whose optimizations wait at a gate that the test opens. Monkeypatching cannot reach
+# worker processes, so the owner starts this module in place of the real one. The first optimization to
+# take the "first" token runs at once; every other one waits until "open" exists. The tests therefore decide
+# when work finishes, whatever the runner's speed.
+_GATED_WORKER = """
+import os
+import time
+from pathlib import Path
+
+import vamos.experiment.study.execution as execution
+from vamos.experiment.study.worker import main
+
+gate = Path(os.environ["VAMOS_TEST_STUDY_GATE"])
+optimize = execution._execute_optimization
+
+
+def gated(reconstructed, *, root):
+    try:
+        os.close(os.open(gate / "first", os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+    except FileExistsError:
+        deadline = time.monotonic() + 600
+        while not (gate / "open").exists() and time.monotonic() < deadline:
+            time.sleep(0.05)  # A cancellation request interrupts this wait in the worker.
+    return optimize(reconstructed, root=root)
+
+
+execution._execute_optimization = gated
+raise SystemExit(main())
+"""
+
+# `vamos study run STUDY --workers 2 --json`, whose workers run the gated module.
+_GATED_OWNER = """
+import sys
+
+from vamos.experiment.cli.main import main
+from vamos.experiment.study import workers
+
+workers.WORKER_MODULE = "vamos_gated_study_worker"
+sys.argv = ["vamos", "study", "run", sys.argv[1], "--workers", "2", "--json"]
+main()
+"""
+
+
+def _gated_runner(root: Path, gate: Path, *, hold_all: bool = False, **options: Any) -> subprocess.Popen[Any]:
+    """Run the study with two gated workers; ``gate`` holds the gate's files and the worker module.
+
+    With ``hold_all``, the "first" token exists before anything starts, so every optimization waits.
+    """
+    gate.mkdir()
+    (gate / "vamos_gated_study_worker.py").write_text(_GATED_WORKER, encoding="utf-8")
+    if hold_all:
+        (gate / "first").touch()
+    environment = os.environ.copy()
+    environment["VAMOS_TEST_STUDY_GATE"] = str(gate)
+    environment["PYTHONPATH"] = os.pathsep.join(filter(None, [str(gate), environment.get("PYTHONPATH")]))
+    return subprocess.Popen([sys.executable, "-c", _GATED_OWNER, str(root)], env=environment, **options)
+
+
 def _await_workers_end(root: Path) -> None:
     """Wait until the workers of a killed owner ended; kill any that lingers, by PID, and fail."""
     deadline = time.monotonic() + 120.0
@@ -70,7 +128,7 @@ def _await_workers_end(root: Path) -> None:
     psutil = pytest.importorskip("psutil")
     for process in psutil.process_iter(["cmdline"]):
         command = " ".join(process.info.get("cmdline") or [])
-        if "vamos.experiment.study.worker" in command and str(root) in command:
+        if "--owner" in command and str(root) in command:
             process.kill()
     pytest.fail("worker processes outlived their owner")
 
@@ -134,14 +192,10 @@ def test_workers_store_the_indicators_of_a_sequential_run(tmp_path: Path) -> Non
 
 def test_progress_is_readable_from_another_process_and_a_cancellation_request_stops_a_running_study(tmp_path: Path) -> None:
     root = tmp_path / "study"
-    vamos.create_study(_spec(tuple(range(6)), 3000), output=root)
-    runner = subprocess.Popen(
-        _study_command("run", str(root), "--workers", "2", "--json"),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        env=os.environ.copy(),
-    )
+    gate = tmp_path / "gate"
+    vamos.create_study(_spec(tuple(range(6)), 200), output=root)
+    # One task runs; the others wait at the gate, so the cancellation lands while work is left on any runner.
+    runner = _gated_runner(root, gate, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     progress: list[dict[str, Any]] = []
     try:
         deadline = time.monotonic() + _WAIT_SECONDS
@@ -155,8 +209,10 @@ def test_progress_is_readable_from_another_process_and_a_cancellation_request_st
         cancel = subprocess.run(
             _study_command("cancel", str(root), "--json"), capture_output=True, text=True, timeout=_WAIT_SECONDS, env=os.environ.copy()
         )
+        (gate / "open").touch()  # The workers stop their waiting tasks anyway; nothing may wait forever.
         output, errors = runner.communicate(timeout=_WAIT_SECONDS)
     finally:
+        (gate / "open").touch()
         if runner.poll() is None:
             runner.kill()
             runner.wait()
@@ -172,7 +228,7 @@ def test_progress_is_readable_from_another_process_and_a_cancellation_request_st
     study = vamos.load_study(root)
     states = [task.state for task in study.tasks]
     assert study.status == "cancelled"
-    assert "succeeded" in states and "cancelled" in states
+    assert states.count("succeeded") == 1 and "cancelled" in states
     assert not {"pending", "running"}.intersection(states)
     cancelled_attempts = [attempt for attempt in study.attempts if attempt.status == "cancelled"]
     assert all(attempt.run_reference is None for attempt in cancelled_attempts)
@@ -183,18 +239,15 @@ def test_progress_is_readable_from_another_process_and_a_cancellation_request_st
 
 def test_a_killed_owner_leaves_a_study_that_resume_recovers_with_workers(tmp_path: Path) -> None:
     root = tmp_path / "study"
-    vamos.create_study(_spec(tuple(range(4)), 3000), output=root)
-    runner = subprocess.Popen(
-        _study_command("run", str(root), "--workers", "2", "--json"),
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        env=os.environ.copy(),
-    )
+    gate = tmp_path / "gate"
+    vamos.create_study(_spec(tuple(range(4)), 200), output=root)
+    # Every task waits at the gate, so both claimed ones are still open when the owner dies.
+    runner = _gated_runner(root, gate, hold_all=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         deadline = time.monotonic() + _WAIT_SECONDS
-        while not list((root / "coordination" / "leases").glob("*.json")) and time.monotonic() < deadline:
+        while len(list((root / "coordination" / "leases").glob("*.json"))) < 2 and time.monotonic() < deadline:
             time.sleep(0.05)
-        assert list((root / "coordination" / "leases").glob("*.json")), "no worker claimed a task"
+        assert len(list((root / "coordination" / "leases").glob("*.json"))) == 2, "both workers claim a task"
     finally:
         runner.kill()  # A forced death: the owner writes nothing more.
         runner.wait()
@@ -203,6 +256,7 @@ def test_a_killed_owner_leaves_a_study_that_resume_recovers_with_workers(tmp_pat
     crashed = vamos.load_study(root)
     assert crashed.status == "running"
     abandoned = {attempt.task_id for attempt in crashed.attempts if attempt.status in {"created", "running"}}
+    assert len(abandoned) == 2 and not any(task.state == "succeeded" for task in crashed.tasks)
 
     resumed = crashed.resume(workers=2)
 

@@ -339,22 +339,33 @@ def test_study_lock_waiters_never_break_a_live_lock_and_give_up_on_a_holder_that
     holder = coordination.StudyLock(root, _OTHER_WORKER)
     waiter = coordination.StudyLock(root, "22222222-2222-4222-8222-222222222222")
     acquired: list[float] = []
+    record = root / "coordination" / "study.lock"
 
     def wait_for_lock() -> None:
         started = time.monotonic()
         with waiter.held():
             acquired.append(time.monotonic() - started)
 
-    monkeypatch.setattr(coordination, "_RENEW_SECONDS", 0.05)
-    monkeypatch.setattr(coordination, "LOCK_EXPIRY_SECONDS", 0.3)
+    # A waiter never takes a held lock whose record is current; no timing decides this.
     with holder.held():
         thread = threading.Thread(target=wait_for_lock)
         thread.start()
-        time.sleep(1.0)  # Several expiries pass, but the holder renews: the waiter keeps waiting.
+        time.sleep(1.0)
         assert acquired == []
     thread.join(timeout=30)
     assert len(acquired) == 1 and acquired[0] >= 0.9
 
+    # The holder renews its record while it holds the lock, so a live holder's record stays current.
+    monkeypatch.setattr(coordination, "_RENEW_SECONDS", 0.05)
+    with holder.held():
+        first = json.loads(record.read_bytes())["expires_at"]
+        deadline = time.monotonic() + 30
+        while json.loads(record.read_bytes())["expires_at"] == first and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert json.loads(record.read_bytes())["expires_at"] > first
+
+    # A waiter gives up only on a holder that stopped renewing and let its record expire.
+    monkeypatch.setattr(coordination, "LOCK_EXPIRY_SECONDS", 0.3)
     monkeypatch.setattr(coordination, "_RENEW_SECONDS", 3600.0)
     stuck = coordination.StudyLock(root, _OTHER_WORKER)
     with stuck.held():
