@@ -22,6 +22,7 @@ from vamos.engine.algorithm.components.vector_files import (
     read_weight_vectors,
     vector_digest,
     vector_source,
+    warn_repeated_vectors,
 )
 from vamos.engine.reference_directions import (
     FloatArray,
@@ -156,7 +157,7 @@ def _load_or_generate_jmetalpy_weights(
         # No complete lattice has pop_size vectors: use the jMetal weights VAMOS ships for it, if any.
         packaged = _packaged_weights(n_obj, pop_size)
         if packaged is not None:
-            return packaged
+            return warn_repeated_vectors(packaged, f"The packaged weight file 'W{n_obj}D_{pop_size}.dat'")
     if weight_path is not None and os.path.exists(weight_path):
         weights = _checked_digest(read_weight_vectors(weight_path, n_obj), weight_path, sha256)
         if weights.shape[0] != pop_size:
