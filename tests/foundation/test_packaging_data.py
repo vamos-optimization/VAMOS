@@ -1,5 +1,7 @@
 from importlib import resources
 
+import numpy as np
+
 import vamos.resources as data_module
 from vamos.foundation.core.hv_stop import build_hv_stop_config
 from vamos.foundation.problem.tsplib import load_tsplib_coords
@@ -100,3 +102,16 @@ def test_tuning_space_grammars_packaged_and_accessible():
     names = sorted(entry.name for entry in grammars.iterdir() if entry.name.endswith(".yaml"))
     assert len(names) == 65 and "nsgaii.yaml" in names
     assert grammars.joinpath("nsgaii.yaml").read_text(encoding="utf-8").count("schema: vamos.parameter-space") == 1
+
+
+def test_reference_front_path_names_the_file_as_listed(monkeypatch, tmp_path):
+    # Development after 1.5.3: the name of the file in its directory, whatever the casing asked for and the filesystem.
+    fronts = tmp_path / "fronts"
+    fronts.mkdir()
+    np.savetxt(fronts / "Mixed.2d.csv", [[0.0, 1.0]], delimiter=",")
+    np.savetxt(fronts / "lower.csv", [[0.0, 1.0]], delimiter=",")
+    monkeypatch.setattr(data_module, "_reference_front_locations", lambda: [fronts])
+
+    assert data_module.reference_front_path("mixed.2d").name == "Mixed.2d.csv"
+    assert data_module.reference_front_path("MIXED.2D").name == "Mixed.2d.csv"
+    assert data_module.reference_front_path("LOWER").name == "lower.csv"

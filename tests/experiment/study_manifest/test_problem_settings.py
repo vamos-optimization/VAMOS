@@ -231,3 +231,23 @@ def test_summary_csv_names_each_entry(tmp_path: Path) -> None:
         ("vamos.problem:dtlz2@1", "dtlz2-3"),
         ("vamos.problem:dtlz2@1", "dtlz2-5"),
     ]
+
+
+def test_one_label_on_problems_of_two_studies_is_two_groups(tmp_path: Path) -> None:
+    from vamos.experiment.study_analysis import SummarySource, derive_summary_rows
+
+    def source(problem: str) -> SummarySource:
+        spec = _spec(problems=[{"problem": problem, "label": "test"}], algorithms=["nsgaii"])
+        completed = vamos.create_study(spec, output=tmp_path / problem).run()
+        return SummarySource(completed.root, completed.summarize(), {"study": problem})
+
+    zdt1, zdt2 = source("zdt1"), source("zdt2")
+    together = derive_summary_rows([zdt1, zdt2])
+
+    # Labels are unique within a study only: each problem keeps the references of its own runs.
+    for study in (zdt1, zdt2):
+        alone = derive_summary_rows([study])
+        rows = [row for row in together if row["study"] == study.annotations["study"]]
+        assert [row["hv_reference"] for row in rows] == [row["hv_reference"] for row in alone]
+        assert [row["hv"] for row in rows] == [row["hv"] for row in alone]
+    assert {row["problem"] for row in together} == {"test"}

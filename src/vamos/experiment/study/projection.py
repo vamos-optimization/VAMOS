@@ -8,7 +8,9 @@ from typing import Any, cast
 
 from vamos.experiment.artifacts.models import RunManifest, StoredRun, deep_freeze
 
+from .contenders import contenders
 from .errors import StudyError
+from .indicator_records import indicator_metrics
 from .loading import load_study_projection
 from .matrix import matrix_cell, problem_settings
 from .models import AttemptRecord, PlanTask, Study, TaskRecord
@@ -107,7 +109,7 @@ def _report(study: Study, runs: Mapping[str, StoredRun], issues: tuple[StudyIssu
 def _summary(study: Study, runs: Mapping[str, StoredRun], issues: tuple[StudyIssue, ...]) -> StudySummary:
     tasks = {item.task_id: item for item in study.tasks}
     attempts = _attempts_by_task(study.attempts)
-    labels = _problem_labels(study)
+    labels = _matrix_labels(study)
     rows = tuple(
         _summary_row(
             study,
@@ -115,7 +117,7 @@ def _summary(study: Study, runs: Mapping[str, StoredRun], issues: tuple[StudyIss
             tasks[plan_task.task_id],
             attempts.get(plan_task.task_id, ()),
             runs,
-            labels.get(plan_task.plan_index),
+            *labels.get(plan_task.plan_index, (None, None)),
         )
         for plan_task in sorted(study.plan.tasks, key=lambda item: item.plan_index)
     )
@@ -158,6 +160,7 @@ def _summary_row(
     attempts: tuple[AttemptRecord, ...],
     runs: Mapping[str, StoredRun],
     problem_label: str | None,
+    contender: str | None,
 ) -> StudySummaryRow:
     latest = attempts[-1] if attempts else None
     selected = next((item for item in attempts if item.attempt_id == task.selected_success_attempt_id), None)
@@ -168,6 +171,10 @@ def _summary_row(
     resolved = plan_task.resolved_run_spec
     outcome = _mapping(manifest.get("outcome")) if manifest is not None else {}
     metrics = _frozen_mapping(outcome.get("metrics")) if manifest is not None else None
+    # Development after 1.5.3: the indicators the selected attempt recorded, read and never computed here.
+    indicators = selected.indicators if selected is not None and manifest is not None else None
+    if indicators is not None:
+        metrics = _frozen_mapping({**(metrics or {}), **indicator_metrics(indicators)})
     failure = reported.failure if reported is not None else task.reason
     selected_reference = selected.run_reference if selected is not None else None
     return StudySummaryRow(
@@ -200,17 +207,20 @@ def _summary_row(
         metrics=metrics,
         run_manifest_sha256=_manifest_hash(manifest),
         problem_label=problem_label,
+        contender=contender,
+        indicators=indicators,
     )
 
 
-def _problem_labels(study: Study) -> dict[int, str]:
-    """The label of each task's problem entry by plan index, read from the stored spec and plan."""
+def _matrix_labels(study: Study) -> dict[int, tuple[str, str]]:
+    """Each task's problem label and contender by plan index, read from the stored spec and plan."""
     settings = problem_settings(study.spec)
-    labels: dict[int, str] = {}
+    entries = contenders(study.spec)
+    labels: dict[int, tuple[str, str]] = {}
     for task in study.plan.tasks:
         cell = matrix_cell(study.spec, task.plan_index, study.plan.task_count)
         if cell is not None:
-            labels[task.plan_index] = settings[cell[0]].label
+            labels[task.plan_index] = (settings[cell[0]].label, entries[cell[1]].name)
     return labels
 
 

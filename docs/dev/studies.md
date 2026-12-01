@@ -85,6 +85,44 @@ anything. A spec written with names alone keeps the VAMOS 1.5.3 plan and task
 IDs, which `test_plain_spec_identities.py` checks against identities recorded
 with 1.5.3.
 
+**Development after 1.5.3:** `algorithms` is a sequence of algorithm names or a
+mapping from contender names to contenders (`vamos.experiment.study.contenders`),
+each `{"algorithm", "config"}` or `{"algorithm", "space", "values"}`. `StudySpec`
+checks their structure and orders them by name, the order canonical JSON stores.
+Planning (`contender_planning.py`) checks what depends on the installed VAMOS:
+the algorithm, a name that is another algorithm's, the built-in parameter space
+and its values. It turns a space configuration into the algorithm's
+configuration with `config_from_assignment`, completed with the task's
+population (the study's `pop_size`, or the default VAMOS computes for the
+problem) and number of objectives, and applies it like a contender's `config`,
+over the default configuration, which it sizes with the population the
+configuration resolves (RVEA's bridge runs the largest lattice up to the study's
+population, 91 for 100 individuals and three objectives). NSGA-III's bridge leaves the reference
+directions to the run (`{}`), so planning drops that field and freezes the
+lattice that the default derives from the population. The resolved run spec records the
+result, so replay never reads the grammar. A contender's name, like a problem
+label, stays out of task identity; summary rows report it as `contender`.
+
+**Development after 1.5.3:** `StudySpec.indicators` and `reference_front` ask
+for quality indicators (`vamos.experiment.study.indicators`). Planning freezes
+one policy per problem label in the plan's optional `indicators` object: the
+names, the reference-front source, the front, reference-point and
+normalization rules, and per problem its packaged front (file, SHA-256, points)
+and hypervolume reference point, or the reason it has none. When a run
+succeeds, execution and the reconciliation that recovers a published run
+compute the values from the verified stored run under that policy, before the
+`attempt_succeeded` event. The event payload and the terminal attempt record
+carry them as an optional `indicators` object, so a journal ahead of its
+checkpoints derives them and a retry records its own run's values. The summary
+projection only reads them (`indicator_records.py` checks both stored forms).
+The RunManifest is unchanged: the values are study records about a run, not
+part of its canonical truth. A value is never made up: an indicator without one
+records why, from planning (`NO_REFERENCE_FRONT`, `PROBLEM_OPTIONS`,
+`INVALID_REFERENCE_FRONT`) or from the run (`REFERENCE_FRONT_CHANGED`,
+`NO_FEASIBLE_SOLUTION` for the distance indicators, `INVALID_RUN_FRONT`,
+`UNDEFINED_VALUE`, `INDICATOR_FAILED`), and a computation error never fails the
+task.
+
 JSON mode emits one `vamos.study-command-result` version `1.0.0` document for
 every command. Planning does not create a study or run a task. Creation freezes
 the exact same plan and remains separate from execution. Mutating commands

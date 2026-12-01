@@ -18,6 +18,7 @@ from .commits import append_event, checkpoint_attempt, checkpoint_manifest, chec
 from .documents import attempt_document, manifest_checkpoint_document, semantic_hash, task_checkpoint_document
 from .errors import ReferencedRunCorruptError
 from .failure_policy import complete_running, pause_after_task_failure, pause_with_runnable_work
+from .indicators import indicator_plan
 from .loading import reload_study
 from .models import AttemptRecord, AttemptReference, PlanTask, Study, TaskRecord
 from .serialization import stored_document_bytes
@@ -266,6 +267,8 @@ def _commit_interrupted(study: Study, attempt: AttemptRecord) -> None:
 def _commit_recovered_run(study: Study, attempt: AttemptRecord, stored: StoredRun) -> None:
     reference = run_reference(stored, study_root=study.root)
     failure = _recovered_failure(stored) if stored.status == "failed" else None
+    plan = indicator_plan(study) if stored.status == "succeeded" else None
+    indicators = plan.compute(attempt.task_id, stored) if plan is not None else None
     with commit_section():
         event = append_event(
             study.root,
@@ -277,7 +280,12 @@ def _commit_recovered_run(study: Study, attempt: AttemptRecord, stored: StoredRu
             transition_to=cast(Any, stored.status),
             execution_id=attempt.execution_id,
             reason=failure,
-            payload={"task_id": attempt.task_id, "run_reference": reference, **({"failure": failure} if failure else {})},
+            payload={
+                "task_id": attempt.task_id,
+                "run_reference": reference,
+                **({"failure": failure} if failure else {}),
+                **({"indicators": indicators} if indicators else {}),
+            },
         )
         timestamps = dict(attempt.timestamps)
         timestamps["completed_at"] = event.timestamp
@@ -289,6 +297,7 @@ def _commit_recovered_run(study: Study, attempt: AttemptRecord, stored: StoredRu
                 timestamps=deep_freeze(timestamps),
                 failure=failure,
                 run_reference=reference,
+                indicators=indicators,
             ),
         )
         task = _task(study, attempt.task_id)

@@ -8,6 +8,7 @@ from typing import cast
 
 from vamos.experiment.artifacts.errors import ArtifactResourceLimitError, DuplicateJSONKeyError, RunArtifactError
 from vamos.experiment.artifacts.jsonio import load_json_file
+from vamos.experiment.study.contenders import Contenders
 from vamos.experiment.study.errors import InvalidStudySpecError
 from vamos.experiment.study.matrix import ProblemEntry
 from vamos.experiment.study.models import OnErrorPolicy, StudySpec
@@ -28,6 +29,8 @@ _SPEC_FIELDS = {
     "max_attempts_per_task",
     "labels",
     "metadata",
+    "indicators",
+    "reference_front",
 }
 _REQUIRED_SPEC_FIELDS = {"problems", "algorithms", "seeds"}
 
@@ -68,7 +71,7 @@ def load_study_spec(path: Path) -> StudySpec:
 def _construct_spec(value: Mapping[str, object]) -> StudySpec:
     return StudySpec(
         problems=cast(Sequence[ProblemEntry], value["problems"]),
-        algorithms=cast(Sequence[str], value["algorithms"]),
+        algorithms=cast(Sequence[str] | Contenders, value["algorithms"]),
         seeds=cast(Sequence[int], value["seeds"]),
         max_evaluations=cast(int | None, value.get("max_evaluations")),
         pop_size=cast(int | None, value.get("pop_size")),
@@ -82,6 +85,8 @@ def _construct_spec(value: Mapping[str, object]) -> StudySpec:
         max_attempts_per_task=cast(int, value.get("max_attempts_per_task", 3)),
         labels=cast(Mapping[str, object] | None, value.get("labels")),
         metadata=cast(Mapping[str, object] | None, value.get("metadata")),
+        indicators=cast(Sequence[str], value.get("indicators", ())),
+        reference_front=cast(str, value.get("reference_front", "vamos")),
     )
 
 

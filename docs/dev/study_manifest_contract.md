@@ -188,6 +188,22 @@ gives one, is presentation: it is unique within a study, never enters a task or
 plan identity, and summary rows report it as `problem_label`. A spec without
 entry objects is byte-identical to its VAMOS 1.5.3 form.
 
+Development after 1.5.3: `matrix.algorithms` is an array of algorithm names or
+an object from contender names to contenders, each with exactly `algorithm` and
+either an optional nonempty `config` or both `space` and `values`; `auto`, in
+any case, is not a contender name, since it names the list form's automatic
+selection. Canonical
+JSON orders contenders by name, and so does the plan's `plan_index`. Planning
+turns `space` and `values` into the algorithm's configuration; the resolved run
+spec records it and never the space. With contenders, `run_defaults.algorithm_configs`
+is empty. A contender's name never enters a task or plan identity, and summary
+rows report it as `contender`.
+
+Development after 1.5.3: a spec that computes quality indicators has an
+optional top-level `indicators` object with exactly `names` (distinct canonical
+indicator names) and `reference_front` (`vamos` or `jmetal`); a spec without
+indicators has no such field and keeps its VAMOS 1.5.3 bytes.
+
 ### 5.2 ResolvedStudyPlan
 
 Resolution occurs once, before output publication. Every plan task contains the
@@ -201,6 +217,15 @@ Plan tasks are serialized in ascending `task_id` order.
 Each task's `plan_index` is its position in the product of the problem,
 algorithm and seed entries, in that order, which lets a data-only projection
 find its matrix entries in the stored spec.
+Development after 1.5.3: the plan of a study that computes indicators has an
+optional `indicators` object, the frozen policy: `names`,
+`reference_front_source`, `front` (`non_dominated_feasible`),
+`hv_reference_point` (`reference_front_nadir_plus_10_percent_of_range`),
+`normalization` (`none`) and `problems`, one entry per problem label with the
+packaged reference front's file name, SHA-256 and number of points, the
+hypervolume reference point, or the reason (`NO_REFERENCE_FRONT`,
+`PROBLEM_OPTIONS`, `INVALID_REFERENCE_FRONT`) that it has none. The plan ID still hashes only the task
+IDs, so the policy never changes a plan or task identity.
 This is the sole pre-execution owner of resolved run input inside the study;
 StudyManifest, TaskRecord, and AttemptRecord refer to its hash rather than copy
 it. A produced RunManifest independently owns the actual run's requested and
@@ -640,6 +665,17 @@ environment documents, provenance, outcome, or replay evidence. Fast indexes
 may cache bounded scalar status/metric values, but readers verify them against
 the run and never treat them as authority.
 
+Development after 1.5.3: the quality indicators that a study computes are
+study records, not RunManifest truth. When a run succeeds, and when
+reconciliation recovers a published successful run, the study computes them
+from the verified stored run under the plan's policy, before the
+`attempt_succeeded` event. That event's payload and the terminal attempt record
+carry them as an optional `indicators` object, one `{value, reason}` pair per
+indicator: a finite value and a null reason, or a null value and a bounded
+reason. Only a succeeded attempt has one, and the journal check, the record
+decoder and the plan decoder reject any other form. The RunManifest and its
+schema are unchanged.
+
 Success publication order is: canonical run directory atomically published;
 run verified; IDs/hashes matched; success event committed; terminal attempt and
 task/root checkpoints updated. Failed publication follows the same order with a
@@ -668,7 +704,10 @@ cancelled, and skipped tasks remain explicit. Aggregation calls canonical study
 and run readers; it does not infer from directory names. Deleting every derived
 file changes neither inspection nor resume. The in-memory summary uses the
 persisted effective-state update timestamp as its deterministic generation
-timestamp.
+timestamp. Development after 1.5.3: a row's `metrics` adds the selected
+attempt's recorded indicator values to the run's own metrics, and its
+`indicators` field gives each value or reason; the projection reads them and
+never computes one.
 
 ## 19. Public Python API
 
@@ -855,4 +894,4 @@ reconciles the ended prior single-process owner immediately; no lease expiry is
 modeled. SA-038 is limited to detectable same-process reentry refusal. Durable
 locks and live cross-process ownership remain Goal 6 work.
 Read-only planning uses the same resolver as creation and is governed by the separate
-[PL-001 through PL-023 specification](study_plan_acceptance_tests.md).
+[PL-001 through PL-025 specification](study_plan_acceptance_tests.md).

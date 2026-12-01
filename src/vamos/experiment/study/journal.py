@@ -12,6 +12,7 @@ from vamos.experiment.artifacts.models import LoadLimits, deep_freeze
 
 from .checkpoint_projection import EffectiveStudyState, project_effective_study, validate_pristine_created_state
 from .errors import StudyIntegrityError
+from .indicator_records import check_indicator_record
 from .models import (
     AttemptRecord,
     AttemptState,
@@ -368,6 +369,7 @@ def _apply_terminal_attempt(
         timestamps=deep_freeze(timestamps),
         failure=payload.get("failure"),
         run_reference=payload.get("run_reference"),
+        indicators=payload.get("indicators"),
     )
     task_current = state.task_states.get(task_id)
     if task_current != "running" and not (target == "cancelled" and task_current == "pending"):
@@ -402,6 +404,8 @@ def _terminal_payload(
             _integrity("INVALID_TERMINAL_EVENT", "study_event", "bounded reason and empty payload", event)
         return cast(Mapping[str, Any], deep_freeze({"failure": None, "run_reference": None}))
     expected_fields = {"task_id", "run_reference"} | ({"failure"} if status == "failed" else set())
+    # Development after 1.5.3: a success carries its run's indicators when the study computes them.
+    expected_fields |= {"indicators"} if status == "succeeded" and "indicators" in payload else set()
     if set(payload) != expected_fields or payload.get("task_id") != task_id:
         _integrity("INVALID_TERMINAL_EVENT", "study_event", sorted(expected_fields), dict(payload))
     reference = payload.get("run_reference")
@@ -421,6 +425,11 @@ def _terminal_payload(
     failure = payload.get("failure")
     if status == "failed" and not isinstance(failure, Mapping):
         _integrity("INVALID_TERMINAL_EVENT", "study_event", "sanitized failure object", failure)
+    if "indicators" in payload:
+        try:
+            check_indicator_record(payload["indicators"])
+        except ValueError as exc:
+            _integrity("INVALID_TERMINAL_EVENT", "study_event", "indicator values or reasons", str(exc))
     if status == "succeeded" and event.reason is not None:
         _integrity("INVALID_TERMINAL_EVENT", "study_event", "no success reason", event.reason)
     if status == "failed" and event.reason != failure:

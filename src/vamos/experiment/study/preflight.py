@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, cast
 
+from vamos.experiment.artifacts.models import deep_thaw
+
 from .errors import StudyError
 from .loading import load_study
 from .models import OnErrorPolicy, ResolvedStudyPlan, StudySpec
@@ -137,6 +139,8 @@ class StudyPlanReport:
             "warnings": list(self.warnings),
             "errors": [error.as_dict() for error in self.errors],
             "next_actions": list(self.next_actions),
+            # Development after 1.5.3: the frozen indicator policy of a study that computes indicators.
+            **({"indicators": deep_thaw(self.plan.indicators)} if self.plan.indicators is not None else {}),
         }
 
 
