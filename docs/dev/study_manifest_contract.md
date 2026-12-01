@@ -1,6 +1,6 @@
 # VAMOS durable study and StudyManifest v1 contract
 
-Status: approved pre-release contract; create/load, sequential execution, failure policy, cancellation, reconciliation, resume, retry, inspection, summary projection/output, and the single-owner lifecycle CLI implemented
+Status: approved pre-release contract; create/load, sequential execution, failure policy, cancellation, reconciliation, resume, retry, inspection, summary projection/output, and the single-owner lifecycle CLI implemented; development after 1.5.3: local coordinated execution (study lock, task leases, heartbeats, fencing, lease reclaim, worker processes, and cross-process cancellation) implemented
 
 Primary document identity: `vamos.study-manifest`
 
@@ -23,6 +23,11 @@ shared immutable `Study.inspect()`/`Study.summarize()` projection, and the
 single-owner lifecycle CLI with explicit derived summary output, and canonical
 package/research caller integration are implemented. Locks, leases, and
 parallelism remain deferred.
+
+**Development after 1.5.3:** the local coordination of §15 is implemented:
+the study lock, task leases with heartbeats and fencing, lease reclaim, worker
+processes, and cross-process cancellation (§15.1 and §27). Distributed
+coordination remains deferred.
 
 VAMOS 1.0.0 establishes version `1.0.0` as the first public study schema. There is no
 second reader, detector, fallback layout, alias, or deprecation period. Git
@@ -48,7 +53,9 @@ that format and never redefines it.
 ### Non-goals
 
 The current bounded implementation does not provide parallel workers,
-distributed coordination, new algorithms, or statistical reporting. It does
+distributed coordination, new algorithms, or statistical reporting.
+**Development after 1.5.3:** local worker processes are implemented;
+distributed coordination is still a non-goal of this implementation. It does
 not support plan mutation, successful-task force retry, custom-code loading,
 or a second persisted format.
 
@@ -109,7 +116,11 @@ freshly loaded immutable `Study`. It executes in ascending `task_id` order;
 with full verification before `attempt_succeeded` enters the journal.
 
 This slice deliberately has no coordination path, lock, lease, heartbeat,
-worker identity, cross-process ownership guarantee, or parallelism. The CLI is
+worker identity, cross-process ownership guarantee, or parallelism.
+**Development after 1.5.3:** every execution now claims and commits under
+the coordination of §15.1, and `run`, `resume`, and `retry` accept an optional
+`workers` count; without it, execution stays sequential in the calling
+process and keeps every rule of this section. The CLI is
 a thin consumer of this service and explicit summary files remain derived.
 Cancellation is durable but limited to an idle transition or a
 cooperative request in the active runner's process. Obvious same-process
@@ -389,6 +400,21 @@ An infrastructure failure is not a task failure. If canonical state is still
 writable it transitions the study to `failed`; otherwise the next data-only load
 reports corruption without pretending that a transition committed.
 
+**Development after 1.5.3:** a cancellation request is a durable operational
+file, `coordination/cancel.json`, that names the execution it cancels. Any
+process may write it under the study lock; `Study.cancel()` writes it when a
+live process runs the study and cancels an idle study at once, as before. Every
+process of the execution checks the request before each claim and after each
+optimization; a worker process also checks it every quarter second and then
+interrupts the optimization in progress, while a study run without workers
+stops at its next check. The process that holds a task's lease records that
+attempt `cancelled` without a run; the owner, once its workers ended, settles
+the attempts of ended workers (§15.1), cancels every unclaimed task, commits
+`study_cancelled`, and deletes the request. A request whose owner died is
+honored by the next `resume` or `retry`, and `cancel()` on a running study that
+no live process runs reconciles it first. Ctrl+C in the owning process writes
+the same request with the code `PROCESS_INTERRUPTION`.
+
 ## 10. Retry policy
 
 V1 performs no implicit or automatic retry. `max_attempts_per_task` defaults to
@@ -415,7 +441,9 @@ Resume executes this ordered protocol:
 2. Verify document identities, hashes, confined paths, spec, and immutable plan.
 3. Verify the event hash chain and replay events beyond checkpoints.
 4. Inspect the one prior running attempt and reject detectable same-process
-   ownership.
+   ownership. **Development after 1.5.3:** refuse with `StudyLockedError`
+   while another live process takes part in the study, then settle every open
+   attempt, each of which belongs to an ended process.
 5. For each expected run path, use the canonical data-only run verifier.
 6. Publish a recovered success/failure if a complete matching run exists;
    otherwise mark a stale running attempt `interrupted`.
@@ -490,7 +518,9 @@ the next sequence, sets `previous_event_sha256`, writes/fsyncs a sibling
 temporary file, and atomically renames it. The current sequential slice provides
 only same-process reentry exclusion; the future coordination Goal places this
 commit under the short study lock. One event per file avoids partial-line append
-behavior across Windows and POSIX.
+behavior across Windows and POSIX. **Development after 1.5.3:** every event
+and the checkpoints that record it are written under the study lock, by a
+process that first applied every event appended since its previous commit.
 
 Normative event types are:
 
@@ -502,6 +532,12 @@ Normative event types are:
 
 Events carry only bounded transition data and artifact descriptors sufficient
 to replay checkpoints. Lease heartbeats and summary generation are not events.
+**Development after 1.5.3:** `lease_reclaimed` has the task as its entity, the
+current execution ID, a transition from the task's settled state
+(`interrupted`, `succeeded`, or `failed`) to the same state, a reason with code
+`LEASE_HOLDER_ENDED` or `LEASE_EXPIRED`, and the payload `attempt_id` (the
+settled attempt), `claim_epoch`, and `worker_id` of the reclaimed lease. Replay
+rejects any other form with `INVALID_EVENT_PAYLOAD`.
 The root checkpoint stores the latest applied event sequence and hash. Gaps,
 duplicates, a broken previous hash, or an invalid transition are corruption.
 
@@ -549,6 +585,10 @@ This section is the future coordinated-execution contract. The implemented
 sequential slice writes no operational coordination state and makes no
 cross-process exclusion guarantee.
 
+**Development after 1.5.3:** this section is implemented as §15.1 describes,
+and every `run`, `resume`, `retry`, and `cancel` coordinates through it, with or
+without worker processes.
+
 The v1 schema supports concurrent processes on one host using one local
 filesystem. Network filesystems, cross-host workers, object stores, and
 distributed consensus are explicitly unsupported until a coordination backend
@@ -574,6 +614,73 @@ on Windows and POSIX local filesystems. Unsupported filesystem semantics fail
 before execution. Event sequence reflects durable commit order; concurrent
 completion order need not be deterministic, but the resulting audit is total
 and unambiguous.
+
+### 15.1 Implemented local coordination
+
+**Development after 1.5.3.** The implementation keeps every rule above and
+fixes these details; §27 explains the choices.
+
+- **Study lock.** `coordination/study.lock` is held through an
+  operating-system advisory lock: `LockFile` on one byte far beyond the record
+  on Windows, `flock` on POSIX. The system releases it when its holder ends,
+  however it ends. The file records the holder's worker UUID, a random token,
+  and the acquisition and expiry timestamps; the expiry is 30 seconds, and a
+  background thread of the holder renews it every 5 seconds while the lock is
+  held. A waiter never breaks the lock. It gives up with `StudyLockedError`
+  (`STUDY_LOCK_EXPIRED`, exit 5) only when it waited at least 30 seconds and
+  the record has expired, the sign of a holder that is suspended rather than
+  slow. Optimization and run publication never hold the lock. In the main
+  thread, SIGINT and SIGTERM take effect once the lock is free.
+- **Liveness.** Each process that takes part in a study holds a lock on
+  `coordination/workers/<worker-uuid>.lock`. A lease is *active* while it is
+  unexpired and its worker holds that lock, *ended* once the worker no longer
+  holds it, and *expired* after its expiry even if the worker lives. Ended and
+  expired leases are recovered alike; an ended one at once.
+- **Claims.** Under the study lock, a process applies the events appended
+  since its last commit, recovers every ended or expired lease, and claims the
+  lowest claimable task ID: it writes the lease
+  `coordination/leases/<task-digest>.json` (`vamos.study-lease`: task ID,
+  worker UUID, attempt ID, claim epoch, token, acquisition, heartbeat, and
+  expiry timestamps), then the `created` attempt, then the `task_claimed` and
+  `attempt_started` events with the incremented claim epoch and their
+  checkpoints. A lease lasts 300 seconds and its worker renews it every 60
+  seconds, under the study lock and only while the stored lease is its own.
+- **Publication.** The run directory is published and verified outside the
+  lock. The outcome commit takes the lock, applies newer events, and compares
+  the stored lease's task ID, attempt ID, claim epoch, and token with the
+  worker's; a difference raises `LeaseLostError` (`LEASE_FENCE_REJECTED`,
+  exit 5), the run stays unreferenced, and the worker goes on with other
+  tasks. The commit deletes the lease.
+- **Recovery.** A process that finds an ended or expired lease reconciles the
+  attempt from its expected run as §11 does, recovering a verified run or
+  interrupting the attempt, then appends `lease_reclaimed` and deletes the
+  lease. The interrupted task is claimable again in the same execution while
+  attempts remain. Resume does the same for every open attempt after its owner
+  ended.
+- **Ownership.** One process owns each `run`, `resume`, or `retry`. Its worker
+  processes take part in that execution; any other process's `run`, `resume`,
+  or `retry` stops with `StudyLockedError` before it writes a study document,
+  with reason `ACTIVE_LEASE` when a live process holds a lease and
+  `ACTIVE_STUDY_OWNER` otherwise.
+- **Workers.** `workers=N` starts up to N fresh interpreters with
+  `python -m vamos.experiment.study.worker` on every platform. They import the
+  owner's VAMOS installation, which each confirms when it starts; nothing in
+  the calling script runs again in them. The owner sends the execution ID, the
+  selected tasks, and the load limits over standard input; a worker treats the
+  end of its standard input as the owner's death and stops without writing.
+  Workers never finalize. Once they ended, the owner starts new workers while
+  tasks remain claimable, then finalizes: it cancels, pauses after this
+  execution's first task failure under `fail_fast`, or completes as §9 says.
+- **Reading.** Loading takes no lock and writes nothing. A load that fails
+  while the journal or the root checkpoint changed under it, or while the root
+  checkpoint lagged the journal, is retried up to six times; an error that
+  persists while nothing writes the study is reported.
+- **Filesystems.** A coordination path that is a symbolic link raises
+  `UnsafeStudyPathError` before any write, and a filesystem without advisory
+  locks raises `StudyInfrastructureError` (`COORDINATION_UNSUPPORTED`).
+  `tests/experiment/study_manifest/test_coordination.py` kills a process that
+  holds the lock and its liveness lock and checks that both are released, on
+  Windows and POSIX runners alike.
 
 ## 16. Integrity, paths, relocation, and security
 
@@ -702,6 +809,12 @@ reload through one metadata-only projection service and never reconcile or
 write. The stateful single-owner study CLI delegates to these services. Internal journal types are not public, and no
 lock/lease type exists in the implemented slice.
 
+**Development after 1.5.3:** `run`, `resume`, and `retry` accept an optional
+keyword `workers` (a positive integer, experimental) and otherwise keep the
+behavior above. `cancel()` called while a live process runs the study, in this
+process or another, records a durable cancellation request and returns the
+running study. The lock, lease, and worker types stay internal.
+
 The top-level multi-seed result collection returned by `optimize` remains
 distinct from persisted `StudyReport` and `StudySummary` projections.
 
@@ -724,6 +837,13 @@ plan as `create_study`, never reserves output, and never evaluates an objective.
 Creation and execution remain deliberately separate. There is no cross-process
 cancel command; foreground interruption uses the existing graceful in-process
 cancellation path.
+
+**Development after 1.5.3:** `vamos study run`, `resume`, and `retry` accept
+`--workers N`, and `vamos study cancel STUDY_DIR [--json]` cancels an idle
+study (exit 8) or records a cancellation request for the process that runs it
+(exit 0, `cancellation_requested: true` in the payload). Both are experimental
+and outside the frozen 1.0 command tree. The JSON payload of `run`, `resume`,
+and `retry` gains `workers`.
 
 Human mode reports study/plan IDs, sanitized root, policy, task-state counts,
 whether execution or canonical state changed, and safe next commands; summary
@@ -754,7 +874,11 @@ All typed errors expose operation, entity ID, current state, required state,
 
 Additional typed failures include `ReferencedRunMissingError`,
 `ReferencedRunCorruptError`, `RetryNotAllowedError`, `RetryLimitError`,
-`NoRunnableTasksError`, and `LeaseLostError`. A continue-policy study with task
+`NoRunnableTasksError`, and `LeaseLostError`. **Development after 1.5.3:**
+`StudyLockedError`, its subclasses `TaskAlreadyClaimedError` and
+`LeaseLostError` exist and exit 5; a worker process that cannot start or makes
+no progress raises `StudyInfrastructureError` (`WORKER_START_FAILED`,
+`WORKER_NO_PROGRESS`, exit 7). A continue-policy study with task
 failures is valid `completed_with_failures` and exits 6; infrastructure failure
 exits 7 and never masquerades as task failure.
 
@@ -801,6 +925,10 @@ Dependencies are strictly ordered: Goal 1 precedes all others; Goal 2 precedes
 policies; Goal 3 precedes resume; Goals 2–4 precede public caller cleanup; Goal
 5 precedes parallel UX; distributed work follows proven local fencing.
 
+**Development after 1.5.3:** Goal 6 is implemented as §15.1 describes and
+covers SA-056 through SA-060, SA-031, SA-036, SA-038, and the coordination
+paths of SA-066.
+
 The first four vertical slices and the Goal 5 in-memory projection foundation are implemented: atomic planned-study creation
 and data-only loading, the bounded sequential durable runner, persisted failure
 policy with single-process graceful cancellation, and explicit single-owner
@@ -843,3 +971,36 @@ modeled. SA-038 is limited to detectable same-process reentry refusal. Durable
 locks and live cross-process ownership remain Goal 6 work.
 Read-only planning uses the same resolver as creation and is governed by the separate
 [PL-001 through PL-022 specification](study_plan_acceptance_tests.md).
+
+## 27. Coordinated-execution decisions
+
+**Development after 1.5.3.** Goal 6 fixes these choices:
+
+- **Operating-system locks.** Exclusive file creation with a lock broken after
+  its expiry can hand the lock to two processes when the holder is only slow,
+  for example on a loaded machine or after a suspend. An advisory lock is
+  released by the system exactly when its holder ends, so the expiry only
+  bounds how long a waiter waits for a suspended holder, and no lock is ever
+  broken.
+- **Liveness.** A lease whose worker ended is recovered at once instead of
+  after 300 seconds, so `resume` right after a killed run, or after Studio's
+  **Stop**, works as it did with the sequential slice. Expiry still recovers
+  the task of a worker that lives but stopped renewing.
+- **One owner per operation.** A second process's `run`, `resume`, or `retry`
+  is refused rather than joined. An execution has one selection of tasks and
+  one finalizer; letting another process join would need both persisted and
+  shared. Several tasks at a time come from the owner's workers.
+- **Workers as fresh interpreters.** `python -m vamos.experiment.study.worker`
+  behaves the same on Windows and POSIX, needs no picklable state, and never
+  re-imports the caller's main module.
+- **Cancellation points.** A worker process cancels its task at once, which
+  saves the rest of a long optimization. A study run without workers keeps the
+  1.5.3 points, before each claim and after each optimization, so a
+  cancellation request never interrupts the caller's own main thread.
+- **Attempt records.** `lease_evidence` stays `null`. The fence compares the
+  operational lease file, and the journal records every takeover with
+  `lease_reclaimed`; attempt documents of coordinated and sequential executions
+  therefore have one form.
+- **Lock-free reads.** Readers never block writers. A failed read is retried
+  only when a writer changed the study under it, so a persistent error is
+  still reported as such.

@@ -6,6 +6,7 @@ import logging
 import os
 import traceback
 from collections.abc import Callable, Mapping
+from contextlib import AbstractContextManager
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Protocol
@@ -17,7 +18,7 @@ from vamos.experiment.artifacts.persistence import load_run, save_failed_executi
 from vamos.experiment.artifacts.verification import verify_run
 from vamos.foundation.exceptions import ConfigurationError, EvaluationError, ProblemError, VAMOSError
 
-from .commits import append_event, checkpoint_attempt, checkpoint_manifest, checkpoint_task, commit_section, now_utc, run_reference
+from .commits import append_event, checkpoint_attempt, checkpoint_manifest, checkpoint_task, now_utc, run_reference
 from .errors import StudyError, StudyRunPublicationError, StudyRunVerificationError
 from .models import AttemptRecord, PlanTask, StudyEvent, StudyManifest, TaskRecord
 
@@ -39,6 +40,11 @@ class ExecutionState(Protocol):
     tasks: list[TaskRecord]
     event: StudyEvent
     run_limits: LoadLimits
+
+    @property
+    def guard(self) -> Callable[[], AbstractContextManager[None]]:
+        """The scope of an outcome commit: the study lock and the lease fence for a coordinated participant."""
+        ...
 
 
 def attach_run_metadata(
@@ -182,7 +188,7 @@ def commit_task_failure(
             actual=type(publication_error).__name__,
             action="Inspect the unreferenced path; no terminal task outcome was fabricated.",
         ) from publication_error
-    with commit_section():
+    with state.guard():
         state.event = append_event(
             state.root,
             state.event,

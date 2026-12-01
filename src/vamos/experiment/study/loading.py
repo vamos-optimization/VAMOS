@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import hmac
+import os
+import re
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,6 +19,7 @@ from .errors import (
     MalformedStudyError,
     MissingStudyDocumentError,
     PlanMismatchError,
+    StudyError,
     StudyIntegrityError,
     StudyResourceLimitError,
 )
@@ -26,6 +30,11 @@ from .models import DocumentReference, Study, StudyManifest, StudySpec
 from .paths import confined_study_path
 from .record_loading import ObserveRunReference, RunVerification, load_records
 from .serialization import read_json, stored_document_bytes
+
+# A load that overlaps a commit by another process can see an attempt before the event that claims it, or a
+# checkpoint between two of its writes; such a load is retried, and an error that persists while nothing
+# writes the study is reported.
+_CONCURRENT_LOAD_ATTEMPTS = 6
 
 
 @dataclass(slots=True)
@@ -129,9 +138,89 @@ def _load_study(
     tolerate_run_errors: bool,
     observe_run_reference: ObserveRunReference | None = None,
 ) -> Study:
+    root = _root(path)
+    for attempt in range(1, _CONCURRENT_LOAD_ATTEMPTS + 1):
+        before = _journal_marker(root)
+        observed: list[tuple[Any, ...]] = []
+        try:
+            study = _load_once(
+                root,
+                limits=limits,
+                run_limits=run_limits,
+                run_verification=run_verification,
+                tolerate_run_errors=tolerate_run_errors,
+                observe_run_reference=None if observe_run_reference is None else _Recorder(observed),
+            )
+        except StudyError:
+            if attempt == _CONCURRENT_LOAD_ATTEMPTS or not _written_during(root, before, limits or StudyLoadLimits()):
+                raise
+            time.sleep(0.02 * attempt)
+            continue
+        if observe_run_reference is not None:
+            for arguments in observed:
+                observe_run_reference(*arguments)
+        return study
+    raise AssertionError("unreachable: the last attempt returns or raises")
+
+
+class _Recorder:
+    """Keep one load's run observations until the load succeeds; a retried load reports its own."""
+
+    def __init__(self, observed: list[tuple[Any, ...]]) -> None:
+        self.observed = observed
+
+    def __call__(self, attempt_id: str, reference: Mapping[str, Any], stored: Any, error: Any) -> None:
+        self.observed.append((attempt_id, reference, stored, error))
+
+
+def _journal_marker(root: Path) -> tuple[tuple[int, int, int] | None, int]:
+    """The root checkpoint's file identity and the number of events: a commit changes one or both.
+
+    Every write replaces the checkpoint with a new file, so its identity changes without reading it again.
+    """
+    try:
+        info = os.stat(root / "study-manifest.json")
+        manifest: tuple[int, int, int] | None = (info.st_ino, info.st_mtime_ns, info.st_size)
+    except OSError:
+        manifest = None
+    try:
+        events = sum(1 for entry in (root / "events").iterdir() if re.fullmatch(r"[0-9]{20}\.json", entry.name))
+    except OSError:
+        events = -1
+    return manifest, events
+
+
+def _written_during(root: Path, before: tuple[tuple[int, int, int] | None, int], limits: StudyLoadLimits) -> bool:
+    """Whether a writer changed the study during the load, or was between an event and its checkpoint."""
+    if _journal_marker(root) != before:
+        return True
+    try:
+        manifest, _ = read_json(
+            root / "study-manifest.json",
+            operation="load study",
+            role="study_manifest",
+            max_bytes=limits.max_manifest_bytes,
+            max_depth=limits.max_json_depth,
+        )
+        checkpoint = manifest["checkpoint"]["sequence"]
+    except (StudyError, OSError, KeyError, TypeError):
+        # Writers replace the checkpoint whole: one that cannot be read is no sign of a writer, so the load's
+        # own error is reported.
+        return False
+    return bool(checkpoint != before[1])
+
+
+def _load_once(
+    root: Path,
+    *,
+    limits: StudyLoadLimits | None,
+    run_limits: LoadLimits | None,
+    run_verification: RunVerification,
+    tolerate_run_errors: bool,
+    observe_run_reference: ObserveRunReference | None,
+) -> Study:
     configured = limits or StudyLoadLimits()
     configured_runs = run_limits or LoadLimits()
-    root = _root(path)
     budget = _ReadBudget(configured)
     manifest_raw, _ = _read(root, "study-manifest.json", "study_manifest", configured.max_manifest_bytes, budget)
     manifest = decode_manifest(manifest_raw)

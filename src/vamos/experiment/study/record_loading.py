@@ -386,7 +386,7 @@ def _validate_attempt_references(task: TaskRecord, attempts: tuple[_LoadedAttemp
             expected.role,
             expected.required_for,
         )
-        lagging_terminal_write = task.state == "running" and loaded.record.status in {"succeeded", "failed"}
+        lagging_terminal_write = task.state == "running" and loaded.record.status in {"succeeded", "failed", "interrupted", "cancelled"}
         if not identity_matches or reference.attempt_number != index + 1 or (reference != expected and not lagging_terminal_write):
             _unexpected("study_task", expected, reference, reason="ATTEMPT_REFERENCE_MISMATCH")
     referenced = {item.attempt_id for item in task.attempts}

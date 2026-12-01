@@ -1,24 +1,22 @@
-"""Explicit single-owner reconciliation, resume, and bounded retry."""
+"""Explicit reconciliation, resume, and bounded retry, in this process or with worker processes."""
 
 from __future__ import annotations
 
 from typing import Literal
 
-from vamos.experiment.artifacts.compatibility import compare_current_environment, reuse_current_environment
+from vamos.experiment.artifacts.compatibility import compare_current_environment
 from vamos.experiment.artifacts.persistence import load_run
 from vamos.experiment.artifacts.reconstruction import reconstruct_resolved_run
 
 from .cancellation import cancel_loaded
+from .coordination import clear_cancellation, pending_cancellation
 from .errors import (
     ResumeEnvironmentIncompatibilityError,
     RetryLimitError,
     RetryNotAllowedError,
-    StudyError,
-    StudyInfrastructureError,
     UnsupportedStudyExecutionStateError,
 )
-from .execution_errors import enrich_execution_error
-from .failure_policy import complete_running, pause_after_task_failure, record_infrastructure_failure
+from .journal_sync import Selection
 from .loading import reload_study
 from .models import Study, TaskRecord
 from .reconciliation import reconcile_study
@@ -26,22 +24,23 @@ from .reconciliation import reconcile_study
 _Operation = Literal["resume", "retry"]
 
 
-def resume_study(snapshot: Study, *, retry_failed: bool = False) -> Study:
+def resume_study(snapshot: Study, *, retry_failed: bool = False, workers: int | None = None) -> Study:
     """Reconcile first, then execute pending/interrupted and explicit failures."""
-    with reuse_current_environment():
-        return _operate(snapshot, operation="resume", include_failed=retry_failed, include_pending=True, include_interrupted=True)
+    return _operate(
+        snapshot, operation="resume", include_failed=retry_failed, include_pending=True, include_interrupted=True, workers=workers
+    )
 
 
-def retry_study(snapshot: Study, *, failed_only: bool = True) -> Study:
+def retry_study(snapshot: Study, *, failed_only: bool = True, workers: int | None = None) -> Study:
     """Explicitly retry failed tasks, optionally including interrupted tasks."""
-    with reuse_current_environment():
-        return _operate(
-            snapshot,
-            operation="retry",
-            include_failed=True,
-            include_pending=False,
-            include_interrupted=not failed_only,
-        )
+    return _operate(
+        snapshot,
+        operation="retry",
+        include_failed=True,
+        include_pending=False,
+        include_interrupted=not failed_only,
+        workers=workers,
+    )
 
 
 def _operate(
@@ -51,18 +50,21 @@ def _operate(
     include_failed: bool,
     include_pending: bool,
     include_interrupted: bool,
+    workers: int | None,
 ) -> Study:
     from . import execution
+    from .operations import execute_operation
 
-    root = snapshot.root.resolve(strict=True)
-    state: execution._ExecutionState | None = None
-    if root in execution._ACTIVE_ROOTS:
-        raise _ownership_error(snapshot, operation)
-    execution._ACTIVE_ROOTS[root] = None
-    try:
-        current = reload_study(snapshot)
-        _validate_snapshot(snapshot, current, operation)
+    def select(original: Study, current: Study) -> tuple[Study, Selection] | Study:
+        _validate_snapshot(original, current, operation)
         current = reconcile_study(current)
+        request = pending_cancellation(current.root, current.manifest.execution_id)
+        if request is not None and current.status in {"created", "paused"}:
+            # The process that ran the study ended before it could honor a cancellation request.
+            cancelled = cancel_loaded(current, code=request.code)
+            clear_cancellation(current.root)
+            return cancelled
+        clear_cancellation(current.root)
         selected = _select_tasks(
             current,
             operation=operation,
@@ -71,63 +73,14 @@ def _operate(
             include_interrupted=include_interrupted,
         )
         if not selected:
-            return reload_study(snapshot)
+            return reload_study(original)
         _verify_resume_environment(current, selected, operation)
-        parent_execution_id = current.manifest.execution_id
-        state = execution._start_execution(current, parent_execution_id=parent_execution_id)
-        for plan_task in current.plan.tasks:
-            if plan_task.task_id not in selected:
-                continue
-            index = state.task_indexes[plan_task.task_id]
-            if execution._run_task_attempt(state, index, plan_task):
-                return reload_study(snapshot)
-            task = state.tasks[index]
-            if task.state == "failed" and state.manifest.on_error == "fail_fast":
-                return pause_after_task_failure(state, task)
-        return complete_running(state, execution._execution_phase, reload_study)
-    except KeyboardInterrupt as exc:
-        try:
-            return cancel_loaded(reload_study(snapshot), code="PROCESS_INTERRUPTION")
-        except Exception as cancellation_error:
-            raise StudyInfrastructureError(
-                operation=f"cancel interrupted study {operation}",
-                reason="CANCELLATION_PUBLICATION_FAILED",
-                study_id=snapshot.study_id,
-                current_state=state.manifest.state if state is not None else snapshot.status,
-                expected_state="cancelled",
-                path=root,
-                expected="durable cancellation without a fabricated outcome",
-                actual=type(cancellation_error).__name__,
-                action="Load the authoritative journal; cancellation could not be published safely.",
-            ) from exc
-    except StudyInfrastructureError as exc:
-        if state is None:
-            raise
-        enrich_execution_error(exc, snapshot, state)
-        recorded = record_infrastructure_failure(snapshot, exc)
-        if recorded is exc:
-            raise
-        raise recorded from exc
-    except StudyError:
-        raise
-    except Exception as exc:
-        error = StudyInfrastructureError(
-            operation=f"{operation} study",
-            reason="STUDY_EXECUTION_INTERRUPTED",
-            study_id=snapshot.study_id,
-            current_state=state.manifest.state if state is not None else snapshot.status,
-            expected_state="completed or paused",
-            path=root,
-            expected="durable explicit recovery operation",
-            actual=type(exc).__name__,
-            action="Load the study and inspect its authoritative event journal.",
-        )
-        if state is None:
-            raise error from exc
-        raise record_infrastructure_failure(snapshot, error) from exc
-    finally:
-        execution._ACTIVE_ROOTS.pop(root, None)
-        execution._CANCELLATION_REQUESTS.pop(root, None)
+        return current, Selection(frozenset(selected), include_failed=include_failed)
+
+    def start(current: Study, _selection: Selection) -> execution._ExecutionState:
+        return execution._start_execution(current, parent_execution_id=current.manifest.execution_id)
+
+    return execute_operation(snapshot, operation=operation, workers=workers, select=select, start=start)
 
 
 def _select_tasks(
@@ -261,19 +214,6 @@ def _validate_snapshot(snapshot: Study, current: Study, operation: _Operation) -
         expected={"study_id": snapshot.study_id, "plan_id": snapshot.plan_id},
         actual={"study_id": current.study_id, "plan_id": current.plan_id},
         action="Discard the stale handle and inspect the canonical study root.",
-    )
-
-
-def _ownership_error(study: Study, operation: _Operation) -> UnsupportedStudyExecutionStateError:
-    return UnsupportedStudyExecutionStateError(
-        operation=f"{operation} study",
-        reason="ACTIVE_IN_PROCESS_OWNERSHIP",
-        study_id=study.study_id,
-        current_state=study.status,
-        expected_state="no active local mutation",
-        expected="one explicit recovery owner in this process",
-        actual="root is already active",
-        action="Wait for the current in-process operation; v1 makes no cross-process safety claim.",
     )
 
 

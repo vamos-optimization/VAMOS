@@ -30,6 +30,17 @@ or lease-expiry protocol. SA-038 covers only detectable same-process ownership
 and byte-stable refusal. Persistent locks, live cross-process ownership, leases,
 heartbeats, and fencing remain Goal 6 work.
 
+**Development after 1.5.3:** Goal 6 implements SA-056 through SA-060 and the
+lease forms of SA-031, SA-036, and SA-038, as
+[contract §15.1](study_manifest_contract.md#151-implemented-local-coordination)
+describes. The study lock is `study.coordination.StudyLock`; claims, leases,
+fencing, and reclaim live in `study.leases` and `study.scheduler`. A reclaimed
+lease is recorded by a `lease_reclaimed` event whose reason is
+`LEASE_HOLDER_ENDED` or `LEASE_EXPIRED`, after the attempt was recovered or
+interrupted, and `resume` continues the study instead of pausing it.
+`tests/experiment/study_manifest/test_coordination.py` and
+`test_study_workers.py` hold these cases, and the coordination paths of SA-066.
+
 Writer temporaries (`.tmp-` plus eight lowercase hexadecimal digits) are not
 part of the canonical tree. The layout rules, including SA-034's event-file
 rule, apply to every other name. A process that dies between writing a

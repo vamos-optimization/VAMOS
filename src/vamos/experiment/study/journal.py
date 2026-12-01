@@ -12,6 +12,7 @@ from vamos.experiment.artifacts.models import LoadLimits, deep_freeze
 
 from .checkpoint_projection import EffectiveStudyState, project_effective_study, validate_pristine_created_state
 from .errors import StudyIntegrityError
+from .journal_leases import validate_lease_reclaimed
 from .models import (
     AttemptRecord,
     AttemptState,
@@ -239,6 +240,9 @@ def _apply_task_event(state: _ReplayState, event: StudyEvent) -> None:
     if current is None:
         _integrity("TASK_ID_MISMATCH", "study_event", sorted(state.task_states), event.entity_id)
     _validate_execution_id(state, event)
+    if event.event_type == "lease_reclaimed":
+        validate_lease_reclaimed(state, event)
+        return
     allowed = {
         "task_claimed": {("pending", "running"), ("failed", "running"), ("interrupted", "running")},
         "task_skipped": {("pending", "skipped")},

@@ -202,6 +202,14 @@ unsupported behavior rather than future compatibility promises.
   never leaves a partial document or run under its final name.
 - Study execution is sequential in 1.5.3. Distributed workers, multiprocess
   ownership, and cross-process cancellation are unsupported.
+- **Development after 1.5.3:** a study refuses a second owner with
+  `StudyLockedError` instead of running a task twice, `workers=N` runs up to N
+  tasks at a time in worker processes, and `vamos study cancel` cancels a study
+  that another process runs. These are experimental. Coordination needs a local
+  filesystem of one host: network filesystems and workers on several hosts are
+  unsupported. After a worker is killed, its task is recovered at once by
+  another worker of the execution or by `resume`; a worker that is alive but
+  stops renewing its lease keeps its task for up to five minutes.
 - **VAMOS 1.2.0:** study tasks run with serial evaluation only;
   planning and creation reject `eval_strategy="multiprocessing"` or `"dask"`
   with `UNSUPPORTED_EVALUATION_BACKEND`.

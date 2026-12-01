@@ -277,6 +277,11 @@ process may be running in another process, such as `vamos study run` in a
 terminal; Studio asks you to confirm that no other process owns it before
 resuming it.
 
+**Development after 1.5.3:** the study itself refuses a second owner. If
+another process still runs the study, **Resume** and **Retry failed runs** end
+with `StudyLockedError` and leave the study unchanged, so confirming by mistake
+can no longer run a task twice. Studio still runs a batch one task at a time.
+
 ## Algorithm configuration
 
 Algorithms run with their VAMOS default configuration unless you choose
