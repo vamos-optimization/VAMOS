@@ -212,6 +212,11 @@ def _resolved_algorithm_config(
     config = dict(built.to_dict())
     if own_vectors and config_pop_size is not None:
         config["pop_size"] = config_pop_size
+    if algorithm.lower() == "rvea" and overrides.get("n_partitions") is not None and "reference_vectors" not in overrides:
+        # Development after 1.5.3: an explicit n_partitions chooses the lattice. The Riesz s-energy set that the
+        # default takes for a population without a lattice gives way to it, so the checks below compare that
+        # lattice with the population, and one that does not fit fails as in VAMOS 1.5.3.
+        config.pop("reference_vectors", None)
     # A field that to_dict() leaves out at its default is still a field.
     known = set(config) | _config_fields(built)
     unknown = sorted(set(overrides) - known)

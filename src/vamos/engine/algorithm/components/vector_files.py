@@ -265,13 +265,15 @@ DEFAULT_VECTOR_SEED = 0
 
 
 def names_vectors(source: object) -> bool:
-    """Whether a vector source names its vectors: a path, ``divisions``, ``inner_divisions`` or a ``method``.
+    """Whether a vector source names its vectors: a path, ``divisions``, ``inner_divisions``, a ``method`` or a ``seed``.
 
-    Development after 1.5.3: new.
+    A ``seed`` alone names a method's vectors without the method, which :func:`vector_source` rejects: it
+    counts so that the default never replaces it. Development after 1.5.3: new.
     """
     if isinstance(source, (str, os.PathLike)):
         return True
-    return isinstance(source, Mapping) and any(source.get(key) is not None for key in ("path", "divisions", "inner_divisions", "method"))
+    keys = ("path", "divisions", "inner_divisions", "method", "seed")
+    return isinstance(source, Mapping) and any(source.get(key) is not None for key in keys)
 
 
 def has_lattice(n_obj: int, pop_size: int) -> bool:

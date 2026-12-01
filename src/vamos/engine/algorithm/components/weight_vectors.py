@@ -222,9 +222,13 @@ def _generated_vectors(pop_size: int, n_obj: int, seed: int) -> FloatArray:
 def vector_method(source: Mapping[str, object] | None) -> dict[str, Any]:
     """The ``method`` and ``seed`` of a checked vector source, as options of :func:`load_or_generate_weight_vectors`.
 
-    Empty for a source without a method. VAMOS 1.5.3: new.
+    Empty for a source without a method. VAMOS 1.5.3: new. Development after 1.5.3: a ``seed`` without a
+    ``method`` raises :class:`~vamos.exceptions.ConfigurationError`, as :func:`vector_source` does, instead
+    of being dropped, so that a run never takes the default vectors in place of the ones it names.
     """
     if not source or source.get("method") is None:
+        if source and source.get("seed") is not None:
+            vector_source(dict(source), field="vectors", allow_method=True)
         return {}
     return {"method": source["method"], "seed": source.get("seed")}
 

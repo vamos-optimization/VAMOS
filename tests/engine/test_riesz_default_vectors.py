@@ -7,6 +7,7 @@ configuration names them with ``path``. NSGA-III, C-TAEA and explicit vectors ar
 
 from __future__ import annotations
 
+import dataclasses
 import warnings
 from pathlib import Path
 from typing import Any
@@ -371,6 +372,122 @@ def test_a_tuned_rvea_configuration_runs_the_riesz_set_and_replays_exactly(tmp_p
     assert _algorithm_spec(result)["config"]["reference_vectors"] == RIESZ
     stored = vamos.save_result(result, tmp_path / "run")
     assert vamos.verify_run(stored.root).effective_replayability == "exact"
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# An explicit vector choice always wins over the default Riesz s-energy set, and one that does not fit fails as before.
+
+
+def _planned(algorithm: str, overrides: dict[str, Any], pop_size: int = 100) -> Any:
+    spec = vamos.StudySpec(
+        problems=["dtlz2"],
+        algorithms=[algorithm],
+        seeds=[0],
+        pop_size=pop_size,
+        n_obj=3,
+        max_evaluations=400,
+        engine="numpy",
+        on_error="continue",
+        algorithm_configs={algorithm: overrides},
+    )
+    return spec, vamos.plan_study(spec)
+
+
+@pytest.mark.parametrize(
+    "overrides", [{"n_partitions": 12}, {"n_partitions": 12, "reference_vectors": None}, {"pop_size": 100, "n_partitions": 12}]
+)
+def test_a_study_checks_rveas_explicit_partitions_against_the_population(overrides: dict[str, Any]) -> None:
+    # The default configuration of 100 individuals takes the Riesz s-energy set; n_partitions=12 asks for the
+    # lattice of 91 vectors, which does not fit, and the task fails as in VAMOS 1.5.3 instead of running Riesz.
+    with pytest.raises(UnresolvedStudyTaskError) as caught:
+        _planned("rvea", overrides)
+
+    assert caught.value.reason == "REFERENCE_DIRECTION_POPULATION_MISMATCH"
+    assert caught.value.execution_occurred is False
+
+
+def test_a_study_runs_rveas_explicit_partitions_when_they_fit() -> None:
+    config = _planned("rvea", {"n_partitions": 12}, pop_size=91)[1].plan.tasks[0].resolved_run_spec["algorithm"]["config"]
+
+    assert config["n_partitions"] == 12 and config.get("reference_vectors") is None
+    # Without a vector option, the population without a lattice takes the Riesz s-energy set.
+    riesz = _planned("rvea", {"alpha": 2.0})[1].plan.tasks[0].resolved_run_spec["algorithm"]["config"]
+    assert riesz["reference_vectors"] == RIESZ
+
+
+@pytest.mark.parametrize("algorithm", ["moead", "pps"])
+@pytest.mark.parametrize("weights", [{"divisions": 12}, {"path": None, "divisions": 12}, {"divisions": 3, "inner_divisions": 2}])
+def test_a_study_keeps_explicit_weight_options(algorithm: str, weights: dict[str, Any]) -> None:
+    config = _planned(algorithm, {"weight_vectors": weights})[1].plan.tasks[0].resolved_run_spec["algorithm"]["config"]
+
+    assert config["weight_vectors"] == weights
+
+
+@pytest.mark.parametrize("algorithm", ["moead", "pps"])
+def test_explicit_weight_divisions_that_do_not_fit_fail_when_the_run_starts(algorithm: str, tmp_path: Path) -> None:
+    # As in VAMOS 1.5.3: the plan keeps the lattice of 91 vectors, and the run of 100 individuals fails.
+    spec, _ = _planned(algorithm, {"weight_vectors": {"divisions": 12}})
+
+    vamos.create_study(spec, output=tmp_path / "study").run()
+
+    attempt = vamos.load_study(tmp_path / "study").attempts[0]
+    assert attempt.status == "failed"
+
+
+@pytest.mark.parametrize("algorithm", ["moead", "pps"])
+def test_a_weight_seed_without_a_method_is_not_replaced_by_the_default(algorithm: str) -> None:
+    # A seed is the seed of a method; without one it is an error, not the default Riesz s-energy set of seed 0.
+    weights = {"path": None, "divisions": None, "seed": 3}
+
+    config = _planned(algorithm, {"weight_vectors": weights})[1].plan.tasks[0].resolved_run_spec["algorithm"]["config"]
+
+    assert config["weight_vectors"] == weights
+    built = (MOEADConfig if algorithm == "moead" else PPSConfig).default(pop_size=100, n_obj=3)
+    with pytest.raises(ConfigurationError, match="needs method"):
+        vamos.optimize(
+            "dtlz2",
+            algorithm=algorithm,
+            algorithm_config=dataclasses.replace(built, weight_vectors=weights),
+            n_obj=3,
+            max_evaluations=200,
+            seed=1,
+            engine="numpy",
+        )
+
+
+@pytest.mark.parametrize(
+    ("algorithm", "block"),
+    [("rvea", {"n_partitions": 12}), ("moead", {"weight_vectors": {"divisions": 12}})],
+)
+def test_the_command_line_keeps_explicit_vectors_that_do_not_fit(
+    algorithm: str, block: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+    import sys
+
+    from vamos.experiment.cli.main import main
+
+    output_root = tmp_path / "results"
+    config_file = tmp_path / "spec.json"
+    spec = {
+        "version": "1",
+        "defaults": {
+            "algorithm": algorithm,
+            "engine": "numpy",
+            "population_size": 100,
+            "max_evaluations": 200,
+            "output_root": str(output_root),
+            algorithm: block,
+        },
+        "problems": {"dtlz2": {"seed": 1, "n_obj": 3}},
+    }
+    config_file.write_text(json.dumps(spec), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["vamos", "--config", str(config_file)])
+
+    with pytest.raises((SystemExit, ValueError, ConfigurationError)):
+        main()
+
+    assert not list(output_root.rglob("manifest.json"))
 
 
 def test_studio_passes_its_population_to_moead_pps_and_rvea() -> None:
