@@ -142,6 +142,11 @@ nav:
       - Problem definition: reference/api/problem-definition.md
       - Results: reference/api/results.md
       - Discovery: reference/api/discovery.md
+      - Live callbacks: reference/api/live-callbacks.md
+      - Quality indicators: reference/api/indicators.md
+      - Reference fronts: reference/api/reference-fronts.md
+      - Archive subsets and vector files: reference/api/archive-subsets-and-vectors.md
+      - Parameter-space grammars: reference/api/parameter-spaces.md
       - Algorithm configuration:
         - Overview: reference/api/algorithms/index.md
         - NSGA-II: reference/api/algorithms/nsgaii.md

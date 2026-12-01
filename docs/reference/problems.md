@@ -1051,6 +1051,11 @@ for those cases had the wrong number of objectives. The C-DTLZ and DC-DTLZ
 files of 1.1.0 (`c1dtlz1.csv` and so on, two-objective) are replaced by
 `<key>.2d.csv` and `<key>.3d.csv`.
 
+**Development after 1.5.3:** `vamos.problems.reference_front` applies this
+lookup and returns the front's `points`, its `source` and the `file` read, or
+`None` without a front; `source="jmetal"` looks up jMetal's files instead (see
+[Reference fronts](api/reference-fronts.md)).
+
 **VAMOS 1.3.0:** DTLZ1–DTLZ7 also have two-objective samples,
 `dtlz1.2d.csv` to `dtlz7.2d.csv`, so a two-objective DTLZ run has an automatic
 reference. VAMOS 1.2.0 had none, and VAMOS 1.1.0 returned the three-objective

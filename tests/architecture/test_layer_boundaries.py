@@ -25,6 +25,8 @@ ROOT_MODULE_LAYERS: dict[str, str] = {
     "vamos.algorithms": "engine",
     "vamos.api": "experiment",
     "vamos.exceptions": "experiment",
+    "vamos.indicators": "foundation",
+    "vamos.parameter_spaces": "engine",
     "vamos.problems": "foundation",
     "vamos.run_artifacts": "experiment",
     "vamos.selection": "foundation",
@@ -224,6 +226,8 @@ def test_root_facades_resolve_to_their_layer() -> None:
     assert _layer_from_module("vamos.run_artifacts") == "experiment"
     assert _layer_from_module("vamos.study_artifacts") == "experiment"
     assert _layer_from_module("vamos.optimize") == "experiment"  # from vamos import optimize
+    assert _layer_from_module("vamos.indicators") == "foundation"
+    assert _layer_from_module("vamos.parameter_spaces") == "engine"
 
 
 def test_ux_reaches_experiment_only_through_the_artifact_facades() -> None:

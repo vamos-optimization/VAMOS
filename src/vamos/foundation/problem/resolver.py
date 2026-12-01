@@ -23,8 +23,8 @@ from vamos.foundation.problem.registry import (
 )
 from vamos.resources import reference_front_path
 
-# The packaged reference fronts that resolve_reference_front_path can search.
 REFERENCE_FRONT_SOURCES = ("vamos", "jmetal")
+"""The packaged reference fronts that can be searched: VAMOS's own samples and jMetal's files."""
 # DTLZ3 and DTLZ4 share DTLZ2's front, the unit sphere. Without a file of their own they take DTLZ2's: jMetal's DTLZ3
 # and DTLZ4 files are its DTLZ2 file, byte for byte, so it is packaged once. VAMOS 1.5.0: so are VAMOS's
 # samples with more than three objectives.
