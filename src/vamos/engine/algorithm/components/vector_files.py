@@ -11,6 +11,7 @@ import hashlib
 import io
 import os
 import re
+import warnings
 from collections.abc import Mapping
 from difflib import get_close_matches
 from numbers import Integral
@@ -37,13 +38,55 @@ def read_weight_vectors(path: str, n_obj: int) -> FloatArray:
 
     **VAMOS 1.5.0:** commas and whitespace in every file, and the rounding tolerance of 1e-5
     (1e-6 before, without the negative rounding).
+
+    **Development after 1.5.3:** a file that repeats vectors is still read as it is, with a
+    ``RuntimeWarning`` that gives how many of its rows repeat an earlier one and how many are distinct
+    (see :func:`repeated_vectors`): jMetal's ``W8D_156.dat`` repeats 8 of its 156 vectors.
     """
     if not os.path.isfile(path):
         raise ConfigurationError(
             f"Weight vector file '{path}' does not exist or is not a file.",
             suggestion="Pass the path of an existing file, one weight vector per line.",
         )
-    return _validated_weights(_load_weights(path), n_obj)
+    return warn_repeated_vectors(_validated_weights(_load_weights(path), n_obj), f"Weight vector file '{path}'")
+
+
+def repeated_vectors(vectors: FloatArray) -> int:
+    """How many rows of ``vectors`` repeat an earlier row: every component within 1e-5 of it.
+
+    Two rows are the same vector when they differ by no more than the rounding of a file, the tolerance
+    within which :func:`read_weight_vectors` takes a row as a point of the simplex, as two directions of a
+    two-layer lattice are the same when they are the same point of its grid
+    (:func:`~vamos.engine.reference_directions.two_layer_shared`). The distinct vectors are the rows less
+    the repeats. Development after 1.5.3: new.
+    """
+    ordered = vectors[np.argsort(vectors[:, 0], kind="stable")]
+    # Only the earlier rows whose first component is within the tolerance can be repeated by a row.
+    starts = np.searchsorted(ordered[:, 0], ordered[:, 0] - _ROUNDING_TOLERANCE, side="left")
+    return sum(
+        bool(np.any(np.all(np.abs(ordered[start:row] - ordered[row]) <= _ROUNDING_TOLERANCE, axis=1)))
+        for row, start in enumerate(starts.tolist())
+        if start < row
+    )
+
+
+def warn_repeated_vectors(vectors: FloatArray, origin: str) -> FloatArray:
+    """``vectors``, unchanged, after a ``RuntimeWarning`` when some repeat an earlier one (:func:`repeated_vectors`).
+
+    ``origin`` names them in the message, such as ``"Weight vector file 'W8D_156.dat'"``. Development after 1.5.3: new.
+    """
+    repeats = repeated_vectors(vectors)
+    if repeats:
+        count = int(vectors.shape[0])
+        warnings.warn(
+            f"{origin} repeats {repeats} of its {count} vectors, {count - repeats} distinct: a repeated vector adds no "
+            "direction, as MOEA/D and PPS solve its subproblem twice and NSGA-III, RVEA and C-TAEA associate no solution "
+            "with it. Remove the repeated rows, or choose other vectors, such as a two-layer lattice (divisions and "
+            "inner_divisions).",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+    return vectors
 
 
 _VECTOR_SOURCE_KEYS = ("path", "divisions", "inner_divisions", "sha256", "method", "seed")

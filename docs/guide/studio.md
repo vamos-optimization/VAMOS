@@ -160,7 +160,7 @@ vamos studio --address 0.0.0.0 --allow-remote-binding --no-browser --allow-webso
   runner is already starting; Studio reads only the heartbeat and outcome of
   the runner it started last.
 - **Statistical Comparison** tests whether the algorithms of a study differ and
-  exports the evidence as LaTeX tables, CSV, and SAES files.
+  exports the evidence as LaTeX tables, CSV, and a SAES 2 file.
 - **Explore Results** loads a study, overlays the fronts of each problem,
   filters them, ranks solutions with MCDM methods, exports the ranking as CSV,
   and opens a run in Run Experiment to run it again.
@@ -342,8 +342,8 @@ normalized by that front (lower is better). One algorithm is the pivot.
   show the data behind the tests; **Cost** shows the median runtime.
 
 The exports are a LaTeX table of medians and interquartile ranges with the
-marks, a LaTeX ranking table, the comparisons as CSV, and the long-format
-results and metrics files that the SAES tool reads.
+marks, a LaTeX ranking table, the comparisons as CSV, and the data file that
+[SAES](https://pypi.org/project/SAES/) 2 reads.
 
 **VAMOS 1.2.0:** a run without any feasible solution takes the
 worst value of each indicator, HV = 0 and IGD+ = ∞, and counts as such in the
@@ -351,12 +351,22 @@ Mann-Whitney tests, the A12 effect sizes, the medians, and the Friedman and
 Nemenyi ranks; a problem therefore stays in the ranking when an algorithm never
 finds a feasible solution on it. Every cell of the comparison tables, on the
 page and in LaTeX, gives the runs with a feasible solution out of all runs, and
-the Verdict and Ranking tabs warn when some run has none. The SAES results file
-writes those IGD+ values as `inf`; Distributions does not draw them and lists
-how many there are, and Fronts says when the median run of an algorithm has no
-feasible solution. VAMOS 1.1.0 left such runs out of IGD+, so an algorithm that
+the Verdict and Ranking tabs warn when some run has none. Distributions does not
+draw those IGD+ values and lists how many there are, and Fronts says when the
+median run of an algorithm has no feasible solution. VAMOS 1.1.0 left such runs
+out of IGD+, so an algorithm that
 was feasible in a few runs could appear significantly better than one that was
 always feasible.
+
+**Development after 1.5.3:** the SAES export is the single long-format CSV of
+SAES 2, with the columns `algorithm`, `instance`, `metric`, `run_id`, `value`
+and `maximize`. It replaces the results and metrics files of SAES 1, whose
+`Problem` column SAES 1 did not read (it reads `Instance`). `run_id` is the
+run's seed, so the runs of the algorithms pair up by seed even when a run
+failed. SAES requires finite values, so a run without a feasible solution has
+its HV row (0) but no IGD+ row, and SAES compares the IGD+ of the feasible
+runs only: an algorithm feasible in a few runs can look better there than one
+that was always feasible. This page still counts those runs as the worst.
 
 **VAMOS 1.2.0:** the Ranking tab's critical difference uses the
 significance level chosen on the page, and the caption of its LaTeX table gives

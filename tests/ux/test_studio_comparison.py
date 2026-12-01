@@ -12,6 +12,7 @@ from scipy import stats
 
 from vamos.study_artifacts import StudySpec, create_study
 from vamos.ux.studio import comparison
+from vamos.ux.studio.batch import BatchRun
 from vamos.ux.studio.comparison import (
     HV,
     IGD_PLUS,
@@ -24,7 +25,7 @@ from vamos.ux.studio.comparison import (
     rank_algorithms,
     verdict_counts,
 )
-from vamos.ux.studio.comparison_export import comparison_html, comparison_latex, ranking_latex, saes_csv, saes_metrics_csv
+from vamos.ux.studio.comparison_export import comparison_html, comparison_latex, ranking_latex, saes_csv
 from vamos.ux.studio.comparison_stats import (
     a12,
     a12_magnitude,
@@ -157,9 +158,39 @@ def test_comparison_exports(small_study: Path) -> None:
     assert r"\textbf{" in latex
     assert "Average rank" in ranking
     assert "(pivot)" in comparison_html(data, IGD_PLUS, comparisons, "SPEA2")
-    assert saes_csv(data).splitlines()[0] == "Algorithm,Problem,MetricName,ExecutionId,MetricValue"
-    assert len(saes_csv(data).splitlines()) == 1 + 2 * 12
-    assert saes_metrics_csv(data).splitlines() == ["MetricName,Maximize", "HV,True", "IGD+,False"]
+
+    saes = [line.split(",") for line in saes_csv(data).splitlines()]
+    assert saes[0] == ["algorithm", "instance", "metric", "run_id", "value", "maximize"]
+    assert len(saes) == 1 + 2 * 12  # Two indicators of 2 problems x 2 algorithms x 3 seeds.
+    assert {(row[2], row[5]) for row in saes[1:]} == {("HV", "True"), ("IGD+", "False")}
+    assert sorted(row[3] for row in saes[1:] if row[:3] == ["SPEA2", "zdt2", "IGD+"]) == ["0", "1", "2"]  # The seeds.
+
+
+def test_saes_run_ids_are_the_seeds_so_runs_pair_up_when_one_failed() -> None:
+    front = _shifted_front("zdt1", 0.1)
+    runs = tuple(BatchRun("zdt1", algorithm, seed, front, None) for algorithm, seeds in (("A", (0, 1, 2)), ("B", (0, 2))) for seed in seeds)
+    values = {HV: {("zdt1", "A"): np.array([0.5, 0.6, 0.7]), ("zdt1", "B"): np.array([0.4, 0.8])}}
+    data = ComparisonData(Path("study"), ("zdt1",), ("A", "B"), runs, values)
+
+    rows = [line.split(",") for line in saes_csv(data).splitlines()[1:]]
+
+    assert [(row[0], row[3], row[4]) for row in rows] == [
+        ("A", "0", "0.5"),
+        ("A", "1", "0.6"),
+        ("A", "2", "0.7"),
+        ("B", "0", "0.4"),
+        ("B", "2", "0.8"),
+    ]
+
+
+def test_saes_2_reads_the_file(small_study: Path, tmp_path: Path) -> None:
+    saes = pytest.importorskip("saes")
+    path = tmp_path / "vamos_saes.csv"
+    path.write_text(saes_csv(load_comparison_data(small_study)), encoding="utf-8")
+
+    dataset = saes.load(str(path))
+
+    assert len(dataset.df) == 2 * 12
 
 
 def _shifted_front(problem: str, offset: float) -> NDArray[np.float64]:
@@ -227,8 +258,10 @@ def test_comparison_tables_count_feasible_runs(partly_infeasible_study: Comparis
     assert data.feasible_runs("zdt2", "NSGA-II") == (10, 10)
     assert "2/10" in table and "0/10" in table and "10/10" in table and "∞" in table
     assert "2/10" in latex and r"\infty" in latex and "feasible" in latex
-    assert len(saes) == 1 + 2 * 40  # Every run, with IGD+ = inf for those without a feasible solution.
-    assert sum(line.endswith(",inf") for line in saes) == 18
+    # SAES needs finite values, so the 18 runs without a feasible solution have their HV (0) but no IGD+ (+inf).
+    assert len(saes) == 1 + 2 * 40 - 18
+    assert sum(",IGD+," in line for line in saes) == 40 - 18
+    assert not any("inf" in line for line in saes)
     assert "18 of 40 runs" in comparison.infeasible_note(data, IGD_PLUS)
     assert any("18 of 40 runs" in warning for warning in rank_algorithms(data, IGD_PLUS, "NSGA-II").warnings)
 
