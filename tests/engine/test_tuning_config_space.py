@@ -345,14 +345,17 @@ def test_moead_config_runs_the_largest_population_with_weights_for_its_objective
 
     assert config_from_assignment("moead", assignment).pop_size == 60
     assert config_from_assignment("moead", {**assignment, "n_obj": 2}).pop_size == 60
+    # Development after 1.5.3: 60 has weight vectors with three objectives, the Riesz s-energy set (55 before).
     cfg = config_from_assignment("moead", {**assignment, "n_obj": 3})
-    assert (cfg.pop_size, cfg.neighbor_size) == (55, 40)
+    assert (cfg.pop_size, cfg.neighbor_size) == (60, 40)
     permutation = build_moead_permutation_config_space().sample(np.random.default_rng(7))
-    assert config_from_assignment("moead_permutation", {**permutation, "pop_size": 60, "n_obj": 3}).pop_size == 55
+    assert config_from_assignment("moead_permutation", {**permutation, "pop_size": 60, "n_obj": 3}).pop_size == 60
+    # Above 5000, the largest population with weights: 5000, the end of the Riesz range.
+    assert config_from_assignment("moead", {**assignment, "pop_size": 5001, "n_obj": 3}).pop_size == 5000
 
     problem = DTLZ2Problem(n_var=12, n_obj=3)
-    result = optimize(problem, algorithm="moead", algorithm_config=cfg, max_evaluations=110, seed=1, engine="numpy")
-    assert result.data["evaluations"] == 110
+    result = optimize(problem, algorithm="moead", algorithm_config=cfg, max_evaluations=120, seed=1, engine="numpy")
+    assert result.data["evaluations"] == 120
 
 
 def test_agemoea_external_archive_config():

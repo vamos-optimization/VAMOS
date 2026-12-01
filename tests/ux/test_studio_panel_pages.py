@@ -256,8 +256,9 @@ def test_batch_plans_creates_and_monitors_a_study(tmp_path: Path, monkeypatch: p
 
 
 def test_batch_refuses_an_impossible_plan(tmp_path: Path) -> None:
-    # RVEA needs one individual per reference vector: no three-objective lattice has 50 (45 or 55 do).
-    state = batch.BatchState(study_dir=str(tmp_path), algorithms=["rvea"], problems=["dtlz2"], default_population=False, pop_size=50)
+    # RVEA needs one individual per reference vector, and no set of three-objective vectors has 5001: no lattice
+    # (4950 or 5050 do), and (Development after 1.5.3) the Riesz s-energy set places at most 5000.
+    state = batch.BatchState(study_dir=str(tmp_path), algorithms=["rvea"], problems=["dtlz2"], default_population=False, pop_size=5001)
 
     state.launch()
 
@@ -267,15 +268,27 @@ def test_batch_refuses_an_impossible_plan(tmp_path: Path) -> None:
 
 
 def test_batch_lists_existing_studies_and_their_failures(tmp_path: Path) -> None:
+    # MOEA/D reads W3D_40.dat from a weight directory that lacks it, and no lattice has 40 vectors, so its task fails.
+    weights = tmp_path / "weights"
+    weights.mkdir()
+    options = {"moead": {"weight_vectors": {"path": str(weights), "divisions": None}}}
     spec = vamos.StudySpec(
-        problems=["dtlz2"], algorithms=["moead"], seeds=[0], pop_size=40, max_evaluations=200, engine="numpy", on_error="continue"
+        problems=["dtlz2"],
+        algorithms=["moead"],
+        seeds=[0],
+        pop_size=40,
+        max_evaluations=200,
+        engine="numpy",
+        on_error="continue",
+        algorithm_configs=options,
     )
-    vamos.create_study(spec, output=tmp_path / "failing").run()
+    studies = tmp_path / "studies"
+    vamos.create_study(spec, output=studies / "failing").run()
 
-    state = batch.BatchState(study_dir=str(tmp_path))
+    state = batch.BatchState(study_dir=str(studies))
     state.refresh_studies()
 
-    assert list(state.study_options().values()) == [str((tmp_path / "failing").resolve())]
+    assert list(state.study_options().values()) == [str((studies / "failing").resolve())]
     assert state.progress.state == "completed_with_failures"
     assert state.actions.retry_failed  # The study classifies this execution failure as retryable.
     assert state.progress.failures[0].label() == "dtlz2 / MOEA/D, seed 0"
@@ -331,8 +344,13 @@ def test_results_labels_demo_data() -> None:
 
 
 def test_results_explains_a_study_without_completed_runs(tmp_path: Path) -> None:
-    # MOEA/D needs 91 weight vectors for three objectives, so this single task fails and the study pauses.
-    spec = vamos.StudySpec(problems=["dtlz2"], algorithms=["moead"], seeds=[0], pop_size=40, max_evaluations=200, engine="numpy")
+    # MOEA/D reads W3D_40.dat from a weight directory that lacks it, and no lattice has 40 vectors, so this single task fails and the study pauses.
+    weights = tmp_path / "weights"
+    weights.mkdir()
+    options = {"moead": {"weight_vectors": {"path": str(weights), "divisions": None}}}
+    spec = vamos.StudySpec(
+        problems=["dtlz2"], algorithms=["moead"], seeds=[0], pop_size=40, max_evaluations=200, engine="numpy", algorithm_configs=options
+    )
     vamos.create_study(spec, output=tmp_path / "paused").run()
     state = results.ResultsState(study_dir=str(tmp_path / "paused"))
 

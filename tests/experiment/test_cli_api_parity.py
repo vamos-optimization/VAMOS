@@ -45,13 +45,9 @@ KNOWN_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
     "smpso": {},
     # SMS-EMOA's command line leaves out the reference point vector that optimize records as null.
     "smsemoa": {**_RESULT_MODE, "algorithm.config.reference_point.vector": (ABSENT, None)},
-    # The command line reads the packaged weight files and records their directory, a path of the
-    # installation; optimize records the divisions of the lattice.
-    "moead": {
-        **_RESULT_MODE,
-        "algorithm.config.weight_vectors.divisions": (None, VARIES),
-        "algorithm.config.weight_vectors.path": (VARIES, None),
-    },
+    # Development after 1.5.3: both build MOEA/D's weights from the population, the lattice or the Riesz s-energy
+    # set; the command line read the directory of packaged weight files, and recorded it.
+    "moead": dict(_RESULT_MODE),
     # The command line derives the reference directions from the population when the run starts;
     # optimize records the lattice.
     "nsgaiii": {
@@ -60,18 +56,9 @@ KNOWN_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
         "algorithm.config.reference_directions.path": (ABSENT, None),
     },
 }
-# Differences of one problem only: (algorithm, problem) -> key -> (command line, optimize). With three
-# objectives MOEA/D runs a packaged jMetal file on the command line and the lattice with optimize, which
-# the resolved weight vectors record; with two objectives both run uniform weights.
-PROBLEM_DIFFERENCES: dict[tuple[str, str], dict[str, tuple[object, object]]] = {
-    ("moead", "dtlz2"): {
-        # VAMOS 1.5.0: the command line records the packaged file it read and the digest of its vectors.
-        "algorithm.config.weight_vectors.sha256": (VARIES, ABSENT),
-        "algorithm.resolution.weight_vectors.source": ("file", "das_dennis"),
-        "algorithm.resolution.weight_vectors.file": (VARIES, ABSENT),
-        "algorithm.resolution.weight_vectors.divisions": (ABSENT, VARIES),
-    },
-}
+# Differences of one problem only: (algorithm, problem) -> key -> (command line, optimize). Development after
+# 1.5.3: none; with three objectives MOEA/D ran a packaged jMetal file on the command line and the lattice with optimize.
+PROBLEM_DIFFERENCES: dict[tuple[str, str], dict[str, tuple[object, object]]] = {}
 
 
 class _Built(Exception):

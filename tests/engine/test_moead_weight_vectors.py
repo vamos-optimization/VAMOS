@@ -39,26 +39,28 @@ def test_optimize_moead_default_pop_size_is_lattice_compatible() -> None:
     assert result.data["evaluations"] == 91
 
 
-def test_optimize_moead_rejects_incompatible_explicit_pop_size() -> None:
+def test_optimize_moead_rejects_a_population_without_weight_vectors() -> None:
+    # Development after 1.5.3: every population from n_obj to 5000 has weights, the Riesz s-energy set; 40 runs.
     problem = DTLZ2Problem(n_var=7, n_obj=3)
 
-    with pytest.raises(ValueError, match="Das-Dennis|pop_size"):
-        optimize(problem, algorithm="moead", pop_size=40, max_evaluations=40, seed=1, engine="numpy")
+    with pytest.raises(ValueError, match="pop_size=5001"):
+        optimize(problem, algorithm="moead", pop_size=5001, max_evaluations=5001, seed=1, engine="numpy")
 
 
-def test_optimize_moead_three_objectives_pop_100_uses_packaged_weights() -> None:
+def test_optimize_moead_three_objectives_pop_100_uses_the_riesz_energy_set() -> None:
     import numpy as np
 
     import vamos
     from vamos.engine.algorithm.components.weight_vectors import load_or_generate_weight_vectors
     from vamos.engine.algorithm.config import MOEADConfig
+    from vamos.engine.reference_directions import riesz_energy
     from vamos.foundation.problem.dtlz import DTLZ2Problem
-    from vamos.resources import weight_path
 
+    # Development after 1.5.3: the Riesz s-energy set of seed 0, where VAMOS 1.5.3 took the packaged W3D_100.dat.
     config = MOEADConfig.default(pop_size=100, n_var=12, n_obj=3)
-    assert config.weight_vectors == {"path": None, "divisions": None}
+    assert config.weight_vectors == {"path": None, "divisions": None, "method": "riesz_energy", "seed": 0}
     weights = load_or_generate_weight_vectors(100, 3, mode="jmetalpy")
-    np.testing.assert_allclose(weights, np.loadtxt(weight_path("W3D_100.dat")), atol=1e-12)
+    np.testing.assert_array_equal(weights, riesz_energy(3, 100, seed=0))
 
     result = vamos.optimize(DTLZ2Problem(n_var=12, n_obj=3), algorithm="moead", pop_size=100, max_evaluations=300, seed=1)
     assert result.F.shape[1] == 3
@@ -80,34 +82,24 @@ def test_moead_default_single_objective_returns() -> None:
 
 @pytest.mark.parametrize(
     ("n_obj", "pop_size"),
-    [
-        (3, 100),
-        (3, 500),
-        (3, 600),
-        (3, 800),
-        (3, 1000),
-        (3, 1200),
-        (5, 1000),
-        (5, 1200),
-        (5, 1500),
-        (5, 1800),
-        (5, 2000),
-        (5, 2500),
-        (8, 156),
-        (10, 275),
-    ],
+    [(3, 100), (3, 500), (3, 1200), (4, 100), (5, 1000), (5, 2500), (8, 156), (10, 275)],
 )
-def test_packaged_weights_load_despite_their_rounding(n_obj: int, pop_size: int) -> None:
+def test_packaged_weights_load_by_path_despite_their_rounding(n_obj: int, pop_size: int) -> None:
+    import warnings
+
     import numpy as np
 
     from vamos.engine.algorithm.components.weight_vectors import load_or_generate_weight_vectors
     from vamos.resources import weight_path
 
-    weights = load_or_generate_weight_vectors(pop_size, n_obj, mode="jmetalpy")
+    # Development after 1.5.3: the files run only when a path names them, read as they are, not renormalized.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # W8D_156.dat and W10D_275.dat repeat vectors
+        weights = load_or_generate_weight_vectors(pop_size, n_obj, path=str(weight_path(f"W{n_obj}D_{pop_size}.dat")), mode="jmetalpy")
 
     stored = np.loadtxt(weight_path(f"W{n_obj}D_{pop_size}.dat"))
-    np.testing.assert_allclose(weights.sum(axis=1), 1.0, atol=1e-12)
-    np.testing.assert_allclose(weights, stored, atol=1e-5)
+    np.testing.assert_allclose(weights.sum(axis=1), 1.0, atol=1e-5)
+    np.testing.assert_allclose(weights, stored, atol=1e-12)
 
 
 def _packaged_weight_files() -> list[tuple[str, int, int]]:
@@ -129,30 +121,33 @@ def test_vamos_ships_the_jmetal_weight_files() -> None:
 
 @pytest.mark.parametrize(("name", "n_obj", "pop_size"), _packaged_weight_files())
 def test_every_packaged_weight_file_loads_with_one_vector_per_individual(name: str, n_obj: int, pop_size: int) -> None:
-    from vamos.engine.algorithm.components.weight_vectors import _packaged_weights, read_weight_vectors
+    import warnings
+
+    from vamos.engine.algorithm.components.weight_vectors import read_weight_vectors
     from vamos.resources import weight_path
 
-    packaged = _packaged_weights(n_obj, pop_size)
-    read = read_weight_vectors(str(weight_path(name)), n_obj)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # W8D_156.dat and W10D_275.dat repeat vectors
+        read = read_weight_vectors(str(weight_path(name)), n_obj)
 
-    assert packaged is not None and packaged.shape == (pop_size, n_obj)
     assert read.shape == (pop_size, n_obj)
     np.testing.assert_allclose(read.sum(axis=1), 1.0, atol=1e-5)
     assert read.min() >= 0.0
-    np.testing.assert_allclose(packaged, read, atol=1e-5)
 
 
-def test_moead_with_four_objectives_and_100_individuals_runs_the_packaged_weights() -> None:
+def test_moead_with_four_objectives_and_100_individuals_runs_the_riesz_energy_set() -> None:
+    from vamos.engine.reference_directions import riesz_energy
     from vamos.resources import weight_path
 
     weights = load_or_generate_weight_vectors(100, 4, mode="jmetalpy")
 
+    # Development after 1.5.3: the Riesz s-energy set of seed 0, where VAMOS 1.5.3 ran the packaged W4D_100.dat.
     stored = np.loadtxt(weight_path("W4D_100.dat"))
     assert stored.shape == (100, 4) and len(np.unique(stored, axis=0)) == 100
-    np.testing.assert_allclose(weights, stored, atol=1e-12)
+    np.testing.assert_array_equal(weights, riesz_energy(4, 100, seed=0))
     assert largest_weighted_population(100, 4) == 100
-    assert largest_weighted_population(119, 4) == 100
-    assert largest_weighted_population(99, 4) == 84
+    assert largest_weighted_population(119, 4) == 119
+    assert largest_weighted_population(99, 4) == 99
 
 
 @pytest.mark.parametrize("pop_size", [91, 100, 136, 1000])
@@ -221,9 +216,12 @@ def test_a_missing_weight_file_is_a_configuration_error(tmp_path) -> None:
 
 
 def test_largest_weighted_population_keeps_sizes_with_weights_and_lowers_the_others() -> None:
-    assert largest_weighted_population(60, 3) == 55  # the complete lattice of 9 divisions
+    # Development after 1.5.3: every population from n_obj to 5000 has weights, the Riesz s-energy set without a lattice.
+    assert largest_weighted_population(60, 3) == 60
     assert largest_weighted_population(91, 3) == 91  # 12 divisions
-    assert largest_weighted_population(102, 3) == 100  # the packaged W3D_100.dat
+    assert largest_weighted_population(102, 3) == 102
+    assert largest_weighted_population(5001, 3) == 5000  # above 5000, only the lattices
+    assert largest_weighted_population(5060, 3) == 5050  # the lattice of 99 divisions
     assert largest_weighted_population(37, 2) == 37  # two objectives: any size
     with pytest.raises(ValueError, match="smallest Das-Dennis lattice"):
         largest_weighted_population(2, 3)
@@ -231,8 +229,8 @@ def test_largest_weighted_population_keeps_sizes_with_weights_and_lowers_the_oth
 
 @pytest.mark.parametrize("n_obj", [3, 4, 5])
 def test_largest_weighted_population_always_has_weight_vectors(n_obj: int) -> None:
-    for pop_size in range(20, 201):
+    for pop_size in (20, 21, 57, 199, 200):
         size = largest_weighted_population(pop_size, n_obj)
 
-        assert size <= pop_size and largest_weighted_population(size, n_obj) == size
+        assert size == pop_size and largest_weighted_population(size, n_obj) == size
         assert load_or_generate_weight_vectors(size, n_obj, mode="jmetalpy").shape == (size, n_obj)

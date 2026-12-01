@@ -286,6 +286,14 @@ A population with no exact Das-Dennis lattice for the problem's objectives,
 such as 100 on three objectives, is rejected before optimizing, and the error
 names the nearest valid sizes (91 or 105).
 
+**Development after 1.5.3:** such a population runs the Riesz s-energy set
+of seed 0, from the number of objectives to 5000 individuals, as `optimize`
+does. MOEA/D's weights without a `weight_vectors` option are those of
+`optimize` too, the lattice of the population or the Riesz s-energy set,
+instead of the directory of packaged jMetal files, which the command line
+read for every MOEA/D run and where it saved the lattices it generated (see
+[reference and weight vectors](../reference/algorithms.md#reference-and-weight-vectors)).
+
 Walkthrough: run and inspect outputs
 ------------------------------------
 

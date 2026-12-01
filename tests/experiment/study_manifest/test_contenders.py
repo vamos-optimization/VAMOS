@@ -298,3 +298,22 @@ def test_list_form_auto_rows_keep_the_algorithm_they_resolved(tmp_path: Path) ->
     assert [row.contender for row in summary.rows] == ["auto"]
     assert list(study_summary_to_dataframe(summary)["algorithm"]) == ["nsgaii"]
     assert [row["algorithm"] for row in derive_summary_rows([SummarySource(completed.root, summary, {})])] == ["nsgaii"]
+
+
+@pytest.mark.parametrize("algorithm", ["moead", "pps"])
+def test_each_contender_names_the_riesz_set_of_its_own_population(algorithm: str) -> None:
+    from vamos.engine.algorithm.components.weight_vectors import vector_digest
+    from vamos.engine.reference_directions import riesz_energy
+
+    # Neither 100 nor 110 is a Das-Dennis lattice size for three objectives (91 and 105 are), so each runs a Riesz set.
+    algorithms = {"small": {"algorithm": algorithm}, "large": {"algorithm": algorithm, "config": {"pop_size": 110}}}
+    spec = _spec(algorithms, problems=[{"problem": "dtlz2", "n_obj": 3}], seeds=[0], max_evaluations=400, pop_size=100)
+
+    resolved = {task.plan_index: _resolved(task)["algorithm"] for task in vamos.plan_study(spec).plan.tasks}
+
+    # Contenders are ordered by name: "large" (110 individuals) then "small" (the study's 100).
+    for index, size in ((0, 110), (1, 100)):
+        assert resolved[index]["config"]["pop_size"] == size
+        assert resolved[index]["config"]["weight_vectors"] == {"path": None, "divisions": None, "method": "riesz_energy", "seed": 0}
+        record = resolved[index]["resolution"]["weight_vectors"]
+        assert (record["vectors"], record["sha256"]) == (size, vector_digest(riesz_energy(3, size, seed=0)))
