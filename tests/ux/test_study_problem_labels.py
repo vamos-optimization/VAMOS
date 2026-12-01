@@ -1,0 +1,77 @@
+"""Studio and analysis readers keep the problem entries of a study apart by their labels (development after 1.5.3)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from vamos.study_artifacts import Study, StudySpec, create_study
+from vamos.ux.studio.comparison import IGD_PLUS, load_comparison_data
+from vamos.ux.studio.comparison_export import saes_csv
+from vamos.ux.studio.services import load_studio_data
+
+pytest.importorskip("scipy")
+
+
+def _completed(root: Path, problems: list[object]) -> Study:
+    spec = StudySpec(problems=problems, algorithms=["nsgaii"], seeds=[0, 1], max_evaluations=24, pop_size=8, engine="numpy")
+    return create_study(spec, output=root).run()
+
+
+@pytest.fixture(scope="module")
+def objectives_study(tmp_path_factory: pytest.TempPathFactory) -> Study:
+    """DTLZ2 with three and with four objectives, which the component name alone does not tell apart."""
+    entries: list[object] = [
+        {"problem": "dtlz2", "n_obj": 3, "label": "dtlz2-3obj"},
+        {"problem": "dtlz2", "n_obj": 4, "n_var": 13, "label": "dtlz2-4obj"},
+    ]
+    return _completed(tmp_path_factory.mktemp("labels") / "s", entries)
+
+
+def test_studio_groups_runs_and_fronts_by_problem_label(objectives_study: Study) -> None:
+    runs, fronts = load_studio_data(objectives_study.root)
+
+    assert sorted({run.problem_name for run in runs}) == ["dtlz2-3obj", "dtlz2-4obj"]
+    assert {(front.problem_name, front.points_F.shape[1]) for front in fronts} == {("dtlz2-3obj", 3), ("dtlz2-4obj", 4)}
+
+
+def test_studio_keeps_entries_of_equal_dimensions_apart(tmp_path: Path) -> None:
+    entries: list[object] = [
+        {"problem": "zcat1", "problem_kwargs": {"level": 1}, "label": "zcat1-level1"},
+        {"problem": "zcat1", "problem_kwargs": {"level": 2}, "label": "zcat1-level2"},
+    ]
+    runs, fronts = load_studio_data(_completed(tmp_path / "s", entries).root)
+
+    assert [run.problem_name for run in runs] == ["zcat1-level1"] * 2 + ["zcat1-level2"] * 2
+    assert sorted(front.problem_name for front in fronts) == ["zcat1-level1", "zcat1-level2"]
+
+
+def test_comparison_measures_each_label_against_its_problem_reference_front(objectives_study: Study) -> None:
+    data = load_comparison_data(objectives_study.root)
+
+    assert data.problems == ("dtlz2-3obj", "dtlz2-4obj")
+    # The label groups the runs; the problem's registry name still finds its packaged front.
+    for problem in data.problems:
+        values = data.values[IGD_PLUS][(problem, "NSGA-II")]
+        assert len(values) == 2 and np.isfinite(values).all()
+    # The SAES export follows the comparison's problems.
+    exported = saes_csv(data)
+    assert "dtlz2-3obj" in exported and "dtlz2-4obj" in exported
+
+
+def test_summary_dataframe_groups_by_problem_label(objectives_study: Study) -> None:
+    pytest.importorskip("pandas")
+    from vamos.ux.analysis.tuning_viz import study_summary_to_dataframe
+
+    frame = study_summary_to_dataframe(objectives_study.summarize())
+
+    assert list(frame["problem"]) == ["dtlz2-3obj"] * 2 + ["dtlz2-4obj"] * 2
+    assert set(frame["problem_id"]) == {"vamos.problem:dtlz2@1"}
+
+
+def test_plain_studies_keep_their_problem_names(tmp_path: Path) -> None:
+    runs, fronts = load_studio_data(_completed(tmp_path / "s", ["zdt1"]).root)
+
+    assert {run.problem_name for run in runs} == {front.problem_name for front in fronts} == {"zdt1"}

@@ -197,3 +197,37 @@ def test_cli_plans_and_creates_entries_from_json(tmp_path: Path) -> None:
     assert planned["plan_id"] == created["plan_id"] == expected.plan_id
     assert planned["payload"]["task_ids"] == list(expected.task_ids)
     assert [row.problem_label for row in vamos.load_study(tmp_path / "s").summarize().rows] == ["zdt1", "dtlz2-5"]
+
+
+def test_derived_analysis_measures_each_label_apart(tmp_path: Path) -> None:
+    from vamos.experiment.study_analysis import SummarySource, derive_summary_rows
+
+    entries: list[Any] = [
+        {"problem": "zcat1", "problem_kwargs": {"level": 1}, "label": "zcat1-level1"},
+        {"problem": "zcat1", "problem_kwargs": {"level": 2}, "label": "zcat1-level2"},
+    ]
+    completed = vamos.create_study(_spec(problems=entries, algorithms=["nsgaii"]), output=tmp_path / "s").run()
+    rows = derive_summary_rows([SummarySource(completed.root, completed.summarize(), {})])
+
+    assert [row["problem"] for row in rows] == ["zcat1-level1"] * 2 + ["zcat1-level2"] * 2
+    # Each entry gets the hypervolume reference point of its own runs, not one shared by both settings.
+    references = {row["problem"]: row["hv_reference"] for row in rows}
+    assert references["zcat1-level1"] != references["zcat1-level2"]
+    assert len({row["hv_reference"] for row in rows if row["problem"] == "zcat1-level1"}) == 1
+
+
+def test_summary_csv_names_each_entry(tmp_path: Path) -> None:
+    import csv
+
+    from vamos.experiment.cli.study_summary_output import write_summary
+
+    entries: list[Any] = [{"problem": "dtlz2", "n_obj": 3, "label": "dtlz2-3"}, {"problem": "dtlz2", "n_obj": 5, "label": "dtlz2-5"}]
+    created = vamos.create_study(_spec(problems=entries, algorithms=["nsgaii"], seeds=[0]), output=tmp_path / "s")
+    write_summary(created.summarize(), tmp_path / "summary.csv", output_format="csv")
+
+    with (tmp_path / "summary.csv").open(encoding="utf-8", newline="") as handle:
+        table = list(csv.DictReader(handle))
+    assert [(row["problem_id"], row["problem_label"]) for row in table] == [
+        ("vamos.problem:dtlz2@1", "dtlz2-3"),
+        ("vamos.problem:dtlz2@1", "dtlz2-5"),
+    ]
