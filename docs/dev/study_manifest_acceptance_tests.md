@@ -30,7 +30,7 @@ or lease-expiry protocol. SA-038 covers only detectable same-process ownership
 and byte-stable refusal. Persistent locks, live cross-process ownership, leases,
 heartbeats, and fencing remain Goal 6 work.
 
-**Development after 1.5.3:** Goal 6 implements SA-056 through SA-060 and the
+**VAMOS 1.6.0:** Goal 6 implements SA-056 through SA-060 and the
 lease forms of SA-031, SA-036, and SA-038, as
 [contract §15.1](study_manifest_contract.md#151-implemented-local-coordination)
 describes. The study lock is `study.coordination.StudyLock`; claims, leases,

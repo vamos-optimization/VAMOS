@@ -189,7 +189,7 @@ for row in summary.rows:
 
 The tutorial values are intentionally small and are not a publication-grade experimental design. A durable study gives you an immutable plan and traceable run evidence; it does not decide how many replications, which indicators, or which statistical analysis are scientifically appropriate.
 
-A durable study is single-owner and sequential in VAMOS 1.6.0. See [Run a reproducible study](studies.md) for experimental planning, budget inspection, provenance, summary interpretation, resume, and retry.
+A durable study has one owner in VAMOS 1.6.0 and runs its tasks one at a time unless you pass the experimental `workers=N`. See [Run a reproducible study](studies.md) for experimental planning, budget inspection, provenance, summary interpretation, resume, and retry.
 
 ## Next steps
 

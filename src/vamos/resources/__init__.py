@@ -73,7 +73,7 @@ def reference_front_path(name: str) -> Path:
     for base in _reference_front_locations():
         if not base.is_dir():
             continue
-        # Development after 1.5.3: the path names the file as its directory lists it. A case-insensitive
+        # VAMOS 1.6.0: the path names the file as its directory lists it. A case-insensitive
         # filesystem (Windows, macOS) also opens ZDT1.csv as zdt1.csv, which then named the front differently
         # on each platform.
         try:
@@ -104,7 +104,7 @@ def weight_files(n_obj: int) -> dict[int, Path]:
     """The packaged weight vector files for ``n_obj`` objectives, jMetal's ``W{n_obj}D_{size}.dat``, by ``size``.
 
     ``size`` is the number of vectors that the file's name gives, and the sizes are in increasing order.
-    Each path is the one :func:`weight_path` returns. Development after 1.5.3: new.
+    Each path is the one :func:`weight_path` returns. VAMOS 1.6.0: new.
     """
     pattern = re.compile(rf"W{int(n_obj)}D_(\d+)\.dat")
     names = (entry.name for entry in (resources.files(__name__) / "weights").iterdir())

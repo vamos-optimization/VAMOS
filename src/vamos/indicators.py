@@ -6,7 +6,7 @@ names, and the classes can be built directly. Every indicator computes with MooC
 false. The indicators of ``REFERENCE_POINT_INDICATORS`` need a reference point and those of
 ``REFERENCE_FRONT_INDICATORS`` a reference front, such as ``vamos.problems.reference_front``'s points.
 
-**Development after 1.5.3:** new. ``vamos.ux.api`` keeps exporting ``HVIndicator``,
+**VAMOS 1.6.0:** new. ``vamos.ux.api`` keeps exporting ``HVIndicator``,
 ``HVApproxIndicator``, ``HV_APPROX_METHODS`` and ``IndicatorResult``, the same objects.
 """
 

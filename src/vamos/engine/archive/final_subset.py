@@ -80,7 +80,7 @@ def select_subset(F: ArrayLike, k: int, method: str, *, rng_seed: int | None = N
         If ``F`` is not two-dimensional, ``k`` is not a positive integer, ``method`` is unknown, a seed
         is not an integer, or ``"kmeans"`` has neither seed.
 
-    **Development after 1.5.3:** new.
+    **VAMOS 1.6.0:** new.
     """
     values = np.asarray(F, dtype=float)
     if values.ndim != 2:

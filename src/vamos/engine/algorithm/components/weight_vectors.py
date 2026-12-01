@@ -84,7 +84,7 @@ def load_or_generate_weight_vectors(
     :func:`~vamos.engine.reference_directions.riesz_energy` for ``seed`` (0 when ``None``), one per
     individual; it excludes ``path``, ``divisions``, ``inner_divisions`` and ``sha256``.
 
-    **Development after 1.5.3:** mode "jmetalpy" without ``path`` or ``divisions`` runs the Riesz s-energy set of
+    **VAMOS 1.6.0:** mode "jmetalpy" without ``path`` or ``divisions`` runs the Riesz s-energy set of
     seed 0 for a population that no lattice has (:func:`bind_default_weights`), where VAMOS 1.5.3 ran a packaged
     jMetal file; a ``method`` outside the set's range, ``n_obj`` to 5000 vectors, raises ``ConfigurationError``.
     """
@@ -159,7 +159,7 @@ def _load_or_generate_jmetalpy_weights(
         existing_weight_file(path, n_obj, pop_size)
     weight_path = _resolve_jmetalpy_weight_path(path, n_obj, pop_size)
     if weight_path is None and divisions is None and not has_lattice(n_obj, pop_size):
-        # Development after 1.5.3: no complete lattice has pop_size vectors, so the Riesz s-energy set of seed 0.
+        # VAMOS 1.6.0: no complete lattice has pop_size vectors, so the Riesz s-energy set of seed 0.
         return _generated_vectors(pop_size, n_obj, DEFAULT_VECTOR_SEED)
     if weight_path is not None and os.path.exists(weight_path):
         weights = _checked_digest(read_weight_vectors(weight_path, n_obj), weight_path, sha256)
@@ -222,7 +222,7 @@ def _generated_vectors(pop_size: int, n_obj: int, seed: int) -> FloatArray:
 def vector_method(source: Mapping[str, object] | None) -> dict[str, Any]:
     """The ``method`` and ``seed`` of a checked vector source, as options of :func:`load_or_generate_weight_vectors`.
 
-    Empty for a source without a method. VAMOS 1.5.3: new. Development after 1.5.3: a ``seed`` without a
+    Empty for a source without a method. VAMOS 1.5.3: new. VAMOS 1.6.0: a ``seed`` without a
     ``method`` raises :class:`~vamos.exceptions.ConfigurationError`, as :func:`vector_source` does, instead
     of being dropped, so that a run never takes the default vectors in place of the ones it names.
     """
@@ -273,7 +273,7 @@ def describe_weight_vectors(
 
     VAMOS 1.5.3: with ``method``, :func:`describe_generated_vectors`.
 
-    Development after 1.5.3: without options, a population that no lattice has is the Riesz s-energy set of seed 0
+    VAMOS 1.6.0: without options, a population that no lattice has is the Riesz s-energy set of seed 0
     (:func:`bind_default_weights`), ``{"source": "riesz_energy", "seed": 0, ...}``; ``packaged_file``, the jMetal
     file that VAMOS 1.5.3 ran for such a population, is no longer a source.
     """
@@ -314,7 +314,7 @@ def weighted_populations(n_obj: int, max_pop_size: int) -> tuple[int, ...]:
     :data:`~vamos.engine.reference_directions.RIESZ_ENERGY_MAX_POINTS`, and beyond it the sizes of the
     complete Das-Dennis lattices. This is :func:`vamos.algorithms.moead_populations`. VAMOS 1.5.0: new.
 
-    Development after 1.5.3: every population in the range of the Riesz s-energy set; VAMOS 1.5.3 listed the
+    VAMOS 1.6.0: every population in the range of the Riesz s-energy set; VAMOS 1.5.3 listed the
     sizes of the lattices and of the packaged jMetal files ``W{n_obj}D_{size}.dat``.
     """
     if isinstance(n_obj, bool) or not isinstance(n_obj, Integral) or n_obj < 1:
@@ -366,7 +366,7 @@ def largest_weighted_population(pop_size: int, n_obj: int) -> int:
     :data:`~vamos.engine.reference_directions.RIESZ_ENERGY_MAX_POINTS` vectors, so ``pop_size`` itself up to
     that maximum, and above it the largest lattice that fits. A lattice is never truncated.
 
-    Development after 1.5.3: every population from ``n_obj`` to the maximum has weights; VAMOS 1.5.3 gave way to
+    VAMOS 1.6.0: every population from ``n_obj`` to the maximum has weights; VAMOS 1.5.3 gave way to
     the next smaller size with a lattice or a packaged jMetal file (136 for 150 with three objectives).
     """
     if n_obj <= 2:

@@ -345,7 +345,7 @@ def test_moead_config_runs_the_largest_population_with_weights_for_its_objective
 
     assert config_from_assignment("moead", assignment).pop_size == 60
     assert config_from_assignment("moead", {**assignment, "n_obj": 2}).pop_size == 60
-    # Development after 1.5.3: 60 has weight vectors with three objectives, the Riesz s-energy set (55 before).
+    # VAMOS 1.6.0: 60 has weight vectors with three objectives, the Riesz s-energy set (55 before).
     cfg = config_from_assignment("moead", {**assignment, "n_obj": 3})
     assert (cfg.pop_size, cfg.neighbor_size) == (60, 40)
     permutation = build_moead_permutation_config_space().sample(np.random.default_rng(7))

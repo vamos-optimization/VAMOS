@@ -649,7 +649,7 @@ space's identity), the flat mapping of its values (`to_values()`), which
 `VAR_CONF.txt` (`to_command_line()`), with VAMOS's names or, with
 `evolver=True`, Evolver's: `--crossover SBX --sbxDistributionIndex 20.0`.
 
-**Development after 1.5.3:** the stable `vamos.parameter_spaces` exports this
+**VAMOS 1.6.0:** the stable `vamos.parameter_spaces` exports this
 model (`ParameterSpace`, `Parameter`, `ParameterConfiguration`, ...) and its
 readers, and `vamos.algorithms.config_from_values(space, values, n_obj=...,
 pop_size=...)` builds the algorithm configuration of a configuration's values,
@@ -972,7 +972,7 @@ to 119, MOEA/D runs the 100 vectors of the packaged `W4D_100.dat`, which VAMOS
 lattice of six divisions. A saved assignment with such a population now builds
 100 individuals; the other populations are unchanged.
 
-**Development after 1.5.3:** MOEA/D and PPS run the sampled or fixed
+**VAMOS 1.6.0:** MOEA/D and PPS run the sampled or fixed
 `pop_size` as it is for any population from `n_obj` to 5000, with the Riesz
 s-energy set of seed 0 as weights when no complete lattice has it, so trials
 no longer record an `effective` population there: `--pop-size 150` with three

@@ -1,4 +1,4 @@
-"""Problem entries with their own settings in one study (development after 1.5.3)."""
+"""Problem entries with their own settings in one study (VAMOS 1.6.0)."""
 
 from __future__ import annotations
 

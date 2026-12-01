@@ -7,7 +7,7 @@ results, and the run and study lifecycles. ``select_survivors``,
 ``EnvironmentalSelectionResult``, ``configure_logging`` and ``run_self_check``
 are experimental. See ``docs/project/stability-and-versioning.md``.
 
-Development after 1.5.3: ``LiveVisualization`` and ``StoppableLiveVisualization``,
+VAMOS 1.6.0: ``LiveVisualization`` and ``StoppableLiveVisualization``,
 the interfaces of ``optimize``'s ``live_viz`` callback, are new and stable.
 
 The layered packages (``vamos.foundation``, ``vamos.engine``,

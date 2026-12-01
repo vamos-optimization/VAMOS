@@ -151,7 +151,7 @@ document in JSON mode. Creation and execution are separate. `inspect` and an
 in-memory `summarize` are read-only; JSON/CSV summary files are written only
 when `--output` is explicit and never overwrite an existing path.
 
-**Development after 1.5.3:** an entry of `problems` can be an object with the
+**VAMOS 1.6.0:** an entry of `problems` can be an object with the
 problem's own settings, such as `{"problem": "dtlz2", "n_obj": 3, "label":
 "dtlz2-3obj"}`; see [Settings per problem](studies.md#settings-per-problem).
 `algorithms` can be an object of named contenders, several configurations of
@@ -168,12 +168,12 @@ header, without the table, and suggested a bare `inspect`.
 
 Use `vamos study resume STUDY_DIR` for eligible pending/interrupted work and
 `vamos study retry STUDY_DIR --failed` for explicit bounded failed-task retry.
-Concurrent mutation is unsupported: one process must remain the only mutation
-owner for a study. There is no cross-process cancel command; foreground Ctrl+C
-uses graceful durable cancellation, and a cancelled study cannot be resumed
+One process at a time owns a study's mutation. VAMOS 1.5.3 had no
+cross-process cancel command; foreground Ctrl+C uses graceful durable
+cancellation, and a cancelled study cannot be resumed
 (see [Resume and retry](studies.md#resume-and-retry)).
 
-**Development after 1.5.3:** `vamos study run`, `resume`, and `retry` accept
+**VAMOS 1.6.0:** `vamos study run`, `resume`, and `retry` accept
 `--workers N` to run up to N tasks at a time in worker processes, and the new
 `vamos study cancel STUDY_DIR [--json]` cancels a study, or asks the process
 that runs it to cancel it. Both are experimental. A second `run`, `resume`, or
@@ -296,7 +296,7 @@ A population with no exact Das-Dennis lattice for the problem's objectives,
 such as 100 on three objectives, is rejected before optimizing, and the error
 names the nearest valid sizes (91 or 105).
 
-**Development after 1.5.3:** such a population runs the Riesz s-energy set
+**VAMOS 1.6.0:** such a population runs the Riesz s-energy set
 of seed 0, from the number of objectives to 5000 individuals, as `optimize`
 does. MOEA/D's weights without a `weight_vectors` option are those of
 `optimize` too, the lattice of the population or the Riesz s-energy set,

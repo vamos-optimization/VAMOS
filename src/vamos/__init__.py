@@ -9,7 +9,7 @@ Stable facades (see ``docs/project/stability-and-versioning.md``):
 - `vamos.run_artifacts` and `vamos.study_artifacts` for the run and study
   lifecycles alone.
 - `vamos.indicators` for quality indicators and `vamos.parameter_spaces` for
-  parameter-space grammars (development after 1.5.3).
+  parameter-space grammars (VAMOS 1.6.0).
 
 `vamos.ux.api` (analysis and visualization) is experimental, as are
 `select_survivors`, `EnvironmentalSelectionResult`, `configure_logging` and

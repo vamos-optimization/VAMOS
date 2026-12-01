@@ -132,14 +132,14 @@ class PPSConfig(_SerializableConfig):
         evolution has CR = 1.0 and F = 0.5, the polynomial mutation probability ``1/n`` and distribution
         index 20; the stages have the paper's parameters.
 
-        **Development after 1.5.3:** 300 subproblems with any number of objectives (up to 300); with four
+        **VAMOS 1.6.0:** 300 subproblems with any number of objectives (up to 300); with four
         or more, VAMOS 1.5.3 took the largest population up to 300 with a lattice or a packaged jMetal
         file (286 with four objectives, 156 with eight).
         """
         size = pop_size if pop_size is not None else largest_weighted_population(_PAPER_POP_SIZE, int(n_obj or 2))
         mut_prob = 1.0 / n_var if n_var else 0.1
         builder = cls.builder().pop_size(size).neighbor_size(min(_PAPER_NEIGHBOR_SIZE, size))
-        # Development after 1.5.3: without a lattice of size vectors, the Riesz s-energy set of seed 0, named here.
+        # VAMOS 1.6.0: without a lattice of size vectors, the Riesz s-energy set of seed 0, named here.
         weights = bind_default_weights(None, int(n_obj or 2), int(size))
         if isinstance(weights, dict):
             builder.weight_vectors(**weights)

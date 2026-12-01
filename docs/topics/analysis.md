@@ -28,7 +28,7 @@ Both take an explicit reference point, minimize every objective unless
 outside the reference box, and return an `IndicatorResult` with `value` and
 `details`. Larger values are better.
 
-**Development after 1.5.3:** the stable `vamos.indicators` exports them, the
+**VAMOS 1.6.0:** the stable `vamos.indicators` exports them, the
 same objects, with the other quality indicators, such as IGD+ and the additive
 epsilon; see [Quality indicators](../reference/api/indicators.md). The example
 below imports them from there.

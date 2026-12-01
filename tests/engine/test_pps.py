@@ -473,7 +473,7 @@ def test_configuration_validates_its_fields() -> None:
 def test_default_population_has_weight_vectors_for_the_objectives() -> None:
     from vamos.engine.algorithm.components.weight_vectors import largest_weighted_population
 
-    # 300 is the lattice of 23 divisions with three objectives; with four (Development after 1.5.3), the Riesz
+    # 300 is the lattice of 23 divisions with three objectives; with four (VAMOS 1.6.0), the Riesz
     # s-energy set of 300 vectors, where VAMOS 1.5.3 took the largest population up to 300 with a lattice, 286.
     assert PPSConfig.default(n_obj=2).pop_size == PPSConfig.default(n_obj=3).pop_size == 300
     four = PPSConfig.default(n_obj=4)
@@ -507,7 +507,7 @@ def test_tuning_space_builds_the_default_and_adapts_the_population() -> None:
     default = build(300, 2)
     assert {name: getattr(default, name) for name in PAPER_SETTINGS} == PAPER_SETTINGS
     assert (default.crossover, default.mutation) == (("de", {"cr": 1.0, "f": 0.5}), ("polynomial", {"prob": "1.0/n", "eta": 20.0}))
-    # Development after 1.5.3: every population from n_obj to 5000 has weight vectors, so 200 runs as it is (190 before).
+    # VAMOS 1.6.0: every population from n_obj to 5000 has weight vectors, so 200 runs as it is (190 before).
     assert build(200, 3).pop_size == 200
     assert build(10, 2).neighbor_size == 10
 

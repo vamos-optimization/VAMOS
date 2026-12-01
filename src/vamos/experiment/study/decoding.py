@@ -46,7 +46,7 @@ def decode_spec(value: Mapping[str, Any]) -> StudySpec:
         | ({"indicators"} if "indicators" in value else set()),
         role=role,
     )
-    # Development after 1.5.3: a study that computes indicators names them; one without them has no such field.
+    # VAMOS 1.6.0: a study that computes indicators names them; one without them has no such field.
     requested = (
         _object(value.get("indicators"), "$.indicators", role) if "indicators" in value else {"names": [], "reference_front": "vamos"}
     )
@@ -323,7 +323,7 @@ def _string_array(value: object, field: str, role: str) -> list[str]:
 
 
 def _problem_array(value: object, field: str, role: str) -> list[str | dict[str, Any]]:
-    """Problem names, and (development after 1.5.3) problem entry objects, which StudySpec validates."""
+    """Problem names, and (VAMOS 1.6.0) problem entry objects, which StudySpec validates."""
     return [
         _object(item, f"{field}[{index}]", role) if isinstance(item, Mapping) else _string(item, f"{field}[{index}]", role)
         for index, item in enumerate(_array(value, field, role))
@@ -331,7 +331,7 @@ def _problem_array(value: object, field: str, role: str) -> list[str | dict[str,
 
 
 def _algorithm_entries(value: object, field: str, role: str) -> list[str] | dict[str, Any]:
-    """Algorithm names, or (development after 1.5.3) contenders by name, which StudySpec validates."""
+    """Algorithm names, or (VAMOS 1.6.0) contenders by name, which StudySpec validates."""
     return _object(value, field, role) if isinstance(value, Mapping) else _string_array(value, field, role)
 
 

@@ -143,7 +143,7 @@ class RVEAConfig(_SerializableConfig):
         and 6 for four or more. Discrete and mixed ``encoding`` values take their
         crossover and mutation from the shared encoding table.
 
-        **Development after 1.5.3:** the Riesz s-energy set for a population that no
+        **VAMOS 1.6.0:** the Riesz s-energy set for a population that no
         lattice has, such as 100 with three objectives or 156 with eight, which raised
         ``ReferenceDirectionPopulationError``. An explicit ``n_partitions`` or
         ``divisions`` must still match ``pop_size``.
@@ -168,7 +168,7 @@ class RVEAConfig(_SerializableConfig):
         )
         builder = cls.builder()
         if riesz:
-            # Development after 1.5.3: no lattice has pop_size vectors, so the Riesz s-energy set of seed 0.
+            # VAMOS 1.6.0: no lattice has pop_size vectors, so the Riesz s-energy set of seed 0.
             builder.reference_vectors(method=DEFAULT_VECTOR_METHOD, seed=DEFAULT_VECTOR_SEED)
         else:
             builder.n_partitions(n_partitions)

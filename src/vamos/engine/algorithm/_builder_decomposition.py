@@ -54,7 +54,7 @@ def build_moead_algorithm(
         builder.batch_size(moead_overrides["batch_size"])
     weight_cfg = moead_overrides.get("weight_vectors")
     if weight_cfg is None:
-        # Development after 1.5.3: the weights of optimize, the lattice of pop_size or else the Riesz s-energy set that the
+        # VAMOS 1.6.0: the weights of optimize, the lattice of pop_size or else the Riesz s-energy set that the
         # run binds; the command line read the packaged jMetal files, and wrote a missing lattice in their directory.
         builder.weight_vectors(divisions=default_weight_divisions(pop_size, problem.n_obj))
     elif isinstance(weight_cfg, dict):
@@ -157,7 +157,7 @@ def build_rvea_algorithm(
         builder.n_partitions(int(partitions))
     elif not vectors:
         # RVEA needs one reference vector per individual: the lattice of the population unless it is given, or
-        # (Development after 1.5.3) the Riesz s-energy set of seed 0 without one, as RVEAConfig.default().
+        # (VAMOS 1.6.0) the Riesz s-energy set of seed 0 without one, as RVEAConfig.default().
         default = RVEAConfig.default(pop_size=pop_size, n_obj=problem.n_obj).to_dict()
         if default.get("reference_vectors") is not None:
             builder.reference_vectors(**cast("dict[str, Any]", default["reference_vectors"]))

@@ -2,7 +2,7 @@
 
 Read the reference front that VAMOS packages for a registered problem, with the file it comes from.
 
-**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md#indicators-vectors-live-callbacks-and-parameter-spaces) defines the supported surface; import from the public facade shown below. **Development after 1.5.3:** new.
+**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md#indicators-vectors-live-callbacks-and-parameter-spaces) defines the supported surface; import from the public facade shown below. **VAMOS 1.6.0:** new.
 
 ```python
 from vamos.problems import reference_front

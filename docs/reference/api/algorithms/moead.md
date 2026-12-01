@@ -47,13 +47,13 @@ when it differs from the sampled one (see [Tuning](../../../topics/tuning.md#pop
 With `optimize`, a complete lattice still comes before a packaged file of the
 same size, and the populations of the other sizes are unchanged.
 
-**Development after 1.5.3:** `W8D_156.dat` and `W10D_275.dat` repeat the
+**VAMOS 1.6.0:** `W8D_156.dat` and `W10D_275.dat` repeat the
 axes (148 and 265 of their vectors are distinct), so reading them with a
 `path` gives a `RuntimeWarning`; see
 [reference and weight vectors](../../algorithms.md#reference-and-weight-vectors)
 for which packaged files are lattices and which are not.
 
-**Development after 1.5.3:** the packaged files run only when
+**VAMOS 1.6.0:** the packaged files run only when
 `weight_vectors(path=...)` names them. Without weight options, a population
 that no complete lattice has runs the Riesz s-energy set of `pop_size` vectors
 and seed 0, the vectors of `weight_vectors(method="riesz_energy", seed=0)`, for
@@ -188,7 +188,7 @@ and of the packaged jMetal files. With four objectives up to 200 they are 4, 10,
 with eight up to 400, 8, 36, 120, 156 and 330. Other sizes need a file or a two-layer
 lattice.
 
-**Development after 1.5.3:** every population from `n_obj` to 5000 has
+**VAMOS 1.6.0:** every population from `n_obj` to 5000 has
 weights, the Riesz s-energy set when no lattice has it, so
 `moead_populations` lists all of them, and above 5000 the lattices only.
 Studio and `vamos tune` run such a population as it is.

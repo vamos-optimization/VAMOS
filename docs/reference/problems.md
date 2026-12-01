@@ -1051,7 +1051,7 @@ for those cases had the wrong number of objectives. The C-DTLZ and DC-DTLZ
 files of 1.1.0 (`c1dtlz1.csv` and so on, two-objective) are replaced by
 `<key>.2d.csv` and `<key>.3d.csv`.
 
-**Development after 1.5.3:** `vamos.problems.reference_front` applies this
+**VAMOS 1.6.0:** `vamos.problems.reference_front` applies this
 lookup and returns the front's `points`, its `source` and the `file` read, or
 `None` without a front; `source="jmetal"` looks up jMetal's files instead (see
 [Reference fronts](api/reference-fronts.md)).

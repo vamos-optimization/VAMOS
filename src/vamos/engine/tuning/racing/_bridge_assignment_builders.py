@@ -385,7 +385,7 @@ def _rvea_population(assignment: dict[str, Any]) -> tuple[int, int | None]:
     lattice it runs what MOEA/D runs, the larger of 5000 and the largest lattice that fits (see
     :func:`~vamos.engine.algorithm.components.weight_vectors.largest_weighted_population`).
 
-    Development after 1.5.3: VAMOS 1.5.3 ran the largest lattice with at most ``pop_size`` directions,
+    VAMOS 1.6.0: VAMOS 1.5.3 ran the largest lattice with at most ``pop_size`` directions,
     136 for 150 with three objectives.
     """
     n_obj = max(2, int(assignment.get("n_obj", 2)))
@@ -404,7 +404,7 @@ def build_rvea_config(assignment: dict[str, Any], *, mixed: bool = False) -> RVE
     pop_size, n_partitions = _rvea_population(assignment)
     builder.pop_size(pop_size)
     if n_partitions is None:
-        # Development after 1.5.3: no lattice has pop_size vectors, so the Riesz s-energy set of seed 0, as
+        # VAMOS 1.6.0: no lattice has pop_size vectors, so the Riesz s-energy set of seed 0, as
         # RVEAConfig.default(pop_size=...) takes.
         builder.reference_vectors(method=DEFAULT_VECTOR_METHOD, seed=DEFAULT_VECTOR_SEED)
     else:

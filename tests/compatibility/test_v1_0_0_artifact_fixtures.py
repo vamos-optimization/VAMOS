@@ -93,7 +93,7 @@ def test_permanent_studies_load_inspect_and_summarize_without_execution(
     assert len(summary.rows) == succeeded + failed
     assert sum(row.state == "succeeded" for row in summary.rows) == succeeded
     assert sum(row.state == "failed" for row in summary.rows) == failed
-    # Development after 1.5.3: a study of problem names labels each row with its problem's name.
+    # VAMOS 1.6.0: a study of problem names labels each row with its problem's name.
     assert [row.problem_label for row in summary.rows] == list(study.spec.problems) * (len(summary.rows) // len(study.spec.problems))
     assert all(f"vamos.problem:{row.problem_label}@1" == row.problem_id for row in summary.rows)
     assert _tree(root) == before

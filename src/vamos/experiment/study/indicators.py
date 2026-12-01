@@ -1,4 +1,4 @@
-"""Quality indicators that a study computes for each successful run (development after 1.5.3).
+"""Quality indicators that a study computes for each successful run (VAMOS 1.6.0).
 
 ``StudySpec(indicators=["hv", "igd_plus"], reference_front="vamos")`` asks for them. Planning freezes a
 policy for each problem entry in ``plan.json``; when a run succeeds, its values under that policy enter

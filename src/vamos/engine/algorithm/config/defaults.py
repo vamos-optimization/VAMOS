@@ -126,7 +126,7 @@ def build_algorithm_config(
     gets a ``GenericAlgorithmConfig`` with the sizes that are given. An unknown name raises
     ``InvalidAlgorithmError``.
 
-    Development after 1.5.3: with ``n_obj``, MOEA/D's and PPS's weight vectors are bound as a run binds them
+    VAMOS 1.6.0: with ``n_obj``, MOEA/D's and PPS's weight vectors are bound as a run binds them
     (:func:`~vamos.engine.algorithm.components.vector_files.bind_config_vector_files`), so that the configuration
     of a population without a Das-Dennis lattice names the Riesz s-energy set that the run takes.
     """

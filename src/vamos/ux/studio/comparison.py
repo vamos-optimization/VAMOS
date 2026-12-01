@@ -129,7 +129,7 @@ def load_comparison_data(root: Path, *, cache: dict[str, RunRecord] | None = Non
     algorithms = tuple(dict.fromkeys(run.algorithm for run in runs))
     hv = normalized_hypervolumes(runs)
     values: dict[str, dict[tuple[str, str], list[float]]] = {HV: {}, IGD_PLUS: {}}
-    # A problem label (development after 1.5.3) groups the runs; the problem's registry name finds its front.
+    # A problem label (VAMOS 1.6.0) groups the runs; the problem's registry name finds its front.
     registry = {record.problem_name: _registry_name(record) for record in records}
     references = {problem: _reference_front(problem, runs, registry.get(problem, problem)) for problem in problems}
     for run, hv_value in zip(runs, hv, strict=True):

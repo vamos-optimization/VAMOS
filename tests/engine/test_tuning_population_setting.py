@@ -3,7 +3,7 @@
 MOEA/D, NSGA-III and RVEA derive their populations from that fixed ``pop_size`` and the number of
 objectives, as they derived them from the sampled one: MOEA/D and RVEA run the largest population, at
 most ``pop_size``, that has weight or reference vectors, and NSGA-III keeps ``pop_size`` with the
-largest lattice that fits in it. Development after 1.5.3: every population from ``n_obj`` to 5000 has
+largest lattice that fits in it. VAMOS 1.6.0: every population from ``n_obj`` to 5000 has
 them, the Das-Dennis lattice of that size or else the Riesz s-energy set; VAMOS 1.5.3 ran RVEA's largest
 complete lattice with at most ``pop_size`` directions.
 """
@@ -127,7 +127,7 @@ def test_tune_records_the_population_moead_runs_instead_of_the_fixed_one(tmp_pat
     assert record["details"]["effective"] == {"pop_size": 5000}
     assert summary["best_config_effective"] == {"pop_size": 5000}
 
-    # Development after 1.5.3: 150 runs as it is, with the Riesz s-energy set, where VAMOS 1.5.3 ran 136.
+    # VAMOS 1.6.0: 150 runs as it is, with the Riesz s-energy set, where VAMOS 1.5.3 ran 136.
     for name, pop_size in (("exact", 91), ("riesz", 150)):
         record, summary = _persist_moead_trial(tmp_path / name, pop_size)
         assert "effective" not in record["details"]

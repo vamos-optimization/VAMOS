@@ -40,7 +40,7 @@ def test_optimize_moead_default_pop_size_is_lattice_compatible() -> None:
 
 
 def test_optimize_moead_rejects_a_population_without_weight_vectors() -> None:
-    # Development after 1.5.3: every population from n_obj to 5000 has weights, the Riesz s-energy set; 40 runs.
+    # VAMOS 1.6.0: every population from n_obj to 5000 has weights, the Riesz s-energy set; 40 runs.
     problem = DTLZ2Problem(n_var=7, n_obj=3)
 
     with pytest.raises(ValueError, match="pop_size=5001"):
@@ -56,7 +56,7 @@ def test_optimize_moead_three_objectives_pop_100_uses_the_riesz_energy_set() -> 
     from vamos.engine.reference_directions import riesz_energy
     from vamos.foundation.problem.dtlz import DTLZ2Problem
 
-    # Development after 1.5.3: the Riesz s-energy set of seed 0, where VAMOS 1.5.3 took the packaged W3D_100.dat.
+    # VAMOS 1.6.0: the Riesz s-energy set of seed 0, where VAMOS 1.5.3 took the packaged W3D_100.dat.
     config = MOEADConfig.default(pop_size=100, n_var=12, n_obj=3)
     assert config.weight_vectors == {"path": None, "divisions": None, "method": "riesz_energy", "seed": 0}
     weights = load_or_generate_weight_vectors(100, 3, mode="jmetalpy")
@@ -92,7 +92,7 @@ def test_packaged_weights_load_by_path_despite_their_rounding(n_obj: int, pop_si
     from vamos.engine.algorithm.components.weight_vectors import load_or_generate_weight_vectors
     from vamos.resources import weight_path
 
-    # Development after 1.5.3: the files run only when a path names them, read as they are, not renormalized.
+    # VAMOS 1.6.0: the files run only when a path names them, read as they are, not renormalized.
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)  # W8D_156.dat and W10D_275.dat repeat vectors
         weights = load_or_generate_weight_vectors(pop_size, n_obj, path=str(weight_path(f"W{n_obj}D_{pop_size}.dat")), mode="jmetalpy")
@@ -141,7 +141,7 @@ def test_moead_with_four_objectives_and_100_individuals_runs_the_riesz_energy_se
 
     weights = load_or_generate_weight_vectors(100, 4, mode="jmetalpy")
 
-    # Development after 1.5.3: the Riesz s-energy set of seed 0, where VAMOS 1.5.3 ran the packaged W4D_100.dat.
+    # VAMOS 1.6.0: the Riesz s-energy set of seed 0, where VAMOS 1.5.3 ran the packaged W4D_100.dat.
     stored = np.loadtxt(weight_path("W4D_100.dat"))
     assert stored.shape == (100, 4) and len(np.unique(stored, axis=0)) == 100
     np.testing.assert_array_equal(weights, riesz_energy(4, 100, seed=0))
@@ -216,7 +216,7 @@ def test_a_missing_weight_file_is_a_configuration_error(tmp_path) -> None:
 
 
 def test_largest_weighted_population_keeps_sizes_with_weights_and_lowers_the_others() -> None:
-    # Development after 1.5.3: every population from n_obj to 5000 has weights, the Riesz s-energy set without a lattice.
+    # VAMOS 1.6.0: every population from n_obj to 5000 has weights, the Riesz s-energy set without a lattice.
     assert largest_weighted_population(60, 3) == 60
     assert largest_weighted_population(91, 3) == 91  # 12 divisions
     assert largest_weighted_population(102, 3) == 102

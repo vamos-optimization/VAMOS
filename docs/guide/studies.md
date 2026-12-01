@@ -56,7 +56,7 @@ The example holds population size constant for clarity. That is not a universal 
 
 ### Settings per problem
 
-**Development after 1.5.3:** an entry of `problems` can be an object with the problem's own settings. One study can then hold problems with different numbers of objectives or variables, or one problem under several settings:
+**VAMOS 1.6.0:** an entry of `problems` can be an object with the problem's own settings. One study can then hold problems with different numbers of objectives or variables, or one problem under several settings:
 
 ```python
 spec = StudySpec(
@@ -79,7 +79,7 @@ Summary rows name each entry with `problem_label`: its `label`, or the problem n
 
 ### Several configurations of one algorithm
 
-**Development after 1.5.3:** `algorithms` can be a mapping from a contender's name to a contender. One study then compares several configurations of one algorithm, such as NSGA-II with SBX and with differential evolution, or a tuned configuration with the default one:
+**VAMOS 1.6.0:** `algorithms` can be a mapping from a contender's name to a contender. One study then compares several configurations of one algorithm, such as NSGA-II with SBX and with differential evolution, or a tuned configuration with the default one:
 
 ```python
 spec = StudySpec(
@@ -162,9 +162,9 @@ completed = study.run()
 
 Checking the `plan_id` is useful when a workflow has a review or approval step between planning and execution: it confirms that the study you created is the same resolved plan you inspected.
 
-VAMOS 1.6.0 executes a durable study sequentially under a single mutating owner. `eval_strategy` belongs to evaluation inside an individual optimization task; it does not make the study itself a concurrent multi-owner scheduler.
+VAMOS 1.5.3 executes a durable study sequentially under a single mutating owner. `eval_strategy` belongs to evaluation inside an individual optimization task; it does not make the study itself a concurrent multi-owner scheduler.
 
-**Development after 1.5.3:** `run(workers=N)` runs up to N tasks at a time in worker processes, with the results of a sequential run; see [Worker processes and cancellation](#worker-processes-and-cancellation). The study still has one owner, the process that calls `run`, and each task still evaluates serially.
+**VAMOS 1.6.0:** `run(workers=N)` runs up to N tasks at a time in worker processes, with the results of a sequential run; see [Worker processes and cancellation](#worker-processes-and-cancellation). The study still has one owner, the process that calls `run`, and each task still evaluates serially.
 
 **VAMOS 1.2.0:** a study executes tasks with serial evaluation only. `StudySpec` still accepts `eval_strategy="multiprocessing"` or `"dask"`, but `plan_study` and `create_study` now reject them with `UNSUPPORTED_EVALUATION_BACKEND`, and reject negative seeds with `INVALID_STUDY_SPEC`; nothing is published. In 1.1.0 those plans were reported `ready` and every task then failed. Use `vamos.optimize(..., eval_strategy=...)` for parallel evaluation of a single run.
 
@@ -218,7 +218,7 @@ for row in summary.rows:
     )
 ```
 
-For a successful task, `selected_run_id` identifies the selected successful run and `run_manifest_path` points to its canonical manifest inside the study directory. **Development after 1.5.3:** `problem_label` names the task's problem entry, the problem name unless the entry gives a label, and `contender` names its contender, the algorithm's name in the list form; a study created by VAMOS 1.5.3 gets its problem and algorithm names. The summary also carries fields such as `run_manifest_sha256`, `run_metadata_available`, termination information, runtime, and failure information when applicable.
+For a successful task, `selected_run_id` identifies the selected successful run and `run_manifest_path` points to its canonical manifest inside the study directory. **VAMOS 1.6.0:** `problem_label` names the task's problem entry, the problem name unless the entry gives a label, and `contender` names its contender, the algorithm's name in the list form; a study created by VAMOS 1.5.3 gets its problem and algorithm names. The summary also carries fields such as `run_manifest_sha256`, `run_metadata_available`, termination information, runtime, and failure information when applicable.
 
 This is the key provenance chain:
 
@@ -238,7 +238,7 @@ Do not discard `problem_id`, `algorithm_id`, `seed`, or the run identifiers when
 
 ### Quality indicators of each run
 
-**Development after 1.5.3:** a study can compute quality indicators for each successful run and keep them with the study:
+**VAMOS 1.6.0:** a study can compute quality indicators for each successful run and keep them with the study:
 
 ```python
 spec = StudySpec(
@@ -341,7 +341,7 @@ vamos study summarize studies/example --format csv --output artifacts/studies/ex
 
 Plan first and review the task count and total budget before `create` or `run`. JSON mode writes one `vamos.study-command-result` document to stdout; diagnostics and warnings go to stderr.
 
-**Development after 1.5.3:** the configuration file takes problem entries and contenders as JSON objects, and `indicators` and `reference_front`, as in Python:
+**VAMOS 1.6.0:** the configuration file takes problem entries and contenders as JSON objects, and `indicators` and `reference_front`, as in Python:
 
 ```json
 {
@@ -416,7 +416,7 @@ A retry creates new attempt evidence for the same planned task; it does not quie
 
 ## Worker processes and cancellation
 
-**Development after 1.5.3:** this section describes experimental behavior; a
+**VAMOS 1.6.0:** this section describes experimental behavior; a
 minor release may change it. `run()`, `resume()`, and `retry()` accept
 `workers=N`, and `vamos study run`, `resume`, and `retry` accept
 `--workers N`:
@@ -481,9 +481,9 @@ them.
 
 ## Ownership boundary
 
-VAMOS 1.6.0 permits one mutating owner per study. Do not run `run`, `resume`, or `retry` concurrently against the same directory. Nothing detects a second owner: two processes can run the same task twice, and one of them usually stops with `EVENT_APPEND_COLLISION` when it finds the journal entry that the other has just written. Execution is sequential; distributed workers, multiprocess ownership, and cross-process cancellation are unsupported. See [Known limitations](../project/known-limitations.md).
+VAMOS 1.5.3 permits one mutating owner per study. Do not run `run`, `resume`, or `retry` concurrently against the same directory. Nothing detects a second owner: two processes can run the same task twice, and one of them usually stops with `EVENT_APPEND_COLLISION` when it finds the journal entry that the other has just written. Execution is sequential; distributed workers, multiprocess ownership, and cross-process cancellation are unsupported. See [Known limitations](../project/known-limitations.md).
 
-**Development after 1.5.3:** VAMOS detects the second owner. A study lock and a lease per running task coordinate the processes that work on a study, and a second process's `run`, `resume`, or `retry` stops with `StudyLockedError` before it changes a study document, so a task can no longer run twice. Worker processes and cross-process cancellation are described in [Worker processes and cancellation](#worker-processes-and-cancellation).
+**VAMOS 1.6.0:** VAMOS detects the second owner. A study lock and a lease per running task coordinate the processes that work on a study, and a second process's `run`, `resume`, or `retry` stops with `StudyLockedError` before it changes a study document, so a task can no longer run twice. Worker processes and cross-process cancellation are described in [Worker processes and cancellation](#worker-processes-and-cancellation).
 
 **VAMOS 1.2.0:** reading a study while another process runs it (`load_study`, `inspect()`, `summarize()`, `vamos study inspect`, or Studio's Batch Comparison page) no longer fails on the files that process is writing. On Windows, the running process waits for a concurrent read to finish instead of stopping with `CHECKPOINT_WRITE_FAILED`, and the reader waits for a replace to finish instead of failing. A process killed in the middle of a write leaves a `.tmp-` file next to the document; loading ignores it and `resume` deletes it. VAMOS 1.1.0 refused to load such a study until the file was removed by hand.
 

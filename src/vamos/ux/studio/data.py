@@ -27,7 +27,7 @@ class RunRecord:
     metadata: dict[str, Any] = field(default_factory=dict)
     constraints: NDArray[Any] | None = None
     root: Path | None = None
-    #: Development after 1.5.3: the name of the study's contender that ran, shown as given; None for an algorithm.
+    #: VAMOS 1.6.0: the name of the study's contender that ran, shown as given; None for an algorithm.
     contender: str | None = None
 
 
@@ -39,7 +39,7 @@ class FrontRecord:
     points_X: NDArray[Any] | None
     constraints: NDArray[Any] | None = None
     extra: dict[str, Any] = field(default_factory=dict)
-    #: Development after 1.5.3: the study's contender of these runs, shown as given; None for an algorithm.
+    #: VAMOS 1.6.0: the study's contender of these runs, shown as given; None for an algorithm.
     contender: str | None = None
 
 
@@ -90,7 +90,7 @@ def load_runs_from_study(study_dir: Path, *, cache: dict[str, RunRecord] | None 
             if cache is not None:
                 cache[key] = run
         run.metadata["study_summary"] = row.as_dict()
-        # Development after 1.5.3: a study's problem entries are told apart by their labels, such as DTLZ2 with
+        # VAMOS 1.6.0: a study's problem entries are told apart by their labels, such as DTLZ2 with
         # three and with five objectives; the component name stays for runs without one.
         if row.problem_label:
             run.problem_name = row.problem_label

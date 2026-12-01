@@ -219,7 +219,7 @@ def _resolved_algorithm_config(
     # Without a study population, MOEA/D, NSGA-III and RVEA size it from their vectors, and PPS takes the largest with weights.
     config_pop_size = population_size if spec.pop_size is not None else quick_population(algorithm, population_size, n_obj)
     if contender.space is not None:
-        # A parameter space's configuration completed with the task's population, as when tuning (development after 1.5.3).
+        # A parameter space's configuration completed with the task's population, as when tuning (VAMOS 1.6.0).
         # Without a study population, the space's configuration takes the quick default VAMOS computes for the problem.
         target = config_pop_size if config_pop_size is not None else population_size
         overrides = grammar_configuration(contender, pop_size=target, n_obj=n_obj, encoding=encoding, index=candidate.index)
@@ -242,7 +242,7 @@ def _resolved_algorithm_config(
     if own_vectors and config_pop_size is not None:
         config["pop_size"] = config_pop_size
     if algorithm.lower() == "rvea" and overrides.get("n_partitions") is not None and "reference_vectors" not in overrides:
-        # Development after 1.5.3: an explicit n_partitions chooses the lattice. The Riesz s-energy set that the
+        # VAMOS 1.6.0: an explicit n_partitions chooses the lattice. The Riesz s-energy set that the
         # default takes for a population without a lattice gives way to it, so the checks below compare that
         # lattice with the population, and one that does not fit fails as in VAMOS 1.5.3.
         config.pop("reference_vectors", None)
@@ -268,7 +268,7 @@ def _resolved_algorithm_config(
         config["weight_vectors"] = bind_vector_file(config.get("weight_vectors"), n_obj, pop_size)
     weights = config.get("weight_vectors")
     if algorithm.lower() in {"moead", "pps"} and isinstance(pop_size, int):
-        # Development after 1.5.3: the task names the Riesz s-energy set that a population without a lattice runs.
+        # VAMOS 1.6.0: the task names the Riesz s-energy set that a population without a lattice runs.
         # pop_size is the task's own, after a contender's configuration, so each contender gets the set of its population.
         if (bound := bind_default_weights(weights, n_obj, pop_size)) is not weights:
             config["weight_vectors"] = bound

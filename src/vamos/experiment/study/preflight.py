@@ -139,7 +139,7 @@ class StudyPlanReport:
             "warnings": list(self.warnings),
             "errors": [error.as_dict() for error in self.errors],
             "next_actions": list(self.next_actions),
-            # Development after 1.5.3: the frozen indicator policy of a study that computes indicators.
+            # VAMOS 1.6.0: the frozen indicator policy of a study that computes indicators.
             **({"indicators": deep_thaw(self.plan.indicators)} if self.plan.indicators is not None else {}),
         }
 

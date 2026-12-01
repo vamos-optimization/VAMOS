@@ -8,7 +8,7 @@ derivation of the tree, the values of the parameters that its choices make activ
 ``vamos.parameter-configuration`` document. ``vamos.algorithms.config_from_values`` turns a configuration
 into the algorithm's configuration class.
 
-**Development after 1.5.3:** new. The model and the schemas ``vamos.parameter-space`` 1.0.0 and
+**VAMOS 1.6.0:** new. The model and the schemas ``vamos.parameter-space`` 1.0.0 and
 ``vamos.parameter-configuration`` 1.0.0 are stable; the built-in spaces' contents (their parameters,
 ranges and defaults) are not, and each space's SHA-256 identifies its content. See
 ``docs/project/stability-and-versioning.md``.

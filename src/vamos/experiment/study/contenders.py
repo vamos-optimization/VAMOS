@@ -1,4 +1,4 @@
-"""Named contenders: several configurations of one algorithm in one study (development after 1.5.3).
+"""Named contenders: several configurations of one algorithm in one study (VAMOS 1.6.0).
 
 ``StudySpec.algorithms`` is a list of algorithm names, or a mapping from a contender's name to its
 definition: ``{"algorithm": "nsgaii", "config": {...}}`` with the configuration fields that

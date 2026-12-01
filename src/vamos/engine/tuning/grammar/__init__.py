@@ -20,7 +20,7 @@ range per parameter, the same for tuning and for editing by hand. The built-in t
 grammars packaged with VAMOS (:func:`builtin_parameter_space`), and the tuners sample their flat
 views (:func:`to_algorithm_config_space`). This package is Experimental, as the tuning spaces are.
 
-Development after 1.5.3: the stable :mod:`vamos.parameter_spaces` re-exports the model and its readers,
+VAMOS 1.6.0: the stable :mod:`vamos.parameter_spaces` re-exports the model and its readers,
 and :func:`vamos.algorithms.config_from_values` builds the configuration of a space's values (see
 ``docs/project/stability-and-versioning.md``). The contents of the built-in spaces and the rest of this
 package stay experimental.

@@ -2,7 +2,7 @@
 
 Follow a run while it executes, and stop it early, with the `live_viz` callback of [`optimize`](optimization.md).
 
-**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md#indicators-vectors-live-callbacks-and-parameter-spaces) defines the supported surface; import from the public facade shown below. **Development after 1.5.3:** new.
+**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md#indicators-vectors-live-callbacks-and-parameter-spaces) defines the supported surface; import from the public facade shown below. **VAMOS 1.6.0:** new.
 
 ```python
 from vamos import LiveVisualization, StoppableLiveVisualization

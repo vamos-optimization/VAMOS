@@ -46,7 +46,7 @@ class StudySpec:
     Seeds are explicit. All defaults selected during creation are frozen into
     each task's resolved run specification before publication.
 
-    An entry of ``problems`` is a problem name or (development after 1.5.3) an object with
+    An entry of ``problems`` is a problem name or (VAMOS 1.6.0) an object with
     the problem's own settings: ``{"problem": "dtlz2", "n_obj": 5, "label":
     "dtlz2-5obj"}`` with the optional fields ``label``, ``n_var``, ``n_obj``
     and ``problem_kwargs``. An entry's ``n_var`` and ``n_obj`` replace the
@@ -55,8 +55,8 @@ class StudySpec:
     its label, the problem name unless the entry gives one; labels must be
     unique, so two entries of one problem need labels.
 
-    ``algorithms`` is a sequence of algorithm names or (development after
-    1.5.3) a mapping from contender names to contenders, several
+    ``algorithms`` is a sequence of algorithm names or (VAMOS
+    1.6.0) a mapping from contender names to contenders, several
     configurations of one algorithm in one study: ``{"algorithm": "nsgaii",
     "config": {...}}`` with the configuration fields that
     ``algorithm_configs`` takes, or ``{"algorithm": "nsgaii", "space":
@@ -65,7 +65,7 @@ class StudySpec:
     summary rows name each task's contender, and its resolved spec records the
     configuration it runs.
 
-    ``indicators`` (development after 1.5.3) names the quality indicators to
+    ``indicators`` (VAMOS 1.6.0) names the quality indicators to
     compute for each successful run, from ``hv``, ``igd``, ``igd_plus``,
     ``epsilon_additive``, ``epsilon_multiplicative`` and ``avg_hausdorff``
     (or their aliases, such as ``igd+``), against the problem's reference
@@ -164,7 +164,7 @@ class ResolvedStudyPlan:
     plan_id: str
     tasks: tuple[PlanTask, ...]
     document_sha256: str
-    #: Development after 1.5.3: the frozen indicator policy of a study that computes indicators.
+    #: VAMOS 1.6.0: the frozen indicator policy of a study that computes indicators.
     indicators: Mapping[str, Any] | None = None
 
     @property
@@ -259,7 +259,7 @@ class AttemptRecord:
     failure: Mapping[str, Any] | None
     run_reference: Mapping[str, Any] | None
     document_sha256: str
-    #: Development after 1.5.3: a succeeded attempt's indicators under the plan's policy.
+    #: VAMOS 1.6.0: a succeeded attempt's indicators under the plan's policy.
     indicators: Mapping[str, Any] | None = None
 
 

@@ -133,7 +133,7 @@ def study_summary_to_dataframe(summary: StudySummary) -> pd.DataFrame:
     for source in summary.rows:
         record = source.as_dict()
         metrics = record.pop("metrics")
-        # Development after 1.5.3: the label of the task's problem entry, so that two settings of one problem stay apart.
+        # VAMOS 1.6.0: the label of the task's problem entry, so that two settings of one problem stay apart.
         record["problem"] = source.problem_label or _component_name(source.problem_id)
         # And the task's contender, except "auto", which keeps the algorithm it resolved.
         record["algorithm"] = source.contender if source.contender not in (None, "auto") else _component_name(source.algorithm_id)

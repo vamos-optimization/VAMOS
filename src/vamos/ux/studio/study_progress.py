@@ -153,7 +153,7 @@ def format_duration(seconds: float | None) -> str:
 def _task_row(row: Mapping[str, object], *, named: bool = False) -> TaskRow:
     failure = _mapping(row.get("failure"))
     seed = row.get("seed")
-    # Development after 1.5.3: the names the runs get in load_runs_from_study, the problem entry's label and a
+    # VAMOS 1.6.0: the names the runs get in load_runs_from_study, the problem entry's label and a
     # named contender, so that a task's failures and runs share a row.
     contender = row.get("contender") if named else None
     return TaskRow(

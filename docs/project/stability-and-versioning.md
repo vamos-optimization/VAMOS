@@ -23,7 +23,7 @@ Every supported surface has one of three labels:
 An importable name is not automatically stable. A surface is stable only when
 it is listed here and represented in the VAMOS 1.0 compatibility baseline.
 
-**Development after 1.5.3:** a surface made stable after VAMOS 1.0, such as
+**VAMOS 1.6.0:** a surface made stable after VAMOS 1.0, such as
 `vamos.exceptions` (VAMOS 1.2.0) or the
 [names added after 1.5.3](#indicators-vectors-live-callbacks-and-parameter-spaces),
 is stable because this policy lists it with the release that made it stable;
@@ -51,7 +51,7 @@ and `vamos.api`, and `GenericAlgorithmConfig`, `discover_algorithm_plugins`,
 and `resolve_algorithm` (custom and plugin algorithms) from `vamos.algorithms`.
 Their docstrings say so.
 
-**Development after 1.5.3:** `vamos.indicators` and `vamos.parameter_spaces`
+**VAMOS 1.6.0:** `vamos.indicators` and `vamos.parameter_spaces`
 are stable facades too, and `vamos`, `vamos.api`, `vamos.algorithms` and
 `vamos.problems` gain stable names; see
 [Indicators, vectors, live callbacks and parameter spaces](#indicators-vectors-live-callbacks-and-parameter-spaces).
@@ -140,12 +140,12 @@ The stable study lifecycle consists of:
   and `retry` methods;
 - `StudyReport` and `StudySummary`.
 
-Study mutation is single-owner in VAMOS 1.6.0. Do not run concurrent
+Study mutation is single-owner in VAMOS 1.5.3. Do not run concurrent
 `run`, `resume`, or `retry` operations against the same study. There is no
 cross-process cancellation command. Inspection and summary are immutable,
 data-only projections.
 
-**Development after 1.5.3:** VAMOS enforces the single owner. While one
+**VAMOS 1.6.0:** VAMOS enforces the single owner. While one
 process runs, resumes, or retries a study, the same operation from another
 process stops with `StudyLockedError`, a `StudyError` (exit code 5), before it changes a
 canonical file. `run`, `resume`, and `retry` accept an optional `workers=N`
@@ -164,7 +164,7 @@ cancelled) are experimental, so a minor release may change them; calls without
 
 ### Indicators, vectors, live callbacks and parameter spaces
 
-**Development after 1.5.3:** tools built on VAMOS, such as VAMOS-Studio,
+**VAMOS 1.6.0:** tools built on VAMOS, such as VAMOS-Studio,
 used internal or experimental modules for these surfaces. They are stable now:
 
 - `vamos.indicators`, the quality indicators: `get_indicator`,
@@ -333,7 +333,7 @@ The following remain experimental in VAMOS 1.6.0:
   above;
 - multiprocess ownership, worker pools, and distributed study execution.
 
-**Development after 1.5.3:** the worker processes of one study execution and
+**VAMOS 1.6.0:** the worker processes of one study execution and
 cross-process cancellation are implemented and experimental, as described under
 [Canonical single-owner study lifecycle](#canonical-single-owner-study-lifecycle);
 several processes still cannot share one execution, and distributed study

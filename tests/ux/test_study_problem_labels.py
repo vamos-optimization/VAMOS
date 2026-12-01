@@ -1,4 +1,4 @@
-"""Studio and analysis readers keep the problem entries of a study apart by their labels (development after 1.5.3)."""
+"""Studio and analysis readers keep the problem entries of a study apart by their labels (VAMOS 1.6.0)."""
 
 from __future__ import annotations
 

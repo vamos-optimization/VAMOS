@@ -55,7 +55,7 @@ def algorithm_label(algorithm: str) -> str:
 def contender_label(algorithm: str, contender: str | None) -> str:
     """Studio's name for the runs of a study: a named contender's name as given, else the algorithm's label.
 
-    Development after 1.5.3: a study's contenders differ by name only, so their names are never normalized
+    VAMOS 1.6.0: a study's contenders differ by name only, so their names are never normalized
     (``algorithm_label`` would show "tuned" and "TUNED", or "nsgaii" and "NSGA-II", alike).
     """
     return contender if contender is not None else algorithm_label(algorithm)
@@ -92,7 +92,7 @@ def population_is_derived(algorithm: str, n_obj: int | None) -> bool:
     These algorithms preserve their population/reference-direction cardinality,
     so Studio lets VAMOS choose the population instead of passing its own size.
 
-    Development after 1.5.3: only NSGA-III. MOEA/D, PPS and RVEA have vectors for every population from
+    VAMOS 1.6.0: only NSGA-III. MOEA/D, PPS and RVEA have vectors for every population from
     ``n_obj`` to 5000, the Riesz s-energy set when no Das-Dennis lattice has it, so Studio passes its own
     population to them; with three or more objectives VAMOS 1.5.3 chose theirs from the lattices.
     """

@@ -33,7 +33,7 @@ class LiveVisualization(Protocol):
     An exception raised by a callback propagates and stops the run. A callback that also has
     ``should_stop`` can end the run early: see :class:`StoppableLiveVisualization`.
 
-    Development after 1.5.3: stable, exported by ``vamos`` and ``vamos.api``.
+    VAMOS 1.6.0: stable, exported by ``vamos`` and ``vamos.api``.
     """
 
     def on_start(self, ctx: RunContext | None = None) -> None: ...
@@ -62,7 +62,7 @@ class StoppableLiveVisualization(LiveVisualization, Protocol):
     the result holds what the run reached, and ``on_end`` is called as usual. An exception raised by
     ``should_stop`` propagates and stops the run.
 
-    Development after 1.5.3: new, exported by ``vamos`` and ``vamos.api``.
+    VAMOS 1.6.0: new, exported by ``vamos`` and ``vamos.api``.
     """
 
     def should_stop(self) -> bool: ...

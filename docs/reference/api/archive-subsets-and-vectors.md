@@ -2,7 +2,7 @@
 
 Preview the subset of an external archive that a run reports, and read the weight and reference vector files of the decomposition and reference-direction algorithms.
 
-**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md#indicators-vectors-live-callbacks-and-parameter-spaces) defines the supported surface; import from the public facade shown below. **Development after 1.5.3:** new.
+**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md#indicators-vectors-live-callbacks-and-parameter-spaces) defines the supported surface; import from the public facade shown below. **VAMOS 1.6.0:** new.
 
 ```python
 from vamos.algorithms import SUBSET_SELECTION_METHODS, packaged_vector_files, read_vector_file, select_subset

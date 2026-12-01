@@ -105,7 +105,7 @@ def test_tuning_space_grammars_packaged_and_accessible():
 
 
 def test_reference_front_path_names_the_file_as_listed(monkeypatch, tmp_path):
-    # Development after 1.5.3: the name of the file in its directory, whatever the casing asked for and the filesystem.
+    # VAMOS 1.6.0: the name of the file in its directory, whatever the casing asked for and the filesystem.
     fronts = tmp_path / "fronts"
     fronts.mkdir()
     np.savetxt(fronts / "Mixed.2d.csv", [[0.0, 1.0]], delimiter=",")

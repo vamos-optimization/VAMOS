@@ -12,7 +12,7 @@ The nine configuration classes of VAMOS 1.1.0, the probability types and the
 plugin algorithms and are experimental. ``moead_populations`` is new in VAMOS
 1.5.0 and not yet covered by the 1.0 compatibility baseline.
 
-Development after 1.5.3: ``select_subset`` and ``SUBSET_SELECTION_METHODS`` (the final subset of an
+VAMOS 1.6.0: ``select_subset`` and ``SUBSET_SELECTION_METHODS`` (the final subset of an
 external archive), ``read_vector_file`` and ``packaged_vector_files`` (weight and reference vector
 files) and ``config_from_values`` (the configuration of a parameter space's values) are new and stable.
 """
@@ -126,7 +126,7 @@ def moead_populations(n_obj: int, *, max_pop_size: int = 1000) -> tuple[int, ...
 
     **VAMOS 1.5.0:** new.
 
-    **Development after 1.5.3:** every population from ``n_obj`` to 5000, whose weights are the
+    **VAMOS 1.6.0:** every population from ``n_obj`` to 5000, whose weights are the
     Riesz s-energy set of seed 0 when no lattice has them; VAMOS 1.5.3 listed the lattices and the
     sizes of the packaged jMetal files ``W{n_obj}D_{size}.dat`` (4, 10, 20, 35, 56, 84, 100, 120 and
     165 with four objectives up to 200).
@@ -161,7 +161,7 @@ def read_vector_file(path: str | os.PathLike[str], n_obj: int) -> NDArray[np.flo
         If the file cannot be read as numbers, or its rows do not have ``n_obj`` finite, non-negative
         components that sum to 1.
 
-    **Development after 1.5.3:** new.
+    **VAMOS 1.6.0:** new.
     """
     from vamos.engine.algorithm.components.vector_files import read_weight_vectors
 
@@ -174,7 +174,7 @@ def packaged_vector_files(n_obj: int) -> dict[int, Path]:
     They are jMetal's ``W{n_obj}D_{size}.dat`` files, ``{size: path}`` in increasing ``size``: for three
     objectives, sizes such as 91, 100 and 120. A run takes one only when a vector option's ``path`` names
     it or this directory; :func:`read_vector_file` reads it. A number of objectives without files gives
-    ``{}``. Development after 1.5.3: without vector options, MOEA/D and PPS no longer run the file of their
+    ``{}``. VAMOS 1.6.0: without vector options, MOEA/D and PPS no longer run the file of their
     ``pop_size``, as VAMOS 1.5.3 did when no complete Das-Dennis lattice had that many vectors; they run the
     Riesz s-energy set (see :func:`moead_populations`).
 
@@ -183,7 +183,7 @@ def packaged_vector_files(n_obj: int) -> dict[int, Path]:
     ConfigurationError
         If ``n_obj`` is not a positive integer.
 
-    **Development after 1.5.3:** new.
+    **VAMOS 1.6.0:** new.
     """
     from numbers import Integral
 
@@ -219,7 +219,7 @@ def config_from_values(
     the largest population up to ``pop_size`` that has weight or reference vectors (see
     :func:`moead_populations`): ``pop_size`` itself from ``n_obj`` to 5000, with the Das-Dennis lattice of
     that size or else the Riesz s-energy set of seed 0, and above 5000 the larger of 5000 and the largest
-    lattice that fits. Development after 1.5.3: VAMOS 1.5.3 ran the largest population up to ``pop_size``
+    lattice that fits. VAMOS 1.6.0: VAMOS 1.5.3 ran the largest population up to ``pop_size``
     with a lattice or, for MOEA/D and PPS, a packaged jMetal file (136 for 150 with three objectives).
 
     The result is the configuration class of the space's algorithm, such as :class:`NSGAIIConfig` for
@@ -234,7 +234,7 @@ def config_from_values(
     ConfigurationError
         If ``n_obj`` or ``pop_size`` is not a positive integer.
 
-    **Development after 1.5.3:** new.
+    **VAMOS 1.6.0:** new.
     """
     from vamos.engine.tuning.grammar.algorithm_config import config_from_values as build
 

@@ -278,7 +278,7 @@ def _refuse_packaged_weight_file(resolved: Mapping[str, Any], root: Path) -> Non
 
     VAMOS 1.5.3 recorded such a choice of MOEA/D or PPS as ``{"source": "packaged_file", "file": "W3D_100.dat"}``
     without naming the file in the configuration. VAMOS now runs the Riesz s-energy set there, so the stored
-    configuration no longer gives the vectors the run read: replay would run others. Development after 1.5.3: new.
+    configuration no longer gives the vectors the run read: replay would run others. VAMOS 1.6.0: new.
     """
     record = _mapping(_mapping(_mapping(resolved.get("algorithm")).get("resolution")).get("weight_vectors"))
     if record.get("source") != "packaged_file":

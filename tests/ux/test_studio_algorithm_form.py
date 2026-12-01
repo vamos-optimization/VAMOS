@@ -194,7 +194,7 @@ def test_ibea_kappa_default_lies_in_its_tuning_range() -> None:
 
 def test_population_follows_reference_directions_where_required() -> None:
     assert population_is_derived("nsgaiii", 2)
-    # Development after 1.5.3: RVEA, MOEA/D and PPS have vectors for every population from n_obj to 5000.
+    # VAMOS 1.6.0: RVEA, MOEA/D and PPS have vectors for every population from n_obj to 5000.
     assert not population_is_derived("rvea", 3)
     assert not population_is_derived("moead", 3)
     assert not population_is_derived("pps", 3)

@@ -394,7 +394,7 @@ def available_indicators() -> tuple[str, ...]:
 
     ``get_indicator`` also accepts aliases, such as ``hypervolume``, ``igd+`` or ``eps``;
     :func:`canonical_indicator_name` gives the canonical name of any of them.
-    Development after 1.5.3: new.
+    VAMOS 1.6.0: new.
     """
     return tuple(sorted(_INDICATOR_CLASSES))
 

@@ -47,7 +47,7 @@ task id, of VAMOS 1.4.0. The resolved spec of a run with a file records it in
 rejects a path, as it does for NSGA-III, and checks that `pop_size` equals the
 vectors of `divisions` and `inner_divisions`.
 
-**Development after 1.5.3:** `RVEAConfig.default(pop_size=...)`, and so
+**VAMOS 1.6.0:** `RVEAConfig.default(pop_size=...)`, and so
 `optimize`, studies, Studio and the command line, takes
 `reference_vectors(method="riesz_energy", seed=0)` for a population that no
 complete lattice has, from `n_obj` to 5000 individuals, instead of raising
