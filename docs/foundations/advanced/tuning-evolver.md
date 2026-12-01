@@ -63,7 +63,7 @@ two that a meta-optimizer can use on a VAMOS grammar:
   exchanges subtrees rooted at the same parameter and a mutation that changes
   one node and regrows a changed production.
 
-VAMOS 1.5.3 has neither as a meta-optimization feature: the design plans them
+VAMOS 1.6.0 has neither as a meta-optimization feature: the design plans them
 for a later phase, with a tree solution type of their own.
 
 ### A sketch with VAMOS
@@ -288,7 +288,7 @@ explicit.
 
 ## What VAMOS does and does not do
 
-| | VAMOS 1.5.3 |
+| | VAMOS 1.6.0 |
 | --- | --- |
 | Spaces aligned with Evolver's names, values and ranges | yes, the built-in grammars |
 | Read and write Evolver's configuration lines | yes, in the experimental grammar module (`configuration_from_command_line`, `to_command_line(evolver=True)`) |
@@ -316,7 +316,7 @@ lesson.
 - `configuration_from_command_line(..., evolver=True)` turns an Evolver
   configuration line into a validated point of a VAMOS space;
   `to_command_line(evolver=True)` writes one back.
-- VAMOS 1.5.3 does not meta-optimize; its design plans flat and tree
+- VAMOS 1.6.0 does not meta-optimize; its design plans flat and tree
   encodings of the grammars for that.
 
 **Next:** [Comparing algorithms rigorously](performance-assessment.md).

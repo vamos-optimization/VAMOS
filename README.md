@@ -36,7 +36,13 @@ equality and ordering constraints. VAMOS 1.5.3 adds the PPS, PAES, GDE3 and
 PESA-II algorithms, nine constraint-handling techniques, C-TAEA's explicit
 weight vectors, Riesz s-energy reference and weight vectors for populations
 that no lattice fits,
-the 102 HPA problems, and faster MODAct and HPA evaluation. See the
+the 102 HPA problems, and faster MODAct and HPA evaluation. VAMOS 1.6.0 makes
+stable the quality indicators, reference fronts, archive subset selection,
+vector files, live callbacks and parameter-space grammars; gives studies
+settings per problem, named contenders, quality indicators of each run and
+experimental worker processes; and runs Riesz s-energy vectors for every
+MOEA/D, PPS and RVEA population that no lattice has. See the
+[1.6.0 release notes](https://vamos-optimization.org/project/release-notes-1.6.0/), the
 [1.5.3 release notes](https://vamos-optimization.org/project/release-notes-1.5.3/), the
 [1.5.2 release notes](https://vamos-optimization.org/project/release-notes-1.5.2/), the
 [1.5.1 release notes](https://vamos-optimization.org/project/release-notes-1.5.1/), the
@@ -124,7 +130,7 @@ pip install "smac>=2.0"
 | `numba` | Stable optional | Accelerates core numeric kernels such as variation, tournament selection, and MOEA/D neighborhood updates. |
 | `moocore` | Stable optional | Adds accelerated quality-indicator support, especially hypervolume-style metrics. |
 
-In VAMOS 1.5.3, use `engine="auto"` (CLI: `--engine auto`)
+In VAMOS 1.6.0, use `engine="auto"` (CLI: `--engine auto`)
 to prefer loadable Numba for all nine built-in algorithms, with a NumPy fallback.
 Numba remains optional. Omitting `engine` still selects NumPy, preserving the 1.x
 default; explicit `engine="numba"` fails if unavailable. First use can spend more
