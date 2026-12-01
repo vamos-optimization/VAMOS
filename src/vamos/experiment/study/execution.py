@@ -1,14 +1,15 @@
-"""Durable single-process sequential execution for canonical studies."""
+"""Durable task claims and executions of canonical studies, for one participant at a time."""
 
 from __future__ import annotations
 
 import time
 import uuid
+from collections.abc import Callable
+from contextlib import AbstractContextManager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, cast
 
-from vamos.experiment.artifacts.compatibility import reuse_current_environment
 from vamos.experiment.artifacts.models import LoadLimits, deep_freeze
 from vamos.experiment.artifacts.reconstruction import (
     ReconstructedRun,
@@ -17,7 +18,7 @@ from vamos.experiment.artifacts.reconstruction import (
 )
 from vamos.experiment.optimize import _OptimizeConfig, _run_config
 
-from .cancellation import cancel_loaded, cancel_snapshot
+from .cancellation import cancel_snapshot
 from .commits import (
     append_event,
     checkpoint_attempt,
@@ -27,29 +28,20 @@ from .commits import (
     now_utc,
     run_reference,
 )
-from .errors import (
-    StudyError,
-    StudyEventAppendError,
-    StudyInfrastructureError,
-    UnsupportedStudyExecutionStateError,
-)
-from .execution_errors import (
-    active_run_published,
-    enrich_execution_error,
-    finalization_error,
-    state_error,
-    state_error_for_task,
-)
-from .failure_policy import complete_running, pause_after_task_failure, record_infrastructure_failure
+from .coordination import pending_cancellation
+from .errors import StudyEventAppendError, UnsupportedStudyExecutionStateError
+from .execution_errors import finalization_error, state_error, state_error_for_task
 from .identity import new_uuid4
 from .indicators import IndicatorPlan, indicator_plan
+from .journal_sync import Selection
+from .leases import Lease
 from .limits import StudyLoadLimits
 from .loading import reload_study
 from .models import AttemptRecord, PlanTask, Study, StudyEvent, StudyManifest, TaskRecord
 from .run_publication import attach_run_metadata, commit_task_failure, publish_success
 
 _ACTIVE_ROOTS: dict[Path, None] = {}
-_CANCELLATION_REQUESTS: dict[Path, None] = {}
+GrantLease = Callable[[str, str, int], None]
 
 
 @dataclass(slots=True)
@@ -68,92 +60,34 @@ class _ExecutionState:
     limits: StudyLoadLimits = field(default_factory=StudyLoadLimits)
     run_limits: LoadLimits = field(default_factory=LoadLimits)
     indicators: IndicatorPlan | None = None
+    # The lease of the attempt this participant runs, the scope of its outcome commits (lock, journal refresh,
+    # lease fence), and its cancellation of that attempt; a reconciling owner commits under commit_section only.
+    lease: Lease | None = None
+    guard: Callable[[], AbstractContextManager[None]] = field(default=commit_section)
+    cancel: Callable[[str], None] | None = None
 
 
-def execute_study(snapshot: Study) -> Study:
-    """Execute all pending tasks in canonical task-ID order and reload."""
-    with reuse_current_environment():
-        return _execute_study(snapshot)
+def execute_study(snapshot: Study, *, workers: int | None = None) -> Study:
+    """Execute a newly created study, in this process or with ``workers`` worker processes, and reload it."""
+    from .operations import execute_operation
 
-
-def _execute_study(snapshot: Study) -> Study:
-    root = snapshot.root.resolve(strict=True)
-    state: _ExecutionState | None = None
-    if root in _ACTIVE_ROOTS:
-        raise state_error(snapshot, "REENTRANT_STUDY_EXECUTION", snapshot.status)
-    _ACTIVE_ROOTS[root] = None
-    try:
-        current = reload_study(snapshot)
-        _validate_snapshot(snapshot, current)
-        if not current.tasks:
-            return _complete_empty(current)
-        state = _start_execution(current)
-        for plan_task in current.plan.tasks:
-            if _consume_cancellation(root):
-                return cancel_loaded(reload_study(snapshot), code="USER_CANCELLATION")
-            index = state.task_indexes[plan_task.task_id]
-            if _run_task_attempt(state, index, plan_task):
-                return reload_study(snapshot)
-            if _consume_cancellation(root):
-                return cancel_loaded(reload_study(snapshot), code="USER_CANCELLATION")
-            task = state.tasks[index]
-            if task.state == "failed" and state.manifest.on_error == "fail_fast":
-                return pause_after_task_failure(state, task)
-        return complete_running(state, _execution_phase, reload_study)
-    except KeyboardInterrupt as exc:
-        try:
-            return cancel_loaded(reload_study(snapshot), code="PROCESS_INTERRUPTION")
-        except Exception as cancellation_error:
-            raise StudyInfrastructureError(
-                operation="cancel interrupted study execution",
-                reason="CANCELLATION_PUBLICATION_FAILED",
-                study_id=snapshot.study_id,
-                task_id=state.active_task_id if state is not None else None,
-                attempt_id=state.active_attempt_id if state is not None else None,
-                current_state=state.manifest.state if state is not None else snapshot.status,
-                expected_state="cancelled",
-                objective_evaluation_began=state.objective_evaluation_began if state is not None else False,
-                canonical_run_published=active_run_published(state),
-                path=root,
-                expected="durable cancellation without a fabricated outcome",
-                actual=type(cancellation_error).__name__,
-                action="Load the authoritative journal; cancellation could not be published safely.",
-            ) from exc
-    except StudyInfrastructureError as exc:
-        enrich_execution_error(exc, snapshot, state)
-        recorded = record_infrastructure_failure(snapshot, exc)
-        if recorded is exc:
-            raise
-        raise recorded from exc
-    except StudyError as exc:
-        enrich_execution_error(exc, snapshot, state)
-        raise
-    except Exception as exc:
-        error = StudyInfrastructureError(
-            operation="run study",
-            reason="STUDY_EXECUTION_INTERRUPTED",
-            study_id=snapshot.study_id,
-            task_id=state.active_task_id if state is not None else None,
-            attempt_id=state.active_attempt_id if state is not None else None,
-            current_state=state.manifest.state if state is not None else snapshot.status,
-            expected_state="completed",
-            objective_evaluation_began=state.objective_evaluation_began if state is not None else False,
-            canonical_run_published=active_run_published(state),
-            path=root,
-            expected="durable sequential execution or explicit terminal task failure",
-            actual=type(exc).__name__,
-            action="Load the study to inspect authoritative journal state.",
-        )
-        recorded = record_infrastructure_failure(snapshot, error)
-        raise recorded from exc
-    finally:
-        _ACTIVE_ROOTS.pop(root, None)
-        _CANCELLATION_REQUESTS.pop(root, None)
+    return execute_operation(snapshot, operation="run", workers=workers, select=_select_run, start=_start_run)
 
 
 def cancel_study(snapshot: Study) -> Study:
-    """Cancel an idle study or request cancellation from this process's runner."""
-    return cancel_snapshot(snapshot, _ACTIVE_ROOTS, _CANCELLATION_REQUESTS)
+    """Cancel an idle study, or request cancellation from the processes that run it."""
+    return cancel_snapshot(snapshot, _ACTIVE_ROOTS)
+
+
+def _select_run(snapshot: Study, current: Study) -> tuple[Study, Selection] | Study:
+    _validate_snapshot(snapshot, current)
+    if not current.tasks:
+        return _complete_empty(current)
+    return current, Selection(frozenset(task.task_id for task in current.tasks), include_failed=False)
+
+
+def _start_run(current: Study, _selection: Selection) -> _ExecutionState:
+    return _start_execution(current)
 
 
 def _validate_snapshot(snapshot: Study, current: Study) -> None:
@@ -252,7 +186,8 @@ def _start_execution(study: Study, *, parent_execution_id: str | None = None) ->
     )
 
 
-def _run_task_attempt(state: _ExecutionState, index: int, plan_task: PlanTask) -> bool:
+def _claim_task(state: _ExecutionState, index: int, plan_task: PlanTask, grant: GrantLease) -> tuple[TaskRecord, AttemptRecord, str]:
+    """Claim one task under the study lock: lease, created attempt, claim and start events, checkpoints."""
     task = state.tasks[index]
     state.active_task_id = task.task_id
     state.active_attempt_id = None
@@ -265,6 +200,7 @@ def _run_task_attempt(state: _ExecutionState, index: int, plan_task: PlanTask) -
     run_id = _distinct_run_id(attempt_id)
     state.active_attempt_id = attempt_id
     state.active_run_id = run_id
+    grant(task.task_id, attempt_id, task.claim_epoch + 1)
     created_at = now_utc()
     attempt = AttemptRecord(
         study_id=state.study_id,
@@ -330,7 +266,7 @@ def _run_task_attempt(state: _ExecutionState, index: int, plan_task: PlanTask) -
             tasks=tuple(state.tasks),
             event=state.event,
         )
-    return _execute_and_commit(state, index, task, attempt, plan_task, run_id)
+    return task, attempt, run_id
 
 
 def _execute_and_commit(
@@ -346,8 +282,7 @@ def _execute_and_commit(
     try:
         reconstructed = reconstruct_resolved_run(plan_task.resolved_run_spec, root=state.root)
     except KeyboardInterrupt:
-        cancel_loaded(reload_study(state), code="PROCESS_INTERRUPTION")
-        return True
+        return _cancel_active(state, "PROCESS_INTERRUPTION")
     except Exception as exc:
         commit_task_failure(
             state,
@@ -368,8 +303,7 @@ def _execute_and_commit(
     try:
         result = _execute_optimization(reconstructed, root=state.root)
     except KeyboardInterrupt:
-        cancel_loaded(reload_study(state), code="PROCESS_INTERRUPTION")
-        return True
+        return _cancel_active(state, "PROCESS_INTERRUPTION")
     except Exception as exc:
         commit_task_failure(
             state,
@@ -386,16 +320,17 @@ def _execute_and_commit(
     completed_at = now_utc()
     runtime_ms = (time.perf_counter() - started_monotonic) * 1000.0
     _execution_phase("after_optimization_result_exists")
-    if _consume_cancellation(state.root):
-        cancel_loaded(reload_study(state), code="USER_CANCELLATION")
-        return True
+    request = pending_cancellation(state.root, state.execution_id)
+    if request is not None:
+        return _cancel_active(state, request.code)
     attach_run_metadata(result, plan_task, run_id, started_at, completed_at, runtime_ms)
     stored = publish_success(state, task, plan_task, run_id, result, _execution_phase)
     del result
     reference = run_reference(stored, study_root=state.root)
-    # Development after 1.5.3: the run's indicators under the plan's policy, from its verified stored front.
+    # Development after 1.5.3: the run's indicators under the plan's policy, from its verified stored front,
+    # computed before the outcome commit takes the study lock.
     indicators = state.indicators.compute(task.task_id, stored) if state.indicators is not None else None
-    with commit_section():
+    with state.guard():
         state.event = append_event(
             state.root,
             state.event,
@@ -469,10 +404,11 @@ def _execution_phase(_phase: str) -> None:
     """Internal monkeypatch seam for deterministic failure-injection tests."""
 
 
-def _consume_cancellation(root: Path) -> bool:
-    if root not in _CANCELLATION_REQUESTS:
-        return False
-    _CANCELLATION_REQUESTS.pop(root, None)
+def _cancel_active(state: _ExecutionState, code: str) -> bool:
+    """Cancel the attempt in progress after an interruption or a cancellation request, and stop."""
+    if state.cancel is None:
+        raise KeyboardInterrupt
+    state.cancel(code)
     return True
 
 

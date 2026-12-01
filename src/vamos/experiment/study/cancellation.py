@@ -1,4 +1,4 @@
-"""Single-process durable cancellation for canonical studies."""
+"""Durable cancellation of canonical studies, from this process or another one."""
 
 from __future__ import annotations
 
@@ -10,32 +10,65 @@ from typing import Any, cast
 from vamos.experiment.artifacts.models import deep_freeze
 
 from .commits import append_event, checkpoint_attempt, checkpoint_manifest, checkpoint_task, commit_section
+from .coordination import StudyLock, clear_cancellation, live_workers, request_cancellation
 from .errors import UnsupportedStudyExecutionStateError
 from .identity import new_uuid4
 from .loading import reload_study
 from .models import AttemptRecord, AttemptReference, Study, TaskRecord
 
 
-def cancel_snapshot(snapshot: Study, active_roots: Mapping[Path, object], requests: dict[Path, None]) -> Study:
-    """Cancel now when idle, or request cancellation from this process's runner."""
+def cancel_snapshot(snapshot: Study, active_roots: Mapping[Path, object]) -> Study:
+    """Cancel an idle study now, or record a durable request that the processes running it honor.
+
+    A running study whose processes all ended is reconciled first and then cancelled, even when the work it
+    recovers would complete the execution: its owner would have cancelled it too.
+    """
+    from .reconciliation import reconcile_study
+
     root = snapshot.root.resolve(strict=True)
-    current = reload_study(snapshot)
-    _validate_identity(snapshot, current)
-    if root in active_roots:
-        requests[root] = None
-        return current
-    if current.status not in {"created", "paused"}:
-        raise UnsupportedStudyExecutionStateError(
-            operation="cancel study",
-            reason="UNSUPPORTED_STUDY_CANCELLATION_STATE",
-            study_id=current.study_id,
-            current_state=current.status,
-            expected_state="created, paused, or running in this process",
-            expected="nonterminal cancellable study",
-            actual=current.status,
-            action="Inspect the study; completed, failed, and cancelled studies are terminal.",
+    with StudyLock(root, new_uuid4()).held():
+        current = reload_study(snapshot)
+        _validate_identity(snapshot, current)
+        if current.status == "running":
+            execution_id = current.manifest.execution_id
+            if execution_id is not None and (root in active_roots or live_workers(root)):
+                request_cancellation(root, execution_id, "USER_CANCELLATION")
+                return current
+            current = reconcile_study(current, cancellation="USER_CANCELLATION")
+            if current.status == "cancelled":
+                return current
+        if current.status not in {"created", "paused"}:
+            raise UnsupportedStudyExecutionStateError(
+                operation="cancel study",
+                reason="UNSUPPORTED_STUDY_CANCELLATION_STATE",
+                study_id=current.study_id,
+                current_state=current.status,
+                expected_state="created, paused, or running",
+                expected="nonterminal cancellable study",
+                actual=current.status,
+                action="Inspect the study; completed, failed, and cancelled studies are terminal.",
+            )
+        cancelled = cancel_loaded(current, code="USER_CANCELLATION")
+        clear_cancellation(root)
+        return cancelled
+
+
+def cancel_attempt(study: Study, attempt: AttemptRecord, *, code: str) -> None:
+    """Cancel one open attempt of a verified running study, leaving every other task as it is."""
+    tasks = list(study.tasks)
+    index = next(position for position, task in enumerate(tasks) if task.task_id == attempt.task_id)
+    with commit_section():
+        event, tasks[index] = _cancel_attempt(
+            study.root, study.events[-1], tasks[index], attempt, attempt.execution_id, _cancellation_reason(code)
         )
-    return cancel_loaded(current, code="USER_CANCELLATION")
+        checkpoint_manifest(
+            study.root,
+            study.manifest,
+            state=study.status,
+            execution_id=attempt.execution_id,
+            tasks=tuple(tasks),
+            event=event,
+        )
 
 
 def cancel_loaded(study: Study, *, code: str) -> Study:
@@ -159,7 +192,7 @@ def _validate_identity(snapshot: Study, current: Study) -> None:
 
 
 def _cancellation_reason(code: str) -> Mapping[str, Any]:
-    message = "Study cancellation was requested in the current process."
+    message = "Study cancellation was requested."
     if code == "PROCESS_INTERRUPTION":
         message = "Study execution received a graceful process interruption."
     return cast(
@@ -176,4 +209,4 @@ def _cancellation_reason(code: str) -> Mapping[str, Any]:
     )
 
 
-__all__ = ["cancel_loaded", "cancel_snapshot"]
+__all__ = ["cancel_attempt", "cancel_loaded", "cancel_snapshot"]

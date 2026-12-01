@@ -199,14 +199,15 @@ def test_stop_during_an_atomic_attempt_write_cleans_up_before_acknowledgment(tmp
     job_dir = job_dir_for(study.root, study.study_id)
     job_dir.mkdir(parents=True)
     write_json(job_dir / "job.json", {"operation": "run", "started_at": time.time()})
-    # Stop precisely while an attempt's temporary file is open. A hard process
-    # exit strands that file and makes the canonical study unreadable.
+    # Request the stop while an attempt's temporary file is open. A hard process
+    # exit strands that file and makes the canonical study unreadable. The stop
+    # takes effect once the study lock is free, after that write and its commit.
     script = """
 import sys
 import time
 from pathlib import Path
 from vamos.experiment.study import writing
-from vamos.ux.studio import study_worker
+from vamos.ux.studio import study_jobs, study_worker
 
 original_write = writing.write_bytes_atomic
 original_fsync = writing.os.fsync
@@ -224,9 +225,11 @@ def fsync(fd):
     if inside_attempt:
         Path(sys.argv[2], "inside-attempt-write").touch()
         deadline = time.monotonic() + 60
-        while time.monotonic() < deadline:
+        while not Path(sys.argv[2], study_jobs.STOP_FILE).exists():
+            if time.monotonic() > deadline:
+                raise RuntimeError("the test did not stop the worker")
             time.sleep(0.05)
-        raise RuntimeError("the test did not stop the worker")
+        time.sleep(8 * study_jobs.STOP_POLL_SECONDS)  # The heartbeat delivers the stop during this write.
     original_fsync(fd)
 
 writing.write_bytes_atomic = write

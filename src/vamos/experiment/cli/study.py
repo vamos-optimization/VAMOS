@@ -31,7 +31,7 @@ def study_main(argv: Sequence[str] | None = None) -> None:
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="vamos study", description="Plan, create, run, inspect, resume, retry, and summarize durable studies."
+        prog="vamos study", description="Plan, create, run, inspect, resume, retry, cancel, and summarize durable studies."
     )
     commands = parser.add_subparsers(dest="study_command", required=True)
 
@@ -45,23 +45,30 @@ def _parser() -> argparse.ArgumentParser:
     create.add_argument("--output", required=True, help="Absent destination for the canonical study.")
     _json_argument(create)
 
-    for name, help_text in (
-        ("run", "Run a newly created study sequentially."),
-        ("inspect", "Inspect verified canonical state without writing."),
-    ):
-        command = commands.add_parser(name, help=help_text)
-        command.add_argument("study_dir", help="Canonical StudyManifest root.")
-        _json_argument(command)
+    run = commands.add_parser("run", help="Run a newly created study.")
+    run.add_argument("study_dir", help="Canonical StudyManifest root.")
+    _workers_argument(run)
+    _json_argument(run)
+
+    inspect = commands.add_parser("inspect", help="Inspect verified canonical state without writing.")
+    inspect.add_argument("study_dir", help="Canonical StudyManifest root.")
+    _json_argument(inspect)
 
     resume = commands.add_parser("resume", help="Reconcile and resume eligible unfinished work.")
     resume.add_argument("study_dir", help="Canonical StudyManifest root.")
     resume.add_argument("--retry-failed", action="store_true", help="Explicitly include eligible failed tasks.")
+    _workers_argument(resume)
     _json_argument(resume)
 
     retry = commands.add_parser("retry", help="Explicitly retry eligible failed tasks.")
     retry.add_argument("study_dir", help="Canonical StudyManifest root.")
     retry.add_argument("--failed", action="store_true", required=True, help="Select retryable failed tasks only.")
+    _workers_argument(retry)
     _json_argument(retry)
+
+    cancel = commands.add_parser("cancel", help="Cancel a study, or ask the process that runs it to cancel it (experimental).")
+    cancel.add_argument("study_dir", help="Canonical StudyManifest root.")
+    _json_argument(cancel)
 
     summarize = commands.add_parser("summarize", help="Project one derived row per canonical task.")
     summarize.add_argument("study_dir", help="Canonical StudyManifest root.")
@@ -71,6 +78,26 @@ def _parser() -> argparse.ArgumentParser:
     summarize.add_argument("--output", help="Absent explicit derived-output path; omitted means no write.")
     _json_argument(summarize)
     return parser
+
+
+def _workers_argument(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--workers",
+        type=_positive_integer,
+        metavar="N",
+        help="Run up to N tasks at a time, each in a worker process of its own (experimental; "
+        "default: one task at a time in this process).",
+    )
+
+
+def _positive_integer(text: str) -> int:
+    try:
+        value = int(text)
+    except ValueError:
+        value = 0
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"expected a positive integer, got {text!r}")
+    return value
 
 
 def _json_argument(parser: argparse.ArgumentParser) -> None:
@@ -91,6 +118,7 @@ def _request(args: argparse.Namespace) -> StudyCommandRequest:
         retry_failed=bool(getattr(args, "retry_failed", False)),
         failed_only=bool(getattr(args, "failed", True)),
         summary_format=cast(SummaryFormat, getattr(args, "summary_format", "json")),
+        workers=getattr(args, "workers", None),
     )
 
 
@@ -116,6 +144,8 @@ def _render_human(result: StudyCommandResult) -> None:
     print(f"Canonical state changed: {'yes' if result.changed else 'no'}")
     if "execution_began" in payload:
         print(f"Execution began: {'yes' if payload['execution_began'] else 'no'}")
+    if payload.get("cancellation_requested"):
+        print("Cancellation requested: the process that runs the study cancels it at its next safe point.")
     _render_counts(payload)
     _render_summary(payload)
     for action in result.next_actions:

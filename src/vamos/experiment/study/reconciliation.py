@@ -14,40 +14,67 @@ from vamos.experiment.artifacts.models import StoredRun, deep_freeze
 from vamos.experiment.artifacts.persistence import load_run
 from vamos.experiment.artifacts.verification import verify_run
 
+from .cancellation import cancel_loaded
 from .commits import append_event, checkpoint_attempt, checkpoint_manifest, checkpoint_task, commit_section, run_reference
+from .coordination import clear_cancellation, pending_cancellation
 from .documents import attempt_document, manifest_checkpoint_document, semantic_hash, task_checkpoint_document
 from .errors import ReferencedRunCorruptError
 from .failure_policy import complete_running, pause_after_task_failure, pause_with_runnable_work
 from .indicators import indicator_plan
+from .leases import append_lease_reclaimed, lease_status, leased_digests, read_lease, remove_lease
 from .loading import reload_study
 from .models import AttemptRecord, AttemptReference, PlanTask, Study, TaskRecord
 from .serialization import stored_document_bytes
 from .writing import remove_writer_temporaries
 
 
-def reconcile_study(snapshot: Study) -> Study:
-    """Write only proven checkpoint/outcome corrections; loading stays inert."""
+def reconcile_study(snapshot: Study, *, cancellation: str | None = None) -> Study:
+    """Write only proven checkpoint/outcome corrections; loading stays inert.
+
+    The caller holds the study lock and has checked that no other live process takes part in the study, so
+    every open attempt belongs to a process that ended: each is recovered from its expected run or
+    interrupted, and the lease it left is reclaimed. The execution is then settled as finalization settles
+    it: a cancellation, the execution's pending request or the ``cancellation`` code the caller asks for, takes
+    precedence over pausing or completing it.
+    """
     _remove_orphaned_temporaries(snapshot)
     current = _refresh_lagging_checkpoints(snapshot)
     if current.status != "running":
+        _remove_stale_leases(current)
         return current
     active = [attempt for attempt in current.attempts if attempt.status in {"created", "running"}]
-    if len(active) > 1:
+    if len({attempt.task_id for attempt in active}) != len(active):
         raise ReferencedRunCorruptError(
             operation="reconcile study",
             reason="CONTRADICTORY_ACTIVE_ATTEMPTS",
             study_id=current.study_id,
-            expected="at most one active attempt in the sequential study",
+            expected="at most one active attempt per task",
             actual=[attempt.attempt_id for attempt in active],
-            action="Restore the single authoritative sequential attempt history.",
+            action="Restore the authoritative attempt history; a task has one open attempt at a time.",
         )
-    trigger_task_id: str | None = None
-    if active:
-        current, attempt = _ensure_running_attempt(current, active[0])
-        trigger_task_id = attempt.task_id
+    reconciled: list[str] = []
+    for attempt_id in [attempt.attempt_id for attempt in active]:
+        attempt = next(item for item in current.attempts if item.attempt_id == attempt_id)
+        current, attempt = _ensure_running_attempt(current, attempt)
         _reconcile_attempt(current, attempt)
-        current = _refresh_lagging_checkpoints(reload_study(current))
-    return _settle_reconciled_execution(current, trigger_task_id=trigger_task_id)
+        current = reload_study(current)
+        lease = read_lease(current.root, attempt.task_id)
+        if lease is not None and lease.attempt_id == attempt.attempt_id:
+            append_lease_reclaimed(current, lease, lease_status(current.root, lease))
+            current = reload_study(current)
+        reconciled.append(attempt.task_id)
+        current = _refresh_lagging_checkpoints(current)
+    _remove_stale_leases(current)
+    failed = [task.task_id for task in current.tasks if task.task_id in reconciled and task.state == "failed"]
+    trigger_task_id = failed[0] if failed else (reconciled[0] if reconciled else None)
+    return _settle_reconciled_execution(current, trigger_task_id=trigger_task_id, cancellation=cancellation)
+
+
+def _remove_stale_leases(study: Study) -> None:
+    """Delete the leases left on tasks that no longer run; only a running task's lease means anything."""
+    running = {task.task_id.removeprefix("sha256:") for task in study.tasks if task.state == "running"}
+    for digest in leased_digests(study.root) - running:
+        remove_lease(study.root, f"sha256:{digest}")
 
 
 def _remove_orphaned_temporaries(study: Study) -> None:
@@ -213,7 +240,7 @@ def _commit_interrupted(study: Study, attempt: AttemptRecord) -> None:
             {
                 "category": "interruption",
                 "code": "STALE_ATTEMPT_INTERRUPTED",
-                "message": "The prior single-process owner ended without a terminal canonical run.",
+                "message": "The process that ran the attempt ended without a terminal canonical run.",
                 "retryable": True,
                 "safe_action": "Resume to create a fresh attempt from the persisted resolved task.",
             }
@@ -354,10 +381,18 @@ def _recovered_failure(stored: StoredRun) -> Mapping[str, Any]:
     )
 
 
-def _settle_reconciled_execution(study: Study, *, trigger_task_id: str | None) -> Study:
+def _settle_reconciled_execution(study: Study, *, trigger_task_id: str | None, cancellation: str | None) -> Study:
     if study.status != "running" or any(task.state == "running" for task in study.tasks):
         return study
-    state = _state_from_study(study)
+    request = pending_cancellation(study.root, study.manifest.execution_id)
+    code = request.code if request is not None else cancellation
+    if code is not None:
+        cancelled = cancel_loaded(study, code=code)
+        clear_cancellation(study.root)  # Honored: the request is deleted only now.
+        return cancelled
+    from .scheduler import state_from_study
+
+    state = state_from_study(study)
     if all(task.state == "succeeded" for task in study.tasks):
         return complete_running(state, lambda _phase: None, reload_study)
     failed = next(
@@ -423,23 +458,6 @@ def _refresh_lagging_checkpoints(study: Study) -> Study:
         )
         changed = True
     return reload_study(study) if changed else study
-
-
-def _state_from_study(study: Study) -> Any:
-    from .execution import _ExecutionState
-
-    tasks = list(study.tasks)
-    return _ExecutionState(
-        study.root,
-        study.study_id,
-        cast(str, study.manifest.execution_id),
-        study.manifest,
-        tasks,
-        {task.task_id: index for index, task in enumerate(tasks)},
-        study.events[-1],
-        limits=study.limits,
-        run_limits=study.run_limits,
-    )
 
 
 def _task(study: Study, task_id: str) -> TaskRecord:

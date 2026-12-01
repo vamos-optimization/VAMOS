@@ -1,4 +1,4 @@
-"""Immutable models for planned and sequentially executed StudyManifest v1 roots."""
+"""Immutable models for planned and executed StudyManifest v1 roots."""
 
 from __future__ import annotations
 
@@ -312,29 +312,33 @@ class Study:
     def status(self) -> StudyState:
         return self.manifest.state
 
-    def run(self) -> Study:
-        """Execute this newly created durable study sequentially."""
+    def run(self, *, workers: int | None = None) -> Study:
+        """Execute this newly created durable study and return it freshly loaded.
+
+        With ``workers=None`` tasks run one at a time in this process. ``workers=N`` (experimental) runs up to N
+        tasks at a time, each in a worker process of its own; the results are the same as a sequential run.
+        """
         from .execution import execute_study
 
-        return execute_study(self)
+        return execute_study(self, workers=workers)
 
     def cancel(self) -> Study:
-        """Cancel this study or request cancellation from its local runner."""
+        """Cancel this study, or ask the process that runs it, in this process or another one, to cancel it."""
         from .execution import cancel_study
 
         return cancel_study(self)
 
-    def resume(self, *, retry_failed: bool = False) -> Study:
-        """Reconcile this study and execute its eligible unfinished tasks."""
+    def resume(self, *, retry_failed: bool = False, workers: int | None = None) -> Study:
+        """Reconcile this study and execute its eligible unfinished tasks, optionally with ``workers`` processes."""
         from .recovery import resume_study
 
-        return resume_study(self, retry_failed=retry_failed)
+        return resume_study(self, retry_failed=retry_failed, workers=workers)
 
-    def retry(self, *, failed_only: bool = True) -> Study:
-        """Explicitly retry eligible terminal attempts without changing the plan."""
+    def retry(self, *, failed_only: bool = True, workers: int | None = None) -> Study:
+        """Explicitly retry eligible terminal attempts without changing the plan, optionally with ``workers``."""
         from .recovery import retry_study
 
-        return retry_study(self, failed_only=failed_only)
+        return retry_study(self, failed_only=failed_only, workers=workers)
 
     def inspect(self) -> StudyReport:
         """Reload and project current durable state without modifying it."""

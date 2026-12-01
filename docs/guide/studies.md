@@ -164,6 +164,8 @@ Checking the `plan_id` is useful when a workflow has a review or approval step b
 
 VAMOS 1.6.0 executes a durable study sequentially under a single mutating owner. `eval_strategy` belongs to evaluation inside an individual optimization task; it does not make the study itself a concurrent multi-owner scheduler.
 
+**Development after 1.5.3:** `run(workers=N)` runs up to N tasks at a time in worker processes, with the results of a sequential run; see [Worker processes and cancellation](#worker-processes-and-cancellation). The study still has one owner, the process that calls `run`, and each task still evaluates serially.
+
 **VAMOS 1.2.0:** a study executes tasks with serial evaluation only. `StudySpec` still accepts `eval_strategy="multiprocessing"` or `"dask"`, but `plan_study` and `create_study` now reject them with `UNSUPPORTED_EVALUATION_BACKEND`, and reject negative seeds with `INVALID_STUDY_SPEC`; nothing is published. In 1.1.0 those plans were reported `ready` and every task then failed. Use `vamos.optimize(..., eval_strategy=...)` for parallel evaluation of a single run.
 
 On Windows without long paths enabled, keep the output path short: the staging directory and the `tasks/<task hash>/` folders add about 130 characters to it. **VAMOS 1.2.0:** when the path length makes creation fail, the `actual` field of the `ATOMIC_PUBLICATION_FAILED` error says so; see [Troubleshooting](troubleshooting.md#saving-fails-on-windows-with-a-long-path).
@@ -412,9 +414,76 @@ A retry creates new attempt evidence for the same planned task; it does not quie
 
 **VAMOS 1.2.0:** a failed task records its cause. For a VAMOS error, its `message` (in the task, the attempt and the failed run) is the error type and its text on one line, up to 500 characters. Absolute paths are replaced by `<path>`, including paths with spaces, and the field of a typed artifact error is included. For any other exception, only its type is recorded, because its text may hold credentials, tokens or personal paths. The process that runs the study logs the same message at error level under `vamos.experiment.study`, with the type, file name, line and function where each exception in the chain was raised; it never logs the exception text itself. A failure that the same task would repeat is not retryable, and `retry` refuses it with `NONRETRYABLE_FAILURE`: a `ConfigurationError` or problem error, an evaluation that writes non-finite or misshaped objectives or constraints, or a failed reconstruction. Other failures after the optimization starts stay retryable. In VAMOS 1.1.0 every failure stored the same fixed text with no cause, and any failure after the optimization started counted as retryable, so `retry` repeated deterministic failures until `max_attempts_per_task`.
 
+## Worker processes and cancellation
+
+**Development after 1.5.3:** this section describes experimental behavior; a
+minor release may change it. `run()`, `resume()`, and `retry()` accept
+`workers=N`, and `vamos study run`, `resume`, and `retry` accept
+`--workers N`:
+
+```python
+completed = create_study(spec, output="studies/parallel").run(workers=4)
+```
+
+```bash
+vamos study run studies/parallel --workers 4 --json
+```
+
+The calling process owns the study and starts N worker processes, fresh Python
+interpreters that import the same VAMOS installation. Each worker claims the
+pending task with the lowest task ID, runs it, and publishes its run, so a task
+runs in one worker at a time. Every task runs its persisted resolved
+specification with its seed, so the study's task IDs, runs, result arrays, and
+summary rows are those of a sequential run; only the order in which tasks
+finish, the order of journal events, and the timings differ. Nothing in the
+calling script runs again in the workers, so it needs no
+`if __name__ == "__main__":` guard. Workers pay off when tasks take seconds or
+more: each worker imports VAMOS once, and each task still writes and verifies
+its run. Without `workers`, tasks run one at a time in the calling process, as
+in 1.5.3.
+
+Another process can follow and stop the study while it runs:
+
+- `load_study(path).inspect()`, `summarize()`, `vamos study inspect`, and
+  Studio read the study without writing to it. A read that overlaps a write and
+  finds the study between two of its files reads it again, so it reports the
+  journal as of some point of the run and never a half-written transition.
+- `load_study(path).cancel()` or `vamos study cancel STUDY_DIR` records a
+  durable cancellation request and returns the study, still `running`;
+  `vamos study cancel` reports `"cancellation_requested": true` and exits 0.
+  The process that runs the study stops claiming tasks. A worker process stops
+  its task at once; a study run without workers stops at the end of the
+  current optimization. The stopped attempts are recorded as cancelled without
+  a run, the tasks nobody claimed as cancelled, and the study as `cancelled`;
+  tasks that succeeded keep their runs. The command that ran the study returns
+  the cancelled study and exits 8. A study that no process runs is cancelled at
+  once, as before.
+- `run`, `resume`, or `retry` from another process stop with
+  `StudyLockedError`, a `StudyError` (exit code 5), reason `ACTIVE_LEASE` or
+  `ACTIVE_STUDY_OWNER`, and write no study document. To run more tasks at a
+  time, pass `workers` to the process that owns the study.
+
+When a worker process dies, another worker of the same execution recovers its
+task at once: it adopts the run the dead worker published, if any, or records
+the attempt as interrupted and runs the task again. When the owning process is
+killed, its workers stop without writing, the study stays `running`, and
+`resume()` recovers every unfinished task the same way. The journal records
+each recovery as a `lease_reclaimed` event. A request to cancel that the owner
+could not honor before it died is honored by the next `resume()`, and so is a
+`cancel()` after it died: the study is cancelled even when the runs it left
+complete every task, as the owner would have done. Those runs are kept.
+
+Coordination needs a local filesystem on one host. The study keeps
+operational files under `coordination/`: the study lock, one lease per running
+task, one liveness file per process, and a pending cancellation request. They
+are not study documents, and loading, inspection, and summaries never read
+them.
+
 ## Ownership boundary
 
 VAMOS 1.6.0 permits one mutating owner per study. Do not run `run`, `resume`, or `retry` concurrently against the same directory. Nothing detects a second owner: two processes can run the same task twice, and one of them usually stops with `EVENT_APPEND_COLLISION` when it finds the journal entry that the other has just written. Execution is sequential; distributed workers, multiprocess ownership, and cross-process cancellation are unsupported. See [Known limitations](../project/known-limitations.md).
+
+**Development after 1.5.3:** VAMOS detects the second owner. A study lock and a lease per running task coordinate the processes that work on a study, and a second process's `run`, `resume`, or `retry` stops with `StudyLockedError` before it changes a study document, so a task can no longer run twice. Worker processes and cross-process cancellation are described in [Worker processes and cancellation](#worker-processes-and-cancellation).
 
 **VAMOS 1.2.0:** reading a study while another process runs it (`load_study`, `inspect()`, `summarize()`, `vamos study inspect`, or Studio's Batch Comparison page) no longer fails on the files that process is writing. On Windows, the running process waits for a concurrent read to finish instead of stopping with `CHECKPOINT_WRITE_FAILED`, and the reader waits for a replace to finish instead of failing. A process killed in the middle of a write leaves a `.tmp-` file next to the document; loading ignores it and `resume` deletes it. VAMOS 1.1.0 refused to load such a study until the file was removed by hand.
 

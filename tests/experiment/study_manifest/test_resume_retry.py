@@ -49,7 +49,12 @@ def _result(reconstructed: Any) -> OptimizationResult:
 
 
 def _tree(root: Path) -> dict[str, bytes | None]:
-    return {path.relative_to(root).as_posix(): path.read_bytes() if path.is_file() else None for path in sorted(root.rglob("*"))}
+    # The canonical tree; operational coordination files record each acquisition of the study lock.
+    return {
+        path.relative_to(root).as_posix(): path.read_bytes() if path.is_file() else None
+        for path in sorted(root.rglob("*"))
+        if path.relative_to(root).parts[0] != "coordination"
+    }
 
 
 def test_sa_039_043_045_049_050_resume_pending_then_explicit_retry_preserves_history(

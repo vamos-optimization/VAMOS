@@ -145,6 +145,23 @@ Study mutation is single-owner in VAMOS 1.6.0. Do not run concurrent
 cross-process cancellation command. Inspection and summary are immutable,
 data-only projections.
 
+**Development after 1.5.3:** VAMOS enforces the single owner. While one
+process runs, resumes, or retries a study, the same operation from another
+process stops with `StudyLockedError`, a `StudyError` (exit code 5), before it changes a
+canonical file. `run`, `resume`, and `retry` accept an optional `workers=N`
+that runs up to N tasks at a time, each in a worker process of the owning
+process, with the same results as a sequential run. `Study.cancel()` called
+from another process records a durable cancellation request that the owner
+honors. Inspection and summary remain immutable, data-only projections, and
+reading a study while another process runs it is supported. The study
+documents these operations write are the stable 1.0.0 documents, so a study
+run with workers loads, inspects, resumes, and retries like any other. The
+`workers` argument, the `--workers` option, the `vamos study cancel` command,
+and the coordination protocol behind them (the operational `coordination/`
+files, the lock and lease timings, and the point at which a running task is
+cancelled) are experimental, so a minor release may change them; calls without
+`workers` keep the stable sequential behavior.
+
 ### Indicators, vectors, live callbacks and parameter spaces
 
 **Development after 1.5.3:** tools built on VAMOS, such as VAMOS-Studio,
@@ -315,6 +332,12 @@ The following remain experimental in VAMOS 1.6.0:
 - profiling, research, development, and the non-stable CLI commands listed
   above;
 - multiprocess ownership, worker pools, and distributed study execution.
+
+**Development after 1.5.3:** the worker processes of one study execution and
+cross-process cancellation are implemented and experimental, as described under
+[Canonical single-owner study lifecycle](#canonical-single-owner-study-lifecycle);
+several processes still cannot share one execution, and distributed study
+execution remains unsupported.
 
 **VAMOS 1.4.0:** the experimental `vamos.assist` package with the
 `vamos assist` command, Studio's Problem Builder, and the `openai`,
