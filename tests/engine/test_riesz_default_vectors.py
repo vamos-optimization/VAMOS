@@ -305,6 +305,74 @@ def test_the_tuning_bridge_runs_the_sampled_population() -> None:
     assert assignment_adjustments("moead", {"pop_size": 150, "n_obj": 3}) == {}
 
 
+def _rvea_tuned(**assignment: object) -> Any:
+    from vamos.engine.tuning import config_from_assignment
+    from vamos.engine.tuning.grammar import builtin_parameter_space
+
+    return config_from_assignment("rvea", {**builtin_parameter_space("rvea").default_values(), **assignment})
+
+
+@pytest.mark.parametrize("name", ["rvea", "rvea_binary", "rvea_mixed"])
+def test_the_tuning_bridge_runs_rveas_sampled_population(name: str) -> None:
+    from vamos.engine.tuning import config_from_assignment
+    from vamos.engine.tuning.grammar import builtin_parameter_space
+
+    # VAMOS 1.5.3 ran the largest lattice up to the sampled population: 136 for 150 with three objectives.
+    config = config_from_assignment(name, {**builtin_parameter_space(name).default_values(), "pop_size": 150, "n_obj": 3})
+
+    assert config.pop_size == 150
+    assert config.to_dict().get("reference_vectors") == RIESZ
+
+
+def test_the_tuning_bridge_gives_rvea_the_vectors_of_its_default_configuration() -> None:
+    # A lattice size keeps its lattice, other sizes up to 5000 take the Riesz s-energy set of seed 0.
+    lattice = _rvea_tuned(pop_size=91, n_obj=3)
+    assert (lattice.pop_size, lattice.n_partitions, lattice.to_dict().get("reference_vectors")) == (91, 12, None)
+    for n_obj, pop_size in ((3, 100), (5, 100), (8, 156), (3, RIESZ_ENERGY_MAX_POINTS)):
+        config = _rvea_tuned(pop_size=pop_size, n_obj=n_obj)
+        assert config.pop_size == pop_size
+        assert config.to_dict().get("reference_vectors") == RIESZ
+        assert config.to_dict().get("reference_vectors") == RVEAConfig.default(pop_size=pop_size, n_obj=n_obj).to_dict().get(
+            "reference_vectors"
+        )
+    # Above 5000, what MOEA/D runs: the larger of 5000 (Riesz) and the largest lattice that fits.
+    above = _rvea_tuned(pop_size=RIESZ_ENERGY_MAX_POINTS + 1, n_obj=3)
+    assert (above.pop_size, above.to_dict().get("reference_vectors")) == (RIESZ_ENERGY_MAX_POINTS, RIESZ)
+    lattice_above = _rvea_tuned(pop_size=RIESZ_ENERGY_MAX_POINTS + 1000, n_obj=3)
+    assert (lattice_above.pop_size, lattice_above.n_partitions, lattice_above.to_dict().get("reference_vectors")) == (5995, 108, None)
+    # Two objectives: every population is a lattice, as before.
+    two = _rvea_tuned(pop_size=150, n_obj=2)
+    assert (two.pop_size, two.n_partitions, two.to_dict().get("reference_vectors")) == (150, 149, None)
+
+
+def test_an_rvea_assignment_with_partitions_keeps_its_lattice() -> None:
+    # An assignment saved from a space of VAMOS 1.2.1 names its lattice.
+    config = _rvea_tuned(pop_size=150, n_obj=3, n_partitions=12)
+
+    assert (config.pop_size, config.n_partitions, config.to_dict().get("reference_vectors")) == (91, 12, None)
+
+
+def test_the_tuning_record_names_the_population_rvea_ran() -> None:
+    from vamos.engine.tuning.racing.bridge_assignments import assignment_adjustments
+
+    assert assignment_adjustments("rvea", {"pop_size": 150, "n_obj": 3}) == {}
+    assert assignment_adjustments("rvea", {"pop_size": RIESZ_ENERGY_MAX_POINTS + 1, "n_obj": 3}) == {"pop_size": RIESZ_ENERGY_MAX_POINTS}
+    assert assignment_adjustments("rvea_binary", {"pop_size": RIESZ_ENERGY_MAX_POINTS + 1000, "n_obj": 3}) == {"pop_size": 5995}
+    assert assignment_adjustments("rvea", {"pop_size": 150, "n_obj": 3, "n_partitions": 12}) == {"pop_size": 91}
+    assert assignment_adjustments("rvea", {"pop_size": 150, "n_obj": 2}) == {}
+    assert assignment_adjustments("rvea", {"pop_size": 2, "n_obj": 3}) == {}  # config_from_assignment rejects it
+
+
+def test_a_tuned_rvea_configuration_runs_the_riesz_set_and_replays_exactly(tmp_path: Path) -> None:
+    config = _rvea_tuned(pop_size=100, n_obj=3)
+
+    result = vamos.optimize("dtlz2", algorithm="rvea", algorithm_config=config, n_obj=3, max_evaluations=200, seed=1, engine="numpy")
+
+    assert _algorithm_spec(result)["config"]["reference_vectors"] == RIESZ
+    stored = vamos.save_result(result, tmp_path / "run")
+    assert vamos.verify_run(stored.root).effective_replayability == "exact"
+
+
 def test_studio_passes_its_population_to_moead_pps_and_rvea() -> None:
     from vamos.ux.studio.algorithm_catalog import default_algorithm_config, population_is_derived
 

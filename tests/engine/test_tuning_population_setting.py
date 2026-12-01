@@ -1,9 +1,11 @@
 """``pop_size`` is a run setting: the grammars do not tune it, and the caller gives it with the assignment.
 
 MOEA/D, NSGA-III and RVEA derive their populations from that fixed ``pop_size`` and the number of
-objectives, as they derived them from the sampled one: MOEA/D runs the largest population, at most
-``pop_size``, that has weight vectors, RVEA the largest complete Das-Dennis lattice with at most
-``pop_size`` directions, and NSGA-III keeps ``pop_size`` with the largest lattice that fits in it.
+objectives, as they derived them from the sampled one: MOEA/D and RVEA run the largest population, at
+most ``pop_size``, that has weight or reference vectors, and NSGA-III keeps ``pop_size`` with the
+largest lattice that fits in it. Development after 1.5.3: every population from ``n_obj`` to 5000 has
+them, the Das-Dennis lattice of that size or else the Riesz s-energy set; VAMOS 1.5.3 ran RVEA's largest
+complete lattice with at most ``pop_size`` directions.
 """
 
 from __future__ import annotations
@@ -34,7 +36,12 @@ def test_reference_direction_algorithms_derive_their_population_from_the_fixed_s
         assert config.pop_size == (largest_weighted_population(pop_size, n_obj) if n_obj > 2 else pop_size)
     elif space.algorithm == "rvea":
         divisions = largest_lattice_divisions(pop_size, n_obj)
-        assert (config.pop_size, config.n_partitions) == (lattice_size(n_obj, divisions), divisions)
+        vectors = config.to_dict().get("reference_vectors")
+        assert config.pop_size == pop_size
+        if lattice_size(n_obj, divisions) == pop_size:
+            assert (config.n_partitions, vectors) == (divisions, None)
+        else:
+            assert vectors == {"path": None, "divisions": None, "method": "riesz_energy", "seed": 0}
     else:
         assert config.pop_size == pop_size
 
