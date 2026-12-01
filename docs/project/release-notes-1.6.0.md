@@ -187,7 +187,8 @@ has no IGD+ row, since SAES requires finite values.
 ## Compatibility
 
 - VAMOS 1.5.3 cannot load a study that uses settings per problem, named
-  contenders or indicators; a study without them keeps its 1.5.3 documents.
+  contenders or indicators. It loads, inspects and summarizes a study without
+  them, also one that VAMOS 1.6.0 ran with worker processes.
 - `StudySpec` gains keyword-only fields after the frozen ones, and
   `StudySummaryRow` gains `problem_label`, `contender` and `indicators` with
   defaults.

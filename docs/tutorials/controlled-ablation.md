@@ -28,7 +28,7 @@ python ablation.py --output ablation-example
 ??? example "Complete runnable script"
 
     ```python
-    """Verified VAMOS 1.5.3 lesson: ablation. See coverage-setup for dependencies."""
+    """Verified VAMOS 1.6.0 lesson: ablation. See coverage-setup for dependencies."""
 
 
     def new_output(output):

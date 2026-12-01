@@ -35,7 +35,7 @@ python engineering.py --output engineering-local.svg
 ??? example "Complete runnable script"
 
     ```python
-    """Verified VAMOS 1.5.3 lesson: engineering. See coverage-setup for dependencies."""
+    """Verified VAMOS 1.6.0 lesson: engineering. See coverage-setup for dependencies."""
 
 
     def execute_example(problem, algorithm, config, budget, seed=42, engine="numpy"):

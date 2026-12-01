@@ -1,6 +1,6 @@
 # Recorded study report
 
-Source SHA-256: `ae4f0b67acf27003acc87755c01f3664b0ab7d2dcb31e0a4235e9a9ef7bbe5d1`
+Source SHA-256: `e8deb24992fca39d958b56229f76b9e58aa04e8f9777e88409bdcf38f62c1f1a`
 
 All observations come from verified persisted runs. This report does not rerun optimization.
 

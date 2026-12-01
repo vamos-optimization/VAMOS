@@ -33,7 +33,7 @@ python binary.py --output binary-local.svg
 ??? example "Complete runnable script"
 
     ```python
-    """Verified VAMOS 1.5.3 lesson: binary. See coverage-setup for dependencies."""
+    """Verified VAMOS 1.6.0 lesson: binary. See coverage-setup for dependencies."""
 
 
     def execute_example(problem, algorithm, config, budget, seed=42, engine="numpy"):
@@ -213,7 +213,7 @@ python integer.py --output integer-local.svg
 ??? example "Complete runnable script"
 
     ```python
-    """Verified VAMOS 1.5.3 lesson: integer. See coverage-setup for dependencies."""
+    """Verified VAMOS 1.6.0 lesson: integer. See coverage-setup for dependencies."""
 
 
     def execute_example(problem, algorithm, config, budget, seed=42, engine="numpy"):
@@ -393,7 +393,7 @@ python permutation.py --output permutation-local.svg
 ??? example "Complete runnable script"
 
     ```python
-    """Verified VAMOS 1.5.3 lesson: permutation. See coverage-setup for dependencies."""
+    """Verified VAMOS 1.6.0 lesson: permutation. See coverage-setup for dependencies."""
 
 
     def execute_example(problem, algorithm, config, budget, seed=42, engine="numpy"):
@@ -573,7 +573,7 @@ python mixed.py --output mixed-local.svg
 ??? example "Complete runnable script"
 
     ```python
-    """Verified VAMOS 1.5.3 lesson: mixed. See coverage-setup for dependencies."""
+    """Verified VAMOS 1.6.0 lesson: mixed. See coverage-setup for dependencies."""
 
 
     def execute_example(problem, algorithm, config, budget, seed=42, engine="numpy"):
