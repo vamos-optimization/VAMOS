@@ -381,7 +381,9 @@ def test_cli_rvea_runs_with_default_population(monkeypatch, tmp_path):
     assert config["n_partitions"] == 99
 
 
-def test_cli_rvea_population_without_lattice_fails_before_optimizing(monkeypatch, tmp_path, capsys):
+def test_cli_rvea_population_without_vectors_fails_before_optimizing(monkeypatch, tmp_path, capsys):
+    # Development after 1.5.3: the default population, 100, runs the Riesz s-energy set (test_riesz_default_vectors.py);
+    # above 5000, only the lattices have vectors.
     output_root = tmp_path / "results"
     with pytest.raises(SystemExit) as excinfo:
         _run_cli(
@@ -393,8 +395,10 @@ def test_cli_rvea_population_without_lattice_fails_before_optimizing(monkeypatch
                 "rvea",
                 "--engine",
                 "numpy",
+                "--population-size",
+                "5001",
                 "--max-evaluations",
-                "300",
+                "10002",
                 "--output-root",
                 str(output_root),
             ],
@@ -402,8 +406,8 @@ def test_cli_rvea_population_without_lattice_fails_before_optimizing(monkeypatch
 
     assert excinfo.value.code == 2
     err = capsys.readouterr().err
-    assert "pop_size=100" in err
-    assert "91" in err and "105" in err
+    assert "5001" in err
+    assert "4950" in err and "5050" in err
     assert not output_root.exists()
 
 

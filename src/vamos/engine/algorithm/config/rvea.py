@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import comb
 from typing import Any, ClassVar, Literal, TypeAlias, cast
 
 from vamos.engine.algorithm.components.constraint_handling import PAIRWISE_TECHNIQUES, TechniqueParameter
-from vamos.engine.algorithm.components.weight_vectors import vector_source
+from vamos.engine.algorithm.components.weight_vectors import DEFAULT_VECTOR_METHOD, DEFAULT_VECTOR_SEED, vector_source
 from vamos.engine.archive import ExternalArchiveConfig
-from vamos.engine.reference_directions import lattice_size
+from vamos.engine.reference_directions import RIESZ_ENERGY_MAX_POINTS, lattice_size
 from vamos.foundation.encoding import EncodingLike
 from vamos.foundation.exceptions import ConfigurationError
 
@@ -48,41 +47,6 @@ def normalize_rvea_variant(value: object) -> RVEAVariant:
     if name not in _RVEA_VARIANTS:
         raise ConfigurationError(f"RVEA variant must be one of {', '.join(map(repr, _RVEA_VARIANTS))}; got {value!r}.")
     return cast(RVEAVariant, name)
-
-
-def rvea_partitions_for_population(pop_size: int, n_obj: int) -> int:
-    """Return the Das-Dennis partitions whose lattice has exactly ``pop_size`` vectors.
-
-    RVEA keeps one reference vector per individual, so ``pop_size`` must equal
-    ``comb(n_partitions + n_obj - 1, n_obj - 1)``. With two objectives the
-    answer is ``pop_size - 1``.
-
-    Raises
-    ------
-    ConfigurationError
-        If no lattice for ``n_obj`` objectives has ``pop_size`` vectors. The
-        message names the nearest valid population sizes.
-    """
-    if n_obj < 2:
-        raise ConfigurationError(f"RVEA needs at least two objectives, got n_obj={n_obj}.")
-    if pop_size < 1:
-        raise ConfigurationError(f"RVEA needs a positive pop_size, got {pop_size}.")
-    partitions = 1
-    size = comb(partitions + n_obj - 1, n_obj - 1)
-    while size < pop_size:
-        partitions += 1
-        size = comb(partitions + n_obj - 1, n_obj - 1)
-    if size == pop_size:
-        return partitions
-    nearest = [f"{size} (n_partitions={partitions})"]
-    if partitions > 1:
-        nearest.insert(0, f"{comb(partitions + n_obj - 2, n_obj - 1)} (n_partitions={partitions - 1})")
-    raise ConfigurationError(
-        f"RVEA keeps one reference vector per individual, and no Das-Dennis lattice for n_obj={n_obj} "
-        f"has exactly pop_size={pop_size} vectors.",
-        suggestion=f"Use a population size of {' or '.join(nearest)}, or set n_partitions explicitly.",
-        details={"pop_size": pop_size, "n_obj": n_obj},
-    )
 
 
 @dataclass(frozen=True)
@@ -170,32 +134,46 @@ class RVEAConfig(_SerializableConfig):
         """Create a default RVEA configuration.
 
         RVEA needs one individual per reference vector. With ``pop_size``,
-        ``n_partitions`` is the Das-Dennis lattice of exactly that size, and a size
-        that matches no lattice raises :class:`~vamos.exceptions.ConfigurationError`
-        naming the nearest valid ones. Without it, ``n_partitions`` is 99 for two
-        objectives, 12 for three and 6 for four or more. Discrete and mixed
-        ``encoding`` values take their crossover and mutation from the shared
-        encoding table.
+        ``n_partitions`` is the Das-Dennis lattice of exactly that size; a size that
+        matches no lattice takes ``reference_vectors(method="riesz_energy", seed=0)``,
+        the Riesz s-energy set of ``pop_size`` vectors, which places from ``n_obj``
+        to 5000. A size outside both raises
+        :class:`~vamos.exceptions.ConfigurationError` naming the nearest lattices.
+        Without ``pop_size``, ``n_partitions`` is 99 for two objectives, 12 for three
+        and 6 for four or more. Discrete and mixed ``encoding`` values take their
+        crossover and mutation from the shared encoding table.
+
+        **Development after 1.5.3:** the Riesz s-energy set for a population that no
+        lattice has, such as 100 with three objectives or 156 with eight, which raised
+        ``ReferenceDirectionPopulationError``. An explicit ``n_partitions`` or
+        ``divisions`` must still match ``pop_size``.
         """
         mut_prob = 1.0 / n_var if n_var else 0.1
+        riesz = False
         if pop_size is None:
             n_partitions = 99 if n_obj == 2 else (12 if n_obj == 3 else 6)
             pop_size = lattice_size(n_obj, n_partitions)
         else:
             n_partitions = _lattice_divisions_within(pop_size, n_obj, algorithm="RVEA")
-            if lattice_size(n_obj, n_partitions) != pop_size:
+            riesz = lattice_size(n_obj, n_partitions) != pop_size
+            if riesz and pop_size > RIESZ_ENERGY_MAX_POINTS:
                 raise ReferenceDirectionPopulationError(
-                    f"RVEA needs one individual per reference vector, and no Das-Dennis lattice for n_obj={n_obj} "
-                    f"has {pop_size} vectors. Use pop_size={lattice_size(n_obj, n_partitions)} ({n_partitions} partitions) "
-                    f"or pop_size={lattice_size(n_obj, n_partitions + 1)} ({n_partitions + 1} partitions)."
+                    f"RVEA needs one individual per reference vector, and neither a Das-Dennis lattice for n_obj={n_obj} "
+                    f"nor the Riesz s-energy set, which places at most {RIESZ_ENERGY_MAX_POINTS} vectors, has {pop_size}. "
+                    f"Use pop_size={lattice_size(n_obj, n_partitions)} ({n_partitions} partitions), "
+                    f"pop_size={lattice_size(n_obj, n_partitions + 1)} ({n_partitions + 1} partitions) or at most {RIESZ_ENERGY_MAX_POINTS}."
                 )
         crossover, mutation = _encoding_operators(
             encoding, mut_prob, real=(("sbx", {"prob": 0.9, "eta": 30.0}), ("pm", {"prob": mut_prob, "eta": 20.0}))
         )
+        builder = cls.builder()
+        if riesz:
+            # Development after 1.5.3: no lattice has pop_size vectors, so the Riesz s-energy set of seed 0.
+            builder.reference_vectors(method=DEFAULT_VECTOR_METHOD, seed=DEFAULT_VECTOR_SEED)
+        else:
+            builder.n_partitions(n_partitions)
         return (
-            cls.builder()
-            .pop_size(pop_size)
-            .n_partitions(n_partitions)
+            builder.pop_size(pop_size)
             .alpha(2.0)
             .adapt_freq(0.1)
             .crossover(crossover[0], **crossover[1])

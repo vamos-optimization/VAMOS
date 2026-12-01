@@ -17,7 +17,6 @@ from vamos.algorithms import MOEADConfig, NSGAIIIConfig, PPSConfig, RVEAConfig
 from vamos.engine.algorithm.components.weight_vectors import (
     describe_weight_vectors,
     load_or_generate_weight_vectors,
-    read_weight_vectors,
     vector_digest,
     vector_source,
 )
@@ -30,7 +29,6 @@ from vamos.engine.reference_directions import RIESZ_ENERGY_MAX_POINTS, das_denni
 from vamos.exceptions import ConfigurationError
 from vamos.foundation.kernel.numpy_backend import NumPyKernel
 from vamos.foundation.problem.dtlz import DTLZ2Problem
-from vamos.resources import weight_path
 
 ENERGY = {"method": "riesz_energy", "seed": 1}
 FIELDS = {"moead": "weight_vectors", "pps": "weight_vectors", "nsgaiii": "reference_directions", "rvea": "reference_vectors"}
@@ -236,11 +234,11 @@ def test_a_field_that_does_not_generate_vectors_rejects_a_method() -> None:
 
 def test_without_the_option_every_algorithm_starts_from_the_vectors_it_always_had() -> None:
     lattice = das_dennis(3, 12)
-    jmetal_100 = read_weight_vectors(str(weight_path("W3D_100.dat")), 3)
-    jmetal_100 = jmetal_100 / jmetal_100.sum(axis=1, keepdims=True)
 
     np.testing.assert_array_equal(_start("moead", MOEADConfig.default(pop_size=91, n_obj=3), 3), lattice)
-    np.testing.assert_array_equal(_start("moead", MOEADConfig.default(pop_size=100, n_obj=3), 3), jmetal_100)
+    # Development after 1.5.3: a population without a lattice takes the Riesz s-energy set of seed 0, where VAMOS
+    # 1.5.3 took the packaged W3D_100.dat (test_riesz_default_vectors.py).
+    np.testing.assert_array_equal(_start("moead", MOEADConfig.default(pop_size=100, n_obj=3), 3), riesz_energy(3, 100, seed=0))
     np.testing.assert_array_equal(_start("moead", _moead(105, {}), 3), das_dennis(3, 13))
     np.testing.assert_array_equal(_start("pps", _pps(91, {}), 3), lattice)
     np.testing.assert_array_equal(_start("nsgaiii", NSGAIIIConfig.default(pop_size=92, n_obj=3), 3), lattice)

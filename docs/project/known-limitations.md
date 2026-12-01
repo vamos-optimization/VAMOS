@@ -24,6 +24,10 @@ unsupported behavior rather than future compatibility promises.
     archive pruning and `top_k(method="reference_directions")` had the same
     bias. NSGA-III and RVEA with two objectives default to 100 directions, or
     `pop_size`, instead of 7.
+  - **Development after 1.5.3:** MOEA/D, PPS and RVEA without vector options
+    take the Riesz s-energy set of seed 0 for a population that no lattice has,
+    so every population from the number of objectives to 5000 runs; above 5000
+    only the lattice sizes do, and other sizes still fail.
 - The strict evaluation budget must be at least the resolved population size.
   **VAMOS 1.2.0:** with the opposition-based initializer
   (`initializer: obl`), it must be at least twice the population size: the

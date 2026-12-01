@@ -19,7 +19,7 @@ from typing import Any
 
 import numpy as np
 
-from vamos.engine.reference_directions import FloatArray
+from vamos.engine.reference_directions import FloatArray, lattice_size
 from vamos.foundation.exceptions import ConfigurationError
 
 # How far a weight file may depart from the simplex through rounding: jMetal's files round each component, so
@@ -232,6 +232,10 @@ def bind_config_vector_files(config: Any, n_obj: int) -> Any:
     they are. VAMOS 1.5.0: new. VAMOS 1.5.3: a configuration whose class sets
     ``_uniform_two_objective_weights = False`` (C-TAEA's) reads its weight file with any number of objectives,
     so it is bound with two objectives too.
+
+    Development after 1.5.3: the ``weight_vectors`` of the other configurations, MOEA/D's and PPS's, are also
+    bound by :func:`bind_default_weights`, so that the resolved configuration of a population without a
+    Das-Dennis lattice names the Riesz s-energy set that the run takes.
     """
     if not dataclasses.is_dataclass(config) or isinstance(config, type):
         return config
@@ -245,9 +249,62 @@ def bind_config_vector_files(config: Any, n_obj: int) -> Any:
             continue
         value = getattr(config, name)
         bound = bind_vector_file(value, n_obj, pop_size)
+        if name == "weight_vectors" and uniform_with_two:
+            bound = bind_default_weights(bound, n_obj, pop_size)
         if bound is not value:
             changes[name] = bound
     return dataclasses.replace(config, **changes) if changes else config
+
+
+DEFAULT_VECTOR_METHOD = "riesz_energy"
+"""The method of the vectors of a population without a Das-Dennis lattice: MOEA/D's and PPS's weights without
+options and RVEA's default reference vectors, with :data:`DEFAULT_VECTOR_SEED`. Development after 1.5.3: new."""
+
+DEFAULT_VECTOR_SEED = 0
+"""The seed of :data:`DEFAULT_VECTOR_METHOD`, the same for every run seed. Development after 1.5.3: new."""
+
+
+def names_vectors(source: object) -> bool:
+    """Whether a vector source names its vectors: a path, ``divisions``, ``inner_divisions``, a ``method`` or a ``seed``.
+
+    A ``seed`` alone names a method's vectors without the method, which :func:`vector_source` rejects: it
+    counts so that the default never replaces it. Development after 1.5.3: new.
+    """
+    if isinstance(source, (str, os.PathLike)):
+        return True
+    keys = ("path", "divisions", "inner_divisions", "method", "seed")
+    return isinstance(source, Mapping) and any(source.get(key) is not None for key in keys)
+
+
+def has_lattice(n_obj: int, pop_size: int) -> bool:
+    """Whether a complete Das-Dennis lattice for ``n_obj`` objectives has exactly ``pop_size`` vectors.
+
+    Development after 1.5.3: new.
+    """
+    divisions = 1
+    while (size := lattice_size(n_obj, divisions)) < pop_size:
+        divisions += 1
+    return size == pop_size
+
+
+def bind_default_weights(source: object, n_obj: int, pop_size: int) -> object:
+    """MOEA/D's or PPS's ``weight_vectors``, with the vectors of a run without weight options made explicit.
+
+    With three or more objectives, weight vectors that name nothing (``None``, or a mapping without ``path``,
+    ``divisions``, ``inner_divisions`` and ``method``) are the Das-Dennis lattice of ``pop_size`` vectors when there
+    is one, and otherwise the Riesz s-energy set of seed 0. For such a population the source gains
+    ``method="riesz_energy"`` and ``seed=0``: the resolved configuration of a run then states its vectors, as
+    :func:`bind_vector_file` states the file a path names, and verification and replay take them from it
+    instead of choosing them again. Any other source is returned unchanged. A population outside the range of
+    the Riesz s-energy set, from ``n_obj`` to 5000 vectors, is bound too, and fails when the run starts.
+
+    Development after 1.5.3: new; VAMOS 1.5.3 ran a packaged jMetal file, such as ``W3D_100.dat``, when it had
+    one for the population, and failed otherwise.
+    """
+    if n_obj < 3 or names_vectors(source) or has_lattice(n_obj, pop_size):
+        return source
+    base = dict(source) if isinstance(source, Mapping) else {"path": None, "divisions": None}
+    return {**base, "method": DEFAULT_VECTOR_METHOD, "seed": DEFAULT_VECTOR_SEED}
 
 
 def existing_weight_file(path: str, n_obj: int, pop_size: int) -> str:

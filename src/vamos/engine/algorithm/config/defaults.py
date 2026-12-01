@@ -125,7 +125,12 @@ def build_algorithm_config(
     :func:`build_default_algorithm_config`) with ``result_mode``; another registered algorithm
     gets a ``GenericAlgorithmConfig`` with the sizes that are given. An unknown name raises
     ``InvalidAlgorithmError``.
+
+    Development after 1.5.3: with ``n_obj``, MOEA/D's and PPS's weight vectors are bound as a run binds them
+    (:func:`~vamos.engine.algorithm.components.vector_files.bind_config_vector_files`), so that the configuration
+    of a population without a Das-Dennis lattice names the Riesz s-energy set that the run takes.
     """
+    from vamos.engine.algorithm.components.vector_files import bind_config_vector_files
     from vamos.engine.algorithm.registry import get_algorithms_registry
     from vamos.foundation.exceptions import InvalidAlgorithmError
 
@@ -134,7 +139,8 @@ def build_algorithm_config(
     algorithm = algorithm.lower()
     default_config = build_default_algorithm_config(algorithm, pop_size=pop_size, n_var=n_var, n_obj=n_obj, encoding=encoding)
     if default_config is not None:
-        return _with_result_mode(default_config, result_mode)
+        configured = _with_result_mode(default_config, result_mode)
+        return cast(AlgorithmConfigProtocol, bind_config_vector_files(configured, n_obj)) if n_obj is not None else configured
 
     registry = get_algorithms_registry()
     if algorithm in registry:
