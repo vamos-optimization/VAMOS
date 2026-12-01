@@ -27,6 +27,8 @@ class RunRecord:
     metadata: dict[str, Any] = field(default_factory=dict)
     constraints: NDArray[Any] | None = None
     root: Path | None = None
+    #: Development after 1.5.3: the name of the study's contender that ran, shown as given; None for an algorithm.
+    contender: str | None = None
 
 
 @dataclass
@@ -37,6 +39,8 @@ class FrontRecord:
     points_X: NDArray[Any] | None
     constraints: NDArray[Any] | None = None
     extra: dict[str, Any] = field(default_factory=dict)
+    #: Development after 1.5.3: the study's contender of these runs, shown as given; None for an algorithm.
+    contender: str | None = None
 
 
 def load_run_from_directory(run_dir: Path) -> RunRecord:
@@ -73,6 +77,7 @@ def load_runs_from_study(study_dir: Path, *, cache: dict[str, RunRecord] | None 
     """
     study = load_study(study_dir)
     summary = study.summarize()
+    named = isinstance(study.spec.algorithms, Mapping)
     runs: list[RunRecord] = []
     for row in summary.rows:
         if row.selected_run_id is None or row.run_manifest_path is None:
@@ -89,9 +94,10 @@ def load_runs_from_study(study_dir: Path, *, cache: dict[str, RunRecord] | None 
         # three and with five objectives; the component name stays for runs without one.
         if row.problem_label:
             run.problem_name = row.problem_label
-        # Likewise a named contender, such as NSGA-II with two crossovers; "auto" keeps the algorithm it resolved.
-        if row.contender and row.contender != "auto":
-            run.algorithm_name = row.contender
+        # Likewise a named contender, such as NSGA-II with two crossovers, whose name Studio shows as given
+        # (contender_label), so that names such as "tuned" and "TUNED" stay apart; the list form keeps its algorithms.
+        if named and row.contender:
+            run.algorithm_name = run.contender = row.contender
         runs.append(run)
     return runs
 
@@ -165,6 +171,7 @@ def build_fronts(
                 points_X=X,
                 constraints=constraints,
                 extra=extra,
+                contender=records[0].contender if records else None,
             )
         )
     return fronts
