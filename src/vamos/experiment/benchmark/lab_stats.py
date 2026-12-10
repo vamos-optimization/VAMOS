@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from vamos.experiment.benchmark.report_utils import ensure_dir, higher_is_better, import_pandas
+from vamos.foundation.statistics import rank_sum_test
 
 
 def _group_stats(summary: Any, agg: str) -> Any:
@@ -47,11 +48,6 @@ def write_summary_tables(summary: Any, output_dir: Path) -> dict[str, Path]:
 
 def write_wilcoxon_tables(summary: Any, output_dir: Path, *, alpha: float = 0.05) -> dict[str, Path]:
     pd = import_pandas()
-    try:
-        from scipy import stats as spstats  # type: ignore[import-untyped]
-    except Exception:  # pragma: no cover - optional
-        return {}
-
     output_dir = ensure_dir(output_dir)
     created: dict[str, Path] = {}
     algorithms = pd.unique(summary["Algorithm"])
@@ -83,7 +79,7 @@ def write_wilcoxon_tables(summary: Any, output_dir: Path, *, alpha: float = 0.05
                             continue
                         median1 = data1.median()
                         median2 = data2.median()
-                        stat, p = spstats.mannwhitneyu(data1, data2)
+                        _, p = rank_sum_test(data1, data2)
                         if p <= alpha:
                             if not higher_is_better(indicator):
                                 line.append("+" if median1 <= median2 else "o")

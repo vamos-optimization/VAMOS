@@ -11,6 +11,8 @@ config space builders for each algorithm, and the parameter-space grammars of
 :mod:`vamos.engine.tuning.grammar` (``ParameterSpace``, ``load_parameter_space``).
 """
 
+from vamos.foundation.statistics import a12_magnitude, vargha_delaney_a12
+
 from .ablation import AblationPlan, AblationTask, AblationVariant, build_ablation_plan
 from .backends import ModelBasedTuner, available_model_based_backends
 from .grammar import ParameterSpace, ParameterSpaceError, load_parameter_space
@@ -119,7 +121,6 @@ from .racing import (
     save_history_csv,
     save_history_json,
 )
-from .racing.stats import a12_magnitude, vargha_delaney_a12
 
 __all__ = [
     # Ablation planning

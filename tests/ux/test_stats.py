@@ -12,11 +12,11 @@ from matplotlib.axes import Axes
 from matplotlib.collections import LineCollection
 from scipy.stats import studentized_range
 
+from vamos.foundation.statistics import nemenyi_cd
 from vamos.ux.analysis.stats import (
     FriedmanResult,
     compute_ranks,
     friedman_test,
-    nemenyi_cd,
     pairwise_wilcoxon,
     plot_critical_distance,
 )
@@ -107,10 +107,10 @@ def scipy_112_wilcoxon(real):
 
 @pytest.mark.parametrize("shared", [[0.3, 0.5, 0.2, 0.9], [math.inf] * 4])
 def test_pairwise_wilcoxon_identical_algorithms_are_not_different(monkeypatch: pytest.MonkeyPatch, shared: list[float]) -> None:
-    import vamos.ux.analysis.stats as stats_module
+    import scipy.stats
 
     # A and B are equal on every problem: equal values, or both infeasible (+inf) everywhere.
-    monkeypatch.setattr(stats_module.spstats, "wilcoxon", scipy_112_wilcoxon(stats_module.spstats.wilcoxon))
+    monkeypatch.setattr(scipy.stats, "wilcoxon", scipy_112_wilcoxon(scipy.stats.wilcoxon))
     other = [0.1, 0.25, 0.4, 0.6]
     scores = np.array([[value, value, extra] for value, extra in zip(shared, other)])
 
@@ -230,3 +230,11 @@ def test_pairwise_wilcoxon_reports_holm_adjusted_p_values() -> None:
 def test_friedman_test_validates_shape_and_nan(scores: np.ndarray, message: str) -> None:
     with pytest.raises(ValueError, match=message):
         friedman_test(scores)
+
+
+def test_friedman_test_of_problems_that_tie_every_algorithm_finds_no_difference() -> None:
+    # SciPy's statistic is 0 / 0 here; the test records what the data say instead of NaN.
+    result = friedman_test(np.full((4, 3), 0.5))
+
+    assert (result.statistic, result.p_value) == (0.0, 1.0)
+    assert result.avg_ranks.tolist() == [2.0, 2.0, 2.0]

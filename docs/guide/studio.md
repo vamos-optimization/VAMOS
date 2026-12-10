@@ -346,6 +346,10 @@ normalized by that front (lower is better). One algorithm is the pivot.
   **Attainment** (empirical attainment surfaces of two-objective problems)
   show the data behind the tests; **Cost** shows the median runtime.
 
+[Statistical methods](../reference/statistics.md) gives the conventions and
+references of these tests. **Development after 1.6.0:** an A12 of 0.71 is
+large, as 0.29 is; VAMOS 1.6.0 called it medium.
+
 The exports are a LaTeX table of medians and interquartile ranges with the
 marks, a LaTeX ranking table, the comparisons as CSV, and the data file that
 [SAES](https://pypi.org/project/SAES/) 2 reads.
