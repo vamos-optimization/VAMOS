@@ -696,8 +696,10 @@ fixes these details; §27 explains the choices.
   records the values a sequential run records. The outcome commit takes the lock, applies newer events, and compares
   the stored lease's task ID, attempt ID, claim epoch, and token with the
   worker's; a difference raises `LeaseLostError` (`LEASE_FENCE_REJECTED`,
-  exit 5), the run stays unreferenced, and the worker goes on with other
-  tasks. The commit deletes the lease.
+  exit 5), the worker's outcome is not committed, and the worker goes on with
+  other tasks. Its run stays unreferenced unless the recovery that took the
+  lease over found it published and verified and recovered it. The commit
+  deletes the lease.
 - **Recovery.** A process that finds an ended or expired lease reconciles the
   attempt from its expected run as §11 does, recovering a verified run or
   interrupting the attempt, then appends `lease_reclaimed` and deletes the

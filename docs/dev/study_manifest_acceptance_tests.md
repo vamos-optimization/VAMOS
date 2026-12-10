@@ -1,6 +1,6 @@
 # StudyManifest v1 acceptance specification
 
-Status: normative persisted-state specification; SA-001..047, SA-049..055, SA-061..073, and Python/CLI lifecycle operations are executable under the bounded-slice clarifications below; SA-048 remains an explicit future environment-override case and SA-074 completes with caller migration
+Status: normative persisted-state specification; SA-001..047, SA-049..073, and Python/CLI lifecycle operations are executable under the bounded-slice clarifications below; SA-048 remains an explicit future environment-override case and SA-074 completes with caller migration
 
 Contract: [Durable study and StudyManifest v1](study_manifest_contract.md)
 
@@ -40,6 +40,10 @@ lease is recorded by a `lease_reclaimed` event whose reason is
 interrupted, and `resume` continues the study instead of pausing it.
 `tests/experiment/study_manifest/test_coordination.py` and
 `test_study_workers.py` hold these cases, and the coordination paths of SA-066.
+**Development after 1.6.0:** `test_coordination_guarantees.py` adds heartbeat
+renewal, renewal and failure fencing after a takeover, the worker-pool bound on
+resume and retry, and refusal while a live owner holds the study in another
+process; SA-066 also refuses a Windows junction.
 
 Writer temporaries (`.tmp-` plus eight lowercase hexadecimal digits) are not
 part of the canonical tree. The layout rules, including SA-034's event-file

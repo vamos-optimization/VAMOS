@@ -132,7 +132,7 @@ class Participation:
         try:
             return _execute_and_commit(self.state, index, task, attempt, plan_task, run_id)
         except LeaseLostError as exc:
-            _logger().warning("Study task %s: %s The run of attempt %s stays unreferenced.", exc.task_id, exc.action, exc.attempt_id)
+            _logger().warning("Study task %s, attempt %s: %s", exc.task_id, exc.attempt_id, exc.action)
             self.state.lease = None
             return False
 
