@@ -1186,7 +1186,12 @@ The key controls include:
   base study name used by the contract-versioned namespace;
 - `--run-validation`, `--run-test`: optional post-tuning evaluation stages;
 - `--run-statistical-finisher`: optional paired-test selection on the training
-  split top-k.
+  split top-k. With `--finisher-use-friedman`, a Friedman test over the blocks
+  runs first and skips the paired tests when it finds no difference.
+  **Development after 1.6.0:** when every block ties every candidate, the
+  finisher reports `friedman_no_difference` with `friedman_pvalue` 1; VAMOS
+  1.6.0 ran the paired tests, which kept every candidate, so the winner is the
+  same. [Statistical methods](../reference/statistics.md) describes the tests.
 
 Define the split and budget schedule before interpreting results. Tuning chooses
 among candidate configurations; validation can support model-selection
