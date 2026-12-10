@@ -400,8 +400,10 @@ differences, which `tests/experiment/test_cli_api_parity.py` keeps listed:
 - Result mode: the command line returns `non_dominated` for AGE-MOEA, CCMO,
   CMOEA-MS, C-TAEA, GDE3, IBEA, MOEA/D, PAES, PESA-II, PPS, RVEA, SMS-EMOA, SPEA2 and ToP, where
   `optimize` returns `population`. NSGA-II, NSGA-III and SMPSO agree.
-- NSGA-III: the command line derives the reference directions from the
-  population when the run starts; `optimize` records the lattice's divisions.
+- NSGA-III: both record the divisions of the largest lattice that fits in the
+  population; only `optimize` marks that population as its default
+  (`pop_size_auto`). The command line used to leave the reference directions
+  empty and let the run derive the same lattice when it started.
 - MOEA/D: the command line reads the packaged weight files and records their
   directory, a path inside the installation; `optimize` records the divisions.
   **VAMOS 1.3.0:** with three or more objectives,

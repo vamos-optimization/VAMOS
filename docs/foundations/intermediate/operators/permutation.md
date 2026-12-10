@@ -86,9 +86,9 @@ exchanges only positions 1 and 6.
 - **Alternating edges (AEX)** [6] starts at the first item of P1 and takes its
   successor in P1, then the successor of that item in P2, then in P1 again,
   alternating; when the successor is already in the child it takes the other
-  parent's, and when both are, a random unvisited item. In VAMOS the second
-  child follows the same rule from the same start, so the two children differ
-  only where a random item was needed.
+  parent's, and when both are, a random unvisited item. The second child
+  follows the same rule with the parents swapped: it starts at the first item
+  of P2 and takes its successor in P2 first.
 
 ## Mutations
 

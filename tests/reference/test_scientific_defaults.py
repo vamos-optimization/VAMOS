@@ -201,19 +201,9 @@ def test_optimize_without_a_configuration_resolves_the_defaults(algorithm: str) 
 
 
 # VAMOS 1.6.0: the command line builds MOEA/D's weights as optimize does, instead of giving it the
-# directory of packaged weight files.
-_CLI_DIVERGENCES = {
-    "nsgaiii": "the CLI builds NSGA-III with SBX eta 20 instead of the default 30",
-}
-
-
-@pytest.mark.parametrize(
-    "algorithm",
-    [
-        pytest.param(name, marks=[pytest.mark.xfail(strict=True, reason=_CLI_DIVERGENCES[name])] if name in _CLI_DIVERGENCES else [])
-        for name in sorted(PINNED)
-    ],
-)
+# directory of packaged weight files. It also records NSGA-III's reference-direction lattice as optimize
+# does; it used to leave the field empty and let the run choose the same lattice.
+@pytest.mark.parametrize("algorithm", sorted(PINNED))
 def test_cli_without_a_configuration_resolves_the_defaults(algorithm: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from vamos.experiment.cli.main import main
 

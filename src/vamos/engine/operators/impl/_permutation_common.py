@@ -26,12 +26,11 @@ def _use_numba_variation() -> bool:
 
 def get_swap_rows_jit() -> Callable[[np.ndarray, np.ndarray, np.ndarray, np.ndarray], None] | None:
     global _SWAP_ROWS_JIT, _SWAP_ROWS_JIT_DISABLED
-    if _SWAP_ROWS_JIT_DISABLED:
+    # The choice is read on every call: a kernel compiled for one run must not serve a later run without it.
+    if _SWAP_ROWS_JIT_DISABLED or not _use_numba_variation():
         return None
     if _SWAP_ROWS_JIT is not None:
         return _SWAP_ROWS_JIT
-    if not _use_numba_variation():
-        return None
     try:
         from numba import njit
     except ImportError:
