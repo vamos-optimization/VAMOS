@@ -13,6 +13,7 @@ from vamos.engine.algorithm._builder_common import (
 )
 from vamos.engine.algorithm.components.weight_vectors import vector_source
 from vamos.engine.algorithm.config import AlgorithmConfigProtocol, MOEADConfig, NSGAIIIConfig, RVEAConfig
+from vamos.engine.algorithm.config.base import _lattice_divisions_within
 from vamos.engine.algorithm.config.moead import default_weight_divisions
 from vamos.foundation.kernel.backend import KernelBackend
 from vamos.foundation.problem.types import ProblemProtocol
@@ -106,6 +107,10 @@ def build_nsgaiii_algorithm(
 
     builder = NSGAIIIConfig.builder()
     builder.pop_size(pop_size)
+    if (nsgaiii_variation or {}).get("reference_directions") is None:
+        # The lattice that NSGAIIIConfig.default() and the run choose for pop_size, recorded as optimize records
+        # it; the command line left it empty, so its resolved spec differed from optimize's for the same run.
+        builder.reference_directions(divisions=_lattice_divisions_within(pop_size, problem.n_obj, algorithm="NSGA-III"))
     apply_operator_config(builder, method_name="crossover", operator_cfg=var_cfg["crossover"], key="crossover")
     apply_operator_config(builder, method_name="mutation", operator_cfg=var_cfg["mutation"], key="mutation")
     # VAMOS 1.5.0: random parents, as NSGAIIIConfig.default(); --selection-pressure sized a
