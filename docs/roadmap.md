@@ -10,12 +10,13 @@ not here.
 
 | Item | Status | Motivation | Measurable completion criterion | Dependency |
 | --- | --- | --- | --- | --- |
-| Local study lock | Exploring | Prevent accidental competing mutators. | Two local processes cannot both acquire ownership; stale-lock recovery passes crash tests. | Portable lock semantics. |
-| Durable task claims | Exploring | Make work assignment explicit before adding workers. | Every executable task transition carries one validated owner claim and rejects duplicate ownership. | Lock and journal design. |
-| Leases | Planned | Bound ownership after worker loss. | Expired leases are reclaimed without allowing two valid commits for one attempt. | Durable task claims and a clock-skew policy. |
-| Heartbeat | Planned | Distinguish slow work from abandoned ownership. | Fault-injection tests detect a stopped owner within a configured bound without disrupting a live owner. | Lease semantics. |
-| Fencing | Planned | Reject writes from superseded owners. | A stale owner token cannot append events, checkpoints, attempts, or run references after reassignment. | Monotonic ownership epochs. |
-| Bounded local worker pool | Planned | Use local CPU capacity without unbounded processes. | A configured worker limit is never exceeded and crash/retry tests preserve deterministic task identity. | Locks, claims, leases, heartbeat, and fencing. |
+| Local study lock | Implemented, experimental (1.6.0) | Prevent accidental competing mutators. | Two local processes cannot both acquire ownership; stale-lock recovery passes crash tests. | Portable lock semantics. |
+| Durable task claims | Implemented, experimental (1.6.0) | Make work assignment explicit before adding workers. | Every executable task transition carries one validated owner claim and rejects duplicate ownership. | Lock and journal design. |
+| Leases | Implemented, experimental (1.6.0) | Bound ownership after worker loss. | Expired leases are reclaimed without allowing two valid commits for one attempt. Leases use wall-clock time; a clock-skew policy remains to be written. | Durable task claims and a clock-skew policy. |
+| Heartbeat | Implemented, experimental (1.6.0) | Distinguish slow work from abandoned ownership. | Fault-injection tests detect a stopped owner within a configured bound without disrupting a live owner. | Lease semantics. |
+| Fencing | Implemented, experimental (1.6.0) | Reject writes from superseded owners. | A stale owner token cannot append events, checkpoints, attempts, or run references after reassignment. | Monotonic ownership epochs. |
+| Bounded local worker pool | Implemented, experimental (1.6.0) | Use local CPU capacity without unbounded processes. | A configured worker limit is never exceeded and crash/retry tests preserve deterministic task identity. | Locks, claims, leases, heartbeat, and fencing. |
+| Stable single-host coordination | Planned | Make `workers`, `--workers`, and `vamos study cancel` compatibility commitments. | The stability policy lists them; their tests, including a killed-worker recovery, run in the fast tier on Windows, macOS, and Linux; a compatibility snapshot covers the arguments, options, exit codes, and payload fields added after 1.0. | The rows above and a clock-skew policy. |
 | Distributed/cross-host studies | Planned | Scale durable matrices beyond one machine. | A documented protocol passes duplicate-delivery, partition, reconnect, and recovery acceptance tests. | Stable local worker and ownership protocol. |
 
 ## Analysis

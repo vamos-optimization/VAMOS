@@ -19,7 +19,7 @@ The canonical run commands have separate responsibilities:
 - `vamos results verify <run_dir>` performs inert integrity/environment/component verification.
 - `vamos reproduce <run_dir>` verifies, executes a supported built-in exact replay, compares arrays bitwise, and writes a new canonical run.
 - `vamos study plan <study.json> [--output PATH] [--json]` resolves a durable study without creating or executing it.
-- `vamos study create|run|inspect|resume|retry|summarize` delegates the current single-owner lifecycle to canonical StudyManifest services. Every JSON result uses `vamos.study-command-result` version `1.0.0`.
+- `vamos study create|run|inspect|resume|retry|summarize|cancel` delegates the current single-owner lifecycle to canonical StudyManifest services; `run`, `resume`, and `retry` take the experimental `--workers N`, and `cancel` is experimental. Every JSON result uses `vamos.study-command-result` version `1.0.0`.
 
 JSON mode reserves stdout for exactly one finite command-result document;
 warnings and any explicitly requested progress remain on stderr.
@@ -40,6 +40,7 @@ vamos study inspect --help
 vamos study resume --help
 vamos study retry --help
 vamos study summarize --help
+vamos study cancel --help
 python -m pytest -q tests/experiment/test_cli_consolidation.py tests/experiment/test_cli_config_validation.py tests/experiment/test_cli_run_artifacts.py
 python -m pytest -q tests/docs/test_cli_docs_smoke.py
 ```
