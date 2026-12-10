@@ -153,7 +153,10 @@ def verify_lease(root: Path, lease: Lease) -> None:
         expected_state="the lease this worker was granted",
         expected={"attempt_id": lease.attempt_id, "claim_epoch": lease.claim_epoch},
         actual=None if current is None else {"attempt_id": current.attempt_id, "claim_epoch": current.claim_epoch},
-        action="Another worker reclaimed this task after the lease expired; this worker's run stays unreferenced.",
+        action=(
+            "Another participant took this task over after the lease expired or its worker seemed to end; this worker's "
+            "outcome is not committed, and its run is referenced only if that recovery found it published and verified."
+        ),
     )
 
 
