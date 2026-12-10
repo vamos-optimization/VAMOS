@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from vamos.engine.tuning.racing.stats import a12_magnitude, vargha_delaney_a12
+from vamos.foundation.statistics import a12_magnitude, vargha_delaney_a12
 
 
 def test_a12_identical_samples():

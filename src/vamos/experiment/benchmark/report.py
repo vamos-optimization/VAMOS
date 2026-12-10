@@ -20,6 +20,7 @@ from vamos.experiment.benchmark.report_utils import (
     min_rank_sum_p_value,
 )
 from vamos.experiment.benchmark.runner import BenchmarkResult
+from vamos.foundation.statistics import rank_sum_test
 from vamos.ux.analysis.stats import friedman_test, pairwise_wilcoxon
 
 
@@ -153,8 +154,6 @@ class BenchmarkReport:
         for some algorithm, the exact test (no ties) cannot reach ``alpha`` with these run
         counts.
         """
-        from scipy import stats as spstats  # type: ignore[import-untyped]
-
         markers: dict[str, str] = {}
         subset = dfm[dfm["problem"] == problem]
         samples = {alg: group["value"].to_numpy(dtype=float) for alg, group in subset.groupby("algorithm")}
@@ -167,9 +166,9 @@ class BenchmarkReport:
             if alg == best_alg or other.size == 0:
                 continue
             # The same test as lab/: SciPy's default picks the exact distribution only without ties.
-            result = spstats.mannwhitneyu(other, best, alternative="two-sided")
-            if result.pvalue <= self.config.alpha:
-                other_larger = result.statistic > other.size * best.size / 2
+            u_other, p_value = rank_sum_test(other, best)
+            if p_value <= self.config.alpha:
+                other_larger = u_other > other.size * best.size / 2
                 markers[alg] = "+" if other_larger == higher else "-"
                 continue
             # The floor bounds only the exact test; with ties the asymptotic p-value can fall below it.

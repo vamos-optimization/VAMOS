@@ -636,9 +636,9 @@ def _three_algorithms_on_five_problems() -> Any:
 
 
 def test_ranking_uses_selected_alpha() -> None:
+    from vamos.foundation.statistics import nemenyi_cd
     from vamos.ux.panel.pages import compare
     from vamos.ux.studio.comparison import HV
-    from vamos.ux.studio.comparison_stats import nemenyi_cd
 
     state = compare.CompareState()
     state.data, state.indicator, state.pivot, state.alpha = _three_algorithms_on_five_problems(), HV, "A", 0.01
@@ -682,15 +682,15 @@ def test_ranking_tab_follows_the_significance_level(tmp_path: Path, monkeypatch:
 
 @pytest.mark.parametrize(("n1", "n2"), [(2, 3), (5, 5), (8, 9), (9, 9), (12, 10), (30, 30)])
 def test_smallest_p_value_is_the_smallest_the_rank_sum_test_gives(n1: int, n2: int) -> None:
+    from vamos.foundation.statistics import rank_sum_test
     from vamos.ux.panel.pages import compare
-    from vamos.ux.studio.comparison_stats import rank_sum_p
 
     smallest = compare.smallest_p_value(n1, n2)
     # SciPy's exact test applies up to eight runs in a sample, the normal approximation beyond, whose
     # smallest p-value is about ten times the exact bound 2 / C(n1 + n2, n1) with nine runs per sample.
-    separated = rank_sum_p(np.arange(n1), np.arange(n1, n1 + n2))
+    separated = rank_sum_test(np.arange(n1), np.arange(n1, n1 + n2))[1]
     rng = np.random.default_rng(0)
-    sampled = [rank_sum_p(rng.random(n1), rng.random(n2) + shift) for shift in (0.0, 0.5, 2.0) for _ in range(5)]
+    sampled = [rank_sum_test(rng.random(n1), rng.random(n2) + shift)[1] for shift in (0.0, 0.5, 2.0) for _ in range(5)]
 
     assert smallest == pytest.approx(separated)
     assert all(p >= smallest * (1 - 1e-9) for p in sampled)

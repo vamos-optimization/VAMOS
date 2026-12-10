@@ -424,3 +424,25 @@ def test_tuning_summary_best_score_matches_best_config(tmp_path: Path):
     summary = json.loads((tmp_path / "tuning_summary.json").read_text(encoding="utf-8"))
     assert summary["best_score"] == 0.85
     assert summary["best_history_score"] == 0.95
+
+
+def test_statistical_finisher_finds_no_difference_when_every_block_ties_every_candidate():
+    candidates = [{"score": 0.5, "config": {"x": 0.5, "y": float(index)}} for index in range(3)]
+
+    result = tune_cli._run_statistical_finisher(
+        candidates=candidates,
+        eval_fn=_simple_eval,
+        instances=[Instance(name="zdt1", n_var=10, kwargs={})],
+        seeds=[1, 2, 3],
+        budget=50,
+        aggregator=lambda vals: float(np.mean(vals)),
+        alpha=0.05,
+        min_blocks=3,
+        failure_score=0.0,
+        use_friedman=True,
+    )
+
+    assert result is not None
+    assert (result["method"], result["friedman_pvalue"]) == ("friedman_no_difference", 1.0)
+    assert all(row["kept_by_test"] for row in result["candidate_rows"])
+    assert result["winner_idx"] == 0

@@ -10,6 +10,7 @@ import numpy as np
 import panel as pn
 import param
 
+from vamos.foundation.statistics import attainment_surface_2d, rank_sum_test
 from vamos.ux.panel.components.background import BackgroundWork
 from vamos.ux.panel.components.plots import a12_heatmap, attainment_figure, box_figure, cd_figure, cost_figure, overlay_figure
 from vamos.ux.studio.batch import csv_text
@@ -28,7 +29,7 @@ from vamos.ux.studio.comparison import (
     verdict_counts,
 )
 from vamos.ux.studio.comparison_export import comparison_html, comparison_latex, comparison_rows, ranking_latex, saes_csv
-from vamos.ux.studio.comparison_stats import CORRECTIONS, attainment_surface_2d, rank_sum_p
+from vamos.ux.studio.comparison_stats import CORRECTIONS
 from vamos.ux.studio.data import RunRecord
 
 LEVELS = {"best": "best", "median": "median", "worst": "worst"}
@@ -43,7 +44,7 @@ def smallest_p_value(n1: int, n2: int) -> float:
     """
     if not n1 or not n2:
         return 1.0
-    return rank_sum_p(np.arange(n1), np.arange(n1, n1 + n2))
+    return rank_sum_test(np.arange(n1), np.arange(n1, n1 + n2))[1]
 
 
 class CompareState(param.Parameterized):
