@@ -11,6 +11,7 @@ import errno
 import json
 import logging
 import os
+import stat
 import sys
 import threading
 import time
@@ -69,21 +70,30 @@ def _logger() -> logging.Logger:
 
 
 def coordination_path(root: Path, *parts: str) -> Path:
-    """A path below ``coordination/``, refusing a symbolic link anywhere between the study root and it."""
+    """A path below ``coordination/``, refusing a symbolic link or junction anywhere between the study root and it."""
     current = root / COORDINATION
     for part in ("", *parts):
         if part:
             current = current / part
-        if current.is_symlink():
+        if current.is_symlink() or _is_junction(current):
             raise UnsafeStudyPathError(
                 operation="coordinate study",
                 reason="UNSAFE_PATH",
                 path=current.relative_to(root).as_posix(),
                 expected="a directory or file inside the study root",
-                actual="symbolic link",
+                actual="symbolic link or junction",
                 action="Remove the link; coordination files are written only inside the study root.",
             )
     return current
+
+
+def _is_junction(path: Path) -> bool:
+    """Whether ``path`` is a Windows junction, a link that ``is_symlink()`` does not report."""
+    try:
+        tag = getattr(os.lstat(path), "st_reparse_tag", 0)
+    except OSError:
+        return False
+    return bool(tag == stat.IO_REPARSE_TAG_MOUNT_POINT)
 
 
 def _open(path: Path, *, create: bool) -> int:

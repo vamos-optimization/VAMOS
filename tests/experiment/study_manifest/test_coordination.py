@@ -496,15 +496,21 @@ def test_lease_reclaimed_replay_accepts_only_a_settled_attempts_reclaim() -> Non
         validate_lease_reclaimed(state, event(transition_from="running", transition_to="running"))
 
 
-def test_sa_066_a_linked_coordination_directory_is_refused_before_any_write(tmp_path: Path) -> None:
+@pytest.mark.parametrize("link", ["symbolic_link", "junction"])
+def test_sa_066_a_linked_coordination_directory_is_refused_before_any_write(tmp_path: Path, link: str) -> None:
     root = tmp_path / "study"
     outside = tmp_path / "outside"
     outside.mkdir()
     created = vamos.create_study(_spec(seeds=(0,)), output=root)
     try:
-        os.symlink(outside, root / "coordination", target_is_directory=True)
-    except (OSError, NotImplementedError):
-        pytest.skip("symbolic links are unavailable")
+        if link == "junction":
+            import _winapi  # Windows only; creating a junction needs no administrator rights.
+
+            _winapi.CreateJunction(str(outside), str(root / "coordination"))
+        else:
+            os.symlink(outside, root / "coordination", target_is_directory=True)
+    except (ImportError, OSError, NotImplementedError):
+        pytest.skip(f"{link.replace('_', ' ')}s are unavailable")
     before = _canonical(root)
 
     with pytest.raises(UnsafeStudyPathError):
