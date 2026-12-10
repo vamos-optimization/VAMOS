@@ -29,7 +29,7 @@ from vamos.engine.algorithm.moead.update_criteria import (
     normalize_subproblem_update_criterion,
 )
 from vamos.engine.archive.factory import resolve_external_archive, setup_archive
-from vamos.engine.operators.impl.flags import set_numba_variation
+from vamos.engine.operators.impl.flags import bind_numba_variation
 from vamos.engine.operators.policies.moead import build_variation_operators, check_de_neighbourhood
 from vamos.foundation.checkpoint import restore_rng
 from vamos.foundation.constraints.utils import compute_violation
@@ -116,6 +116,13 @@ def initialize_moead_run(
         variation_kernels=kernel.variation_kernels(),
     )
     neighbor_size, random_parents = _neighbourhood_size(cfg, pop_size, crossover_fn)
+    numba_variation = cfg.get("use_numba_variation")
+    # Only binary, integer and permutation operators have Numba variation kernels; binding the choice to
+    # this run's operators keeps it from the runs that follow, and real operators stay unwrapped so the
+    # compiled one-offspring step still recognizes them.
+    if numba_variation is not None and encoding != "real":
+        crossover_fn = bind_numba_variation(crossover_fn, bool(numba_variation))
+        mutation_fn = bind_numba_variation(mutation_fn, bool(numba_variation))
 
     X: NDArray[np.generic]
     F: NDArray[np.generic]
@@ -207,10 +214,6 @@ def initialize_moead_run(
     weights, weights_safe, weights_unit = _weights(cfg, pop_size, n_obj)
     neighbors = compute_neighbors(weights, neighbor_size)
     aggregator = build_aggregator(agg_method, agg_params)
-
-    numba_variation = cfg.get("use_numba_variation")
-    if numba_variation is not None:
-        set_numba_variation(bool(numba_variation))
 
     ext_cfg = resolve_external_archive(cfg, seed=seed)
     archive_X, archive_F, archive_manager = setup_archive(kernel, X, F, n_var, n_obj, X.dtype, ext_cfg, G)
