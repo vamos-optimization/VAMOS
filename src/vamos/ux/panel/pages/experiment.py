@@ -13,6 +13,7 @@ from vamos.ux.panel.components.algorithm_config import DEFAULTS_MODE, AlgorithmC
 from vamos.ux.panel.components.background import BackgroundRun
 from vamos.ux.panel.components.plots import front_figure
 from vamos.ux.studio.algorithm_form import algorithm_label
+from vamos.ux.studio.catalog import studio_problem_specs
 from vamos.ux.studio.experiment_setup import ExperimentSetup
 from vamos.ux.studio.live_run import LiveRun
 from vamos.ux.studio.services import _run_algorithm
@@ -20,9 +21,9 @@ from vamos.ux.studio.study_progress import format_duration
 
 
 def problem_options() -> dict[str, str]:
-    """Registered problems as ``{label: key}``, in registry order."""
+    """The problems Studio offers as ``{label: key}``, in registry order."""
     options: dict[str, str] = {}
-    for key, spec in get_problem_specs().items():
+    for key, spec in studio_problem_specs().items():
         label = spec.label if spec.label.lower() == key else f"{spec.label} ({key})"
         options[label] = key
     return options

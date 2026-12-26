@@ -266,7 +266,7 @@ class _TrackGenealogyBuilder:
         return self
 
 
-class _ResultArchiveBuilder:
+class _ResultModeBuilder:
     _cfg: dict[str, Any]
 
     def result_mode(self, value: ResultMode) -> Self:
@@ -276,6 +276,8 @@ class _ResultArchiveBuilder:
         self._cfg["result_mode"] = mode
         return self
 
+
+class _ResultArchiveBuilder(_ResultModeBuilder):
     def external_archive(self, capacity: int | None = None, **kwargs: Any) -> Self:
         """Configure an external archive.
 

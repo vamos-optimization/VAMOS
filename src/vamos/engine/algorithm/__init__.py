@@ -1,5 +1,5 @@
 """
-Engine layer: multi-objective algorithm implementations.
+Engine layer: multi-objective and single-objective algorithm implementations.
 
 This package contains concrete algorithms (e.g. NSGA-II/III, MOEA/D, SMPSO, etc.)
 and shared building blocks under `vamos.engine.algorithm.components`.
@@ -23,6 +23,8 @@ Algorithms
 - PAES: Pareto archived evolution strategy, (1+1)-PAES
 - GDE3: Generalized differential evolution, its third version
 - PESA2: Pareto envelope-based selection algorithm with region-based selection (PESA-II)
+- DE: Differential evolution, for one objective
+- ILS: Iterated local search, for one objective
 
 Usage
 -----
@@ -54,8 +56,10 @@ if TYPE_CHECKING:
     from vamos.engine.algorithm.ccmo import CCMO
     from vamos.engine.algorithm.cmoeams import CMOEAMS
     from vamos.engine.algorithm.ctaea import CTAEA
+    from vamos.engine.algorithm.de import DE
     from vamos.engine.algorithm.gde3 import GDE3
     from vamos.engine.algorithm.ibea import IBEA
+    from vamos.engine.algorithm.ils import ILS
     from vamos.engine.algorithm.moead import MOEAD
     from vamos.engine.algorithm.nsgaii import NSGAII
     from vamos.engine.algorithm.nsgaiii import NSGAIII
@@ -86,6 +90,8 @@ _ALGORITHM_EXPORTS = {
     "PAES": ("vamos.engine.algorithm.paes", "PAES"),
     "GDE3": ("vamos.engine.algorithm.gde3", "GDE3"),
     "PESA2": ("vamos.engine.algorithm.pesa2", "PESA2"),
+    "DE": ("vamos.engine.algorithm.de", "DE"),
+    "ILS": ("vamos.engine.algorithm.ils", "ILS"),
 }
 
 __all__ = [
@@ -107,6 +113,8 @@ __all__ = [
     "PAES",
     "GDE3",
     "PESA2",
+    "DE",
+    "ILS",
     # Protocols and enums
     "AlgorithmProtocol",
     "InteractiveAlgorithmProtocol",

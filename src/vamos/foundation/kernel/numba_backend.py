@@ -7,6 +7,7 @@ import numpy as np
 
 from vamos.foundation.rng import require_generator
 
+from ._numba_local_descent import numba_local_descent
 from ._numba_moead_steady_state import numba_moead_steady_state_kernels
 from ._numba_paes import numba_paes_kernels
 from ._numba_pesa2 import numba_pesa2_kernels
@@ -26,6 +27,7 @@ from .backend import (
     SelectionKernels,
     VariationKernels,
 )
+from .local_descent import Descent, DescentFunctions
 from .moead_kernels import MOEADSteadyStateKernels
 from .numba_ops import tournament_winners_numba
 from .numpy_backend import NumPyKernel as _NumPyKernel
@@ -134,6 +136,9 @@ class NumbaKernel(KernelBackend):
             # The step embeds compiled polynomial mutation: keep the reference path.
             return None
         return numba_paes_kernels()
+
+    def local_descent(self, functions: DescentFunctions) -> Descent | None:
+        return numba_local_descent(functions)
 
     def pesa2_kernels(self) -> PESA2Kernels | None:
         # Comparisons and the grid only, no arithmetic that could differ from NumPy's: always compiled.

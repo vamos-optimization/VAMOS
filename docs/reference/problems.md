@@ -7,7 +7,9 @@ CTP1–CTP7 and IDTLZ1 and IDTLZ2 are new, so 251 become 260; **VAMOS 1.5.1:**
 the 20 MODAct problems bring them to 280; **VAMOS 1.5.2:** the 23
 [reformulated RCM problems](#reformulated-rcm-problems) bring them to 303.
 **VAMOS 1.5.3:** the 102 [HPA problems](#hpa-human-powered-aircraft-design)
-bring them to 405. The named selection helpers are
+bring them to 405. **Development after 1.6.0:** 12
+[functions](#functions-of-one-objective) and five [tours](#tours-of-one-objective)
+of one objective bring them to 422. The named selection helpers are
 [stable public APIs](../project/stability-and-versioning.md). A synthetic or
 engineering benchmark is a test model, not a validated model of your application.
 
@@ -22,6 +24,7 @@ engineering benchmark is a test model, not a validated model of your application
 | Explicit constraint handling | `c1dtlz1`, `mw1` | Emit inequality constraints separately from objectives |
 | Binary, integer or mixed operators | `zdt5`, `int_alloc`, `mixed_design` | Small, deterministic examples with explicit encodings |
 | Permutation operators | `tsp6`, then `kroa100` | Closed tours with two specified route objectives |
+| One objective (development after 1.6.0) | `sphere`, `rastrigin`, `tsp_kroa100` | Known optimum, so a run reports its gap |
 | Application-inspired test functions | RE, RWA, CRE and RCM tables below; **VAMOS 1.5.1:** MODAct; **VAMOS 1.5.3:** HPA | Fixed engineering formulations with different encodings and objective counts; CRE, RCM and MODAct keep their constraints in G; MODAct needs the `modact` package |
 | Expensive model evaluations | `fs_real`, `ml_tuning` | Train a classifier for each candidate; require scikit-learn |
 
@@ -409,7 +412,8 @@ TSP decisions must contain every city exactly once. Both objectives use the
 **same coordinates and unrounded Euclidean distances**, including the closing
 edge. A `kroa100` run therefore uses TSPLIB coordinates in VAMOS's two-objective
 formulation; published single-objective TSPLIB tour costs with integer distance
-rounding are not directly comparable. The named `tsp6` uses circle coordinates;
+rounding are not directly comparable. **Development after 1.6.0:** `tsp_kroa100`
+and its four companions are the [comparable ones](#tours-of-one-objective). The named `tsp6` uses circle coordinates;
 constructing `TSP()` without arguments uses a separate asymmetric six-city toy.
 
 ZDT5 requires `n >= 35` and `(n - 30)` divisible by 5. Changing its number of
@@ -423,6 +427,45 @@ clips it to `0..cardinality - 1`, as it does with integer values. VAMOS 1.1.0
 wrapped an out-of-range category modulo its cardinality, so a value rounded to
 the cardinality counted as category 0. Values within the bounds evaluate as
 before.
+
+## Problems with one objective
+
+**Development after 1.6.0.** These problems have one objective, no constraints and a known optimum, which gives a run its `optimum_gap`. They suit [DE](../algorithms/de.md), [ILS](../algorithms/ils.md) and the multi-objective algorithms that [accept one objective](../guide/single-objective.md).
+
+### Functions of one objective
+
+They are the functions of Table II of Zhang and Sanderson ([JADE][jade], 2009), with its ranges. All take any `n_var` (30 by default; `rosenbrock` needs two or more) and have the optimal value 0. The table of the paper has a thirteenth, a quartic function that adds a random number to every evaluation; it is left out because a run on it could not be reproduced.
+
+| Key | Paper | Bounds | Optimal at | Structure |
+| --- | --- | --- | --- | --- |
+| `sphere` | f1 | [-100, 100] | 0 | Unimodal, separable |
+| `schwefel222` | f2 | [-10, 10] | 0 | Unimodal |
+| `schwefel12` | f3 | [-100, 100] | 0 | Unimodal, not separable |
+| `schwefel221` | f4 | [-100, 100] | 0 | Unimodal; the largest component |
+| `rosenbrock` | f5 | [-30, 30] | 1 | A curved, narrow valley |
+| `step` | f6 | [-100, 100] | [-0.5, 0.5) | Plateaus |
+| `schwefel226` | f8 | [-500, 500] | 420.9687 | Many local optima, far from the best one |
+| `rastrigin` | f9 | [-5.12, 5.12] | 0 | Many local optima, separable |
+| `ackley` | f10 | [-32, 32] | 0 | Many local optima |
+| `griewank` | f11 | [-600, 600] | 0 | Many local optima, not separable |
+| `penalized1` | f12 | [-50, 50] | -1 | Many local optima, with a penalty |
+| `penalized2` | f13 | [-50, 50] | 1 | Many local optima, with a penalty |
+
+Several have their optimum at the centre of the bounds, which favours an algorithm drawn to the centre. Do not base a comparison of algorithms on them alone.
+
+### Tours of one objective
+
+`tsp_kroa100`, `tsp_krob100`, `tsp_kroc100`, `tsp_krod100` and `tsp_kroe100` are the travelling salesman problem on the 100 cities of the TSPLIB instance of that name. The only objective is the length of the closed tour, with Euclidean distances **rounded to the nearest integer**, as TSPLIB's `EUC_2D` defines them, so the lengths compare with the published ones. The moves of 2-opt are evaluated from the four edges they change.
+
+| Key | Optimal length |
+| --- | ---: |
+| `tsp_kroa100` | 21282 |
+| `tsp_krob100` | 22141 |
+| `tsp_kroc100` | 20749 |
+| `tsp_krod100` | 21294 |
+| `tsp_kroe100` | 22068 |
+
+`kroa100` to `kroe100`, without the prefix, are still the [two-objective formulation](#what-the-objectives-actually-mean) with unrounded distances.
 
 ## Application-inspired benchmarks
 
@@ -1274,6 +1317,7 @@ scalable formulations. For a new objective function, follow
 [binary]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/binary.py
 [integer]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/integer.py
 [mixed]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/mixed.py
+[jade]: https://doi.org/10.1109/TEVC.2009.2014613
 [tsp]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/tsp.py
 [tsplib]: https://github.com/vamos-optimization/VAMOS/tree/v1.0.1/src/vamos/resources/tsplib
 [re2]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/real_world/tanabe_ishibuchi_re2.py

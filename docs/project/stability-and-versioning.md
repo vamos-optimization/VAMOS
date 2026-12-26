@@ -83,7 +83,7 @@ first such addition, `ctaea` with its `CTAEAConfig` the second, `top` with
 its `ToPConfig` the third and `cmoeams` with its `CMOEAMSConfig` the fourth.
 Until a later release lists them here, they are not part of the stable surface,
 although `vamos.algorithms` exports `CCMOConfig`, `CTAEAConfig`, `ToPConfig`
-and `CMOEAMSConfig`. **VAMOS 1.5.3:** `pps` with its `PPSConfig` is the fifth, `paes` with its `PAESConfig` the sixth, `gde3` with its `GDE3Config` the seventh, and `pesa2` with its `PESA2Config` the eighth.
+and `CMOEAMSConfig`. **VAMOS 1.5.3:** `pps` with its `PPSConfig` is the fifth, `paes` with its `PAESConfig` the sixth, `gde3` with its `GDE3Config` the seventh, and `pesa2` with its `PESA2Config` the eighth. **Development after 1.6.0:** `de` with its `DEConfig` and `ils` with its `ILSConfig`, for one objective, are the ninth and the tenth.
 
 For these entry points:
 

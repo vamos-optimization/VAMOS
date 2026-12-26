@@ -26,8 +26,11 @@ from vamos.foundation.problem.registry import make_problem_selection
 BUDGET = 600
 SEED = 3
 # A population each lattice-based algorithm accepts for the problem's objectives.
-POPULATIONS = {"zdt1": 40, "dtlz2": 91}
+POPULATIONS = {"zdt1": 40, "dtlz2": 91, "sphere": 40, "tsp_kroa100": 40}
 ALGORITHMS = sorted(vamos.algorithms.available_algorithms())
+# The algorithms for one objective have a problem of their encoding.
+ONE_OBJECTIVE = {"de": "sphere", "ils": "tsp_kroa100"}
+CASES = [(name, problem) for name in ALGORITHMS for problem in ((ONE_OBJECTIVE[name],) if name in ONE_OBJECTIVE else ("dtlz2", "zdt1"))]
 
 # A value that depends on the problem, such as a lattice's divisions, or on the installation.
 VARIES = "varies"
@@ -38,11 +41,12 @@ _RESULT_MODE = {"algorithm.config.result_mode": ("non_dominated", "population")}
 KNOWN_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
     **{
         name: dict(_RESULT_MODE)
-        for name in ("agemoea", "ccmo", "cmoeams", "ctaea", "gde3", "ibea", "paes", "pesa2", "pps", "rvea", "spea2", "top")
+        for name in ("agemoea", "ccmo", "cmoeams", "ctaea", "de", "gde3", "ibea", "paes", "pesa2", "pps", "rvea", "spea2", "top")
     },
     # The command line records the offspring size, which optimize leaves to default to pop_size.
     "nsgaii": {"algorithm.config.offspring_size": (VARIES, None)},
     "smpso": {},
+    "ils": {},
     # SMS-EMOA's command line leaves out the reference point vector that optimize records as null.
     "smsemoa": {**_RESULT_MODE, "algorithm.config.reference_point.vector": (ABSENT, None)},
     # VAMOS 1.6.0: both build MOEA/D's weights from the population, the lattice or the Riesz s-energy
@@ -93,8 +97,10 @@ def _api_config(problem: str, algorithm: str, monkeypatch: pytest.MonkeyPatch) -
         raise _Built(config.algorithm_config)
 
     monkeypatch.setattr(unified, "_run_config", built)
+    # ILS has no population: optimize rejects pop_size, and the command line, whose option has a default, ignores it.
+    sizes = {} if algorithm == "ils" else {"pop_size": POPULATIONS[problem]}
     with pytest.raises(_Built) as captured:
-        vamos.optimize(problem, algorithm=algorithm, max_evaluations=BUDGET, pop_size=POPULATIONS[problem], seed=SEED, engine="numpy")
+        vamos.optimize(problem, algorithm=algorithm, max_evaluations=BUDGET, seed=SEED, engine="numpy", **sizes)
     return dict(captured.value.config.to_dict())
 
 
@@ -110,7 +116,7 @@ def _resolved_spec(problem: str, algorithm: str, config: Mapping[str, object]) -
             n_obj_requested=None,
             n_var=selection.n_var,
             n_obj=selection.n_obj,
-            encoding="real",
+            encoding=selection.spec.encoding,
             algorithm_requested=algorithm,
             algorithm=algorithm,
             algorithm_config=config,
@@ -151,9 +157,8 @@ def test_every_built_in_algorithm_has_an_entry() -> None:
     assert set(KNOWN_DIFFERENCES) == set(ALGORITHMS)
 
 
-@pytest.mark.parametrize("problem", sorted(POPULATIONS))
-@pytest.mark.parametrize("algorithm", ALGORITHMS)
-def test_cli_and_optimize_resolve_the_same_config(problem: str, algorithm: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(("algorithm", "problem"), CASES)
+def test_cli_and_optimize_resolve_the_same_config(algorithm: str, problem: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     cli = _flat(_resolved_spec(problem, algorithm, _cli_config(problem, algorithm, tmp_path, monkeypatch)))
     api = _flat(_resolved_spec(problem, algorithm, _api_config(problem, algorithm, monkeypatch)))
 

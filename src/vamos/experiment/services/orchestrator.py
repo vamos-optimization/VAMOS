@@ -68,6 +68,8 @@ def run_single(
             "paes": variations.paes,
             "gde3": variations.gde3,
             "pesa2": variations.pesa2,
+            "de": variations.de,
+            "ils": variations.ils,
         },
         track_genealogy=track_genealogy,
     )

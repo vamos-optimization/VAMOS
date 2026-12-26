@@ -21,31 +21,12 @@ import numpy as np
 from numpy.typing import NDArray
 
 from vamos.engine.operators.policies.real_repair import resolve_policy_repair
+from vamos.engine.variation.differential import binomial_mask, draw_donors
 
 if TYPE_CHECKING:
     from vamos.engine.variation.protocol import RepairConfigValue, RepairOperator
 
 FloatArray = NDArray[np.float64]
-IntArray = NDArray[np.int64]
-
-
-def draw_donors(n: int, rng: np.random.Generator) -> tuple[IntArray, IntArray, IntArray]:
-    """``r1``, ``r2`` and ``r3`` for each of ``n >= 4`` target vectors: mutually different and different from the target.
-
-    Each ordered triple of the other ``n - 1`` indices is equally likely. The ``k``-th index is
-    drawn among the ``n - 1 - k`` indices not yet taken by its row and mapped past the taken ones.
-    """
-    if n < 4:
-        raise ValueError(f"DE/rand/1/bin needs at least 4 vectors, got {n}.")
-    taken = np.arange(n, dtype=np.int64).reshape(n, 1)
-    donors: list[IntArray] = []
-    for k in range(3):
-        index = rng.integers(0, n - 1 - k, size=n, dtype=np.int64)
-        for column in np.sort(taken, axis=1).T:
-            index = index + (index >= column)
-        donors.append(index)
-        taken = np.column_stack([taken, index])
-    return donors[0], donors[1], donors[2]
 
 
 def de_rand_1_bin(X: FloatArray, cr: float, f: float, rng: np.random.Generator) -> FloatArray:
@@ -53,9 +34,7 @@ def de_rand_1_bin(X: FloatArray, cr: float, f: float, rng: np.random.Generator) 
     population = np.asarray(X, dtype=np.float64)
     n, n_var = population.shape
     r1, r2, r3 = draw_donors(n, rng)
-    j_rand = rng.integers(0, n_var, size=n, dtype=np.int64)
-    crossed = rng.random((n, n_var)) < cr
-    crossed[np.arange(n), j_rand] = True
+    crossed = binomial_mask(n, n_var, cr, rng)
     mutant = population[r3] + f * (population[r1] - population[r2])
     return np.asarray(np.where(crossed, mutant, population), dtype=np.float64)
 

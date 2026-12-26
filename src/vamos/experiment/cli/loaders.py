@@ -36,6 +36,8 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
     paes_defaults: SpecBlock = {}
     gde3_defaults: SpecBlock = {}
     pesa2_defaults: SpecBlock = {}
+    de_defaults: SpecBlock = {}
+    ils_defaults: SpecBlock = {}
     if config_path:
         raw = load_experiment_spec(config_path)
         if raw is None:
@@ -107,6 +109,8 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
         paes_defaults = _algo_defaults("paes")
         gde3_defaults = _algo_defaults("gde3")
         pesa2_defaults = _algo_defaults("pesa2")
+        de_defaults = _algo_defaults("de")
+        ils_defaults = _algo_defaults("ils")
     return SpecDefaults(
         spec=spec,
         problem_overrides=problem_overrides,
@@ -128,4 +132,6 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
         paes_defaults=paes_defaults,
         gde3_defaults=gde3_defaults,
         pesa2_defaults=pesa2_defaults,
+        de_defaults=de_defaults,
+        ils_defaults=ils_defaults,
     )

@@ -12,8 +12,10 @@ from vamos.engine.algorithm.config import (
     CCMOConfig,
     CMOEAMSConfig,
     CTAEAConfig,
+    DEConfig,
     GDE3Config,
     IBEAConfig,
+    ILSConfig,
     MOEADConfig,
     NSGAIIConfig,
     NSGAIIIConfig,
@@ -139,6 +141,12 @@ _ALGORITHMS: tuple[tuple[str, str, Callable[[], Any], dict[str, int]], ...] = (
     # PESA-II: an archive of 6 on a constrained problem, whose second internal population the budget cuts to 2; an archive of 4 that fills.
     ("pesa2", "c1dtlz1", lambda: PESA2Config.default(pop_size=6, n_var=7), {"n_var": 7, "n_obj": 3}),
     ("pesa2", "zdt1", _pesa2_small_internal, {"n_var": 6}),
+    # DE: its own repair of the bounds, and another strategy and repair with a partial generation.
+    ("de", "rosenbrock", lambda: DEConfig.default(pop_size=6), {"n_var": 5}),
+    ("de", "rastrigin", lambda: DEConfig(pop_size=5, strategy="best/1/bin", repair=("clip", {})), {"n_var": 5}),
+    # ILS: no population; the default configuration, and every other option.
+    ("ils", "tsp_kroa100", ILSConfig.default, {}),
+    ("ils", "tsp_krob100", lambda: ILSConfig("insertion", "best", ("swap", {"strength": 2}), "random_walk"), {}),
 )
 
 
@@ -156,7 +164,7 @@ def test_all_registered_built_in_algorithms_replay_exactly(
     if engine == "auto":
         pytest.importorskip("numba")
     config = config_factory()
-    pop_size = int(config.to_dict()["pop_size"])
+    pop_size = int(config.to_dict().get("pop_size", 1))
     result = vamos.optimize(
         problem,
         algorithm=algorithm,

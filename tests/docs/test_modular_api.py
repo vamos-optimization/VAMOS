@@ -80,7 +80,12 @@ def test_legacy_redirect_script_preserves_origin_version_and_query() -> None:
         pytest.skip("Node.js is needed for the JavaScript behavior test")
     completed = subprocess.run(
         [node, "--test", "tests/docs/api_reference_redirects.test.cjs"],
-        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
     )
     assert completed.returncode == 0, completed.stdout + completed.stderr
 
@@ -90,7 +95,12 @@ def test_every_legacy_bookmark_resolves_in_current_and_immutable_portal(tmp_path
     output = tmp_path / "portal"
     built = subprocess.run(
         [sys.executable, "tools/build_release_docs.py", "--version", "1.0.0", "--output", str(output)],
-        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
     )
     assert built.returncode == 0, built.stdout + built.stderr
 

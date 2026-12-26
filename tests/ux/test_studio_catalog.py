@@ -25,10 +25,11 @@ from vamos.ux.studio.data import load_run_from_directory, load_runs_from_study
 from vamos.ux.studio.experiment_setup import setup_from_run
 
 
-def test_catalog_lists_every_registered_problem_with_its_default_dimensions() -> None:
+def test_catalog_lists_every_problem_with_several_objectives_and_its_default_dimensions() -> None:
     entries = {entry.key: entry for entry in problem_entries()}
 
-    assert set(entries) == set(get_problem_specs())
+    assert set(entries) == {key for key, spec in get_problem_specs().items() if spec.default_n_obj > 1}
+    assert "sphere" in get_problem_specs() and "sphere" not in entries
     zdt1 = entries["zdt1"]
     assert (zdt1.encoding, zdt1.n_var, zdt1.n_obj, zdt1.n_obj_adjustable) == ("real", 30, 2, False)
     assert zdt1.reference_front

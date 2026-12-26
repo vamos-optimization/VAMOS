@@ -11,6 +11,7 @@ from typing import Any, cast
 from vamos.engine.algorithm.catalog import (
     ENABLED_ALGORITHMS,
     INTERNAL_POPULATION_STARTS,
+    POPULATION_FREE_ALGORITHMS,
     WEIGHT_VECTOR_POPULATIONS,
     initial_evaluations,
     limit_violation,
@@ -124,6 +125,7 @@ def _resolve_candidate(spec: StudySpec, candidate: _Candidate) -> PlanTask:
         algorithm = _select_algorithm(n_obj, encoding) if candidate.algorithm == "auto" else candidate.algorithm
         _reject_outside_limits(algorithm, candidate, n_obj=n_obj)
         population_size = spec.pop_size or _compute_pop_size(n_var, n_obj)
+        population_source = "explicit" if spec.pop_size is not None else "auto"
         budget = spec.max_evaluations or _compute_max_evaluations(n_var, n_obj)
         engine, engine_source = resolve_engine_details(spec.engine, algorithm=algorithm)
         try:
@@ -169,7 +171,7 @@ def _resolve_candidate(spec: StudySpec, candidate: _Candidate) -> PlanTask:
                 seed=candidate.seed,
                 default_sources={
                     "algorithm": "auto" if candidate.algorithm == "auto" else "explicit",
-                    "pop_size": "explicit" if spec.pop_size is not None else "auto",
+                    **({} if algorithm.lower() in POPULATION_FREE_ALGORITHMS else {"pop_size": population_source}),
                     "max_evaluations": "explicit" if spec.max_evaluations is not None else "auto",
                     "engine": engine_source,
                     "algorithm_config": "explicit" if overrides else "auto",
@@ -320,7 +322,8 @@ def _validate_execution_shape(
     n_obj: int,
     candidate: _Candidate,
 ) -> int:
-    population = config.get("pop_size")
+    # An algorithm without a population starts from one solution, whatever the population of the others.
+    population = 1 if algorithm.lower() in POPULATION_FREE_ALGORITHMS else config.get("pop_size")
     if isinstance(population, bool) or not isinstance(population, int) or population < 1:
         raise UnresolvedStudyTaskError(
             operation="resolve study plan",

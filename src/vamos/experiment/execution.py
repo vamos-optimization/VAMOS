@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 
-from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
+from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, runs_on
 from vamos.engine.algorithm.config.types import AlgorithmConfigProtocol
 from vamos.engine.algorithm.registry import get_algorithms_registry
 from vamos.engine.algorithm.variants import PERMUTATION_COMPATIBLE_ALGORITHMS
@@ -346,10 +346,18 @@ def raise_run_failures(failures: list[str]) -> None:
     )
 
 
-def planned_engines_and_algorithms(args: Namespace) -> tuple[tuple[str | None, ...], list[str]]:
+def selected_algorithms(algorithm: str, problem_selection: ProblemSelection) -> list[str]:
+    """The algorithms one problem runs with: for ``"both"``, the built-in ones meant for its objectives and encoding."""
+    if algorithm != "both":
+        return [algorithm]
+    encoding = normalize_encoding(problem_selection.spec.encoding)
+    return [name for name in ENABLED_ALGORITHMS if runs_on(name, n_obj=problem_selection.n_obj, encoding=encoding)]
+
+
+def planned_engines_and_algorithms(args: Namespace, problem_selection: ProblemSelection) -> tuple[tuple[str | None, ...], list[str]]:
     """The engines and the algorithms that one problem runs with."""
     engines: tuple[str | None, ...] = EXPERIMENT_BACKENDS if args.experiment in EXPERIMENT_TYPES else (getattr(args, "engine", None),)
-    return engines, list(ENABLED_ALGORITHMS) if args.algorithm == "both" else [args.algorithm]
+    return engines, selected_algorithms(args.algorithm, problem_selection)
 
 
 def execute_problem_suite(
@@ -375,7 +383,7 @@ def execute_problem_suite(
     to ``failures`` when the caller passes a list (it reports them after its own series);
     otherwise ``raise_run_failures`` raises them once the summary of the other runs is printed.
     """
-    engines, algorithms = planned_engines_and_algorithms(args)
+    engines, algorithms = planned_engines_and_algorithms(args, problem_selection)
     registered_algorithms = set(get_algorithms_registry().keys())
     runnable_algorithms = [a for a in algorithms if a in registered_algorithms]
 

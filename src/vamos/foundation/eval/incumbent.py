@@ -64,6 +64,19 @@ class IncumbentTracker:
             self.G = None if G is None else np.array(np.asarray(G, dtype=float)[found], copy=True)
         self.evaluations += n
 
+    def observe_moves(self, evaluations: int, found: NDArray[np.int64], objectives: NDArray[np.float64], X: NDArray[np.generic]) -> None:
+        """Take a slice of a local search on a problem without constraints, which evaluated moves instead of solutions.
+
+        ``found`` and ``objectives`` are the improvements of this record in it, each at its evaluation of the slice
+        (from 1), and ``X`` is the solution of the last one.
+        """
+        for offset, objective in zip(found.tolist(), objectives.tolist(), strict=True):
+            self.improvements.append(Improvement(self.evaluations + offset, objective, 0.0))
+        if len(found):
+            self.X = np.array(X, copy=True)
+            self.G = None
+        self.evaluations += int(evaluations)
+
     def state(self) -> dict[str, Any]:
         """What a resumed run needs to continue this record exactly."""
         return {
