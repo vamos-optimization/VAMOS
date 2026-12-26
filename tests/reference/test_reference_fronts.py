@@ -29,11 +29,34 @@ def _load(name: str) -> np.ndarray:
 
 def _dominated_by(A: np.ndarray, B: np.ndarray, chunk: int = 256) -> np.ndarray:
     """Mask of the rows of B that some row of A dominates (minimization)."""
+    A = A[np.lexsort(A.T[::-1])]
+    # Only the rows of A up to ``reach`` are no worse than a row of B in the first objective.
+    reach = np.searchsorted(A[:, 0], B[:, 0], side="right")
+    if A.shape[1] == 2:
+        best = np.concatenate([[np.inf], np.minimum.accumulate(A[:, 1])])
+        better_first = np.searchsorted(A[:, 0], B[:, 0], side="left")
+        return np.asarray((best[reach] < B[:, 1]) | (best[better_first] <= B[:, 1]))
     mask = np.zeros(B.shape[0], dtype=bool)
-    for start in range(0, B.shape[0], chunk):
-        block = B[start : start + chunk, None, :]
-        mask[start : start + chunk] = np.any(np.all(A[None, :, :] <= block, axis=2) & np.any(A[None, :, :] < block, axis=2), axis=1)
+    order = np.argsort(B[:, 0])
+    for start in range(0, order.size, chunk):
+        rows = order[start : start + chunk]
+        block, candidates = B[rows], A[: reach[rows].max()]
+        no_worse = candidates[:, 0] <= block[:, :1]
+        for j in range(1, A.shape[1]):
+            no_worse &= candidates[:, j] <= block[:, j : j + 1]
+        i, k = np.nonzero(no_worse)
+        mask[rows[i[np.any(candidates[k] < block[i], axis=1)]]] = True
     return mask
+
+
+@pytest.mark.parametrize("m", [2, 3, 5])
+def test_dominated_by_matches_its_definition(m: int) -> None:
+    rng = np.random.default_rng(m)
+    for size in (1, 7, 60, 600):
+        A, B = (rng.integers(0, 6, (size, m)).astype(float) for _ in range(2))  # Few values, so ties are common.
+        for left, right in ((A, B), (A, A)):
+            expected = [any(np.all(a <= b) and np.any(a < b) for a in left) for b in right[:80]]
+            np.testing.assert_array_equal(_dominated_by(left, right)[:80], expected)
 
 
 def _wfg_position(f1: np.ndarray) -> np.ndarray:
