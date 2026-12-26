@@ -246,6 +246,12 @@ backend package, BLAS, allowlisted thread controls, locale, and timezone. It
 does not store hostnames, account names, arbitrary environment variables,
 secrets, or personal paths.
 
+**Development after 1.6.0:** `platform.cpu_model` is the commercial name of the
+processor, as the operating system reports it, or `unknown` when it reports
+none, as on most ARM Linux systems. The time of a run depends on it, and the
+nodes of a cluster can differ. It is descriptive: verification and replay do
+not compare it, and runs saved by VAMOS 1.6.0 and earlier do not have it.
+
 Provenance records VAMOS/distribution identity, Git/source evidence when
 available, the environment artifact role, and the same timestamps as the
 manifest. Python saves identify `vamos.optimize`; CLI saves identify a
@@ -280,10 +286,10 @@ Exact verification compares only material evidence: VAMOS version and
 implementation fingerprint, source kind, Python implementation and major/minor
 version, operating system and architecture, NumPy/SciPy, selected backend and
 backend package, captured capabilities, BLAS, and allowlisted thread controls.
-The complete installed-package inventory is not material. Missing material
-evidence blocks exact replay. A dirty checkout qualifies only with a matching
-reproducible content fingerprint. Current evidence capture uses no Git command,
-shell, network, installation, or mutation.
+The complete installed-package inventory and the processor model are not
+material. Missing material evidence blocks exact replay. A dirty checkout
+qualifies only with a matching reproducible content fingerprint. Current
+evidence capture uses no Git command, shell, network, installation, or mutation.
 
 **VAMOS 1.2.0:** saving and verification classify the source kind
 with one rule.

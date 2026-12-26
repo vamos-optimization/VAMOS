@@ -162,6 +162,16 @@ major/minor, material NumPy/SciPy/backend evidence, OS/architecture, BLAS, and
 allowlisted thread controls. Missing material evidence does not qualify as
 exact. Verification never installs or contacts anything.
 
+**Development after 1.6.0:** a saved run also records the processor model, which
+verification does not compare. Check it before comparing the times of runs from
+different machines or cluster nodes:
+
+```python
+from vamos import load_run
+
+print(load_run("runs/zdt1-seed-7").environment["platform"]["cpu_model"])
+```
+
 ## Exact built-in replay
 
 ```bash

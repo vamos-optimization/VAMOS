@@ -18,6 +18,7 @@ import numpy as np
 
 from vamos.foundation.version import get_version
 
+from .cpu import cpu_model
 from .jsonio import normalize_json
 
 _THREAD_VARIABLES = (
@@ -47,6 +48,8 @@ def capture_environment(*, backend: str) -> dict[str, Any]:
             "operating_system": platform.system(),
             "release": platform.release(),
             "architecture": platform.machine(),
+            # Descriptive: neither verification nor replay compares it.
+            "cpu_model": cpu_model(),
         },
         "packages": dict(sorted(packages.items())),
         "backend": {
