@@ -267,6 +267,7 @@ def _git_output(root: Path, args: tuple[str, ...], *, text: bool) -> str | bytes
             ("git", *args),
             cwd=root,
             check=False,
+            stdin=subprocess.DEVNULL,  # On Windows, Git waits for a read of an inherited pipe by this process.
             capture_output=True,
             text=text,
             timeout=10,
