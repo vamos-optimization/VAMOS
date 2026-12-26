@@ -7,7 +7,7 @@ contiguous and describe observable behavior, not implementation details.
 |---|---|---|
 | RA-001 | Python built-in round trip | Optimize, save, load; arrays, manifest identity, task/run IDs, and hashes validate. |
 | RA-002 | Rich resolved configuration | Algorithm, operator parameters, backend, evaluation, termination, population, defaults, and problem details survive. |
-| RA-003 | Canonical directory only | A successful save contains exactly `manifest.json`, `result.npz`, and `environment.json`. |
+| RA-003 | Canonical directory only | A successful save contains exactly `manifest.json`, `result.npz`, and `environment.json`, plus `trace.json` when the caller asked for the search trace. |
 | RA-004 | Numerical fidelity | Empty and nonempty arrays preserve values, shape, dtype width, byte order, boolean/integer/floating kind, and namespaces. |
 | RA-005 | Outcome consistency | Counters, dimensions, result mode, runtime, termination, interruption, and metrics agree with arrays/execution. |
 | RA-006 | Seed zero | Requested, exposed, resolved, and persisted seed remains integer zero. |
@@ -36,6 +36,7 @@ contiguous and describe observable behavior, not implementation details.
 | RA-029 | Bitwise comparison | F/X and deterministic auxiliary roles compare dtype, shape, logical order, and raw logical bytes; useful hashes/index/difference evidence accompanies mismatch. |
 | RA-030 | Replay lineage and failures | Replay publishes a new immutable schema-1 attempt with source/root lineage and comparison; begun failures remain inspectable; refusal publishes nothing. |
 | RA-031 | Replay API, CLI, and trust boundary | Top-level verify/reproduce and `results inspect/verify`/`reproduce` share services, stable JSON/exit codes, reject custom/plugins, and work from a clean wheel. |
+| RA-032 | Search trace and incumbent | A single-objective run round-trips its incumbent and, on request, its trace bit for bit; a changed, missing or malformed trace is rejected; exact replay compares both; runs with several objectives gain no file or member. |
 
 ## Test ownership
 
@@ -48,6 +49,7 @@ contiguous and describe observable behavior, not implementation details.
 - `tests/experiment/run_artifacts/test_verification_replay.py` and
   `test_replay_matrix.py` own RA-025–RA-030.
 - CLI, public API, security, and clean-wheel tests jointly own RA-031.
+- `tests/experiment/run_artifacts/test_search_trace.py` owns RA-032.
 
 Linux CI should execute the symlink variants in RA-018. Platforms without
 symlink privileges may skip only those capability-dependent cases; all lexical

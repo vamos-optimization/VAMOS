@@ -13,7 +13,7 @@ from vamos.engine.algorithm.catalog import (
     INTERNAL_POPULATION_STARTS,
     WEIGHT_VECTOR_POPULATIONS,
     initial_evaluations,
-    minimum_violation,
+    limit_violation,
     quick_population,
 )
 from vamos.engine.algorithm.components.weight_vectors import bind_default_weights, bind_vector_file
@@ -122,7 +122,7 @@ def _resolve_candidate(spec: StudySpec, candidate: _Candidate) -> PlanTask:
         n_obj = int(problem.n_obj)
         encoding = normalize_encoding(getattr(problem, "encoding", "real"))
         algorithm = _select_algorithm(n_obj, encoding) if candidate.algorithm == "auto" else candidate.algorithm
-        _reject_below_minimum(algorithm, candidate, n_obj=n_obj)
+        _reject_outside_limits(algorithm, candidate, n_obj=n_obj)
         population_size = spec.pop_size or _compute_pop_size(n_var, n_obj)
         budget = spec.max_evaluations or _compute_max_evaluations(n_var, n_obj)
         engine, engine_source = resolve_engine_details(spec.engine, algorithm=algorithm)
@@ -330,7 +330,7 @@ def _validate_execution_shape(
             actual=population,
             action="Correct the population configuration; no study directory was published.",
         )
-    _reject_below_minimum(algorithm, candidate, pop_size=population, selection=config.get("selection"))
+    _reject_outside_limits(algorithm, candidate, pop_size=population, selection=config.get("selection"))
     initial = initial_evaluations(
         algorithm,
         population,
@@ -367,10 +367,10 @@ def _validate_execution_shape(
     return population
 
 
-def _reject_below_minimum(
+def _reject_outside_limits(
     algorithm: str, candidate: _Candidate, *, pop_size: int | None = None, n_obj: int | None = None, selection: object = None
 ) -> None:
-    violation = minimum_violation(algorithm, pop_size=pop_size, n_obj=n_obj, selection=selection)
+    violation = limit_violation(algorithm, pop_size=pop_size, n_obj=n_obj, selection=selection)
     if violation is None:
         return
     objective = violation.field == "n_obj"
@@ -378,7 +378,7 @@ def _reject_below_minimum(
         operation="resolve study plan",
         reason="UNSUPPORTED_OBJECTIVE_COUNT" if objective else "INVALID_POPULATION_SIZE",
         field=f"$.matrix[{candidate.index}].{'algorithm' if objective else 'pop_size'}",
-        expected=f"{violation.field} >= {violation.minimum} for {algorithm}",
+        expected=f"{violation.field} {'>=' if violation.bound == 'minimum' else '<='} {violation.limit} for {algorithm}",
         actual=violation.actual,
         action=f"{violation.message} Choose another algorithm or problem; no study directory was published."
         if objective

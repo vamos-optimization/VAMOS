@@ -24,6 +24,7 @@ from .models import LoadLimits, StoredRun, VerifyMode
 from .provenance import capture_provenance, replayability_from_provenance
 from .reader import read_run
 from .storage import store_failed_run, store_succeeded_run
+from .trace_file import result_trace
 
 _LOADED_RESULT_ENTRY_POINT = {"kind": "python_api", "python": {"callable": "vamos.save_result", "arguments_source": "loaded_result"}}
 
@@ -144,6 +145,7 @@ def save_result(
         environment=environment,
         manifest_base=manifest,
         limits=active_limits,
+        trace=result_trace(result),
     )
     return read_run(Path(path), verify="required", limits=active_limits)
 
@@ -351,6 +353,9 @@ def _outcome(
     termination = resolved.get("termination")
     termination_id = termination.get("component_id") if isinstance(termination, Mapping) else None
     termination_reason = "interrupted" if data.get("interrupted") is True else _component_suffix(termination_id)
+    stopped_by = _result_meta_mapping(result).get("stopped_by")
+    if termination_reason == "any" and isinstance(stopped_by, str):
+        termination_reason = stopped_by
     if termination_reason == "max_time" and _result_meta_mapping(result).get("time_limit_reached") is not True:
         termination_reason = "max_evaluations"  # the cap of the time limit stopped it
     recorded_metrics = data.get("metrics")
@@ -361,6 +366,12 @@ def _outcome(
         scalar = _scalar(data.get(key))
         if scalar is not None:
             metrics[key] = scalar
+    incumbent = data.get("incumbent")
+    if isinstance(incumbent, Mapping):
+        metrics["incumbent"] = {key: _scalar(incumbent.get(key)) for key in ("evaluations", "value", "violation", "feasible")}
+    known_optimum = _result_meta_mapping(result).get("known_optimum")
+    if isinstance(known_optimum, Mapping):
+        metrics["known_optimum"] = normalize_json(known_optimum, field="$.outcome.metrics.known_optimum")
     outcome: dict[str, Any] = {
         "evaluations": evaluations,
         "generations": generations,

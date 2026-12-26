@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from vamos.experiment.optimization_result import OptimizationResult
+from vamos.experiment.optimization_result.search import Incumbent, build_incumbent
 
 from .bundle import load_result_bundle
 from .errors import (
@@ -23,6 +24,7 @@ from .jsonio import load_json_file, sha256_file
 from .manifest import parse_run_manifest
 from .models import ArtifactDescriptor, LoadLimits, RunManifest, StoredRun, VerifyMode, deep_freeze
 from .paths import confined_artifact_path
+from .trace_file import TRACE_ROLE, load_trace
 
 _KNOWN_ARTIFACT_ROLES = (
     "environment",
@@ -197,12 +199,7 @@ def _read_result(root: Path, manifest: RunManifest, *, verify: VerifyMode, limit
             actual={"status": manifest.status, "usable_result": usable},
             action="Inspect load_run(path).manifest for failure evidence; failed runs do not contain a numerical result.",
         )
-    if verify == "manifest":
-        result_path = confined_artifact_path(root, descriptor.path, role=descriptor.role, operation="load result", must_exist=True)
-        if not result_path.is_file():
-            verify_artifact(root, descriptor, limits=limits, operation="load result")
-    else:
-        result_path = verify_artifact(root, descriptor, limits=limits, operation="load result")
+    result_path = _accessed_path(root, descriptor, verify=verify, limits=limits, operation="load result")
     arrays = load_result_bundle(
         result_path,
         descriptor=descriptor,
@@ -213,8 +210,21 @@ def _read_result(root: Path, manifest: RunManifest, *, verify: VerifyMode, limit
     )
     _validate_outcome_arrays(manifest, arrays)
     payload = _result_payload(arrays, outcome)
+    trace = manifest.artifact(TRACE_ROLE)
+    if trace is not None:
+        trace_path = _accessed_path(root, trace, verify=verify, limits=limits, operation="load result")
+        payload["trace"] = load_trace(trace_path, limits=limits, operation="load result")
     meta = _result_meta(manifest)
     return OptimizationResult(payload, meta=meta, manifest=manifest)
+
+
+def _accessed_path(root: Path, descriptor: ArtifactDescriptor, *, verify: VerifyMode, limits: LoadLimits, operation: str) -> Path:
+    """The confined path of an artifact about to be parsed, with its bytes verified unless only the manifest is."""
+    if verify == "manifest":
+        path = confined_artifact_path(root, descriptor.path, role=descriptor.role, operation=operation, must_exist=True)
+        if path.is_file():
+            return path
+    return verify_artifact(root, descriptor, limits=limits, operation=operation)
 
 
 def _read_environment(root: Path, manifest: RunManifest, *, verify: VerifyMode, limits: LoadLimits) -> Mapping[str, Any]:
@@ -229,14 +239,7 @@ def _read_environment(root: Path, manifest: RunManifest, *, verify: VerifyMode, 
             actual="missing descriptor",
             action="Inspect the manifest provenance limitations or restore the original run.",
         )
-    if verify == "manifest":
-        environment_path = confined_artifact_path(
-            root, descriptor.path, role=descriptor.role, operation="load environment", must_exist=True
-        )
-        if not environment_path.is_file():
-            environment_path = verify_artifact(root, descriptor, limits=limits, operation="load environment")
-    else:
-        environment_path = verify_artifact(root, descriptor, limits=limits, operation="load environment")
+    environment_path = _accessed_path(root, descriptor, verify=verify, limits=limits, operation="load environment")
     value = load_json_file(
         environment_path,
         operation="load environment",
@@ -275,7 +278,27 @@ def _result_payload(arrays: Mapping[str, Any], outcome: object) -> dict[str, Any
         payload["generation"] = outcome.get("generations")
         payload["interrupted"] = outcome.get("interrupted", False)
         payload["metrics"] = outcome.get("metrics", {})
+    if isinstance(payload.get("incumbent"), dict):
+        payload["incumbent"] = _incumbent(payload["incumbent"], payload.get("metrics"))
     return payload
+
+
+def _incumbent(arrays: Mapping[str, Any], metrics: object) -> Incumbent:
+    """The best solution of a single-objective run: its arrays, and from the manifest the evaluation that found it."""
+    recorded = metrics.get("incumbent") if isinstance(metrics, Mapping) else None
+    evaluations = recorded.get("evaluations") if isinstance(recorded, Mapping) else None
+    if isinstance(evaluations, bool) or not isinstance(evaluations, int):
+        raise ManifestValidationError(
+            operation="load result",
+            field="$.outcome.metrics.incumbent.evaluations",
+            path="manifest.json",
+            reason="is missing for the incumbent of the result bundle",
+            expected="integer evaluation count",
+            actual=evaluations,
+            action="Restore the original manifest.",
+        )
+    G = arrays.get("G")
+    return build_incumbent(arrays["X"][0], float(arrays["F"][0, 0]), None if G is None else G[0], evaluations)
 
 
 def _result_meta(manifest: RunManifest) -> dict[str, Any]:
@@ -315,6 +338,13 @@ def _result_meta(manifest: RunManifest) -> dict[str, Any]:
     # As optimize does, a time-limited run says whether the time, not its evaluation cap, stopped it.
     if _component_name(resolved.get("termination")) == "max_time" and isinstance(outcome, Mapping):
         meta["time_limit_reached"] = outcome.get("termination_reason") == "max_time"
+    if _component_name(resolved.get("termination")) == "any" and isinstance(outcome, Mapping):
+        meta["stopped_by"] = outcome.get("termination_reason")
+        if "max_time" in resolved["termination"]["config"]:
+            meta["time_limit_reached"] = meta["stopped_by"] == "max_time"
+    metrics = outcome.get("metrics") if isinstance(outcome, Mapping) else None
+    if isinstance(metrics, Mapping) and isinstance(metrics.get("known_optimum"), Mapping):
+        meta["known_optimum"] = dict(metrics["known_optimum"])
     return meta
 
 

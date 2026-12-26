@@ -37,6 +37,12 @@ produced by the v1 writer. Optional future roles such as `metrics` or `events`
 require a schema-defined, nonduplicated responsibility before a writer may emit
 them.
 
+**Development after 1.6.0:** the `events` role has one: `trace.json`, how the
+best solution of a run with one objective improved. The writer adds it only to a
+run whose caller asked for the trace (`optimize(..., trace=True)`), so a run has
+these three files or these four. Section 7 defines the document. `metrics` stays
+reserved.
+
 The run directory is relocatable. Manifest artifact paths are normalized,
 relative POSIX paths confined to the run directory. Absolute paths, traversal,
 empty segments, backslashes, drive prefixes, URI forms, NUL bytes, and symlink
@@ -238,6 +244,36 @@ dimension as an integer. `load_result` and `verify_run` reject a bundle that
 disagrees with `MalformedResultBundleError`, and `save_result` refuses such a
 result before writing anything.
 
+**Development after 1.6.0:** `incumbent/F`, `incumbent/X` and, on a constrained
+problem, `incumbent/G` hold the best solution that a run with one objective
+evaluated, one row each, whether or not `F` and `X` keep it. Their columns are
+checked as those of `F`, `X` and `G`. `outcome.metrics.incumbent` records the
+evaluation that found it (`evaluations`, counted from 1), its `value`, its
+`violation` and whether it is `feasible`. Runs with several objectives never have
+these members, so a VAMOS 1.6.0 reader, which rejects unknown members, still
+loads them; it does not load the bundle of a run that has them.
+
+### Search trace
+
+**Development after 1.6.0:** `trace.json` (role `events`, media type
+`application/vnd.vamos.search-trace+json`) has identity `vamos.search-trace` and
+version `1.0.0`:
+
+- `n_evaluations`, the evaluations of the run;
+- `improvements`, an object of three arrays of one length, `evaluations`,
+  `objective` and `violation`, with one entry per solution that was better than
+  every earlier one: the evaluation, counted from 1, and the objective and
+  constraint violation of that solution.
+
+A solution is better with less violation or, at equal violation, a lower
+objective. The reader requires increasing evaluations up to `n_evaluations`,
+finite numbers, non-negative violations, and entries that each improve the one
+before. JSON keeps every bit of the numbers. The descriptor is required for
+`load`, so `load_result` returns the trace and a changed file fails like a
+changed bundle. The trace does not change the run: it is part of
+`requested_spec.defaults.trace`, never of `resolved_spec` or the task ID. A
+reader of VAMOS 1.6.0 checks the bytes of the file and ignores its content.
+
 ## 8. Environment and provenance
 
 `environment.json` has identity `vamos.environment` and version `1.0.0`. It
@@ -281,6 +317,13 @@ deterministic path: its termination is `vamos.termination:max_time@1`, its
 reason `wall_clock_termination`, and verification reports that reason and no
 exact replay. `outcome.termination_reason` is `max_time`, or `max_evaluations`
 when the optional evaluation cap stopped it first.
+
+**Development after 1.6.0:** `("any", {criterion: value, ...})` stops at the first
+of several criteria. Its termination is `vamos.termination:any@1` with the
+criteria as configuration, and `outcome.termination_reason` names the one that
+stopped the run (`max_evaluations`, `n_gen`, `hv`, `max_time`, `target` or
+`stagnation`), or `callback` when the caller's live callback did. With `max_time`
+among them, the rules above for a time limit apply.
 
 Exact verification compares only material evidence: VAMOS version and
 implementation fingerprint, source kind, Python implementation and major/minor
@@ -403,7 +446,10 @@ Current defaults never fill or replace persisted resolved values.
 The stored result is the comparison target, not an initial state. Exact
 comparison requires `F` and `X` with identical NumPy dtype descriptor, shape,
 logical order, and contiguous C-order logical bytes. Every other deterministic
-array role present in either run is compared separately. Reports include
+array role present in either run is compared separately, the incumbent included
+(Development after 1.6.0). The replay of a run with a search trace records one
+too, and its columns are compared as `trace/evaluations`, `trace/objective`,
+`trace/violation` and `trace/n_evaluations`. Reports include
 per-array hashes, first differing logical index when safe, maximum absolute
 difference when meaningful, and mismatch classification. Timestamps, duration,
 run IDs, paths, and timing metrics are excluded.

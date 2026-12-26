@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import dataclasses
+import numbers
 from collections.abc import Mapping
 from typing import cast
 
-from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
+from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, limit_violation
 from vamos.engine.algorithm.components.weight_vectors import bind_config_vector_files
 from vamos.engine.algorithm.config import GenericAlgorithmConfig
 from vamos.engine.algorithm.config.defaults import config_algorithm
@@ -16,6 +17,7 @@ from vamos.engine.archive import ExternalArchiveConfig
 from vamos.engine.archive.factory import resolve_archive_seed
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.problem.registry import get_problem_specs
+from vamos.foundation.problem.types import ProblemProtocol
 
 _DIMENSIONS = ("n_var", "n_obj")
 
@@ -114,4 +116,43 @@ def with_run_inputs(algorithm_config: AlgorithmConfigProtocol, seed: int, n_obj:
     return cast(AlgorithmConfigProtocol, bind_config_vector_files(with_archive_seed(algorithm_config, seed), n_obj))
 
 
-__all__ = ["check_algorithm_config", "check_budget", "check_problem_arguments", "with_archive_seed", "with_run_inputs"]
+def coerce_int(name: str, value: object, *, min_value: int | None = None) -> int:
+    if isinstance(value, bool) or not isinstance(value, numbers.Integral):
+        raise ConfigurationError(f"{name} must be an integer.")
+    parsed = int(value)
+    if min_value is not None and parsed < min_value:
+        if min_value == 1:
+            raise ConfigurationError(f"{name} must be a positive integer.")
+        raise ConfigurationError(f"{name} must be >= {min_value}.")
+    return parsed
+
+
+def check_algorithm_limits(algorithm: str, *, pop_size: int | None = None, n_obj: int | None = None, selection: object = None) -> None:
+    violation = limit_violation(algorithm, pop_size=pop_size, n_obj=n_obj, selection=selection)
+    if violation is not None:
+        raise ConfigurationError(
+            violation.message,
+            details={"algorithm": algorithm, violation.field: violation.actual, violation.bound: violation.limit},
+        )
+
+
+def problem_label_of(problem: object, instance: ProblemProtocol) -> str:
+    if isinstance(problem, str):
+        return problem
+    for attr in ("name", "key", "label"):
+        label = getattr(instance, attr, None)
+        if isinstance(label, str) and label.strip():
+            return label
+    return instance.__class__.__name__
+
+
+__all__ = [
+    "check_algorithm_config",
+    "check_algorithm_limits",
+    "check_budget",
+    "check_problem_arguments",
+    "coerce_int",
+    "problem_label_of",
+    "with_archive_seed",
+    "with_run_inputs",
+]

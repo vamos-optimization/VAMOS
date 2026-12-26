@@ -44,17 +44,21 @@ BUILT_IN_OPERATORS = (
     "tournament",
     "uniform",
 )
-BUILT_IN_TERMINATIONS = ("max_evaluations", "n_gen", "hv")
+BUILT_IN_TERMINATIONS = ("max_evaluations", "n_gen", "hv", "any")
 WALL_CLOCK_TERMINATION = (
-    "The run stopped at a wall-clock time limit, after a number of evaluations that depends on the machine and its load, "
-    "so it cannot be replayed exactly."
+    "The run has a wall-clock time limit, which stops it after a number of evaluations that depends on the machine and its "
+    "load, so it cannot be replayed exactly."
 )
 
 
 def is_time_limited(resolved: Mapping[str, Any]) -> bool:
-    """Whether a resolved spec's termination is the ``max_time`` wall-clock limit."""
+    """Whether a resolved spec's termination is, or an ``any`` one includes, the ``max_time`` wall-clock limit."""
     termination = resolved.get("termination")
-    return isinstance(termination, Mapping) and _stable_component_name(termination.get("component_id"), "vamos.termination") == "max_time"
+    if not isinstance(termination, Mapping):
+        return False
+    name = _stable_component_name(termination.get("component_id"), "vamos.termination")
+    config = termination.get("config")
+    return name == "max_time" or (name == "any" and isinstance(config, Mapping) and "max_time" in config)
 
 
 def component_reconstructability(manifest: RunManifest) -> tuple[ComponentStatus, tuple[VerificationReason, ...]]:

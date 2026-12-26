@@ -8,6 +8,7 @@ import numpy as np
 
 from vamos.foundation.encoding import normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError
+from vamos.foundation.problem.optimum import check_known_optimum
 
 _PROBLEM_SUGGESTION = (
     "Pass a registered problem name, a problem class, or an object with integer n_var and n_obj, "
@@ -21,7 +22,8 @@ def validate_problem(problem: object) -> None:
     The checks are structural and never evaluate the problem: ``n_var`` and ``n_obj`` are
     positive integers, ``n_constraints`` (default 0) is a non-negative integer, ``encoding``
     (default ``"real"``) is a known encoding, ``evaluate`` is callable, and ``xl`` and ``xu`` are
-    finite numbers, each a scalar or an array of shape ``(n_var,)``, with ``xl <= xu``.
+    finite numbers, each a scalar or an array of shape ``(n_var,)``, with ``xl <= xu``. An optional
+    ``known_optimum`` is a ``KnownOptimum``, only with one objective.
 
     Raises
     ------
@@ -54,6 +56,7 @@ def validate_problem(problem: object) -> None:
             f"{label}: xl must not exceed xu (variable {index}: xl={xl[index]}, xu={xu[index]}).",
             details={"problem_type": label, "variable": index},
         )
+    check_known_optimum(problem)
 
 
 def _count(problem: object, name: str, *, minimum: int, default: int | None = None) -> int:

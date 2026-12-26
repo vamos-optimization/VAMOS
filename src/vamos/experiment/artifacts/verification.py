@@ -15,6 +15,7 @@ from .paths import confined_artifact_path
 from .reader import read_run, verify_artifact
 from .reports import ReplayabilityLevel, VerificationReason, VerificationReport
 from .resolved_reconstruction import reconstruct_resolved_run
+from .trace_file import TRACE_ROLE, load_trace
 
 RequiredLevel = Literal["exact", "compatible", "best_effort", "manual", "unavailable"]
 _LEVEL_RANK = {"unavailable": 0, "manual": 1, "best_effort": 2, "compatible": 3, "exact": 4}
@@ -71,7 +72,9 @@ def _reconstruction_status(
 
 def _verify_every_artifact(stored: StoredRun, limits: LoadLimits) -> None:
     for descriptor in stored.manifest.artifacts:
-        verify_artifact(stored.root, descriptor, limits=limits, operation="verify run")
+        path = verify_artifact(stored.root, descriptor, limits=limits, operation="verify run")
+        if descriptor.role == TRACE_ROLE:
+            load_trace(path, limits=limits, operation="verify run")
 
 
 def _inspect_numerical_bundle(stored: StoredRun, limits: LoadLimits) -> Literal["valid", "not_fully_checked"]:
