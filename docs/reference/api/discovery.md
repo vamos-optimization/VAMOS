@@ -49,3 +49,14 @@ from vamos.algorithms import (
       show_root_heading: true
       show_root_full_path: false
       show_source: false
+
+## Objectives of an algorithm
+
+**Development after 1.6.0:** `objective_range("nsgaiii")` returns `ObjectiveRange(minimum=2, maximum=None)`: NSGA-III needs two objectives and has no largest number.
+
+::: vamos.algorithms.objective_range
+    options:
+      heading_level: 3
+      show_root_heading: true
+      show_root_full_path: false
+      show_source: false
