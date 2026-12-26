@@ -32,7 +32,7 @@ print(result.F.shape)  # (1, 1)
 print(f"{result.optimum_gap:.1e}")  # 4.7e-05
 ```
 
-The initial population takes 100 evaluations and each generation 100 more, so 100,000 evaluations are the initial population and 999 generations. The result is the best vector, 4.7e-05 above the optimum, 0. `result.data["population"]` is the final population, and `result.incumbent` the best solution of the run with the evaluation that found it. Without `algorithm_config`, `optimize` returns the whole population in `result.X` and `result.F`, as with the other algorithms.
+The initial population takes 100 evaluations and each generation 100 more, so 100,000 evaluations are the initial population and 999 generations. The result is the best vector, 4.7e-05 above the optimum, 0. `result.data["population"]` is the final population, and `result.incumbent` the best solution of the run with the evaluation that found it. For the whole population in `result.X` and `result.F`, build the configuration with `.result_mode("population")`.
 
 ## How it works
 

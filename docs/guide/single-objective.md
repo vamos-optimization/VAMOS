@@ -37,7 +37,7 @@ print(best["value"], best["X"], best["feasible"], best["evaluations"])
 print(result.optimum_gap)
 ```
 
-`result.incumbent` is the best solution **of every evaluation**. `result.X` and `result.F` are still the rows that the algorithm returns, which may not keep it: PPS, for example, ignores the constraints during its push stage, so its final population can lose a feasible solution it evaluated. A solution is better with less constraint violation or, at equal violation, a lower objective, so an infeasible incumbent means that the run found no feasible solution. `best["evaluations"]` is the evaluation, counted from 1, that found it.
+`result.incumbent` is the best solution **of every evaluation**. `result.X` and `result.F` are the rows that the algorithm returns. DE and ILS return one, their best solution. A multi-objective algorithm returns its population, which may not keep the best solution: PPS, for example, ignores the constraints during its push stage, so its final population can lose a feasible solution it evaluated. A solution is better with less constraint violation or, at equal violation, a lower objective, so an infeasible incumbent means that the run found no feasible solution. `best["evaluations"]` is the evaluation, counted from 1, that found it.
 
 `result.optimum_gap` is the value of the incumbent minus the known optimum, or `None` without a known optimum or a feasible solution. Pass `proven=False` to `KnownOptimum` for a best known value that nobody has proved optimal; the gap is negative when the run improves it. A class derived from `vamos.Problem` sets the attribute `known_optimum`.
 

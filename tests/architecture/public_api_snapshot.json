@@ -189,6 +189,7 @@
     "REFERENCE_FRONT_SOURCES",
     "ReferenceFront",
     "TSP",
+    "TourLengthProblem",
     "WFG1",
     "WFG2",
     "WFG3",

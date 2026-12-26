@@ -171,8 +171,17 @@ def test_the_result_is_the_best_vector_or_the_population() -> None:
     assert population["F"].shape == (20, 1) and best["F"].shape == (1, 1)
     assert best["F"][0, 0] == population["F"].min()
     np.testing.assert_array_equal(best["population"]["F"], population["F"])
-    # ``optimize`` returns the population, as with every algorithm that has one.
-    assert vamos.optimize(_sphere(), algorithm="de", max_evaluations=100, pop_size=20, seed=1).F.shape == (20, 1)
+
+
+def test_optimize_returns_the_best_vector_and_keeps_the_population() -> None:
+    runs = [
+        vamos.optimize(_sphere(), algorithm="de", max_evaluations=100, seed=1, **changes)
+        for changes in ({"pop_size": 20}, {"algorithm_config": DEConfig.default(20)})
+    ]
+    for run in runs:
+        population = run.data["population"]["F"]
+        assert run.F.shape == (1, 1) and population.shape == (20, 1)
+        assert run.F[0, 0] == population.min() == run.incumbent["value"]
 
 
 def test_the_strategies_give_different_runs_that_all_converge() -> None:

@@ -465,6 +465,20 @@ Several have their optimum at the centre of the bounds, which favours an algorit
 | `tsp_krod100` | 21294 |
 | `tsp_kroe100` | 22068 |
 
+For your own cities, build the problem from their coordinates, with one row per city. `rounded=False` keeps the exact distances:
+
+```python
+import numpy as np
+
+from vamos import optimize
+from vamos.problems import TourLengthProblem
+
+cities = np.random.default_rng(1).uniform(0, 100, size=(30, 2))
+problem = TourLengthProblem(coordinates=cities, rounded=False)
+result = optimize(problem, algorithm="ils", max_evaluations=100_000, engine="numpy", seed=1)
+print(result.X.shape, result.F.shape)  # (1, 30) (1, 1)
+```
+
 `kroa100` to `kroe100`, without the prefix, are still the [two-objective formulation](#what-the-objectives-actually-mean) with unrounded distances.
 
 ## Application-inspired benchmarks

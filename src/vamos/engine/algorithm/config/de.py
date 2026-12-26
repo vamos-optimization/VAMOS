@@ -42,7 +42,7 @@ class DEConfig(_SerializableConfig):
     ``"rand/1/bin"``, ``"best/1/bin"`` or ``"current-to-best/1/bin"``. With ``repair="auto"``, a component of a trial
     vector outside its bounds goes halfway between the bound and the target vector, as in Zhang and Sanderson (2009);
     another repair for real variables can be named instead. The result is the best vector or, with
-    ``result_mode="population"``, which ``optimize`` sets, the whole population.
+    ``result_mode="population"``, the whole population.
 
     The defaults, NP = 100, CR = 0.9 and F = 0.5, are those that Zhang and Sanderson run on 30 variables; they take
     NP = 30 up to 10 variables and NP = 400 for 100.

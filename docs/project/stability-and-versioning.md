@@ -134,7 +134,7 @@ stable contract.
 `trace=True` also has `trace.json`. The other runs keep the three files. The
 names that this adds (`optimize`'s `trace`, the `any` termination, the
 `incumbent`, `trace` and `optimum_gap` of a result, `KnownOptimum`,
-`objective_range` and `ObjectiveRange`) are not stable until a release lists them
+`TourLengthProblem`, `objective_range` and `ObjectiveRange`) are not stable until a release lists them
 here.
 
 ### Canonical single-owner study lifecycle

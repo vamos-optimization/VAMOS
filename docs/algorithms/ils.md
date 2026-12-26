@@ -33,6 +33,8 @@ print(result.F[0, 0], result.optimum_gap)  # 21282.0 0.0
 
 The run finds an optimal tour. The result is the best tour of the run, one row, and `result.data["current"]` the local optimum that the next iteration would change. After the compilation of the first run, about three seconds, these ten million evaluations take 0.2 seconds. Without Numba, use `engine="numpy"` and fewer evaluations: it gives the same runs, some 200 times slower.
 
+For your own cities, use [`TourLengthProblem`](../reference/problems.md#tours-of-one-objective), which has the same compiled moves.
+
 To stop at the optimum instead of spending the budget, use `termination=("any", {"max_evaluations": 10_000_000, "target": 21282})`.
 
 ## How it works

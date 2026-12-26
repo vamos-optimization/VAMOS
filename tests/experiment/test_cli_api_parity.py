@@ -41,11 +41,12 @@ _RESULT_MODE = {"algorithm.config.result_mode": ("non_dominated", "population")}
 KNOWN_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
     **{
         name: dict(_RESULT_MODE)
-        for name in ("agemoea", "ccmo", "cmoeams", "ctaea", "de", "gde3", "ibea", "paes", "pesa2", "pps", "rvea", "spea2", "top")
+        for name in ("agemoea", "ccmo", "cmoeams", "ctaea", "gde3", "ibea", "paes", "pesa2", "pps", "rvea", "spea2", "top")
     },
     # The command line records the offspring size, which optimize leaves to default to pop_size.
     "nsgaii": {"algorithm.config.offspring_size": (VARIES, None)},
     "smpso": {},
+    "de": {},
     "ils": {},
     # SMS-EMOA's command line leaves out the reference point vector that optimize records as null.
     "smsemoa": {**_RESULT_MODE, "algorithm.config.reference_point.vector": (ABSENT, None)},
