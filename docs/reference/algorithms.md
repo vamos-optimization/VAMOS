@@ -404,7 +404,7 @@ configuration, they resolve the same configuration except for these
 differences, which `tests/experiment/test_cli_api_parity.py` keeps listed:
 
 - Result mode: the command line returns `non_dominated` for AGE-MOEA, CCMO,
-  CMOEA-MS, C-TAEA, DE, GDE3, IBEA, MOEA/D, PAES, PESA-II, PPS, RVEA, SMS-EMOA, SPEA2 and ToP, where
+  CMOEA-MS, C-TAEA, GDE3, IBEA, MOEA/D, PAES, PESA-II, PPS, RVEA, SMS-EMOA, SPEA2 and ToP, where
   `optimize` returns `population`. NSGA-II, NSGA-III and SMPSO agree.
 - NSGA-III: the command line derives the reference directions from the
   population when the run starts; `optimize` records the lattice's divisions.
