@@ -18,7 +18,7 @@ import numpy as np
 
 from vamos.foundation.version import get_version
 
-from .file_stamps import package_metadata_stamps, reuse_while_unchanged, tree_stamps
+from .file_stamps import file_stamps, package_metadata_stamps, reuse_while_unchanged, tree_stamps
 from .git_head import read_git_head
 from .jsonio import normalize_json
 
@@ -314,22 +314,28 @@ def _distribution_hash() -> tuple[str | None, str | None]:
         if isinstance(directory_info, dict) and directory_info.get("editable") is True:
             return _source_package_hash()
     record = distribution.read_text("RECORD")
-    if record is None:
-        return _hash_installed_files(distribution) or _source_package_hash()
-    package = Path(str(distribution.locate_file("vamos")))
-    installed = reuse_while_unchanged(("installed", package, record), tree_stamps(package), lambda: _hash_installed_files(distribution))
-    return installed or _source_package_hash()
+    files = (
+        _installed_files(distribution)
+        if record is None
+        else reuse_while_unchanged(("recorded", str(distribution.locate_file("")), record), (), lambda: _installed_files(distribution))
+    )
+    # The stamps are those of the files that the hash reads, compiled modules included: pip records them too.
+    stamps = file_stamps(path for _, path in files)
+    return reuse_while_unchanged(("installed", files), stamps, lambda: _hash_installed_files(files)) or _source_package_hash()
 
 
-def _hash_installed_files(distribution: importlib_metadata.Distribution) -> tuple[str | None, str | None] | None:
-    """The hash of the package files that an installed distribution lists, or ``None`` when it lists none."""
+def _installed_files(distribution: importlib_metadata.Distribution) -> tuple[tuple[str, str], ...]:
+    """The name and the path of each package file that an installed distribution lists."""
+    names = sorted(name for file in distribution.files or () if (name := file.as_posix()).startswith("vamos/"))
+    return tuple((name, str(distribution.locate_file(name))) for name in names)
+
+
+def _hash_installed_files(files: tuple[tuple[str, str], ...]) -> tuple[str | None, str | None] | None:
+    """The hash of the listed files that exist, or ``None`` when there are none."""
     digest = hashlib.sha256()
     matched = 0
-    for relative in sorted(distribution.files or (), key=str):
-        relative_name = relative.as_posix()
-        if not relative_name.startswith("vamos/"):
-            continue
-        full_path = Path(str(distribution.locate_file(relative)))
+    for relative_name, path in files:
+        full_path = Path(path)
         if not full_path.is_file():
             continue
         try:

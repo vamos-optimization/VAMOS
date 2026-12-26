@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+from importlib.metadata import Distribution
 from pathlib import Path
 
 import pytest
@@ -85,6 +86,29 @@ def test_a_captured_package_list_does_not_change_the_kept_one(monkeypatch: pytes
     _settle(monkeypatch)
     provenance.capture_environment(backend="numpy")["packages"].clear()
     assert provenance.capture_environment(backend="numpy")["packages"]
+
+
+def test_the_hash_of_an_installed_package_follows_every_file_it_records(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _settle(monkeypatch)
+    # pip compiles the modules and records the bytecode too, so the hash covers it.
+    recorded = {"vamos/a.py": "x = 1", "vamos/__pycache__/a.cpython-312.pyc": "compiled", "vamos/data/f.csv": "0"}
+    for name, text in recorded.items():
+        _write(tmp_path / name, text, hours_ago=3)
+    metadata = tmp_path / "vamos_optimization-1.0.dist-info"
+    _write(metadata / "METADATA", "Metadata-Version: 2.1\nName: vamos-optimization\nVersion: 1.0\n", hours_ago=3)
+    _write(metadata / "RECORD", "".join(f"{name},,\n" for name in recorded), hours_ago=3)
+    installed = Distribution.at(metadata)
+    monkeypatch.setattr(provenance.importlib_metadata, "distribution", lambda _name: installed)
+
+    hashes = [provenance._distribution_hash()]
+    for name in recorded:
+        _write(tmp_path / name, "changed", hours_ago=2)
+        hashes.append(provenance._distribution_hash())
+        assert hashes[-1] == provenance._hash_installed_files(provenance._installed_files(installed))
+        (tmp_path / name).unlink()
+        hashes.append(provenance._distribution_hash())
+        assert hashes[-1] == (provenance._hash_installed_files(provenance._installed_files(installed)) or provenance._source_package_hash())
+    assert len(set(hashes)) == len(hashes)
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")

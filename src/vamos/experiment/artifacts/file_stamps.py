@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 import sys
 import time
-from collections.abc import Callable, Hashable
+from collections.abc import Callable, Hashable, Iterable
 from pathlib import Path
 from typing import Any, TypeVar
 
@@ -59,6 +59,11 @@ def tree_stamps(root: Path) -> tuple[Stamp, ...]:
     return tuple(sorted(stamps))
 
 
+def file_stamps(paths: Iterable[str]) -> tuple[Stamp, ...]:
+    """The stamp of each file, in the order given; a missing file has a stamp too."""
+    return tuple(_stamp(path) for path in paths)
+
+
 def package_metadata_stamps() -> tuple[Stamp, ...]:
     """The stamp of the metadata of each distribution that ``importlib.metadata`` finds on ``sys.path``, in its order."""
     stamps: list[Stamp] = []
@@ -84,4 +89,4 @@ def _stamp(path: str) -> Stamp:
     return (path, status.st_size, status.st_mtime_ns, status.st_ctime_ns)
 
 
-__all__ = ["package_metadata_stamps", "reuse_while_unchanged", "tree_stamps"]
+__all__ = ["file_stamps", "package_metadata_stamps", "reuse_while_unchanged", "tree_stamps"]
