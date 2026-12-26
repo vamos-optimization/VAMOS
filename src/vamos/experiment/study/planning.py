@@ -28,7 +28,7 @@ from vamos.experiment.optimize import _build_algorithm_config
 from vamos.experiment.runtime.catalog import resolve_engine_details
 from vamos.foundation.encoding import normalize_encoding
 
-from .contender_planning import grammar_configuration, validate_contenders
+from .contender_planning import grammar_configuration, refuse_name_of_another_algorithm, validate_contenders
 from .contenders import Contender, contenders
 from .documents import plan_document
 from .errors import DuplicateStudyTaskError, InvalidStudySpecError, StudyError, UnresolvedStudyTaskError
@@ -122,6 +122,7 @@ def _resolve_candidate(spec: StudySpec, candidate: _Candidate) -> PlanTask:
         n_var = int(problem.n_var)
         n_obj = int(problem.n_obj)
         encoding = normalize_encoding(getattr(problem, "encoding", "real"))
+        refuse_name_of_another_algorithm(candidate.contender, n_obj=n_obj, encoding=encoding)
         algorithm = _select_algorithm(n_obj, encoding) if candidate.algorithm == "auto" else candidate.algorithm
         _reject_outside_limits(algorithm, candidate, n_obj=n_obj)
         population_size = spec.pop_size or _compute_pop_size(n_var, n_obj)

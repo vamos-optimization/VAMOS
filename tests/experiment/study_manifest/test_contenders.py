@@ -108,6 +108,19 @@ def test_a_contender_named_after_another_algorithm_and_shared_configs_are_refuse
     assert (shared.value.field, shared.value.reason) == ("algorithm_configs.nsgaii", "INVALID_STUDY_SPEC")
 
 
+@pytest.mark.parametrize(("problem", "refused"), [("sphere", True), ("zdt1", False), ("tsp_kroa100", False)])
+def test_a_name_is_refused_only_when_its_algorithm_could_run_a_problem_of_the_study(problem: str, refused: bool) -> None:
+    # DE takes one objective and real variables, so the rows of zdt1 and of tsp_kroa100 named "de" cannot be its own.
+    crossover = ["ox", {}] if problem.startswith("tsp") else ["de", {}]
+    spec = _spec({"de": {"algorithm": "nsgaii", "config": {"crossover": crossover}}}, problems=[problem])
+    if not refused:
+        assert vamos.plan_study(spec).task_count == 2
+        return
+    with pytest.raises(InvalidStudySpecError) as caught:
+        vamos.plan_study(spec)
+    assert (caught.value.field, caught.value.reason) == ("algorithms.de", "CONTENDER_NAME_COLLISION")
+
+
 def test_pl_024_two_nsgaii_contenders_with_different_crossovers_plan_and_run_apart(tmp_path: Path) -> None:
     spec = _spec({"nsgaii-sbx": {"algorithm": "nsgaii"}, "nsgaii-de": DE})
     report = vamos.plan_study(spec)
