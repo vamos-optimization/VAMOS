@@ -23,6 +23,9 @@ ALLOWED_UNREACHABLE: dict[str, str] = {
     "vamos.ux.analysis.tuning_viz": "Experimental tuning plots for direct imports.",
     "vamos.ux.analytics": "Experimental genealogy analytics for direct imports.",
     "vamos.ux.analytics.genealogy": "Experimental genealogy analytics for direct imports.",
+    "vamos.engine.algorithm.components.local_search": "Local search for direct imports, until an algorithm uses it.",
+    "vamos.foundation.kernel.local_moves": "Neighbourhoods of the local search, imported by it and by users.",
+    "vamos.foundation.problem.incremental": "Incremental objectives of the local search, imported by it and by users.",
 }
 
 _MODULE_STRING = re.compile(r"vamos(?:\.\w+)+")
