@@ -13,6 +13,11 @@ Definitions follow MooCore:
   ``sqrt(sum d^2) / n``, is a different quantity.
 - ``epsilon_mult`` requires strictly positive values in the front and in the
   reference front.
+
+With one objective, where MooCore's results depend on its version, the
+hypervolume and epsilon indicators come from
+:mod:`vamos.foundation.quality_indicators.one_objective`, and ``hv_approx`` is
+exact.
 """
 
 from __future__ import annotations
@@ -24,6 +29,8 @@ from typing import Any, Protocol
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
+
+from . import one_objective
 
 try:  # pragma: no cover - optional dependency
     import moocore as _moocore
@@ -106,6 +113,11 @@ def _reference_front(reference_front: ArrayLike | None, n_obj: int) -> FloatArra
     return data
 
 
+def _has_one_objective(front: FloatArray) -> bool:
+    """Whether VAMOS measures the front itself; an empty front keeps MooCore's answer."""
+    return bool(front.shape[1] == 1 and front.shape[0] > 0)
+
+
 def _reference_point(reference_point: ArrayLike | None, n_obj: int, *, name: str) -> FloatArray:
     if reference_point is None:
         raise ValueError(f"{name} requires an explicit reference_point; VAMOS does not derive one from the front.")
@@ -138,7 +150,8 @@ class HVIndicator(QualityIndicator):
         moocore = _require_moocore()
         F = _front(front)
         ref = _reference_point(self.reference_point, F.shape[1], name=self.name)
-        val = float(moocore.hypervolume(F, ref=ref, maximise=_normalize_maximise(maximise)))
+        flags = _normalize_maximise(maximise)
+        val = one_objective.hv(F, ref, flags) if _has_one_objective(F) else float(moocore.hypervolume(F, ref=ref, maximise=flags))
         return IndicatorResult(value=val, details={"reference_point": ref})
 
 
@@ -163,7 +176,11 @@ class HVContributionsIndicator(QualityIndicator):
         moocore = _require_moocore()
         F = _front(front)
         ref = _reference_point(self.reference_point, F.shape[1], name=self.name)
-        contrib = np.asarray(moocore.hv_contributions(F, ref=ref, maximise=_normalize_maximise(maximise)), dtype=float)
+        flags = _normalize_maximise(maximise)
+        if _has_one_objective(F):
+            contrib = one_objective.hv_contributions(F, ref, flags)
+        else:
+            contrib = np.asarray(moocore.hv_contributions(F, ref=ref, maximise=flags), dtype=float)
         return IndicatorResult(value=contrib, details={"reference_point": ref})
 
 
@@ -218,6 +235,8 @@ class EpsilonAdditiveIndicator(_ReferenceFrontIndicator):
     name: str = "epsilon_additive"
 
     def _value(self, moocore: Any, front: FloatArray, ref: FloatArray, maximise: bool | Sequence[bool], **kwargs: Any) -> float:
+        if _has_one_objective(front):
+            return one_objective.epsilon_additive(front, ref, maximise)
         return float(moocore.epsilon_additive(front, ref=ref, maximise=maximise))
 
 
@@ -228,6 +247,8 @@ class EpsilonMultiplicativeIndicator(_ReferenceFrontIndicator):
     name: str = "epsilon_multiplicative"
 
     def _value(self, moocore: Any, front: FloatArray, ref: FloatArray, maximise: bool | Sequence[bool], **kwargs: Any) -> float:
+        if _has_one_objective(front):
+            return one_objective.epsilon_multiplicative(front, ref, maximise)
         return float(moocore.epsilon_mult(front, ref=ref, maximise=maximise))
 
 
@@ -295,7 +316,11 @@ class HVApproxIndicator(QualityIndicator):
             method = str(inspect.signature(moocore.hv_approx).parameters["method"].default)
         elif method not in HV_APPROX_METHODS:
             raise ValueError(f"hv_approx method must be one of {', '.join(map(repr, HV_APPROX_METHODS))}; got {method!r}.")
-        val = float(moocore.hv_approx(F, ref=ref, maximise=_normalize_maximise(maximise), nsamples=samples, seed=seed, method=method))
+        flags = _normalize_maximise(maximise)
+        if _has_one_objective(F):
+            val = one_objective.hv(F, ref, flags)
+        else:
+            val = float(moocore.hv_approx(F, ref=ref, maximise=flags, nsamples=samples, seed=seed, method=method))
         return IndicatorResult(value=val, details={"reference_point": ref, "samples": samples, "seed": seed, "method": method})
 
 

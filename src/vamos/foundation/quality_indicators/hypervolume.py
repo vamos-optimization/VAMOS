@@ -7,6 +7,11 @@ are ignored: they add no volume and their contribution is 0, as in MooCore.
 Contributions follow MooCore's ``ignore_dominated`` semantics: a dominated or
 duplicated point contributes 0, and the others are measured against the
 non-dominated points only.
+
+With one objective the hypervolume is the distance from the best value to the
+reference point, and VAMOS computes it itself: MooCore's result for one
+objective depends on its version (NaN or no return in 0.2.0; 0.3.2 refuses the
+contributions).
 """
 
 from __future__ import annotations
@@ -139,6 +144,8 @@ def hypervolume(points: ArrayLike, reference_point: ArrayLike, *, allow_ref_expa
     inside = data[_inside_mask(data, ref)]
     if inside.shape[0] == 0:
         return 0.0
+    if inside.shape[1] == 1:
+        return _hypervolume_impl(inside, ref)
     _load_optional_backends()
     if _MOOCORE is not None:
         return float(_MOOCORE.hypervolume(np.ascontiguousarray(inside, dtype=np.float64), ref))
@@ -167,7 +174,9 @@ def hypervolume_contributions(
         return contributions
     inside = data if mask.all() else data[mask]
     _load_optional_backends()
-    if _MOOCORE is not None:
+    if inside.shape[1] == 1:
+        values = _hypervolume_contributions_1d(inside, ref)
+    elif _MOOCORE is not None:
         values = np.asarray(_MOOCORE.hv_contributions(np.ascontiguousarray(inside, dtype=np.float64), ref), dtype=float)
     elif inside.shape[1] == 2:
         values = _hypervolume_contributions_2d(inside, ref)
@@ -300,6 +309,15 @@ def _hypervolume_recursive(points: FloatArray, ref: FloatArray) -> float:
             bound = current
         sorted_points = sorted_points[:-1]
     return float(hv)
+
+
+def _hypervolume_contributions_1d(points: FloatArray, ref: FloatArray) -> FloatArray:
+    """The best value contributes its distance to the reference point, unless it is repeated; the others are dominated."""
+    contributions = np.zeros(points.shape[0], dtype=float)
+    best = np.flatnonzero(points[:, 0] == points[:, 0].min())
+    if best.size == 1:
+        contributions[best] = max(float(ref[0] - points[best[0], 0]), 0.0)
+    return contributions
 
 
 def _hypervolume_contributions_2d(points: FloatArray, ref: FloatArray) -> FloatArray:

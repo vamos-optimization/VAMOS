@@ -19,6 +19,7 @@ Use a quality indicator for a numerical property of an objective front. Executio
 - **Reference point:** `hypervolume()`, `hypervolume_contributions()`, `HVIndicator`, `HVContributionsIndicator`, `HVApproxIndicator` and `WHVRectIndicator` require an explicit reference point. VAMOS 1.1.0 used `max(front) + 1` of the measured front, so adding a dominated point changed the hypervolume.
 - **Points outside the reference box:** every path ignores them, as MooCore does. `hypervolume()` no longer raises for them, and its `allow_ref_expand` argument is ignored with a `FutureWarning`.
 - **Contributions:** they follow MooCore's `ignore_dominated` semantics in every environment. A dominated, duplicated or outside point contributes 0. Without MooCore, the fallback for three or more objectives used to keep dominated points in, and could return small negative values.
+- **One objective:** **Development after 1.6.0:** VAMOS computes the hypervolume, its contributions, the epsilon indicators and `hv_approx` (then exact) itself, in `one_objective.py`. MooCore is still required for the indicator classes, but its results for one objective depend on its version: NaN, wrong values or no return up to 0.3.1, and an error for the contributions in 0.3.2.
 - **`pareto_filter`:** it rejects rows with NaN and inputs that are not two-dimensional.
 - **Study and benchmark indicators:** they accept every alias of `get_indicator`. The hypervolume family receives the problem's reference point, and the other indicators receive its reference front.
 
