@@ -2,8 +2,10 @@
 Exhaustive validation of all feasible operator combinations across
 every algorithm × encoding config space.
 
-Tier 1 (fast): Enumerates ALL Categorical × Boolean combinations and
-validates that ``config_from_assignment()`` builds a config without error.
+Tier 1: ``config_from_assignment()`` builds a config without error from the
+Categorical × Boolean combinations of every space. The fast tier takes all of
+them in a small space and, in the others, a random sample with every pair of
+values of the base parameters; the slow tier walks the spaces.
 
 Tier 2 (slower): For each unique crossover × mutation (× initializer)
 pair, runs ``optimize()`` for 100 evaluations on a lightweight problem
@@ -14,6 +16,8 @@ from __future__ import annotations
 
 import itertools
 import math
+import random
+from collections.abc import Iterable
 from typing import Any
 
 import pytest
@@ -232,12 +236,13 @@ def _default_for_param(p: Real | Int | Categorical | Boolean) -> Any:
     raise TypeError(f"Unknown param type: {type(p)}")
 
 
-def _enumerate_discrete_combos(space: AlgorithmConfigSpace, *, base_stride: int = 1):
+def _enumerate_discrete_combos(space: AlgorithmConfigSpace, *, base_stride: int = 1, sample: int | None = None):
     """
     Yield every feasible Categorical × Boolean assignment.
 
     With ``base_stride`` > 1, only every ``base_stride``-th combination of the base
     parameters is expanded, which makes a sample without walking the whole product.
+    ``sample`` takes that many random combinations instead, always the same ones.
 
     Enumerates base (non-conditional) discrete params first, then expands
     conditional discrete params only when their parent value activates them.
@@ -284,9 +289,17 @@ def _enumerate_discrete_combos(space: AlgorithmConfigSpace, *, base_stride: int 
                     assignment[p.name] = _default_for_param(p)
         return assignment
 
-    for index, base_combo in enumerate(itertools.product(*base_enum_values)):
-        if index % base_stride:
-            continue
+    rng = random.Random(0)
+
+    def combos(values: list[list[Any]]) -> Iterable[tuple[Any, ...]]:
+        return itertools.product(*values) if sample is None else [tuple(rng.choice(choices) for choices in values)]
+
+    if sample is None:
+        base_combos: Iterable[tuple[Any, ...]] = itertools.islice(itertools.product(*base_enum_values), 0, None, base_stride)
+    else:
+        base_combos = (combo for _ in range(sample) for combo in combos(base_enum_values))
+
+    for base_combo in base_combos:
         base_assignment = dict(zip(base_enum_names, base_combo))
         base_assignment.update(fixed)
 
@@ -314,7 +327,7 @@ def _enumerate_discrete_combos(space: AlgorithmConfigSpace, *, base_stride: int 
         if not active_cond_enum_names:
             yield with_nested_defaults(dict(base_assignment))
         else:
-            for cond_combo in itertools.product(*active_cond_enum_values):
+            for cond_combo in combos(active_cond_enum_values):
                 full = dict(base_assignment)
                 full.update(dict(zip(active_cond_enum_names, cond_combo)))
                 yield with_nested_defaults(full)
@@ -387,8 +400,8 @@ def _inject_special_params(algo_name: str, assignment: dict[str, Any]) -> None:
 
 _REGISTRY_IDS = [f"{algo}_{enc}" for algo, enc, _ in REGISTRY]
 # Spaces with more than 100 000 combinations are not walked in full: NSGA-II's constrained space alone
-# has about 41.5 million combinations in VAMOS 1.5.3 (7.8 million in 1.5.2), hours of building. Every tier
-# builds a sample of each that takes every value of every base parameter instead.
+# has about 41.5 million combinations in VAMOS 1.5.3 (7.8 million in 1.5.2), hours of building. The slow
+# tier builds a sample of each that takes every value of every base parameter instead.
 _LARGE_SPACES = {
     "nsgaii_real",
     "nsgaii_mixed_mixed",
@@ -437,6 +450,47 @@ def _assert_combos_build(algo_name: str, combos) -> list[dict[str, Any]]:
     return built
 
 
+# Combinations that the fast tier builds of each space, at about half a millisecond each.
+_FAST_COMBOS = 1000
+
+
+def _base_value_pairs(space: AlgorithmConfigSpace) -> set[tuple[str, str, str, str]]:
+    """Every pair of values of two base parameters."""
+    values = {
+        p.name: [repr(value) for value in (p.choices if isinstance(p, Categorical) else (True, False))]
+        for p in space.params
+        if isinstance(p, (Categorical, Boolean))
+    }
+    return {(a, x, b, y) for a, b in itertools.combinations(values, 2) for x in values[a] for y in values[b]}
+
+
+def _conditional_values(space: AlgorithmConfigSpace) -> set[tuple[str, str]]:
+    """Every value of the discrete parameters that depend on another one."""
+    params = [p for block in space.conditionals or [] for p in block.params if isinstance(p, (Categorical, Boolean))]
+    return {(p.name, repr(value)) for p in params for value in (p.choices if isinstance(p, Categorical) else (True, False))}
+
+
+@pytest.mark.parametrize("algo_name,encoding,builder", REGISTRY, ids=_REGISTRY_IDS)
+def test_discrete_combos_build_config(algo_name: str, encoding: str, builder):
+    """Every combination of a small space builds a config; so does a sample of a large one with every value."""
+    space = builder()
+    combos = list(itertools.islice(_enumerate_discrete_combos(space), _FAST_COMBOS + 1))
+    sampled = len(combos) > _FAST_COMBOS
+    if sampled:
+        combos = list(_enumerate_discrete_combos(space, sample=_FAST_COMBOS))
+    built = _assert_combos_build(algo_name, combos)
+
+    if sampled:
+        values = {(name, repr(value)) for combo in built for name, value in combo.items()}
+        assert _conditional_values(space) <= values
+
+    pairs = _base_value_pairs(space)  # Every pair of values of the base parameters, too.
+    names = sorted({name for a, _, b, _ in pairs for name in (a, b)}, key=[p.name for p in space.params].index)
+    seen = {(a, repr(combo[a]), b, repr(combo[b])) for combo in built for a, b in itertools.combinations(names, 2)}
+    assert seen == pairs
+
+
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "algo_name,encoding,builder",
     [pytest.param(algo, enc, builder, id=f"{algo}_{enc}") for algo, enc, builder in REGISTRY if f"{algo}_{enc}" not in _LARGE_SPACES],
@@ -446,6 +500,7 @@ def test_all_discrete_combos_build_config(algo_name: str, encoding: str, builder
     _assert_combos_build(algo_name, _enumerate_discrete_combos(builder()))
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "algo_name,encoding,builder",
     [pytest.param(algo, enc, builder, id=f"{algo}_{enc}") for algo, enc, builder in REGISTRY if f"{algo}_{enc}" in _LARGE_SPACES],
@@ -644,8 +699,8 @@ def test_pair_based_algorithms_still_run_pairwise_real_operators(algorithm: str)
 
 
 @pytest.mark.slow
-def test_every_space_over_the_threshold_is_sampled_in_the_fast_tier() -> None:
-    """A space past 100 000 combinations is too large to build in full, so it is listed as large and sampled."""
+def test_every_space_over_the_threshold_is_listed_as_large() -> None:
+    """A space past 100 000 combinations is too large to build in full, so the slow tier samples it."""
     unlisted = [(f"{algo}_{enc}", builder) for algo, enc, builder in REGISTRY if f"{algo}_{enc}" not in _LARGE_SPACES]
     large = {
         name for name, builder in unlisted if sum(1 for _ in itertools.islice(_enumerate_discrete_combos(builder()), 100_001)) > 100_000
