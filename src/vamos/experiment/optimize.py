@@ -15,7 +15,7 @@ from vamos.engine.algorithm.registry import (
     resolve_algorithm,
     resolve_builtin_algorithm,
 )
-from vamos.experiment.time_limit import UNBOUNDED_EVALUATIONS, TimeLimit, parse_time_limit
+from vamos.experiment.time_limit import UNBOUNDED_EVALUATIONS, StopRecorder, TimeLimit, parse_time_limit
 from vamos.experiment.types import CheckpointPayload, LiveVisualization, TerminationSpec
 from vamos.foundation.eval import EvaluationBackend
 from vamos.foundation.eval.backends import resolve_eval_strategy
@@ -198,14 +198,18 @@ def _run_config(
     else:
         backend_name = str(cfg_dict.get("eval_strategy", "serial"))
         backend = resolve_eval_strategy(backend_name)
-    time_limit = None if seconds is None else TimeLimit(seconds, cfg.live_viz)
+    live_viz = cfg.live_viz
+    recorder = StopRecorder(live_viz) if live_viz is not None and callable(getattr(live_viz, "should_stop", None)) else None
+    if recorder is not None:
+        live_viz = recorder
+    time_limit = None if seconds is None else TimeLimit(seconds, live_viz)
     try:
         result = run_fn(
             problem=cfg.problem,
             termination=termination,
             seed=cfg.seed,
             eval_strategy=backend,
-            live_viz=cfg.live_viz if time_limit is None else time_limit,
+            live_viz=live_viz if time_limit is None else time_limit,
             **run_kwargs,
         )
     finally:
@@ -222,6 +226,8 @@ def _run_config(
     }
     if time_limit is not None:
         meta["time_limit_reached"] = time_limit.reached
+    if recorder is not None and recorder.stopped:
+        meta["early_stop"] = "callback"
     return OptimizationResult(result, meta=meta)
 
 

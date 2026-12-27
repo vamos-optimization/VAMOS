@@ -8,7 +8,7 @@ from typing import Literal, cast
 
 from .bundle import inspect_result_bundle
 from .compatibility import compare_current_environment
-from .component_support import component_reconstructability
+from .component_support import EARLY_STOP, component_reconstructability, recorded_early_stop
 from .errors import EnvironmentIncompatibilityError, ReplayUnavailableError, VerificationRequirementError
 from .models import LoadLimits, StoredRun
 from .paths import confined_artifact_path
@@ -105,6 +105,8 @@ def _effective_level(
     determinism = stored.manifest.resolved_spec.get("determinism")
     if not isinstance(determinism, Mapping) or determinism.get("declared") is not True:
         candidates.append("best_effort")
+    if recorded_early_stop(stored.manifest) is not None:
+        candidates.append("manual")
     return cast(ReplayabilityLevel, min(candidates, key=lambda value: _LEVEL_RANK.get(value, 0)))
 
 
@@ -119,6 +121,15 @@ def _effective_reasons(stored: StoredRun, environment_level: str, bundle_status:
     if not _has_mandatory_arrays(stored):
         reasons.append(
             _reason("mandatory_arrays_missing", "$.artifacts[result_bundle].array_contract", "Exact replay requires stored F and X arrays.")
+        )
+    if recorded_early_stop(stored.manifest) is not None:
+        reasons.append(
+            VerificationReason(
+                code="stopped_early",
+                field="$.outcome.termination_reason",
+                message=EARLY_STOP,
+                action="Repeat the run with the same callback or stopping block.",
+            )
         )
     replayability = stored.manifest.get("replayability")
     declared = replayability.get("declared_level") if isinstance(replayability, Mapping) else None

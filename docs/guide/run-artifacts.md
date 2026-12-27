@@ -253,6 +253,22 @@ worker processes start by importing the main module, so a script that calls
 `if __name__ == "__main__":`; see the
 [cookbook recipe](cookbook.md#11-multiprocessing-evaluation).
 
+### Runs that end early
+
+**Development after 1.6.0:** a run that a live callback's `should_stop`, Studio's
+Stop button or the [`stopping.hv_convergence`](../experiment/stopping_and_archive.md)
+block ends before its termination criterion does is recorded with
+`outcome.termination_reason` `callback` or `hv_convergence` and with replayability
+`manual`, for the reason
+`stopped_early`. The resolved configuration does not hold what stopped it, so
+`vamos reproduce` refuses the run before any evaluation; repeat it with the same
+callback or block. After `load_result`, `result.meta["early_stop"]` has the
+reason. A stop at the point where the termination criterion ends the run too does
+not count: the last evaluation of the budget, the last generation of `n_gen` or the
+generation that reaches the target of `hv`. VAMOS 1.6.0 and earlier recorded
+`max_evaluations` and `exact` for these runs, so their replay ran the whole budget
+and did not match.
+
 ## Numerical safety and limits
 
 NPZ loading always uses `allow_pickle=False`. V1 accepts fixed-width boolean,

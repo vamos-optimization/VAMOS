@@ -50,6 +50,50 @@ WALL_CLOCK_TERMINATION = (
     "so it cannot be replayed exactly."
 )
 
+# What can end a run before its termination criterion does: a live callback, or ``stopping.hv_convergence``.
+EARLY_STOP_REASONS = ("callback", "hv_convergence")
+EARLY_STOP = (
+    "A callback or the stopping.hv_convergence block ended the run before its termination criterion. "
+    "The resolved configuration does not hold that stop, so a replay would use the whole budget."
+)
+
+
+def early_stop_reason(reason: object, outcome: Mapping[str, Any], resolved: Mapping[str, Any]) -> str | None:
+    """``reason`` when it ended the run before its termination criterion did, else ``None``.
+
+    ``outcome`` has the ``evaluations`` of the run and, with an ``("hv", ...)`` termination, ``hv_reached``.
+    """
+    if reason not in EARLY_STOP_REASONS:
+        return None
+    # A stop where the criterion ends the run too changes nothing: a replay stops at the same point.
+    budget, evaluations = _evaluation_budget(resolved), outcome.get("evaluations")
+    spent = budget is not None and isinstance(evaluations, int) and evaluations >= budget
+    return None if spent or outcome.get("hv_reached") is True else str(reason)
+
+
+def _evaluation_budget(resolved: Mapping[str, Any]) -> float | None:
+    """The evaluations that the termination allows; ``n_gen`` counts generations of the population size."""
+    termination, population = resolved.get("termination"), resolved.get("population")
+    config = termination.get("config") if isinstance(termination, Mapping) else None
+    if not isinstance(config, Mapping):
+        return None
+    budget, generations = config.get("max_evaluations"), config.get("value")
+    if isinstance(budget, int):
+        return budget
+    size = population.get("initial_size") if isinstance(population, Mapping) else None
+    return generations * size if isinstance(generations, (int, float)) and isinstance(size, int) else None
+
+
+def recorded_early_stop(manifest: RunManifest) -> str | None:
+    """The early stop of a saved run; VAMOS 1.6.0 and earlier recorded ``hv_convergence`` in the metrics alone."""
+    outcome = manifest.get("outcome")
+    if not isinstance(outcome, Mapping):
+        return None
+    reason, metrics = outcome.get("termination_reason"), outcome.get("metrics")
+    if reason not in EARLY_STOP_REASONS and isinstance(metrics, Mapping):
+        reason = metrics.get("termination")
+    return early_stop_reason(reason, {"evaluations": outcome.get("evaluations")}, manifest.resolved_spec)
+
 
 def is_time_limited(resolved: Mapping[str, Any]) -> bool:
     """Whether a resolved spec's termination is the ``max_time`` wall-clock limit."""
