@@ -31,6 +31,7 @@ from vamos.engine.algorithm.components.hooks import (
 )
 from vamos.engine.algorithm.components.termination import capped_offspring_size
 from vamos.engine.algorithm.components.utils import variation_operator_label
+from vamos.engine.archive.resume import archive_checkpoint_extra
 from vamos.foundation.constraints.utils import compute_violation
 from vamos.foundation.eval import EvaluationResult
 from vamos.foundation.kernel import default_kernel
@@ -113,6 +114,7 @@ def _finish_run(st: MOEADState, kernel: Any, hv_reached: bool, live_cb: Any | No
             "live_evals": st.live_evals,
             **({"subproblem_update_criterion": st.subproblem_update.state()} if st.subproblem_update is not None else {}),
             **({"nadir_front": st.nadir_front, "nadir_front_cv": st.nadir_front_cv} if st.nadir_front is not None else {}),
+            **archive_checkpoint_extra(st.archive_manager),
         },
     }
     finalize_genealogy(result, st, kernel)

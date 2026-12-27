@@ -202,6 +202,15 @@ logged a warning and started a fresh run instead. It also restored archives
 without their constraint values, so those rows counted as feasible, and a
 default MOEA/D run drifted from the uninterrupted one after resuming.
 
+**Development after 1.6.0:** the external archive continues exactly too: a
+resumed run returns the same archived solutions, in the same order, as the
+uninterrupted one. VAMOS 1.6.0 and earlier offered the checkpoint's population
+to the archive before the archived solutions, which changed their order and,
+in an archive with a capacity, sometimes the solutions that it kept. It happened
+mostly in MOEA/D; the population was not affected. The checkpoint also
+keeps the state of the random generator of `ref_dirs` pruning. A checkpoint of an
+earlier version still resumes; its `ref_dirs` pruning starts again from its seed.
+
 **VAMOS 1.2.0:** the resumed run's `max_evaluations` is its total
 budget, the checkpoint's evaluations included: resuming a 1000-evaluation
 checkpoint with `max_evaluations=2000` adds 1000 evaluations. A budget below

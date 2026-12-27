@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any, cast
 import numpy as np
 
 from vamos.engine.algorithm.components.hooks import live_should_stop
+from vamos.engine.archive.resume import archive_checkpoint_extra
 from vamos.engine.hooks.live_viz import LiveVisualization
 from vamos.foundation.eval.backends import EvaluationBackend
 
@@ -188,6 +189,7 @@ def _checkpoint_extra(st: Any) -> dict[str, Any]:
     extra: dict[str, Any] = {"step": st.step, "replacements": st.replacements}
     if st.constraint_handling is not None:
         extra["constraint_handling"] = st.constraint_handling.state()
+    extra.update(archive_checkpoint_extra(st.archive_manager))
     return extra
 
 
