@@ -1096,7 +1096,8 @@ regenerates the files marked as regenerated.
 | `cec2009_uf9` | Regenerated: 5111 points of UF9's two planar pieces, `sum(f) = 1` with `f1 <= (1 - f3)/4` or `f1 >= 3(1 - f3)/4` |
 | `mw1`–`mw3`, `mw5`–`mw7` | Unchanged; within a mean distance of 0.0085 of pymoo 0.6.2's fronts |
 | `hpa201_0`–`hpa901_2` | **VAMOS 1.5.3:** Namura's approximated fronts (`igd_reference_points/n=4`, commit `3524115`) without their header and index column, under `LICENSE-hpa.txt` |
-| `binh2`, `golinski`, `osyczka2`, `water`, `car_side_impact` | jMetal's fronts (commit `1e4b83cae6`), under `LICENSE-jmetal.txt` |
+| `binh2`, `golinski`, `water`, `car_side_impact` | jMetal's fronts (commit `1e4b83cae6`), under `LICENSE-jmetal.txt` |
+| `osyczka2` | **Development after 1.6.0:** regenerated, 1000 points spaced evenly along the exact front, as VAMOS evaluates the five pieces of its Pareto set; 1.6.0 and earlier packaged jMetal's approximation (see the note on Osyczka2's front) |
 | `srinivas`, `constrex`, `tanaka` | Regenerated: the feasible, non-dominated designs of the Pareto-set pieces and the constraint boundaries that hold the front, as VAMOS evaluates them, 1000 points. jMetal's samples have dominated points: 310 of Srinivas's 3794 are dominated by another of its points or by a random feasible design, and 774 by those or by the new sample |
 | `mw4`, `mw8`, `mw14` (`.2d` and `.3d`), `mw9`–`mw13` | jMetal's fronts (`resources/referenceFronts` at commit `1e4b83cae6`), under `LICENSE-jmetal.txt`; jMetal's MW problems are VAMOS's, which the reference values check |
 | `cec2009_cf2`–`cec2009_cf10` | jMetal's fronts (`resources/referenceFronts` at commit `1e4b83cae6`), under `LICENSE-jmetal.txt`; a feasible design on the Pareto set reaches every point. CF4 and CF5, CF6 and CF7, and CF9 and CF10 share their fronts |
@@ -1153,6 +1154,12 @@ Notes on the table:
     augmented achievement function;
   - keeps the polished designs that stay non-dominated, and spreads the
     packaged points by farthest-point selection.
+- **Osyczka2's front:** its Pareto set has five pieces, always with
+  `x4 = x6 = 0` (Deb, 2001), so the front is known exactly. The front of VAMOS
+  1.6.0 and earlier, jMetal's, approximated it: 357 of its 570 points lay above the
+  exact front by more than 0.1 % of the range of `f2`, and the worst by 1.5 %.
+  A good run could therefore score better than the reference. IGD, IGD+, epsilon
+  and normalized hypervolume computed against the two files differ.
 - **jMetal's ZXH-CF fronts:** only CF7's lies on the feasible front. The
   others approximate it, so VAMOS generates all sixteen. Their mean distance
   to VAMOS's samples is 3e-3 to 7e-3. On the Pareto set `S = 1`
