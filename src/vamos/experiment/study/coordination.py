@@ -89,6 +89,8 @@ def coordination_path(root: Path, *parts: str) -> Path:
 
 def _is_junction(path: Path) -> bool:
     """Whether ``path`` is a Windows junction, a link that ``is_symlink()`` does not report."""
+    if sys.platform != "win32":  # Junctions, and the constant of their reparse tag, exist only on Windows.
+        return False
     try:
         tag = getattr(os.lstat(path), "st_reparse_tag", 0)
     except OSError:
