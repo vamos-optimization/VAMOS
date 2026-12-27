@@ -26,8 +26,19 @@ from vamos.foundation.problem.registry import make_problem_selection
 BUDGET = 600
 SEED = 3
 # A population each lattice-based algorithm accepts for the problem's objectives.
-POPULATIONS = {"zdt1": 40, "dtlz2": 91}
+POPULATIONS = {"zdt1": 40, "dtlz2": 91, "bin_knapsack": 40, "int_alloc": 40, "kroa100": 40, "mixed_design": 40}
 ALGORITHMS = sorted(vamos.algorithms.available_algorithms())
+ENCODINGS = {
+    "zdt1": "real",
+    "dtlz2": "real",
+    "bin_knapsack": "binary",
+    "int_alloc": "integer",
+    "kroa100": "permutation",
+    "mixed_design": "mixed",
+}
+# Algorithms for real variables only, or for real and mixed ones.
+REAL_ONLY = {"gde3", "pps", "top"}
+REAL_AND_MIXED = {"smpso"}
 
 # A value that depends on the problem, such as a lattice's divisions, or on the installation.
 VARIES = "varies"
@@ -110,7 +121,7 @@ def _resolved_spec(problem: str, algorithm: str, config: Mapping[str, object]) -
             n_obj_requested=None,
             n_var=selection.n_var,
             n_obj=selection.n_obj,
-            encoding="real",
+            encoding=ENCODINGS[problem],
             algorithm_requested=algorithm,
             algorithm=algorithm,
             algorithm_config=config,
@@ -151,9 +162,15 @@ def test_every_built_in_algorithm_has_an_entry() -> None:
     assert set(KNOWN_DIFFERENCES) == set(ALGORITHMS)
 
 
-@pytest.mark.parametrize("problem", sorted(POPULATIONS))
-@pytest.mark.parametrize("algorithm", ALGORITHMS)
-def test_cli_and_optimize_resolve_the_same_config(problem: str, algorithm: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def _supports(algorithm: str, problem: str) -> bool:
+    encoding = ENCODINGS[problem]
+    return encoding == "real" or (algorithm not in REAL_ONLY and (encoding == "mixed" or algorithm not in REAL_AND_MIXED))
+
+
+@pytest.mark.parametrize(
+    ("algorithm", "problem"), [(name, problem) for name in ALGORITHMS for problem in sorted(POPULATIONS) if _supports(name, problem)]
+)
+def test_cli_and_optimize_resolve_the_same_config(algorithm: str, problem: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     cli = _flat(_resolved_spec(problem, algorithm, _cli_config(problem, algorithm, tmp_path, monkeypatch)))
     api = _flat(_resolved_spec(problem, algorithm, _api_config(problem, algorithm, monkeypatch)))
 
