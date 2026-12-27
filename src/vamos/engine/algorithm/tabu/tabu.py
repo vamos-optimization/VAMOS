@@ -64,15 +64,16 @@ class Tabu(TrajectoryAlgorithm[TabuState]):
         super().__init__(self._config.to_dict(), kernel)
 
     def _first_state(self, problem: ProblemProtocol, rng: np.random.Generator, budget: int) -> TabuState:
-        self.cfg = self._config.for_problem(problem).to_dict()
-        neighborhood, shortest, longest = self.cfg["neighborhood"], self.cfg["tenure_min"], self.cfg["tenure_max"]
+        config: dict[str, Any] = self._config.for_problem(problem).to_dict()
+        self.cfg = config
+        neighborhood, shortest, longest = config["neighborhood"], config["tenure_min"], config["tenure_max"]
         if shortest is None:
             shortest, longest = default_tenures(neighborhood, int(problem.n_var))
         search = TabuSearch(
             problem,
             neighborhood,
             (shortest, longest),
-            age=self.cfg["aspiration_age"],
+            age=config["aspiration_age"],
             kernel=self.kernel,
             eval_strategy=self._strategy,
         )
