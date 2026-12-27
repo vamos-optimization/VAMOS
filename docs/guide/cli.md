@@ -350,7 +350,11 @@ Key flags
 - `--selection-pressure`, `--external-archive-size`
 - `--eval-strategy`: serial | multiprocessing (with `--n-workers`) | dask (Experimental; with `--dask-address`, see [Dask](../scaling/dask.md))
 - `--live-viz` with `--live-viz-interval`, `--live-viz-max-points`
-- `--plot`: save Pareto front plots after runs
+- `--plot`: save Pareto front plots after runs, as `pareto_front_<date>-<time>.png`
+  in the problem's folder of `--output-root`. **Development after 1.6.0:** it works
+  with Matplotlib 3.9 or later; in VAMOS 1.6.0 and earlier, `--plot` and
+  `vamos quickstart`, which plots unless `--no-plot` is given, saved the runs and
+  then failed with `AttributeError`
 - Variation overrides per algorithm (examples):
   - `--nsgaii-crossover sbx --nsgaii-crossover-prob 1.0 --nsgaii-mutation polynomial --nsgaii-mutation-prob 1/n`
   - `--moead-crossover sbx --moead-mutation polynomial --moead-aggregation pbi`
