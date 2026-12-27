@@ -115,6 +115,9 @@ class HVConvergenceMonitor:
     Algorithm-agnostic monitor: you feed (evals, hv) samples; it returns stop decisions.
     Logging is done by caller using `trace_rows()`.
 
+    The decision counts the samples from the first positive hypervolume on. Before it no point
+    dominates the reference point, so the hypervolume says nothing about the progress of the run.
+
     The bootstrap of ``confidence`` draws from a ``numpy.random.Generator`` seeded with
     ``cfg.rng_seed`` or, when it is ``None``, with the stream derived from ``run_seed``.
     """
@@ -131,6 +134,7 @@ class HVConvergenceMonitor:
         self.cfg = cfg
         self._evals: list[int] = []
         self._hv: list[float] = []
+        self._start: int | None = None  # index of the first positive sample
         self._bad_streak: int = 0
         self._stopped: bool = False
         # An explicit seed may be negative, as validation allows; NumPy needs it reduced, as derived_seed does.
@@ -147,8 +151,13 @@ class HVConvergenceMonitor:
         # Only check every_k rhythm in terms of evals increments when caller follows the contract;
         # we still allow decisions whenever enough points exist.
         idx = len(self._hv) - 1
-        if len(self._hv) < self.cfg.min_points:
-            return HVDecision(False, "warming_up", evals, hv, None, {"points": len(self._hv)})
+        if self._start is None:
+            if not hv > 0.0:
+                return HVDecision(False, "outside_reference_point", evals, hv, None, {"points": 0})
+            self._start = idx
+        points = len(self._hv) - self._start
+        if points < self.cfg.min_points:
+            return HVDecision(False, "warming_up", evals, hv, None, {"points": points})
 
         delta = self._window_delta(idx)
 
@@ -234,11 +243,11 @@ class HVConvergenceMonitor:
         return self._hv[idx] - self._hv[idx - self.cfg.window]
 
     def _recent_window_deltas(self, idx: int) -> list[float]:
-        # collect deltas over last 'window' checks
+        # collect deltas over last 'window' checks, between samples that count
         W = self.cfg.window
         deltas = []
         # We define a delta at j as hv[j] - hv[j-W]
-        for j in range(max(W, idx - W + 1), idx + 1):
+        for j in range(max((self._start or 0) + W, idx - W + 1), idx + 1):
             d = self._hv[j] - self._hv[j - W]
             if not math.isnan(d):
                 deltas.append(d)

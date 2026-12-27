@@ -79,6 +79,14 @@ Notes:
   `reference_point` in the stopping metadata; later points outside it count as
   zero. VAMOS 1.1.0 and earlier recomputed it from every sample, so the series
   was not comparable and convergence was declared too early.
+- **Development after 1.6.0:** the decision counts the samples from the first
+  positive hypervolume on. While no point dominates `ref_point` the hypervolume
+  is 0 and the reason recorded in the trace is `outside_reference_point`. VAMOS
+  1.6.0 and earlier counted those samples as a lack of improvement, so a run that
+  starts far from `ref_point` stopped before it got there: with the block above,
+  100 solutions and 25,000 evaluations, NSGA-II stopped on ZDT4 after 5,700
+  evaluations with `converged_hv`. A run that never dominates `ref_point` uses
+  its whole budget.
 - The trace uses the hook archive when enabled, otherwise the observed objective
   vectors. Sampling occurs at generation/checkpoint boundaries; `every_k` is a
   sampling interval, not a request for extra objective evaluations.
