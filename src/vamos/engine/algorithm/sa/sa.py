@@ -102,15 +102,16 @@ class SA(TrajectoryAlgorithm[SAState]):
         return result
 
     def _first_state(self, problem: ProblemProtocol, rng: np.random.Generator, budget: int) -> SAState:
-        self.cfg = self._config.for_problem(problem).to_dict()
-        walk = MetropolisWalk(problem, self.cfg["neighborhood"], kernel=self.kernel, eval_strategy=self._strategy)
+        config: dict[str, Any] = self._config.for_problem(problem).to_dict()
+        self.cfg = config
+        walk = MetropolisWalk(problem, config["neighborhood"], kernel=self.kernel, eval_strategy=self._strategy)
         first, fields = self._start(problem, rng, budget)
         walk.start(first.x, first.objective, first.constraints)
         st = SAState(**fields, walk=walk, first=first)
         if walk.size == 0:  # A solution without neighbours: every evaluation takes another one.
             st.restarting = True
-        elif self.cfg["initial_temperature"] is not None:
-            self._anneal(st, self.cfg["initial_temperature"])
+        elif config["initial_temperature"] is not None:
+            self._anneal(st, config["initial_temperature"])
         return st
 
     def _step(self, problem: ProblemProtocol) -> bool:
