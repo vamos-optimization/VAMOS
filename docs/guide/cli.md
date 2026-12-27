@@ -654,13 +654,16 @@ In `lab/wilcoxon/Wilcoxon-<indicator>.csv`, each cell holds one character per
 problem, from a rank-sum test of the row algorithm against the column
 algorithm: `+` means the row algorithm is significantly better, `o`
 significantly worse, and `-` no significant difference. There, unlike in the
-LaTeX tables, `-` does not mean worse.
+LaTeX tables, `-` does not mean worse. The problems are in the order in which
+they first appear in `lab/QualityIndicatorSummary.csv`.
 
 **Development after 1.6.0:** the direction comes from the statistic of the test,
 as in the LaTeX tables. VAMOS 1.6.0 and earlier compared the medians, which can
 tie or point the other way when the test is significant. A tie, for example when
 both algorithms end more than half of their runs without feasible solutions, was
-always written as `+`.
+always written as `+`. A `?` marks a problem in which one of the two algorithms
+has no value of the indicator. Earlier versions wrote nothing there, so the
+marks of the following problems moved one place to the left.
 
 Tuning quick notes (`vamos tune`)
 ---------------------------------

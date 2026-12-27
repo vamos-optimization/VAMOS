@@ -49,9 +49,12 @@ def write_summary_tables(summary: Any, output_dir: Path) -> dict[str, Path]:
 def _comparison_mark(row: Any, column: Any, *, higher: bool, alpha: float) -> str:
     """``+`` when the row's runs are significantly better than the column's, ``o`` when worse, and ``-`` otherwise.
 
+    ``?`` stands for a problem without results of one of them, so that every cell has one mark per problem.
     The U statistic of the test gives the direction, as in the LaTeX tables. The medians can tie, or
     point the other way, when the test is significant.
     """
+    if row.empty or column.empty:
+        return "?"
     u_row, p_value = rank_sum_test(row, column)
     u_equal = len(row) * len(column) / 2
     if p_value <= alpha and u_row != u_equal:
@@ -87,9 +90,6 @@ def write_wilcoxon_tables(summary: Any, output_dir: Path, *, alpha: float = 0.05
                         ]
                         data1 = df1["IndicatorValue"]
                         data2 = df2["IndicatorValue"]
-                        if data1.empty or data2.empty:
-                            line.append("")
-                            continue
                         line.append(_comparison_mark(data1, data2, higher=higher_is_better(indicator), alpha=alpha))
                     wilcoxon_rows.append("".join(line))
             if len(wilcoxon_rows) < len(algorithms):
