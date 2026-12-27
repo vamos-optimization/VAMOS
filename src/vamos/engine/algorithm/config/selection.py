@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from vamos.foundation.checks import check_finite, check_options, did_you_mean
+from vamos.foundation.checks import check_finite, check_options, check_positive_int, did_you_mean
 from vamos.foundation.exceptions import ConfigurationError
 
-from .validation import _check_positive_int, operator_pair
+from .validation import operator_pair
 
 #: The parent selections and the option of each one, with its default.
 #:
@@ -44,7 +44,7 @@ def parent_selection(selection: object, algorithm: str, *, methods: tuple[str, .
     check_options(f"{method} selection", options, (name,) if name else ())
     value = options.get(name, default)
     if name == "size":
-        _check_positive_int("selection 'tournament' parameter size", value)
+        check_positive_int("selection 'tournament' parameter size", value)
     elif name == "temperature":
         check_finite("selection 'boltzmann' parameter temperature", value, minimum=0.0, strict=True)
     elif name == "sp":

@@ -8,6 +8,8 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
+import numpy as np
+
 from vamos.engine.operators.impl.integer import (
     creep_mutation,
     gaussian_integer_mutation,
@@ -15,7 +17,7 @@ from vamos.engine.operators.impl.integer import (
     integer_sbx_crossover,
 )
 from vamos.engine.operators.impl.mixed import mixed_crossover, mixed_mutation
-from vamos.foundation.checks import check_finite, check_options
+from vamos.foundation.checks import check_finite, check_options, check_positive_int
 
 #: MOEA/D's DE crossover.
 DE_CROSSOVER_OPTIONS = ("cr", "f", "scheme", "base", "CR", "F")
@@ -69,11 +71,39 @@ _DISCRETE_OPTIONS: dict[Callable[..., Any], tuple[str, ...]] = {
         *_MIXED_LAYOUT,
     ),
 }
+# The options that are integers of at least 1, and the domain of the other numbers. The configuration
+# checks ``prob``, which can also be an expression such as "1/n".
+_COUNTS = ("step", "int_mutation_step")
+_DOMAINS: dict[str, dict[str, Any]] = {
+    "eta": {"minimum": 0.0},
+    "sigma": {"minimum": 0.0},
+    "perm_crossover_prob": {"minimum": 0.0, "maximum": 1.0},
+    "real_crossover_prob": {"minimum": 0.0, "maximum": 1.0},
+    "int_crossover_prob": {"minimum": 0.0, "maximum": 1.0},
+    "cat_crossover_prob": {"minimum": 0.0, "maximum": 1.0},
+    "int_crossover_eta": {"minimum": 0.0},
+    "perm_mutation_prob": {"minimum": 0.0, "maximum": 1.0},
+    "real_mutation_prob": {"minimum": 0.0, "maximum": 1.0},
+    "int_mutation_prob": {"minimum": 0.0, "maximum": 1.0},
+    "cat_mutation_prob": {"minimum": 0.0, "maximum": 1.0},
+    "real_mutation_sigma_factor": {"minimum": 0.0},
+    "real_mutation_eta": {"minimum": 0.0, "strict": True},
+    "int_mutation_eta": {"minimum": 0.0, "strict": True},
+}
 
 
 def check_discrete_options(kind: str, method: str, operator: Callable[..., Any], params: Mapping[str, Any]) -> None:
-    """Raise ``ConfigurationError`` for an option that a discrete or mixed ``operator`` does not take."""
+    """Raise ``ConfigurationError`` for an option that a discrete or mixed ``operator`` does not take, or an impossible value."""
     check_options(f"{method} {kind}", params, ("prob", *_DISCRETE_OPTIONS.get(operator, ())))
+    for key, value in params.items():
+        field = f"{method} {kind} {key}"
+        if key in _COUNTS:
+            check_positive_int(field, value)
+        elif key in _DOMAINS:
+            check_finite(field, value, **_DOMAINS[key])
+        elif key == "real_mutation_sigma" and value is not None:  # one for all the variables, or one per variable
+            for sigma in np.atleast_1d(value).tolist():
+                check_finite(field, sigma, minimum=0.0)
 
 
 def check_de_options(method: str, params: Mapping[str, Any]) -> None:

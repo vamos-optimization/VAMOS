@@ -5,7 +5,7 @@ from __future__ import annotations
 import difflib
 import math
 from collections.abc import Iterable, Sequence
-from numbers import Real
+from numbers import Integral, Real
 
 from vamos.foundation.exceptions import ConfigurationError
 
@@ -28,10 +28,19 @@ def check_finite(field: str, value: object, *, minimum: float, maximum: float = 
     number = float(value) if isinstance(value, Real) and not isinstance(value, bool) else math.nan
     below = number <= minimum if strict else number < minimum
     if not math.isfinite(number) or below or number > maximum:
-        bound = f"> {minimum:g}" if strict else f">= {minimum:g}"
-        domain = f"in [{minimum:g}, {maximum:g}]" if math.isfinite(maximum) else f"finite and {bound}"
+        if math.isfinite(maximum):
+            domain = f"in {'(' if strict else '['}{minimum:g}, {maximum:g}]"
+        else:
+            domain = f"finite and {'>' if strict else '>='} {minimum:g}" if math.isfinite(minimum) else "finite"
         raise ConfigurationError(f"{field} must be {domain}; got {value!r}.")
     return number
 
 
-__all__ = ["check_finite", "check_options", "did_you_mean"]
+def check_positive_int(field: str, value: object) -> int:
+    """``value`` as an int, or raise unless it is an integer of at least 1."""
+    if isinstance(value, bool) or not isinstance(value, Integral) or int(value) < 1:
+        raise ConfigurationError(f"{field} must be a positive integer; got {value!r}.")
+    return int(value)
+
+
+__all__ = ["check_finite", "check_options", "check_positive_int", "did_you_mean"]

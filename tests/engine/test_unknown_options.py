@@ -210,7 +210,7 @@ def test_a_discrete_operator_rejects_an_option_that_it_does_not_take(build: Any,
 
 def test_the_mixed_operators_take_every_segment_setting() -> None:
     for operator, keys in ((mixed_crossover, CUSTOM_CROSSOVER_KEYS), (mixed_mutation, CUSTOM_MUTATION_KEYS)):
-        check_discrete_options("mutation", "mixed", operator, dict.fromkeys(keys))
+        check_discrete_options("mutation", "mixed", operator, dict.fromkeys(keys, 1))
 
 
 def test_the_operators_check_their_options_without_a_configuration() -> None:

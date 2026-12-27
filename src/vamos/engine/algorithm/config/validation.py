@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from numbers import Integral
 from typing import Any, Literal
 
-from vamos.foundation.checks import check_finite, did_you_mean
+from vamos.foundation.checks import check_finite, check_positive_int, did_you_mean
 from vamos.foundation.exceptions import ConfigurationError
 
 _IBEA_EPSILON_NAMES = ("eps", "epsilon", "additive_epsilon")
@@ -40,11 +39,6 @@ def normalize_ibea_kappa(value: object) -> float:
     return check_finite("kappa", value, minimum=0.0, strict=True)
 
 
-def _check_positive_int(field: str, value: object) -> None:
-    if isinstance(value, bool) or not isinstance(value, Integral) or int(value) < 1:
-        raise ConfigurationError(f"{field} must be a positive integer; got {value!r}.")
-
-
 def _check_operator_params(field: str, method: str, params: dict[str, Any]) -> None:
     from vamos.engine.variation.helpers import resolve_prob_expression
 
@@ -61,7 +55,7 @@ def _check_operator_params(field: str, method: str, params: dict[str, Any]) -> N
         if params.get(key) is not None:
             check_finite(f"{field} '{method}' parameter {key}", params[key], minimum=0.0, strict=True)
     if field == "selection" and method.strip().lower() == "tournament" and "size" in params:
-        _check_positive_int("selection 'tournament' parameter size", params["size"])
+        check_positive_int("selection 'tournament' parameter size", params["size"])
 
 
 def _check_aggregation(method: str, params: dict[str, Any]) -> None:
@@ -98,10 +92,10 @@ def validate_config_fields(config: Any, fields: dict[str, Any]) -> None:
     """Raise ``ConfigurationError`` for the first field of ``config`` outside its domain."""
     for name in _POSITIVE_INT_FIELDS:
         if name in fields:
-            _check_positive_int(name, getattr(config, name))
+            check_positive_int(name, getattr(config, name))
     for name in _OPTIONAL_POSITIVE_INT_FIELDS:
         if name in fields and getattr(config, name) is not None:
-            _check_positive_int(name, getattr(config, name))
+            check_positive_int(name, getattr(config, name))
     for name, bounds in _FINITE_FIELDS.items():
         if name in fields:
             check_finite(name, getattr(config, name), **bounds)

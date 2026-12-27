@@ -748,6 +748,20 @@ default probability. NSGA-II, IBEA, AGE-MOEA and RVEA build their operators
 after they evaluate the initial population, and the other algorithms before.
 The real-coded operators already rejected unknown options.
 
+The operators also check their values, where VAMOS 1.6.0 ran an impossible one
+as another value or took steps without a meaning:
+
+| Values | Domain | Examples that ran |
+| --- | --- | --- |
+| SBX's `prob_var`, `whole_arithmetic`'s `alpha`, the `uniform` mutation's `perturb`, and the probabilities of the mixed segments, such as `real_mutation_prob` | [0, 1] | `perturb=2` ran as 1; `real_mutation_prob=7` as 1, and `nan` as 0 |
+| `alpha` and `beta` of the BLX crossovers, `laplace`'s `b`, `fuzzy`'s `d`, `de`'s `F`, `simplex`'s `epsilon`, and every `sigma`, `gamma`, `zeta`, `scale` and `perturbation` | finite, at least 0 | `blx_alpha` with `alpha=-1` |
+| `levy_flight`'s `beta` | (0, 2] | `beta=5` |
+| `power_law`'s `index`, `real_mutation_eta` and `int_mutation_eta` | finite, above 0 | `index=inf` mutated nothing |
+| `creep`'s `step` and `int_mutation_step` | an integer of at least 1 | `step=0` mutated nothing |
+
+A setting of a mixed segment is checked even when the segment runs another
+operator. Numbers written as text, such as `alpha="0.5"`, are rejected too.
+
 For a measured first-call/subsequent-call example, follow [Measure backend performance](../tutorials/measure-performance.md).
 
 ## Comparative benchmarking
