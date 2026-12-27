@@ -16,10 +16,11 @@ def double_bridge(x: IntArray, rng: np.random.Generator) -> IntArray:
 
     It is the move of O. Martin, S. W. Otto and E. W. Felten, "Large-step Markov chains for the traveling salesman
     problem," Complex Systems, vol. 5, no. 3, pp. 299-326, 1991, with every choice of four edges equally likely. The
-    order A, C, B, D, often given for it, keeps the edge from D to A, so it changes only three.
+    order A, C, B, D, often given for it, keeps the edge from D to A, so it changes only three. A tour of fewer than four
+    cities, which has no four edges to cut, stays as it is.
     """
     if x.shape[0] < 4:
-        raise ValueError(f"The double bridge needs at least 4 cities, got {x.shape[0]}.")
+        return x.copy()
     # Cut k is the edge after position k; A is what remains outside the cuts, around the end of the array.
     first, second, third, fourth = np.sort(rng.choice(x.shape[0], size=4, replace=False)) + 1
     return np.concatenate([x[:first], x[third:fourth], x[second:third], x[first:second], x[fourth:]])

@@ -28,6 +28,19 @@ class WholeTour(TourLengthProblem):
         return None
 
 
+class Assignment(Problem):
+    """The cost of giving the item ``x[i]`` to the place ``i``: every position matters, the first one too."""
+
+    def __init__(self, n_var: int, seed: int = 0) -> None:
+        self.n_var, self.n_obj, self.xl, self.xu, self.encoding = n_var, 1, 0, n_var - 1, "permutation"
+        self.costs = np.random.default_rng(seed).uniform(0.0, 100.0, (n_var, n_var))
+        self.evaluated = 0
+
+    def objectives(self, X: np.ndarray) -> np.ndarray:
+        self.evaluated += X.shape[0]
+        return self.costs[np.arange(self.n_var), X].sum(axis=1)
+
+
 class Knapsack(Problem):
     """Maximize a value (minimize its opposite) within a weight limit."""
 
@@ -90,10 +103,11 @@ def test_the_double_bridge_cuts_any_four_edges_with_the_same_probability() -> No
     assert min(counts.values()) > 880 and max(counts.values()) < 1120  # 1000 each, with a deviation of 31.
 
 
-def test_the_double_bridge_needs_four_cities() -> None:
+def test_the_double_bridge_leaves_a_tour_without_four_edges_as_it_is() -> None:
     assert sorted(double_bridge(np.arange(4), np.random.default_rng(0))) == [0, 1, 2, 3]
-    with pytest.raises(ValueError, match="at least 4 cities"):
-        double_bridge(np.arange(3), np.random.default_rng(0))
+    tour = np.arange(3)
+    other = double_bridge(tour, np.random.default_rng(0))
+    assert other.tolist() == [0, 1, 2] and other is not tour
 
 
 def test_the_strength_of_swaps_and_bit_flips() -> None:
@@ -108,6 +122,71 @@ def test_the_strength_of_swaps_and_bit_flips() -> None:
 
 
 # The search.
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_the_default_moves_reach_every_position_of_a_permutation(seed: int) -> None:
+    problem = Assignment(6)
+    best = problem.objectives(np.array(list(itertools.permutations(range(6))))).min()
+
+    result = vamos.optimize(problem, algorithm="ils", max_evaluations=4000, seed=seed, engine="numpy")
+
+    assert result.F[0, 0] == best
+
+
+def test_the_default_moves_are_those_of_the_problem() -> None:
+    class Swapped(TourLengthProblem):
+        def incremental(self, neighborhood: str) -> Any:
+            return super().incremental("two_opt") if neighborhood == "swap" else None
+
+    tour, swapped = TourLengthProblem(coordinates=_cities(8)), Swapped(coordinates=_cities(8))
+    for problem, moves, change in (
+        (tour, "two_opt", ("double_bridge", {})),
+        (swapped, "swap", ("swap", {"strength": 3})),
+        (WholeTour(coordinates=_cities(8)), "swap", ("swap", {"strength": 3})),
+        (Knapsack(8), "bit_flip", ("bit_flip", {"strength": 3})),
+    ):
+        config = ILSConfig().for_problem(problem)
+        assert (config.neighborhood, config.perturbation) == (moves, change)
+        assert config.for_problem(tour) is config
+
+    assert ILSConfig(perturbation=("swap", {"strength": 1})).for_problem(tour) == ILSConfig(
+        "two_opt", perturbation=("swap", {"strength": 1})
+    )
+    # Without a change of its own, a configuration gets the one that goes with its moves.
+    assert ILSConfig("insertion").perturbation == ("swap", {"strength": 3})
+    assert ILSConfig("two_opt").perturbation == ("double_bridge", {})
+
+
+def test_one_algorithm_takes_the_moves_of_each_problem_it_runs() -> None:
+    algorithm = ILS({}, NumPyKernel())
+    for problem in (TourLengthProblem(coordinates=_cities(8)), Assignment(6), Knapsack(8)):
+        fresh = ILS({}, NumPyKernel()).run(problem, ("max_evaluations", 500), seed=2)
+        again = algorithm.run(problem, ("max_evaluations", 500), seed=2)
+        np.testing.assert_array_equal(again["X"], fresh["X"])
+
+
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_it_runs_with_fewer_than_four_items(n: int) -> None:
+    for problem in (TourLengthProblem(coordinates=_cities(n)), Assignment(n)):
+        for config in ({}, {"perturbation": ("double_bridge", {})}, {"neighborhood": "insertion"}):
+            assert _run(problem, 50, **config)["evaluations"] == 50
+    problem = Assignment(n)
+    best = problem.objectives(np.array(list(itertools.permutations(range(n))))).min()
+    assert _run(problem, 50)["F"][0, 0] == best
+
+
+def test_whole_solutions_are_evaluated_one_by_one_between_two_checks_of_the_stop_conditions() -> None:
+    problem = Assignment(40)
+
+    class Stopper(NoOpLiveVisualization):
+        def should_stop(self) -> bool:
+            return problem.evaluated >= 30
+
+    # The first descent alone needs hundreds of evaluations.
+    result = vamos.optimize(problem, algorithm="ils", max_evaluations=5000, seed=1, engine="numpy", live_viz=Stopper())
+
+    assert problem.evaluated == result.data["evaluations"] == 30
 
 
 @pytest.mark.parametrize("improvement", ["first", "best"])
@@ -174,16 +253,18 @@ def test_every_way_of_evaluating_gives_the_same_run(rounded: bool, improvement: 
     cities = _cities(20)
     problem = TourLengthProblem(coordinates=cities, rounded=rounded)
     whole = WholeTour(coordinates=cities, rounded=rounded)
-    expected = _run(whole, 4000, improvement=improvement)
+    # The moves are given: without them, the tours evaluated whole would get swaps.
+    config = {"neighborhood": "two_opt", "improvement": improvement}
+    expected = _run(whole, 4000, **config)
 
-    asked = ILS({"improvement": improvement}, NumPyKernel())
+    asked = ILS(config, NumPyKernel())
     asked.initialize(problem, ("max_evaluations", 4000), seed=1)
     while not asked.should_terminate():
         asked.tell(SerialEvalBackend().evaluate(asked.ask(), problem))
 
     for result in (
-        _run(problem, 4000, improvement=improvement),
-        _run(problem, 4000, NumbaKernel(), improvement=improvement),
+        _run(problem, 4000, **config),
+        _run(problem, 4000, NumbaKernel(), **config),
         asked.result(),
     ):
         np.testing.assert_array_equal(result["X"], expected["X"])
@@ -274,7 +355,8 @@ def test_a_study_plans_it_next_to_an_algorithm_with_a_population() -> None:
     spec = vamos.StudySpec(
         problems=["tsp_kroa100"], algorithms=["ils", "nsgaii"], seeds=[1], max_evaluations=300, pop_size=20, engine="numpy"
     )
-    specs = [task.resolved_run_spec for task in vamos.plan_study(spec).plan.tasks]
+    tasks = sorted(vamos.plan_study(spec).plan.tasks, key=lambda task: task.plan_index)
+    specs = [task.resolved_run_spec for task in tasks]
 
     assert [resolved["population"]["initial_size"] for resolved in specs] == [1, 20]
     assert "/pop_size" not in {item["field"] for item in specs[0]["defaults_applied"]}
@@ -284,7 +366,7 @@ def test_a_study_plans_it_next_to_an_algorithm_with_a_population() -> None:
 
 
 def test_the_default_of_each_encoding() -> None:
-    assert ILSConfig.default().to_dict()["perturbation"] == ("double_bridge", {})
+    assert ILSConfig.default() == ILSConfig() and ILSConfig().neighborhood is ILSConfig().perturbation is None
     binary = ILSConfig.default("binary")
     assert (binary.neighborhood, binary.perturbation) == ("bit_flip", ("bit_flip", {"strength": 3}))
     built = (
@@ -302,8 +384,8 @@ def test_the_default_of_each_encoding() -> None:
         ({"perturbation": ("double_bridge", {"strength": 2})}, "does not take strength"),
         ({"perturbation": ("swap", {"strength": 0})}, "positive integer"),
         ({"perturbation": ("shake", {})}, "must be one of"),
-        ({"perturbation": ("bit_flip", {})}, "changes binary ones"),
-        ({"neighborhood": "bit_flip"}, "moves binary solutions"),
+        ({"neighborhood": "two_opt", "perturbation": ("bit_flip", {})}, "changes binary ones"),
+        ({"neighborhood": "bit_flip", "perturbation": ("double_bridge", {})}, "moves binary solutions"),
     ],
 )
 def test_wrong_settings_are_rejected(config: dict[str, Any], message: str) -> None:
@@ -317,4 +399,6 @@ def test_ils_needs_one_objective_and_its_encodings() -> None:
     with pytest.raises(ConfigurationError, match="permutation and binary variables"):
         vamos.optimize("sphere", algorithm="ils", max_evaluations=100)
     with pytest.raises(ConfigurationError, match="Neighbourhood 'two_opt' moves permutation"):
-        vamos.optimize(Knapsack(10), algorithm="ils", algorithm_config=ILSConfig(), max_evaluations=100)
+        vamos.optimize(Knapsack(10), algorithm="ils", algorithm_config=ILSConfig("two_opt"), max_evaluations=100)
+    with pytest.raises(ConfigurationError, match="changes permutation ones"):
+        vamos.optimize(Knapsack(10), algorithm="ils", algorithm_config=ILSConfig(perturbation=("double_bridge", {})), max_evaluations=100)
