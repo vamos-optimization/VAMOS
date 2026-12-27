@@ -46,12 +46,14 @@ The schedule is the one of Johnson, Aragon, McGeoch and Schevon [2], whose names
 
 | Option | Values |
 | --- | --- |
-| `neighborhood` | Permutations: `"two_opt"` (default) reverses a part of the tour, `"swap"` exchanges two items and `"insertion"` moves one. Binary variables: `"bit_flip"` changes one bit. Every move of the neighbourhood is equally likely. |
+| `neighborhood` | Permutations: `"two_opt"` reverses a part of the tour, `"swap"` exchanges two items and `"insertion"` moves one. Binary variables: `"bit_flip"` changes one bit. By default, the moves that [fit the problem](#the-default-moves). Every move of the neighbourhood is equally likely. |
 | `initial_acceptance` | The fraction of moves made at the starting temperature (0.4, INITPROB). |
 | `initial_temperature` | The starting temperature itself, in the units of the objective, which saves the trial (none, STARTTEMP). |
 | `size_factor` | The moves of a temperature, as a multiple of the size of the neighbourhood (16, SIZEFACTOR). |
 | `cooling` | The factor of each reduction (0.95, TEMPFACTOR). |
 | `min_acceptance` | The fraction of moves made below which a temperature counts as frozen (0.02, MINPERCENT). |
+
+This is the default configuration for a tour:
 
 ```python
 from vamos.algorithms import SAConfig
@@ -59,7 +61,11 @@ from vamos.algorithms import SAConfig
 config = SAConfig.builder().neighborhood("two_opt").initial_acceptance(0.4).size_factor(16).cooling(0.95).min_acceptance(0.02).build()
 ```
 
-`SAConfig.default("binary")`, which `optimize` takes for a binary problem, has `bit_flip` moves.
+### The default moves
+
+Without a `neighborhood`, SA takes the moves that fit the problem: 2-opt for a tour of VAMOS, bit flips for binary variables and, for another permutation, the moves that the problem [evaluates from what they change](../dev/add_problem.md#evaluating-a-move-of-a-local-search), or swaps when it defines none. `SAConfig().for_problem(problem)` returns the configuration that a run would take.
+
+**Choose `"two_opt"` only for closed tours.** It never changes the first item. A tour can start anywhere, so it loses nothing, but in an assignment or a sequence each annealing would keep the first item of its random initial solution. For a tour that your problem evaluates as a whole solution, do choose it: it finds shorter tours than swaps.
 
 **Constraints.** Less total violation comes first: a move that raises it is never made, and one that lowers it always is. The rule above compares the objectives when the violation does not change.
 
@@ -82,9 +88,9 @@ How a move is evaluated depends on the problem:
 - **From what it changes**, when the problem [defines it](../dev/add_problem.md#evaluating-a-move-of-a-local-search), as `tsp_kroa100` and the other tours of one objective do for `two_opt`. The Numba engine compiles the whole walk.
 - **As a whole solution**, one at a time, otherwise. Any problem with one objective works, at the cost of a full evaluation per move.
 
-Both ways give the same run, up to the rounding of the objective.
+With the same moves and budget, both ways give the same run, up to the rounding of the objective.
 
-SA accepts `max_evaluations`, `max_time` and, in combination, `target` and `stagnation`. It rejects `n_gen`: a number of temperatures is not a number of evaluations. `result.data["generation"]` is the number of temperatures, and a live callback gets the best solution after each one.
+SA accepts `max_evaluations`, `max_time` and, in combination, `target` and `stagnation`. It rejects `n_gen`: a number of temperatures is not a number of evaluations. `result.data["generation"]` is the number of temperatures, and a live callback gets the best solution after each one. The time limit, the other criteria and the callback's `should_stop` are also checked inside a temperature: after each evaluation of a whole solution, or every 65,536 moves evaluated from what they change.
 
 ## Agreement with the paper
 

@@ -43,10 +43,11 @@ def test_the_double_bridge_cuts_any_four_edges_with_the_same_probability() -> No
     assert min(counts.values()) > 880 and max(counts.values()) < 1120  # 1000 each, with a deviation of 31.
 
 
-def test_the_double_bridge_needs_four_cities() -> None:
+def test_the_double_bridge_leaves_a_tour_without_four_edges_as_it_is() -> None:
     assert sorted(double_bridge(np.arange(4), np.random.default_rng(0))) == [0, 1, 2, 3]
-    with pytest.raises(ValueError, match="at least 4 cities"):
-        double_bridge(np.arange(3), np.random.default_rng(0))
+    tour = np.arange(3)
+    other = double_bridge(tour, np.random.default_rng(0))
+    assert other.tolist() == [0, 1, 2] and other is not tour
 
 
 def test_the_strength_of_swaps_and_bit_flips() -> None:

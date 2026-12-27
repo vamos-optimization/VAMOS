@@ -258,7 +258,7 @@ def test_tabu_search_has_no_population() -> None:
 
 
 def test_the_default_of_each_encoding() -> None:
-    assert TabuConfig.default().neighborhood == "two_opt" and TabuConfig.default("binary").neighborhood == "bit_flip"
+    assert TabuConfig.default().neighborhood is None and TabuConfig.default("binary").neighborhood == "bit_flip"
     built = TabuConfig.builder().neighborhood("swap").tenure(18, 22).aspiration_age(2000).build()
     assert built == TabuConfig("swap", 18, 22, 2000) and TabuConfig.from_dict(built.to_dict()) == built
 

@@ -142,8 +142,14 @@ def test_vns_has_no_population() -> None:
 
 def test_the_default_of_each_encoding() -> None:
     default = VNSConfig.default()
-    assert (default.neighborhood, default.improvement, default.shaking) == ("two_opt", "best", "k_opt")
-    assert (default.k_min, default.k_max, default.k_step) == (2, None, 1)
+    assert (default.neighborhood, default.shaking, default.k_min) == (None, None, None)
+    tour = VNSConfig("two_opt")
+    assert (tour.neighborhood, tour.improvement, tour.shaking) == ("two_opt", "best", "k_opt")
+    assert (tour.k_min, tour.k_max, tour.k_step) == (2, None, 1)
+    assert default.for_problem(_tours(8)) == tour
+    # Each neighbourhood has a shaking that goes with it, unless the configuration gives another.
+    assert [VNSConfig(name).shaking for name in ("swap", "insertion", "bit_flip")] == ["swap", "insertion", "bit_flip"]
+    assert (VNSConfig("swap").k_min, VNSConfig(shaking="swap").for_problem(_tours(8)).shaking) == (1, "swap")
     binary = VNSConfig.default("binary")
     assert (binary.neighborhood, binary.shaking, binary.k_min) == ("bit_flip", "bit_flip", 1)
     built = VNSConfig.builder().neighborhood("insertion").improvement("first").shaking("swap").k_min(2).k_max(9).k_step(3).build()
@@ -157,9 +163,10 @@ def test_the_default_of_each_encoding() -> None:
         ({"neighborhood": "two_opts"}, "two_opt"),
         ({"improvement": "steepest"}, "must be one of first, best"),
         ({"shaking": "double_bridge"}, "must be one of k_opt, swap, insertion, bit_flip"),
-        ({"shaking": "bit_flip"}, "changes binary ones"),
-        ({"neighborhood": "bit_flip"}, "moves binary solutions"),
-        ({"k_min": 1}, "at least 2 for the shaking 'k_opt'"),
+        ({"neighborhood": "two_opt", "shaking": "bit_flip"}, "changes binary ones"),
+        ({"neighborhood": "bit_flip", "shaking": "k_opt"}, "moves binary solutions"),
+        ({"k_min": 0}, "at least 1"),
+        ({"neighborhood": "two_opt", "k_min": 1}, "at least 2 for the shaking 'k_opt'"),
         ({"shaking": "swap", "k_min": 0}, "at least 1 for the shaking 'swap'"),
         ({"k_min": 5, "k_max": 4}, "at least 5, its k_min"),
         ({"k_step": 0}, "k_step must be an integer of at least 1"),
@@ -170,3 +177,9 @@ def test_the_default_of_each_encoding() -> None:
 def test_wrong_settings_are_rejected(config: dict[str, Any], message: str) -> None:
     with pytest.raises(ConfigurationError, match=message):
         VNSConfig(**config)
+
+
+def test_a_setting_that_does_not_fit_the_moves_of_the_problem_is_rejected() -> None:
+    for config, message in (({"k_min": 1}, "at least 2 for the shaking 'k_opt'"), ({"shaking": "bit_flip"}, "changes binary ones")):
+        with pytest.raises(ConfigurationError, match=message):
+            VNS(config, NumPyKernel()).run(_tours(8), ("max_evaluations", 100), seed=1)
