@@ -16,6 +16,7 @@ from numpy.typing import NDArray
 
 from vamos.engine.operators.impl.real.utils import with_variation_kernels
 from vamos.engine.operators.impl.registry import get_operator_registry
+from vamos.engine.operators.policies.operator_options import check_discrete_options
 from vamos.engine.variation.helpers import (
     BINARY_CROSSOVER,
     BINARY_MUTATION,
@@ -196,6 +197,7 @@ class PairwiseEncodingStrategy:
         registry = PERM_CROSSOVER if self.encoding == "permutation" else BINARY_CROSSOVER
         cross_prob = float(params.get("prob", 1.0))
         cross_fn = cast(Any, registry[method])
+        check_discrete_options("crossover", method, cross_fn, params)
 
         def crossover(parents: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
             return cast(NDArray[np.generic], cross_fn(parents, cross_prob, rng))
@@ -206,6 +208,7 @@ class PairwiseEncodingStrategy:
         registry = PERM_MUTATION if self.encoding == "permutation" else BINARY_MUTATION
         mut_prob = float(params.get("prob", 0.0))
         mut_fn = cast(Any, registry[method])
+        check_discrete_options("mutation", method, mut_fn, params)
 
         def mutate(offspring: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
             mut_fn(offspring, mut_prob, rng)
@@ -228,6 +231,7 @@ class IntegerEncodingStrategy:
     def build_crossover(self, method: CrossoverName, params: dict[str, Any]) -> CrossoverOperator:
         cross_prob = float(params.get("prob", 1.0))
         cross_fn = cast(Any, INT_CROSSOVER[method])
+        check_discrete_options("crossover", method, cross_fn, params)
         if method == "sbx":
             eta = float(params.get("eta", 20.0))
             xl, xu = self.ctx.xl, self.ctx.xu
@@ -245,6 +249,7 @@ class IntegerEncodingStrategy:
     def build_mutation(self, method: MutationName, params: dict[str, Any]) -> MutationOperator:
         mut_prob = float(params.get("prob", 0.0))
         mut_fn = cast(Any, INT_MUTATION[method])
+        check_discrete_options("mutation", method, mut_fn, params)
         xl, xu = self.ctx.xl, self.ctx.xu
         if method == "creep":
             step = int(params.get("step", 1))
@@ -292,6 +297,7 @@ class MixedEncodingStrategy:
         spec = self._merged_spec(params)
         cross_prob = float(params.get("prob", 1.0))
         cross_fn = cast(Any, MIXED_CROSSOVER[method])
+        check_discrete_options("crossover", method, cross_fn, params)
 
         def crossover(parents: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
             return cast(NDArray[np.generic], cross_fn(parents, cross_prob, spec, rng))
@@ -302,6 +308,7 @@ class MixedEncodingStrategy:
         spec = self._merged_spec(params)
         mut_prob = float(params.get("prob", 0.0))
         mut_fn = cast(Any, MIXED_MUTATION[method])
+        check_discrete_options("mutation", method, mut_fn, params)
 
         def mutate(offspring: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
             mut_fn(offspring, mut_prob, spec, rng)

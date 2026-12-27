@@ -692,8 +692,8 @@ def test_real_builders_reject_operators_of_other_encodings(algorithm: str, cross
 def test_pair_based_algorithms_still_run_pairwise_real_operators(algorithm: str) -> None:
     from vamos import optimize
 
-    crossover = "de" if algorithm == "moead" else "blx_alpha"
-    cfg = _pair_based_builders()[algorithm]().crossover(crossover, prob=0.9).mutation("pm", prob="1/n", eta=20.0).build()
+    crossover: tuple[str, dict[str, float]] = ("de", {"cr": 0.9}) if algorithm == "moead" else ("blx_alpha", {"prob": 0.9})
+    cfg = _pair_based_builders()[algorithm]().crossover(crossover[0], **crossover[1]).mutation("pm", prob="1/n", eta=20.0).build()
     result = optimize(_counting_zdt1(), algorithm=algorithm, algorithm_config=cfg, max_evaluations=100, seed=1, engine="numpy")
     assert result.F.shape[1] == 2
 

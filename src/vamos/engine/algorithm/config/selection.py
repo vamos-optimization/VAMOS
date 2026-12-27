@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from vamos.foundation.checks import check_finite, check_options, check_positive_int, did_you_mean
 from vamos.foundation.exceptions import ConfigurationError
 
-from .validation import _check_finite, _check_positive_int, did_you_mean, operator_pair
+from .validation import operator_pair
 
 #: The parent selections and the option of each one, with its default.
 #:
@@ -40,17 +41,14 @@ def parent_selection(selection: object, algorithm: str, *, methods: tuple[str, .
         hint = did_you_mean(method, methods)
         raise ConfigurationError(f"{algorithm} does not support selection {pair[0]!r}; use one of {', '.join(methods)}.{hint}")
     name, default = _SELECTIONS[method] or ("", 2)
-    unexpected = sorted(set(options) - {name})
-    if unexpected:
-        takes = f"it takes {name!r}" if name else "it takes none"
-        raise ConfigurationError(f"Unsupported {method} selection options: {', '.join(unexpected)}; {takes}.")
+    check_options(f"{method} selection", options, (name,) if name else ())
     value = options.get(name, default)
     if name == "size":
-        _check_positive_int("selection 'tournament' parameter size", value)
+        check_positive_int("selection 'tournament' parameter size", value)
     elif name == "temperature":
-        _check_finite("selection 'boltzmann' parameter temperature", value, minimum=0.0, strict=True)
+        check_finite("selection 'boltzmann' parameter temperature", value, minimum=0.0, strict=True)
     elif name == "sp":
-        _check_finite("selection 'ranking' parameter sp", value, minimum=1.0, maximum=2.0)
+        check_finite("selection 'ranking' parameter sp", value, minimum=1.0, maximum=2.0)
     return method, value
 
 
