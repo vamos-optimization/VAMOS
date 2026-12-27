@@ -479,6 +479,17 @@ initial population; repeat `ask()`, evaluate the returned decision vectors, and
 NSGA-II and MOEA/D had no public `initialize`, `should_terminate` or `result`,
 and `tell` of NSGA-III, SMS-EMOA and IBEA always returned `False`.
 
+**Development after 1.6.0:** `tell` takes the same forms in every algorithm: the
+array of objectives, a mapping with `"F"`, or an object with `F`, the last two
+with `"G"` or `G` when the problem has constraints. `F` and `G` need one row per
+decision vector of `ask()`; for a single one, flat values are enough. A result
+with other shapes, or without a `G` that the algorithm needs, raises `ValueError`
+and changes nothing, so `tell` can be called again with the right one. Without a
+pending `ask()` it raises `RuntimeError`. In VAMOS 1.6.0 and earlier, MOEA/D took
+only an object with both `F` and `G`. NSGA-III could take fewer rows than it had
+asked for, MOEA/D more, and PAES any number of constraint values, without an
+error. SMS-EMOA lost the pending solution when the result was malformed.
+
 ### Changes included in 1.0.1
 
 - **SMPSO:** `archive_size` controls search leaders, `.external_archive(...)` configures a separate result archive, and explicit `population` mode returns the final swarm. Version 1.0.0 returned the leaders archive without honoring these independent result controls.
