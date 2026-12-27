@@ -347,7 +347,8 @@ Key flags
 - `--population-size`, `--offspring-population-size`
 - `--max-evaluations`
 - `--hv-threshold` and `--hv-reference-front` (**VAMOS 1.3.0:** a CSV path, or `jmetal` for jMetal's packaged front of ZDT and DTLZ, see [Reference fronts](../reference/problems.md#reference-fronts))
-- `--selection-pressure`, `--external-archive-size`
+- `--selection-pressure`
+- `--external-archive-size` and `--external-archive-pruning`: the [external archive](../reference/algorithms.md#results-and-cardinality) of NSGA-II, SMPSO and SPEA2. The other algorithms run without one. **Development after 1.6.0:** a warning says so also when the size comes from a config file (`external_archive_size` in `defaults` or `problems.<name>`) or with `--algorithm both`, and when a pruning comes without a size. In VAMOS 1.6.0 and earlier only the option with a single algorithm warned.
 - `--eval-strategy`: serial | multiprocessing (with `--n-workers`) | dask (Experimental; with `--dask-address`, see [Dask](../scaling/dask.md))
 - `--live-viz` with `--live-viz-interval`, `--live-viz-max-points`
 - `--plot`: save Pareto front plots after runs, as `pareto_front_<date>-<time>.png`

@@ -29,6 +29,8 @@ from vamos.foundation.problem.resolver import resolve_problem_selections
 # Algorithms whose tournament reads the selection pressure ("both" runs them too). VAMOS
 # 1.5.0: NSGA-III is not one of them; it selects its parents at random unless its block sets a tournament.
 _TOURNAMENT_ALGORITHMS = ("nsgaii", "spea2", "ibea", "both")
+# Algorithms that --external-archive-size (external_archive_size in a config) gives an external archive.
+_EXTERNAL_ARCHIVE_ALGORITHMS = ("nsgaii", "smpso", "spea2")
 # Algorithms with CLI variation options, and their flag spelling when it differs from the name.
 _VARIATION_ALGORITHMS = ("nsgaii", "moead", "smsemoa", "nsgaiii", "agemoea", "rvea")
 _VARIATION_FLAGS = {"nsgaiii": "nsga3"}
@@ -111,6 +113,24 @@ def _check_algorithm_fields(
             )
 
 
+def _warn_unused_external_archive(args: Namespace, override: SpecBlock, algorithm: object, problem_key: str) -> None:
+    """Say which runs of a problem leave out the external archive that the options or the config file ask for."""
+    size = override.get("external_archive_size")
+    pruning = override.get("external_archive_pruning", args.external_archive_pruning)
+    if size is None and args.external_archive_size is None:
+        if pruning != "crowding":
+            _logger().warning(
+                "external_archive_pruning has no effect on %s without external_archive_size: the run has no external archive.", problem_key
+            )
+    elif algorithm not in _EXTERNAL_ARCHIVE_ALGORITHMS:
+        _logger().warning(
+            "--external-archive-size/external_archive_size applies only to %s; %s on %s runs without an external archive.",
+            "nsgaii, smpso and spea2",
+            "the other algorithms" if algorithm == "both" else algorithm,
+            problem_key,
+        )
+
+
 def _check_effective_settings(
     args: Namespace, config: ExperimentConfig, selections: list[ProblemSelection], overrides: ProblemOverrides
 ) -> None:
@@ -147,6 +167,7 @@ def _check_effective_settings(
                 ),
             )
         _check_unnamed_operators(args, override, algorithm, key)
+        _warn_unused_external_archive(args, override, algorithm, key)
         offspring = override.get("offspring_population_size", config.offspring_population_size)
         _check_algorithm_fields(args, override, algorithm, key, population, offspring)
         build_hook_manager(config_spec, key)

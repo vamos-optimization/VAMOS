@@ -18,8 +18,8 @@ from .common import (
 )
 from .types import SpecDefaults
 
-# Algorithm-specific options: the destination prefix of each algorithm's variation flags, and the
-# options that several algorithms read. Any other selected algorithm ignores them.
+# Algorithm-specific options: the destination prefix of each algorithm's variation flags.
+# Any other selected algorithm ignores them.
 _VARIATION_OPTION_PREFIXES: dict[str, str] = {
     "nsgaii": "nsgaii_",
     "moead": "moead_",
@@ -27,9 +27,6 @@ _VARIATION_OPTION_PREFIXES: dict[str, str] = {
     "nsgaiii": "nsgaiii_",
     "agemoea": "agemoea_",
     "rvea": "rvea_",
-}
-_SHARED_ALGORITHM_OPTIONS: dict[str, tuple[str, ...]] = {
-    "external_archive_size": ("nsgaii", "spea2", "smpso"),
 }
 
 
@@ -39,11 +36,7 @@ def _algorithm_options(parser: argparse.ArgumentParser) -> dict[str, tuple[str, 
     for action in parser._actions:
         if not action.option_strings:
             continue
-        shared = _SHARED_ALGORITHM_OPTIONS.get(action.dest)
-        if shared is not None:
-            algorithms = frozenset(shared)
-        else:
-            algorithms = frozenset(name for name, prefix in _VARIATION_OPTION_PREFIXES.items() if action.dest.startswith(prefix))
+        algorithms = frozenset(name for name, prefix in _VARIATION_OPTION_PREFIXES.items() if action.dest.startswith(prefix))
         if algorithms:
             options[action.dest] = (action.option_strings[0], algorithms)
     return options
