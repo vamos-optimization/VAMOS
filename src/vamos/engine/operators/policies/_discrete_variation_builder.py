@@ -215,10 +215,10 @@ def _build_integer_operators(
     step = int(mut_params.get("step", 1))
 
     if cross_fn is integer_sbx_crossover:
-        eta = float(cross_params.get("eta", 20.0))
+        cross_eta = float(cross_params.get("eta", 20.0))
 
         def crossover(parents: NDArray[np.generic], _rng: np.random.Generator = rng) -> NDArray[np.generic]:
-            return integer_sbx_crossover(parents, cross_prob, eta, xl, xu, _rng)
+            return integer_sbx_crossover(parents, cross_prob, cross_eta, xl, xu, _rng)
 
     else:
 
@@ -232,10 +232,10 @@ def _build_integer_operators(
             return X_child
 
     elif mut_fn is integer_polynomial_mutation:
-        eta = float(mut_params.get("eta", 20.0))
+        mut_eta = float(mut_params.get("eta", 20.0))
 
         def mutation(X_child: NDArray[np.generic], _rng: np.random.Generator = rng) -> NDArray[np.generic]:
-            integer_polynomial_mutation(X_child, mut_prob, eta, xl, xu, _rng)
+            integer_polynomial_mutation(X_child, mut_prob, mut_eta, xl, xu, _rng)
             return X_child
 
     elif mut_fn is gaussian_integer_mutation:

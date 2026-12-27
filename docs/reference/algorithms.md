@@ -762,6 +762,12 @@ as another value or took steps without a meaning:
 A setting of a mixed segment is checked even when the segment runs another
 operator. Numbers written as text, such as `alpha="0.5"`, are rejected too.
 
+**Development after 1.6.0:** with integer variables, MOEA/D, NSGA-III, SMS-EMOA
+and SPEA2 run the SBX crossover with its own `eta`. VAMOS 1.6.0 ran it with the
+`eta` of the polynomial mutation when the mutation was `pm` or `polynomial`. A
+run with the same `eta` in both, as in the default configurations, does not
+change.
+
 For a measured first-call/subsequent-call example, follow [Measure backend performance](../tutorials/measure-performance.md).
 
 ## Comparative benchmarking
