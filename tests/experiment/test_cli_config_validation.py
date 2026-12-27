@@ -530,6 +530,11 @@ _INVALID_HOOKS = [
         "stopping.hv_convergence block of problem 'zdt1': min_points must be at least window+2",
         id="merged-stopping",
     ),
+    pytest.param(
+        {"stopping": {"hv_convergence": {"enabled": True, "window": 4, "confidence": 0.95}}},
+        "stopping.hv_convergence block of problem 'zdt1': window must be at least 5 with confidence",
+        id="merged-confidence",
+    ),
 ]
 
 

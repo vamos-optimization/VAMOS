@@ -140,6 +140,20 @@ def test_hv_monitor_bootstrap_uses_numpy_generator():
     assert upper_bound(fixed, 3) == upper_bound(fixed, 4)
 
 
+def test_confidence_needs_a_window_that_its_bootstrap_can_resample():
+    import pytest
+
+    # Each of these used to run without ever having an interval, so the plateau never stopped the run.
+    for window in (2, 3, 4):
+        with pytest.raises(ValueError, match="window must be at least 5 with confidence"):
+            HVConvergenceMonitor(HVConvergenceConfig(window=window, confidence=0.95))
+        HVConvergenceMonitor(HVConvergenceConfig(window=window))
+
+    # The shortest window that is accepted does stop.
+    monitor = HVConvergenceMonitor(HVConvergenceConfig(window=5, confidence=0.95, patience=2, min_points=7))
+    assert any(monitor.add_sample(evals=100 * i, hv=0.5).stop for i in range(1, 30))
+
+
 def test_hv_monitor_accepts_a_negative_rng_seed():
     # Configuration validation accepts any integer seed, and VAMOS 1.2.1's random.Random took negative ones.
     # The NumPy generator needs a nonnegative seed, so a negative one is reduced as the run seed is (mod 2**64).

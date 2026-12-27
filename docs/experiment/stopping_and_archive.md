@@ -63,6 +63,11 @@ strictly between 0 and 1; `enabled` is `true` or `false`; and `ref_point` is
 is a number. In VAMOS 1.1.0 a `ref_point` without two values made every HV
 sample fail silently, and the stop never triggered.
 
+**Development after 1.6.0:** `confidence` needs a `window` of at least 5, because
+its bootstrap resamples the last `window` improvements. A smaller one stops the
+command with exit code 2 before any run. VAMOS 1.6.0 and earlier accepted it, never
+had an interval to compare, and always ran the full evaluation budget.
+
 Canonical record:
 
 - `manifest.json` outcome metrics under `hooks.stopping`, including the bounded trace
