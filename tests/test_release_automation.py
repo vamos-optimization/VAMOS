@@ -329,11 +329,16 @@ def test_installation_guide_lists_the_tested_python_versions() -> None:
     guide = (ROOT / "docs" / "guide" / "installation.md").read_text(encoding="utf-8")
     matrix = _workflow_jobs("ci.yml")["tests-full"]["strategy"]["matrix"]
     excluded = {(entry["os"], entry["python-version"]) for entry in matrix["exclude"]}
+    tested = {
+        row: [version for version in matrix["python-version"] if (system, version) not in excluded]
+        for system, row in (("ubuntu-latest", "Linux"), ("windows-latest", "Windows"))
+    }
+    # The merge queue does not test macOS; its own workflow does, once a week.
+    tested["macOS"] = _workflow_jobs("macos-tests.yml")["tests-macos"]["strategy"]["matrix"]["python-version"]
 
-    for system, row in (("ubuntu-latest", "Linux"), ("windows-latest", "Windows"), ("macos-latest", "macOS")):
+    for row, versions in tested.items():
         listed = re.search(rf"^\| {row} \| ([^|]+) \|", guide, flags=re.M)
-        tested = [version for version in matrix["python-version"] if (system, version) not in excluded]
-        assert listed is not None and listed[1].strip() == ", ".join(tested), row
+        assert listed is not None and listed[1].strip() == ", ".join(versions), row
 
 
 def test_release_wheel_matrix_covers_the_declared_python_range() -> None:
