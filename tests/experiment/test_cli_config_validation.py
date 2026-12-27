@@ -203,7 +203,8 @@ def test_problem_operator_override_completes_an_unnamed_cli_operator(monkeypatch
 
     stored = _run_and_load(monkeypatch, tmp_path, "--config", str(config), "--algorithm", "nsgaii", "--nsgaii-crossover-prob", "0.5")
 
-    assert stored.manifest.resolved_spec["operators"]["crossover"]["config"]["prob"] == 0.8
+    assert stored.manifest.resolved_spec["operators"]["crossover"]["component_id"] == "vamos.operator:sbx@1"
+    assert stored.manifest.resolved_spec["operators"]["crossover"]["config"]["prob"] == 0.5
 
 
 def test_genealogy_is_checked_against_each_problems_algorithm(monkeypatch, capsys, tmp_path):
@@ -349,7 +350,8 @@ def test_problem_operator_named_with_name_key_completes_an_unnamed_cli_operator(
 
     stored = _run_and_load(monkeypatch, tmp_path, "--config", str(config), "--algorithm", "nsgaii", "--nsgaii-crossover-prob", "0.5")
 
-    assert stored.manifest.resolved_spec["operators"]["crossover"]["config"]["prob"] == 0.8
+    assert stored.manifest.resolved_spec["operators"]["crossover"]["component_id"] == "vamos.operator:sbx@1"
+    assert stored.manifest.resolved_spec["operators"]["crossover"]["config"]["prob"] == 0.5
 
 
 def test_explicit_selection_operator_replaces_the_pressure_check(monkeypatch, tmp_path):

@@ -411,6 +411,16 @@ problems:
 The `moead` block applies only when MOEA/D is selected, for example with
 `--algorithm moead`.
 
+**Development after 1.6.0:** an option on the command line wins over every value
+of the file, those of `problems.<name>` included. With the file above,
+`--problem bin_knapsack --population-size 40 --seed 3` runs 40 solutions with
+seed 3 and keeps the other settings of the block. An operator option changes only
+the parameter that it names, as explained below for `defaults`. In VAMOS
+1.6.0 and earlier a problem block won over the options without a warning: that
+command ran 150 solutions, `--algorithm smsemoa` still ran NSGA-II, and a sweep of
+`--seed` over a block with a `seed` repeated the same run. The folder of the run
+and `manifest.json` say which algorithm, seed and settings ran.
+
 **VAMOS 1.2.0:** a key repeated in the same mapping of a YAML or
 JSON config file is an error; VAMOS 1.1.0 kept the last value without warning.
 Keys under `problems` are case-insensitive, like the problem registry:
