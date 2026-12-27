@@ -446,6 +446,36 @@ the general SBX default of VAMOS too. Command-line NSGA-III runs on
 real-coded problems therefore follow a different trajectory;
 `--nsga3-crossover-eta 20` reproduces the earlier setting.
 
+**Development after 1.6.0:** this page and the test also list the default
+operators of discrete problems, which differ since VAMOS 1.2.0. Without
+configured operators, `vamos --problem int_alloc` and `optimize("int_alloc")`
+therefore run two different searches:
+
+| Problem | Command line | `optimize` |
+| --- | --- | --- |
+| Binary | HUX (0.9), bit-flip (`1/n`) | uniform crossover (0.9), bit-flip (`1/n`) |
+| Integer | uniform crossover (0.9), `reset` (`1/n`) | SBX (0.9, eta 20), polynomial (`1/n`, eta 20) |
+| Permutation, NSGA-II only | OX (0.9), swap (0.1) | OX (0.9), swap (`2/n`) |
+
+PAES and PESA-II run the operators of `optimize` on both paths, and real and mixed
+problems have the same operators on both. To run the operators of one path on
+the other, name them with their parameters: under `defaults.<algorithm>` of a
+config file, such as `crossover: {method: uniform, prob: 0.9}`, or in Python with
+`.crossover("hux", prob=0.9)`.
+
+With integers of few values, prefer the mutation of the command line. The
+polynomial mutation that `optimize` uses rounds its step to an integer, and with
+eta 20 the step is nearly always below one half. A variable chosen for mutation
+changes in this share of the cases:
+
+| Values of the variable | 0 to 1 | 0 to 2 | 0 to 4 | 0 to 10 | 0 to 20 | 0 to 100 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Polynomial, eta 20 | never | 0.2 % | 5 % | 30 % | 55 % | 88 % |
+
+A value that the population loses then hardly ever comes back. `reset`, which
+draws another value, and `creep`, which moves by a small step, suit such ranges:
+`.crossover("uniform", prob=0.9)` with `.mutation("reset", prob="1/n")`.
+
 When the two must agree, set these options explicitly on both and compare the
 resolved configuration that each run records. Both paths are stable, so their
 defaults stay until one execution path replaces them in 2.0.
