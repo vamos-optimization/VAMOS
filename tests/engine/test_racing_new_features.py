@@ -74,6 +74,8 @@ def test_convergence_window_counts_the_stages_without_improvement(window: int):
     # The first stage gives the score that the next ones have to improve.
     assert _stages_run(window, lambda seed: 0.5) == window + 1
     assert _stages_run(window, lambda seed: 2.0**seed) == 8
+    # Means 0, 0.5, 0.5, ...: the second stage improves, and the count starts there.
+    assert _stages_run(window, lambda seed: float(seed) if seed < 2 else 0.5) == window + 2
 
 
 def test_convergence_disabled_by_default():
