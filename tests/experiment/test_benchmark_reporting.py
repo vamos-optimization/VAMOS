@@ -609,3 +609,33 @@ def test_bench_report_keeps_matplotlib_backend(tmp_path: Path):
 
 def test_wfg_suite_description_does_not_claim_pymoo():
     assert "pymoo" not in get_benchmark_suite("WFG_heavy").description
+
+
+# The samples of the larger and of the smaller algorithm of a significant rank-sum test, whose medians do not tell which is which.
+MISLEADING_MEDIANS = {
+    # Six of ten runs, or all, share the value of a run without feasible solutions.
+    "igd_plus-tied": ("igd_plus", [math.inf] * 10, [math.inf] * 6 + [0.1, 0.2, 0.3, 0.4]),
+    "hv-tied": ("hv", [0.0] * 6 + [0.1, 0.2, 0.3, 0.4], [0.0] * 10),
+    # The larger sample has the smaller median, 0.1 against 0.2.
+    "igd_plus-opposite": ("igd_plus", [0.1] * 11 + [0.9] * 9, [0.0] * 9 + [0.2] * 11),
+    "hv-opposite": ("hv", [0.1] * 11 + [0.9] * 9, [0.0] * 9 + [0.2] * 11),
+}
+
+
+@pytest.mark.parametrize("case", MISLEADING_MEDIANS)
+def test_lab_tables_take_the_direction_from_the_rank_sum_test(case: str, tmp_path: Path):
+    pd = pytest.importorskip("pandas")
+    pytest.importorskip("scipy")
+    metric, larger, smaller = MISLEADING_MEDIANS[case]
+    assert np.median(larger) == np.median(smaller) if case.endswith("tied") else np.median(larger) < np.median(smaller)
+    better, worse = (larger, smaller) if metric == "hv" else (smaller, larger)
+    overlapping = [value + 0.05 for value in np.linspace(0.0, 1.0, 10)]
+
+    def cell(row: list[float], column: list[float]) -> str:
+        report = _metric_report(tmp_path, metric, {("p1", "a1"): row, ("p1", "a2"): column})
+        report.config.emit_lab_outputs = True
+        (path,) = report.generate_lab_outputs()["wilcoxon"].glob("Wilcoxon-*.csv")
+        return str(pd.read_csv(path, sep="\t", index_col=0).loc["a1", "a2"])
+
+    assert (cell(better, worse), cell(worse, better)) == ("+", "o")
+    assert cell(list(np.linspace(0.0, 1.0, 10)), overlapping) == "-"
