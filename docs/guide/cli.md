@@ -494,6 +494,14 @@ validated as in the Python configurations: an out-of-domain value in any
 problem stops the command before any run, and fields that conflict with each
 other stop it, with exit code 2, when the configuration is built.
 
+NSGA-II generates as many offspring as its population unless
+`offspring_population_size` says otherwise, so `bin_knapsack` in the first
+example of this section runs with 150 of each. **Development after 1.6.0:** the
+size follows a `population_size` of `problems.<name>`. In VAMOS 1.6.0 and earlier
+it kept the population of `defaults`, or of `--population-size`: that problem ran
+with 150 solutions and 120 offspring. To repeat such a run, set
+`offspring_population_size` in the problem's block.
+
 **VAMOS 1.5.0:** RVEA's block takes `reference_vectors`, and
 MOEA/D's `weight_vectors` and NSGA-III's `reference_directions` take
 `inner_divisions` (see

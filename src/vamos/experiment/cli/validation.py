@@ -154,9 +154,8 @@ def finalize_args(
     _validate_problem_dimensions(parser, args)
     if args.population_size <= 0:
         parser.error("--population-size must be a positive integer.")
-    if args.offspring_population_size is None:
-        args.offspring_population_size = args.population_size
-    if args.offspring_population_size <= 0:
+    # A size that nobody sets stays unset: each problem then takes its own population.
+    if args.offspring_population_size is not None and args.offspring_population_size <= 0:
         parser.error("--offspring-population-size must be positive.")
     if args.selection_pressure <= 0:
         parser.error("--selection-pressure must be a positive integer.")
