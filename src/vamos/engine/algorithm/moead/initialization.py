@@ -28,7 +28,8 @@ from vamos.engine.algorithm.moead.update_criteria import (
     make_subproblem_update_criterion,
     normalize_subproblem_update_criterion,
 )
-from vamos.engine.archive.factory import resolve_external_archive, setup_archive
+from vamos.engine.archive.factory import resolve_external_archive
+from vamos.engine.archive.resume import SavedArchive, resume_archive, saved_archive
 from vamos.engine.operators.impl.flags import set_numba_variation
 from vamos.engine.operators.policies.moead import build_variation_operators, check_de_neighbourhood
 from vamos.foundation.checkpoint import restore_rng
@@ -127,9 +128,7 @@ def initialize_moead_run(
     live_generation = 0
     live_evals: int
     ideal_override: NDArray[np.generic] | None = None
-    checkpoint_archive_X: NDArray[np.generic] | None = None
-    checkpoint_archive_F: NDArray[np.generic] | None = None
-    checkpoint_archive_G: NDArray[np.generic] | None = None
+    checkpoint_archive: SavedArchive | None = None
     checkpoint_nadir: tuple[Any, Any] = (None, None)
 
     if checkpoint is not None:
@@ -166,13 +165,7 @@ def initialize_moead_run(
             live_generation, live_evals = _live_progress(extra, n_eval, pop_size)
             checkpoint_nadir = (extra.get("nadir_front"), extra.get("nadir_front_cv"))
 
-            archive_x_raw = checkpoint.get("archive_X")
-            archive_f_raw = checkpoint.get("archive_F")
-            if archive_x_raw is not None and archive_f_raw is not None:
-                checkpoint_archive_X = np.asarray(archive_x_raw)
-                checkpoint_archive_F = np.asarray(archive_f_raw)
-                archive_g_raw = checkpoint.get("archive_G")
-                checkpoint_archive_G = np.asarray(archive_g_raw) if archive_g_raw is not None else None
+            checkpoint_archive = saved_archive(checkpoint)
         except Exception as exc:
             raise ConfigurationError(
                 f"Cannot resume MOEA/D from the checkpoint: {exc}",
@@ -213,7 +206,9 @@ def initialize_moead_run(
         set_numba_variation(bool(numba_variation))
 
     ext_cfg = resolve_external_archive(cfg, seed=seed)
-    archive_X, archive_F, archive_manager = setup_archive(kernel, X, F, n_var, n_obj, X.dtype, ext_cfg, G)
+    archive_X, archive_F, archive_manager = resume_archive(
+        kernel, X, F, n_var, n_obj, X.dtype, ext_cfg, G, checkpoint_archive, algorithm="MOEA/D"
+    )
 
     hv_tracker = setup_hv_tracker(hv_config, kernel)
 
@@ -289,22 +284,6 @@ def initialize_moead_run(
             start_nadir(state, *checkpoint_nadir)
         except ValueError as exc:
             raise ConfigurationError(f"Cannot resume MOEA/D from the checkpoint: {exc}") from exc
-
-    if checkpoint_archive_X is not None and checkpoint_archive_F is not None and ext_cfg:
-        if state.archive_manager is not None:
-            if checkpoint_archive_G is None and state.G is not None and checkpoint_archive_F.shape[0]:
-                raise ConfigurationError(
-                    "Cannot resume MOEA/D from the checkpoint: its archive has no constraint values (archive_G).",
-                    suggestion="Resume from a checkpoint saved by this version, or omit checkpoint.",
-                )
-            try:
-                state.archive_X, state.archive_F = state.archive_manager.update(
-                    checkpoint_archive_X, checkpoint_archive_F, checkpoint_archive_G if state.G is not None else None
-                )
-            except ValueError as exc:
-                raise ConfigurationError(f"Cannot restore the MOEA/D archive from the checkpoint: {exc}") from exc
-        else:
-            state.archive_X, state.archive_F = checkpoint_archive_X, checkpoint_archive_F
 
     return state, live_cb, eval_strategy, max_eval, hv_tracker
 

@@ -15,7 +15,8 @@ from vamos.engine.algorithm.components.population import resolve_bounds
 from vamos.engine.algorithm.components.termination import HVTracker, parse_termination, validate_initial_budget
 from vamos.engine.algorithm.config.base import normalize_constraint_mode
 from vamos.engine.algorithm.config.nsgaii import normalize_nsgaii_steady_state
-from vamos.engine.archive.factory import resolve_external_archive, setup_archive
+from vamos.engine.archive.factory import resolve_external_archive
+from vamos.engine.archive.resume import SavedArchive, resume_archive, saved_archive
 from vamos.engine.hooks.live_viz import LiveVisualization, NoOpLiveVisualization
 from vamos.engine.operators.impl.real import VariationWorkspace
 from vamos.engine.operators.policies.nsgaii import build_operator_pool
@@ -91,9 +92,7 @@ def initialize_run(
     step = 0
     replacements = 0
 
-    checkpoint_archive_X: np.ndarray[Any, Any] | None = None
-    checkpoint_archive_F: np.ndarray[Any, Any] | None = None
-    checkpoint_archive_G: np.ndarray[Any, Any] | None = None
+    checkpoint_archive: SavedArchive | None = None
 
     if checkpoint is not None:
         # A checkpoint that cannot be restored is an error: silently starting over would
@@ -129,13 +128,7 @@ def initialize_run(
             else:
                 replacements = max(0, n_eval - X.shape[0])
 
-            archive_x_raw = checkpoint.get("archive_X")
-            archive_f_raw = checkpoint.get("archive_F")
-            if archive_x_raw is not None and archive_f_raw is not None:
-                checkpoint_archive_X = np.asarray(archive_x_raw)
-                checkpoint_archive_F = np.asarray(archive_f_raw)
-                archive_g_raw = checkpoint.get("archive_G")
-                checkpoint_archive_G = np.asarray(archive_g_raw) if archive_g_raw is not None else None
+            checkpoint_archive = saved_archive(checkpoint)
         except Exception as exc:
             raise ConfigurationError(
                 f"Cannot resume NSGA-II from the checkpoint: {exc}",
@@ -174,33 +167,9 @@ def initialize_run(
     hv_tracker = HVTracker(hv_config, algo.kernel)
 
     ext_cfg = _resolve_archive_settings(algo.cfg, seed)
-    archive_X, archive_F, archive_manager = setup_archive(
-        algo.kernel,
-        X,
-        F,
-        n_var,
-        problem.n_obj,
-        X.dtype,
-        ext_cfg,
-        G,
+    archive_X, archive_F, archive_manager = resume_archive(
+        algo.kernel, X, F, n_var, problem.n_obj, X.dtype, ext_cfg, G, checkpoint_archive, algorithm="NSGA-II"
     )
-
-    if checkpoint_archive_X is not None and checkpoint_archive_F is not None and ext_cfg is not None:
-        if archive_manager is not None:
-            if checkpoint_archive_G is None and G is not None and checkpoint_archive_F.shape[0]:
-                raise ConfigurationError(
-                    "Cannot resume NSGA-II from the checkpoint: its archive has no constraint values (archive_G).",
-                    suggestion="Resume from a checkpoint saved by this version, or omit checkpoint.",
-                )
-            try:
-                archive_X, archive_F = archive_manager.update(
-                    checkpoint_archive_X, checkpoint_archive_F, checkpoint_archive_G if G is not None else None
-                )
-            except ValueError as exc:
-                raise ConfigurationError(f"Cannot restore the NSGA-II archive from the checkpoint: {exc}") from exc
-        else:
-            archive_X = checkpoint_archive_X
-            archive_F = checkpoint_archive_F
 
     track_genealogy = bool(algo.cfg.get("track_genealogy", False))
     genealogy_tracker, ids = setup_genealogy(pop_size, F, track_genealogy)

@@ -249,6 +249,14 @@ class ReferenceDirectionsArchive(_BaseArchive):
         )
         self._rng = np.random.default_rng(rng_seed)
 
+    def random_state(self) -> dict[str, Any]:
+        """The state of the generator of the random choices of the truncation."""
+        return dict(self._rng.bit_generator.state)
+
+    def restore_random_state(self, state: Any) -> None:
+        """Continue from a generator state that :meth:`random_state` returned."""
+        self._rng.bit_generator.state = state
+
     def _select_subset(
         self,
         F: np.ndarray[Any, Any],
