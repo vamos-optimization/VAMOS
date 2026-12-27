@@ -14,7 +14,7 @@ Add an algorithm when VAMOS needs a new search/update lifecycle. A new crossover
    - `ENABLED_ALGORITHMS`, `ALGORITHM_MINIMUMS` and `_LABELS` in `src/vamos/engine/algorithm/catalog.py`;
    - `_register_algorithms(...)` and `get_builtin_algorithm_names()` in `src/vamos/engine/algorithm/registry.py`;
    - `_DEFAULT_FACTORIES` in `src/vamos/engine/algorithm/config/defaults.py`, which `vamos.optimize` uses;
-   - the `builders` of `build_algorithm` in `src/vamos/engine/algorithm/factory.py`, which the command line uses;
+   - the `builders` of `build_algorithm` in `src/vamos/engine/algorithm/factory.py`, which the command line uses, or `POPULATION_FREE_ALGORITHMS` in `src/vamos/engine/algorithm/catalog.py` for an algorithm that follows one solution, which `build_trajectory_algorithm` builds from its configuration;
    - the fields of `VariationConfigs` in `src/vamos/experiment/_execution_support.py`, which the command line fills;
    - `BUILT_IN_ALGORITHMS` in `src/vamos/experiment/artifacts/component_support.py`, which run specifications and exact replay read.
 
