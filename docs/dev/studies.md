@@ -3,8 +3,10 @@
 StudyManifest v1 separates planning from creation and execution. Planning
 resolves and explains the exact immutable plan without publishing anything.
 Creation resolves the same plan and atomically publishes a relocatable
-directory. `Study.run()` executes a newly created study sequentially.
-`Study.resume()` and `Study.retry()` perform explicit single-process recovery.
+directory. `Study.run()` executes a newly created study, sequentially or, with
+the experimental `workers=N`, in up to N worker processes of the owning process.
+`Study.resume()` and `Study.retry()` perform explicit recovery the same way.
+One process owns a study at a time.
 Loading verifies and derives the effective state without executing components
 or repairing checkpoints. Inspection and summary projection reload that state,
 verify referenced run metadata and bytes without materializing numerical arrays,
@@ -135,9 +137,11 @@ algorithm, typed configuration, operators, backend, evaluation strategy,
 population, termination, budget, and concrete seed into immutable `plan.json`.
 Every task starts `pending` and creation writes no attempt or run.
 
-`Study.run()` accepts no policy or scheduler arguments. It reopens the persisted
-study, requires the pristine `created` state, executes tasks in ascending
-canonical `task_id` order, and returns a freshly loaded immutable handle. The
+`Study.run()` accepts no policy argument; its one scheduler argument is the
+experimental `workers`. It reopens the persisted study, requires the pristine
+`created` state, claims tasks in ascending canonical `task_id` order (worker
+processes may finish them in another order), and returns a freshly loaded
+immutable handle. The
 old handle remains a `created` snapshot. `plan_index` is display metadata and
 does not determine execution order or scientific identity.
 
@@ -183,8 +187,11 @@ After a successful task, the affected subtree also contains:
 
 An empty plan omits `tasks/`. Running it appends only the completion transition,
 creates no attempt or run, and moves `created` directly to `completed`.
-Execution and in-memory projection write no `coordination/`, `derived/`, CSV,
-or summary path.
+Execution and in-memory projection write no `derived/`, CSV, or summary path.
+**VAMOS 1.6.0:** execution writes the operational `coordination/` files (the
+study lock, task leases, liveness files, and cancellation requests), which are
+not canonical study documents; see §15.1 and §27 of the
+[StudyManifest v1 contract](study_manifest_contract.md).
 
 ## Journal and failure behavior
 
@@ -234,8 +241,11 @@ and the Studio worker's stop take effect between commits, never between an
 event and its root checkpoint. A new event/checkpoint pair goes inside the
 section; a write before the event, such as the `created` attempt checkpoint,
 stays outside, so a stop can still interrupt it.
-This slice does not claim that another process can safely cancel a running
-study.
+**VAMOS 1.6.0:** `Study.cancel()`, or `vamos study cancel STUDY_DIR`, called
+from another process records a durable cancellation request under
+`coordination/`. The owner honors it at the end of the current optimization and
+its worker processes at once; when the owner has ended, `cancel()` reconciles
+the study first. Cross-process cancellation is experimental.
 
 ## Reconciliation, resume, and retry
 
@@ -289,8 +299,8 @@ identities and root-relative references.
 
 ## Deliberate limits
 
-There is no parallelism, cross-process ownership guarantee, lock, lease,
-heartbeat, worker, migration, or cross-process cancellation in this slice.
+VAMOS 1.5.3 had no parallelism, cross-process ownership guarantee, lock, lease,
+heartbeat, worker, or cross-process cancellation, and there is no migration.
 **VAMOS 1.6.0:** Goal 6 adds the study lock, task leases, heartbeats,
 fencing, worker processes, and cross-process cancellation; see §15.1 and §27
 of the [StudyManifest v1 contract](study_manifest_contract.md).
