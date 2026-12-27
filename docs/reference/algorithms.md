@@ -444,21 +444,21 @@ real-coded problems therefore follow a different trajectory;
 
 **Development after 1.6.0:** the command line takes the default operators of
 binary, integer and permutation problems from the same table as `optimize`. In
-VAMOS 1.6.0 and earlier it ran others, and `vamos --problem int_alloc` and
-`optimize("int_alloc")` were different algorithms:
+VAMOS 1.6.0 and earlier it ran others, except with PAES and PESA-II, so
+`vamos --problem int_alloc` and `optimize("int_alloc")` used different operators:
 
 | Problem | Command line in 1.6.0 | Both now | To repeat a 1.6.0 run |
 | --- | --- | --- | --- |
 | Binary | HUX 0.9 | uniform crossover 0.9 | `crossover: {method: hux, prob: 0.9}` |
 | Integer | uniform crossover 0.9 and reset `1/n` | SBX (0.9, eta 20) and polynomial `1/n` (eta 20) | `crossover: {method: uniform, prob: 0.9}` and `mutation: {method: reset, prob: 1/n}` |
-| Permutation, NSGA-II only | swap 0.1 | swap `2/n` | `mutation: {method: swap, prob: 0.1}` |
+| Permutation, NSGA-II only | swap 0.1 | swap `2/n` | `mutation: {method: swap, prob: "0.1"}` |
 
 The last column goes under `defaults.<algorithm>` of a config file. Runs of real
-and mixed problems, runs that name their operators and runs of `optimize` do not
-change. Two differences remain on discrete and mixed problems: the command line
-records the probability 0.9 of the order crossover, which `optimize` leaves to
-its default, also 0.9; and SMPSO needs its `mixed` mutation named on the command
-line to run a mixed problem.
+and mixed problems, runs that write out their operators with the probabilities
+and runs of `optimize` do not change. Two differences remain on discrete and
+mixed problems. The command line records the probability 0.9 of the order
+crossover, which `optimize` leaves to its default, also 0.9. And SMPSO needs its
+`mixed` mutation named on the command line to run a mixed problem.
 
 When the two must agree, set these options explicitly on both and compare the
 resolved configuration that each run records. Both paths are stable, so their
@@ -758,13 +758,6 @@ probability 1.7 or `eta=-5`, `kappa` at or below 0 (which inverts IBEA's
 selection) and `delta=1.5` ran without warning, and a `result_mode` or
 aggregation typo failed only after the initial population was evaluated.
 
-**VAMOS 1.3.0:** `mutation_prob_factor` reaches every algorithm
-whose configuration has it: MOEA/D, NSGA-III, SMS-EMOA, SPEA2, AGE-MOEA and
-RVEA now set the mutation probability to `factor / n_var` (at most 1), as
-NSGA-II and IBEA did. In VAMOS 1.2.0 those six ran with the mutation's own
-`prob`. The fields that still have no effect warn; see
-[stable configuration](../project/stability-and-versioning.md#stable-configuration).
-
 **Development after 1.6.0:** a mutation without `prob`, such as
 `.mutation("reset")`, and one with `prob_factor` run in every algorithm:
 
@@ -780,6 +773,13 @@ NSGA-II and IBEA did. In VAMOS 1.2.0 those six ran with the mutation's own
   problems, ignored the factor.
 - `prob=None` counts as a mutation without `prob` also in NSGA-II, IBEA and
   SMPSO, where it meant probability 1.
+
+**VAMOS 1.3.0:** `mutation_prob_factor` reaches every algorithm
+whose configuration has it: MOEA/D, NSGA-III, SMS-EMOA, SPEA2, AGE-MOEA and
+RVEA now set the mutation probability to `factor / n_var` (at most 1), as
+NSGA-II and IBEA did. In VAMOS 1.2.0 those six ran with the mutation's own
+`prob`. The fields that still have no effect warn; see
+[stable configuration](../project/stability-and-versioning.md#stable-configuration).
 
 For a measured first-call/subsequent-call example, follow [Measure backend performance](../tutorials/measure-performance.md).
 
