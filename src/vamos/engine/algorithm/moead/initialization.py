@@ -136,7 +136,9 @@ def initialize_moead_run(
         # A checkpoint that cannot be restored is an error: silently starting over would
         # present a fresh run as a continuation.
         try:
-            X = np.asarray(checkpoint["X"])
+            # MOEA/D replaces neighbours in place, so the run works in copies: the checkpoint shares its
+            # arrays with the result of the run that saved it.
+            X = np.array(checkpoint["X"])
             if X.ndim != 2 or X.shape != (pop_size, n_var):
                 raise ValueError(f"Checkpoint X has shape {X.shape}; expected ({pop_size}, {n_var}).")
             # The population's F and G follow the rules of an evaluation handed to tell():
@@ -149,6 +151,7 @@ def initialize_moead_run(
                 n_rows=pop_size,
                 n_obj=n_obj,
             )
+            F, G = F.copy(), None if G is None else G.copy()
 
             n_eval = int(checkpoint.get("n_eval", X.shape[0]))
             if n_eval < X.shape[0]:
