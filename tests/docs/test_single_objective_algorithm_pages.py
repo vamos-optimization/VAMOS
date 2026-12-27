@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from vamos.algorithms import DEConfig, ILSConfig, LSHADEConfig, SAConfig, SHADEConfig, TabuConfig, VNSConfig
+from vamos.algorithms import CMAESConfig, DEConfig, ILSConfig, LSHADEConfig, SAConfig, SHADEConfig, TabuConfig, VNSConfig
 
 PAGES = Path(__file__).resolve().parents[2] / "docs" / "algorithms"
 
@@ -18,7 +18,7 @@ def _python_blocks(name: str) -> list[str]:
     return re.findall(r"```python\n(.*?)\n```", (PAGES / f"{name}.md").read_text(encoding="utf-8"), re.DOTALL)
 
 
-@pytest.mark.parametrize("name", ["de", "shade", "lshade", "ils", "sa", "vns", "tabu"])
+@pytest.mark.parametrize("name", ["de", "shade", "lshade", "cmaes", "ils", "sa", "vns", "tabu"])
 def test_the_example_prints_what_the_page_says(name: str) -> None:
     if name in ("ils", "sa", "vns", "tabu"):
         pytest.importorskip("numba")
@@ -37,6 +37,7 @@ def test_the_example_prints_what_the_page_says(name: str) -> None:
         ("de", DEConfig.default()),
         ("shade", SHADEConfig.default()),
         ("lshade", LSHADEConfig.default(n_var=30)),
+        ("cmaes", CMAESConfig.default(n_var=30)),
         ("ils", ILSConfig.default()),
         ("sa", SAConfig.default()),
         ("vns", VNSConfig.default()),

@@ -10,6 +10,7 @@ import vamos
 from vamos.engine.algorithm.config import (
     AGEMOEAConfig,
     CCMOConfig,
+    CMAESConfig,
     CMOEAMSConfig,
     CTAEAConfig,
     DEConfig,
@@ -154,6 +155,9 @@ _ALGORITHMS: tuple[tuple[str, str, Callable[[], Any], dict[str, int]], ...] = (
     ("shade", "rastrigin", lambda: SHADEConfig(pop_size=5, memory_size=2, archive_rate=0.0, repair=("clip", {})), {"n_var": 5}),
     ("lshade", "rosenbrock", lambda: LSHADEConfig.default(pop_size=9), {"n_var": 5}),
     ("lshade", "rastrigin", lambda: LSHADEConfig(pop_size=7, min_pop_size=7, memory_size=3, p=0.4), {"n_var": 5}),
+    # CMA-ES: restarts on both, the default ones and others, with a partial generation.
+    ("cmaes", "rosenbrock", lambda: CMAESConfig.default(n_var=5), {"n_var": 5}),
+    ("cmaes", "step", lambda: CMAESConfig(pop_size=4, sigma=1.0, restart_growth=1.0), {"n_var": 5}),
     # ILS: no population; the default configuration, and every other option.
     ("ils", "tsp_kroa100", ILSConfig.default, {}),
     ("ils", "tsp_krob100", lambda: ILSConfig("insertion", "best", ("swap", {"strength": 2}), "random_walk"), {}),

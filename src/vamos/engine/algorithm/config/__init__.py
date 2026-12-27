@@ -15,6 +15,7 @@ Examples:
 
 from .agemoea import AGEMOEAConfig
 from .ccmo import CCMOConfig
+from .cmaes import CMAESConfig
 from .cmoeams import CMOEAMSConfig
 from .ctaea import CTAEAConfig
 from .de import DEConfig
@@ -92,6 +93,8 @@ __all__ = [
     "VNSConfig",
     # Tabu search
     "TabuConfig",
+    # CMA-ES
+    "CMAESConfig",
     # Plugin/custom
     "GenericAlgorithmConfig",
     # Typing helpers

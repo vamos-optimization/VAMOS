@@ -28,6 +28,9 @@ Algorithms
 - LSHADE: SHADE with linear population size reduction (L-SHADE), for one objective
 - ILS: Iterated local search, for one objective
 - SA: Simulated annealing, for one objective
+- VNS: Variable neighbourhood search, for one objective
+- Tabu: Tabu search, for one objective
+- CMAES: Evolution strategy with covariance matrix adaptation (CMA-ES), for one objective
 
 Usage
 -----
@@ -57,6 +60,7 @@ from vamos.engine.algorithm.components.protocol import (
 if TYPE_CHECKING:
     from vamos.engine.algorithm.agemoea import AGEMOEA
     from vamos.engine.algorithm.ccmo import CCMO
+    from vamos.engine.algorithm.cmaes import CMAES
     from vamos.engine.algorithm.cmoeams import CMOEAMS
     from vamos.engine.algorithm.ctaea import CTAEA
     from vamos.engine.algorithm.de import DE
@@ -104,6 +108,7 @@ _ALGORITHM_EXPORTS = {
     "SA": ("vamos.engine.algorithm.sa", "SA"),
     "VNS": ("vamos.engine.algorithm.vns", "VNS"),
     "Tabu": ("vamos.engine.algorithm.tabu", "Tabu"),
+    "CMAES": ("vamos.engine.algorithm.cmaes", "CMAES"),
 }
 
 __all__ = [
@@ -132,6 +137,7 @@ __all__ = [
     "SA",
     "VNS",
     "Tabu",
+    "CMAES",
     # Protocols and enums
     "AlgorithmProtocol",
     "InteractiveAlgorithmProtocol",

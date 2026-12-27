@@ -40,6 +40,7 @@
   "vamos.algorithms": [
     "AGEMOEAConfig",
     "CCMOConfig",
+    "CMAESConfig",
     "CMOEAMSConfig",
     "CTAEAConfig",
     "DEConfig",

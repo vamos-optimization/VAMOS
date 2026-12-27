@@ -196,6 +196,12 @@ def _build_tabu(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None
     return Tabu(dict(cfg), kernel=kernel)
 
 
+def _build_cmaes(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) -> AlgorithmLike:
+    from .cmaes import CMAES
+
+    return CMAES(dict(cfg), kernel=kernel)
+
+
 def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("nsgaii", _build_nsgaii)
     registry.register("nsgaiii", _build_nsgaiii)
@@ -221,6 +227,7 @@ def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("sa", _build_sa)
     registry.register("vns", _build_vns)
     registry.register("tabu", _build_tabu)
+    registry.register("cmaes", _build_cmaes)
 
 
 def get_builtin_algorithm_names() -> tuple[str, ...]:
@@ -237,6 +244,7 @@ def get_builtin_algorithm_names() -> tuple[str, ...]:
         "sa",
         "vns",
         "tabu",
+        "cmaes",
         "lshade",
         "moead",
         "nsgaii",

@@ -65,7 +65,7 @@ class _StopAfterTwo(vamos.StoppableLiveVisualization):
 
 #: The runs of the algorithms that do not take ZDT1; the others run it with a population of 20.
 _OTHER_RUNS: dict[str, dict[str, Any]] = {
-    **{name: {"problem": "sphere", "pop_size": 20, "max_evaluations": 2000} for name in ("de", "shade", "lshade")},
+    **{name: {"problem": "sphere", "pop_size": 20, "max_evaluations": 2000} for name in ("de", "shade", "lshade", "cmaes")},
     # A descent of ILS or VNS, its generation, takes more than the 4850 moves of a whole neighbourhood.
     "ils": {"problem": "tsp_kroa100", "max_evaluations": 400_000},
     "vns": {"problem": "tsp_kroa100", "max_evaluations": 900_000},

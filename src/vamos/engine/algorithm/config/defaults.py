@@ -9,6 +9,7 @@ from typing import Any, cast
 
 from .agemoea import AGEMOEAConfig
 from .ccmo import CCMOConfig
+from .cmaes import CMAESConfig
 from .cmoeams import CMOEAMSConfig
 from .ctaea import CTAEAConfig
 from .de import DEConfig
@@ -59,6 +60,7 @@ _DEFAULT_FACTORIES: dict[str, Callable[..., AlgorithmConfigProtocol]] = {
     "sa": SAConfig.default,
     "vns": VNSConfig.default,
     "tabu": TabuConfig.default,
+    "cmaes": CMAESConfig.default,
 }
 
 # The built-in algorithm each configuration class configures.
@@ -87,6 +89,7 @@ _CONFIG_ALGORITHMS: dict[type, str] = {
     SAConfig: "sa",
     VNSConfig: "vns",
     TabuConfig: "tabu",
+    CMAESConfig: "cmaes",
 }
 
 

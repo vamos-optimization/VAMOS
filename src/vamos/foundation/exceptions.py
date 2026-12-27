@@ -88,6 +88,7 @@ class InvalidAlgorithmError(ConfigurationError):
             "sa",
             "vns",
             "tabu",
+            "cmaes",
             "lshade",
             "moead",
             "nsgaii",

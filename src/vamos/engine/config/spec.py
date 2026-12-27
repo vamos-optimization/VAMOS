@@ -12,6 +12,7 @@ from typing import TypedDict, cast
 from vamos.engine.algorithm.config import (
     AGEMOEAConfig,
     CCMOConfig,
+    CMAESConfig,
     CMOEAMSConfig,
     CTAEAConfig,
     DEConfig,
@@ -79,6 +80,7 @@ _ALGORITHM_BLOCKS: dict[str, type] = {
     "sa": SAConfig,
     "vns": VNSConfig,
     "tabu": TabuConfig,
+    "cmaes": CMAESConfig,
 }
 
 _OPERATOR_SPEC_KEYS = ("crossover", "mutation", "selection", "repair", "aggregation")

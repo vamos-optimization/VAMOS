@@ -6,6 +6,7 @@ from typing import cast
 from vamos.engine.algorithm.builders import (
     build_agemoea_algorithm,
     build_ccmo_algorithm,
+    build_cmaes_algorithm,
     build_cmoeams_algorithm,
     build_ctaea_algorithm,
     build_de_algorithm,
@@ -43,7 +44,7 @@ from vamos.foundation.problem.types import ProblemProtocol
 GENEALOGY_ALGORITHMS = ("nsgaii", "moead", "smsemoa", "nsgaiii", "spea2", "ibea", "smpso")
 _ALGORITHMS_WITHOUT_GENEALOGY = (
     *("agemoea", "rvea", "ccmo", "ctaea", "top", "cmoeams", "pps", "paes", "gde3", "pesa2"),
-    *("de", "shade", "lshade"),
+    *("de", "shade", "lshade", "cmaes"),
     *POPULATION_FREE_ALGORITHMS,
 )
 
@@ -229,6 +230,12 @@ def build_algorithm(
             problem=problem,
             pop_size=pop_size,
             lshade_variation=variations.get("lshade"),
+        ),
+        "cmaes": lambda: build_cmaes_algorithm(
+            kernel=kernel,
+            problem=problem,
+            pop_size=pop_size,
+            cmaes_variation=variations.get("cmaes"),
         ),
     }
 
