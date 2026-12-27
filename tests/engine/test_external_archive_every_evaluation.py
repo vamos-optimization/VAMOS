@@ -91,6 +91,15 @@ def test_the_archive_of_ask_and_tell_holds_the_best_of_all_the_evaluations(algor
     assert _rows(run.result()["F"]) == recorder.best()
 
 
+def test_spea2_offers_the_initial_solutions_that_its_smaller_archive_drops() -> None:
+    recorder = _Recorder()
+    config = dataclasses.replace(_config("spea2"), archive_size=4)
+    # The initial population is the whole run.
+    result = optimize(recorder.problem, algorithm="spea2", algorithm_config=config, max_evaluations=POP_SIZE, seed=4, engine="numpy")
+    assert len(recorder.best()) > 4
+    assert _rows(result.F) == recorder.best()
+
+
 @pytest.mark.parametrize("engine", ["numpy", "numba"])
 @pytest.mark.parametrize(
     "changes",
