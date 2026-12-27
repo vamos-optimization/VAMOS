@@ -77,6 +77,23 @@ lower bounds.
 
 **VAMOS 1.2.0:** the default real-coded crossover of every algorithm that uses SBX is SBX with probability 0.9, as in Deb et al. (2002), jMetal and pymoo, in `XConfig.default()`, in the CLI and in `build_algorithm`. Each algorithm keeps its distribution index: 20, 30 for NSGA-III and RVEA, and 15 for AGE-MOEA. VAMOS 1.1.0 used probability 1.0 in NSGA-II, NSGA-III, SMS-EMOA, SPEA2, IBEA and RVEA, so their default runs follow a different trajectory now; `.crossover("sbx", prob=1.0, eta=...)` reproduces the earlier setting. MOEA/D (differential evolution by default) and SMPSO are unchanged.
 
+**Development after 1.6.0:** a crossover that states no `prob` has probability
+0.9 in every algorithm and encoding. With binary, integer, permutation and mixed
+variables, VAMOS 1.6.0 and earlier used 1.0 in NSGA-II, IBEA, AGE-MOEA, RVEA,
+PESA-II, CCMO, C-TAEA and CMOEA-MS, and 0.9 in MOEA/D, NSGA-III, SMS-EMOA and
+SPEA2. Two kinds of run follow a different trajectory now:
+
+- The default permutation configuration, `crossover("ox")`, of NSGA-II, IBEA,
+  AGE-MOEA, RVEA, CCMO, C-TAEA and CMOEA-MS, which is also what `optimize` uses
+  for a permutation problem without a configuration. The command line already
+  used 0.9.
+- Any configuration of the first eight algorithms with a crossover for those
+  variables and no `prob`, such as `.crossover("uniform")`.
+
+State the probability to repeat them: `.crossover("ox", prob=1.0)`. A stated
+probability means the same as before, and so do the defaults that state one,
+such as PESA-II's 0.7.
+
 Constraints use `G <= 0`, with positive residuals representing violation. Consult the [constraint reference](constraints.md) for residual construction; an accepted `constraint_mode` field alone does not establish constraint enforcement. NSGA-III now uses the same feasibility-first contract in both survival and parent selection.
 
 ### Constraint handling in 1.1.0
