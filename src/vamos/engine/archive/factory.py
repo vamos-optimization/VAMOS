@@ -18,7 +18,6 @@ if TYPE_CHECKING:
         SPEA2Archive,
         UnboundedArchive,
     )
-    from vamos.engine.algorithm.components.state import AlgorithmState
     from vamos.foundation.kernel.backend import KernelBackend
 
     ArchiveManager: TypeAlias = (
@@ -252,25 +251,6 @@ def setup_result_archive(
     )
 
 
-def update_archive(
-    state: AlgorithmState,
-    X_new: np.ndarray[Any, Any] | None = None,
-    F_new: np.ndarray[Any, Any] | None = None,
-    G_new: np.ndarray[Any, Any] | None = None,
-) -> None:
-    """Update archive contents from the provided arrays or current algorithm state."""
-    if state.archive_manager is None:
-        return
-
-    X = X_new if X_new is not None else state.X
-    F = F_new if F_new is not None else state.F
-    G = G_new if G_new is not None else state.G
-
-    from vamos.engine.algorithm.components.state import record_archive_rows
-
-    record_archive_rows(state, X, F, G)
-
-
 __all__ = [
     "ArchiveManager",
     "ResultArchiveManager",
@@ -278,5 +258,4 @@ __all__ = [
     "resolve_external_archive",
     "setup_archive",
     "setup_result_archive",
-    "update_archive",
 ]
