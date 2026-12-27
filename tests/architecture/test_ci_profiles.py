@@ -7,6 +7,7 @@ import tomllib
 from collections import Counter
 from pathlib import Path
 
+import pytest
 import yaml
 from packaging.requirements import Requirement
 from packaging.version import Version
@@ -180,7 +181,7 @@ def test_tests_full_runs_every_python_on_linux_and_the_newest_on_windows() -> No
     versions = matrix["python-version"]
     excluded = {(entry["os"], entry["python-version"]) for entry in matrix["exclude"]}
 
-    # Only the merge queue adds Windows; pull requests and pushes to main, already tested there, run Linux.
+    # Only the merge queue adds Windows; pull requests run Linux.
     assert matrix["os"].startswith("${{ fromJSON(github.event_name == 'merge_group' && '[\"ubuntu-latest\", \"windows-latest\"]'")
     assert matrix["os"].endswith("|| '[\"ubuntu-latest\"]') }}")
     assert [version for version in versions if ("ubuntu-latest", version) in excluded] == []
@@ -204,6 +205,16 @@ def test_macos_runs_the_fast_tier_every_week() -> None:
     scripts = "\n".join(step.get("run", "") for step in job["steps"])
     assert 'pytest -m "not slow" -n auto' in scripts
     assert "-c constraints/ci.txt" in scripts
+
+
+@pytest.mark.parametrize("name", ["ci.yml", "performance.yml"])
+def test_a_commit_that_enters_main_is_not_tested_again(name: str) -> None:
+    # The queue tests the exact commit that becomes main. A push trigger repeated both workflows on it, and those
+    # runs took the runners that the queue was waiting for.
+    workflow = yaml.load((ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+
+    assert {"pull_request", "merge_group"} <= set(workflow["on"])
+    assert "push" not in workflow["on"]
 
 
 def test_ci_constraints_pin_each_distribution_at_most_once_for_every_tested_python() -> None:
