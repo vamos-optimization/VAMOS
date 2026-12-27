@@ -250,6 +250,10 @@ class RacingTuner:
             if partial_eval_limit is None:
                 eliminated_any = eliminate_configs(configs, task=self.task, scenario=self.scenario)
 
+            if isinstance(self.sampler, ModelBasedSampler):
+                # Before the refill, which draws from the model: it learns from the survivors, all of them evaluated.
+                self.sampler.update([c.config for c in configs if c.alive])
+
             if eliminated_any:
                 self._elite_archive = update_elite_archive(
                     configs,
@@ -273,10 +277,6 @@ class RacingTuner:
                         max_new=(self.scenario.max_experiments - num_experiments) // max(1, len(played)),
                     )
                     num_experiments += self._catch_up(configs, set(range(n_before, len(configs))), played, eval_fn)
-            if isinstance(self.sampler, ModelBasedSampler):
-                survivor_configs = [c.config for c in configs if c.alive]
-                self.sampler.update(survivor_configs)
-
             # Track best score for convergence detection
             current_best = self._get_current_best_score(configs)
             if current_best is not None:
@@ -420,11 +420,11 @@ class RacingTuner:
             return False  # Disabled
 
         history = self._best_score_history
-        if len(history) < window:
+        # 'window' stages without improvement need the score before them too.
+        if len(history) <= window:
             return False
 
-        # Get scores over the last 'window' stages
-        recent = history[-window:]
+        recent = history[-(window + 1) :]
         oldest = recent[0]
         newest = recent[-1]
         recent_arr = np.asarray(recent, dtype=float)
