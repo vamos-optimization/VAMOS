@@ -313,7 +313,8 @@ class DaskEvalBackend(EvaluationBackend):
 
             # Determine worker count with fallback if scheduler is unreachable
             try:
-                n_workers = len(self.client.scheduler_info()["workers"])
+                # -1 asks for every worker: some Dask versions, such as 2026.1, list only five by default.
+                n_workers = len(self.client.scheduler_info(n_workers=-1)["workers"])
             except Exception as exc:
                 return self._fallback_or_raise(X, problem, "DaskEvalBackend could not query scheduler workers.", exc)
             if n_workers <= 0:
