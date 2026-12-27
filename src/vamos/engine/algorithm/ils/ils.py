@@ -26,9 +26,6 @@ if TYPE_CHECKING:
 
 FloatArray = NDArray[np.float64]
 
-# Evaluations between two checks of the stop conditions inside a descent.
-_SLICE = 65536
-
 
 @dataclass(frozen=True)
 class Solution:
@@ -79,12 +76,14 @@ class ILS(SingleObjectiveAlgorithm[ILSState]):
     name: ClassVar[str] = "ils"
 
     def __init__(self, config: dict[str, Any], kernel: KernelBackend | None = None) -> None:
-        super().__init__(ILSConfig.from_dict(dict(config)).to_dict(), kernel)
+        self._config = ILSConfig.from_dict(dict(config))
+        super().__init__(self._config.to_dict(), kernel)
 
     def _generation_size(self) -> None:
         return None
 
     def _first_state(self, problem: ProblemProtocol, rng: np.random.Generator, budget: int) -> ILSState:
+        self.cfg = self._config.for_problem(problem).to_dict()
         search = LocalSearch(
             problem,
             self.cfg["neighborhood"],
@@ -115,7 +114,7 @@ class ILS(SingleObjectiveAlgorithm[ILSState]):
         st, search = self._running()
         if search.at_optimum:
             return super()._step(problem)
-        st.n_eval += search.run(min(_SLICE, st.max_evals - st.n_eval))
+        st.n_eval += search.run(min(search.stop_interval, st.max_evals - st.n_eval))
         return self._finish_iteration(st) if search.at_optimum else live_should_stop(self._live_cb)
 
     def _propose(self, st: ILSState) -> NDArray[Any]:

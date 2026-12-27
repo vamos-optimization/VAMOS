@@ -31,7 +31,7 @@ def test_the_example_prints_what_the_page_says(name: str) -> None:
     assert len(expected) >= 3 and output.getvalue().split("\n")[:-1] == expected
 
 
-@pytest.mark.parametrize(("name", "default"), [("de", DEConfig.default()), ("ils", ILSConfig.default())])
+@pytest.mark.parametrize(("name", "default"), [("de", DEConfig.default()), ("ils", ILSConfig("two_opt"))])
 def test_the_builder_gives_the_default_configuration(name: str, default: object) -> None:
     namespace: dict[str, object] = {}
     exec(compile(_python_blocks(name)[1], f"{name}.md", "exec"), namespace)

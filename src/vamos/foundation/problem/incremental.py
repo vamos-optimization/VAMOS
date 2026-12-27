@@ -14,8 +14,10 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from vamos.foundation.encoding import normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.kernel.local_descent import no_update
+from vamos.foundation.kernel.local_moves import neighborhoods
 
 FloatArray = NDArray[np.float64]
 
@@ -66,4 +68,18 @@ def incremental_objective(problem: Any, neighborhood: str) -> IncrementalObjecti
     return found
 
 
-__all__ = ["IncrementalObjective", "incremental_objective"]
+def default_neighborhood(problem: Any) -> str:
+    """The moves of a local search whose configuration names none: those that fit ``problem``.
+
+    They are ``"bit_flip"`` for binary variables. For a permutation, they are the first of ``"two_opt"``, ``"swap"`` and
+    ``"insertion"`` with an incremental objective, and ``"swap"`` without one: it can reach every permutation, while
+    2-opt, made for closed tours, never changes the first item.
+    """
+    encoding = normalize_encoding(getattr(problem, "encoding", "real"))
+    if encoding == "binary":
+        return "bit_flip"
+    offered = (name for name, moves in neighborhoods().items() if encoding in moves.encodings and incremental_objective(problem, name))
+    return next(offered, "swap")
+
+
+__all__ = ["IncrementalObjective", "default_neighborhood", "incremental_objective"]

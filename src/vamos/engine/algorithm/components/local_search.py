@@ -48,6 +48,8 @@ _MIN_GAIN = 1e-12
 _DRIFT = 1e-7
 # Evaluations of one call of the kernel: long enough to hide the call, short enough for its logs to stay small.
 _SLICE = 4096
+# Moves evaluated in the kernel between two checks of the stop conditions of a run: some milliseconds.
+_STOP_INTERVAL = 65536
 
 
 class LocalSearch:
@@ -119,6 +121,14 @@ class LocalSearch:
     def constraints(self) -> FloatArray | None:
         """The constraint values of the current solution, ``None`` without constraints."""
         return None if self._constraints is None else self._constraints.copy()
+
+    @property
+    def stop_interval(self) -> int:
+        """The evaluations that a run makes between two checks of its stop conditions.
+
+        Without an incremental objective, each evaluation is a whole solution, which may take any time.
+        """
+        return 1 if self._descent is None else _STOP_INTERVAL
 
     @property
     def at_optimum(self) -> bool:
