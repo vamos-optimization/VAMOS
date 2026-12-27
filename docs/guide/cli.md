@@ -486,6 +486,12 @@ ran with 20. For NSGA-II, MOEA/D, SMS-EMOA, NSGA-III, AGE-MOEA and RVEA, a
 command-line option reads crossover and mutation, plus NSGA-II's repair and
 MOEA/D's aggregation), its `selection` and `repair` included.
 
+**Development after 1.6.0:** a mutation probability of `problems.<name>`, such as
+`mutation: {method: pm, prob: 0.5}`, wins over a `mutation_prob_factor` of
+`defaults`. In VAMOS 1.6.0 and earlier the factor stayed and set the probability
+of that problem too, without a warning. Within one block, the factor takes the
+place of `prob`, as before.
+
 **VAMOS 1.2.0:** `hv_threshold` (or `--hv-threshold`) stops only
 NSGA-II early. With another algorithm the run logs a warning and uses its full
 evaluation budget; with `--algorithm both`, only the NSGA-II run can stop early.
