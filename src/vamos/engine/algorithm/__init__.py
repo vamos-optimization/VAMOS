@@ -27,6 +27,7 @@ Algorithms
 - SHADE: Success-history based adaptive differential evolution, for one objective
 - LSHADE: SHADE with linear population size reduction (L-SHADE), for one objective
 - ILS: Iterated local search, for one objective
+- SA: Simulated annealing, for one objective
 
 Usage
 -----
@@ -69,6 +70,7 @@ if TYPE_CHECKING:
     from vamos.engine.algorithm.pesa2 import PESA2
     from vamos.engine.algorithm.pps import PPS
     from vamos.engine.algorithm.rvea import RVEA
+    from vamos.engine.algorithm.sa import SA
     from vamos.engine.algorithm.shade import LSHADE, SHADE
     from vamos.engine.algorithm.smpso import SMPSO
     from vamos.engine.algorithm.smsemoa import SMSEMOA
@@ -97,6 +99,7 @@ _ALGORITHM_EXPORTS = {
     "SHADE": ("vamos.engine.algorithm.shade", "SHADE"),
     "LSHADE": ("vamos.engine.algorithm.shade", "LSHADE"),
     "ILS": ("vamos.engine.algorithm.ils", "ILS"),
+    "SA": ("vamos.engine.algorithm.sa", "SA"),
 }
 
 __all__ = [
@@ -122,6 +125,7 @@ __all__ = [
     "SHADE",
     "LSHADE",
     "ILS",
+    "SA",
     # Protocols and enums
     "AlgorithmProtocol",
     "InteractiveAlgorithmProtocol",

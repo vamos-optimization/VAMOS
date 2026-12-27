@@ -19,6 +19,7 @@ BUILT_IN_ALGORITHMS = (
     "gde3",
     "ibea",
     "ils",
+    "sa",
     "lshade",
     "moead",
     "nsgaii",

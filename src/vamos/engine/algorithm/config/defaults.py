@@ -22,6 +22,7 @@ from .paes import PAESConfig
 from .pesa2 import PESA2Config
 from .pps import PPSConfig
 from .rvea import RVEAConfig
+from .sa import SAConfig
 from .shade import LSHADEConfig, SHADEConfig
 from .smpso import SMPSOConfig
 from .smsemoa import SMSEMOAConfig
@@ -53,6 +54,7 @@ _DEFAULT_FACTORIES: dict[str, Callable[..., AlgorithmConfigProtocol]] = {
     "shade": SHADEConfig.default,
     "lshade": LSHADEConfig.default,
     "ils": ILSConfig.default,
+    "sa": SAConfig.default,
 }
 
 # The built-in algorithm each configuration class configures.
@@ -78,6 +80,7 @@ _CONFIG_ALGORITHMS: dict[type, str] = {
     SHADEConfig: "shade",
     LSHADEConfig: "lshade",
     ILSConfig: "ils",
+    SAConfig: "sa",
 }
 
 

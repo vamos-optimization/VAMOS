@@ -72,6 +72,7 @@ def run_single(
             "shade": variations.shade,
             "lshade": variations.lshade,
             "ils": variations.ils,
+            "sa": variations.sa,
         },
         track_genealogy=track_genealogy,
     )

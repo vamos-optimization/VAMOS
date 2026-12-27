@@ -109,7 +109,7 @@ def test_broken_optional_install_falls_back_end_to_end(error):
             return original_import_module(name)
         catalog.import_module = blocked_module
         from vamos.engine.algorithm.registry import get_builtin_algorithm_names
-        problems = dict(de='sphere', shade='sphere', lshade='sphere', ils='tsp_kroa100')
+        problems = dict(de='sphere', shade='sphere', lshade='sphere', ils='tsp_kroa100', sa='tsp_kroa100')
         for algorithm in get_builtin_algorithm_names():
             problem = problems.get(algorithm, 'zdt1')
             # CCMO's two initial populations of 200 take 400 evaluations, and L-SHADE's of 18 vectors per variable, 540.

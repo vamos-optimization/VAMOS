@@ -426,6 +426,7 @@ a second solution neither dominates it nor is dominated by it.
 [DE](../algorithms/de.md), [SHADE](../algorithms/shade.md),
 [L-SHADE](../algorithms/lshade.md) and [ILS](../algorithms/ils.md), follow the feasibility
 rule with the total violation, and take no `constraint_handling` technique either.
+[SA](../algorithms/sa.md) accepts worse objectives, but never a larger total violation.
 
 ### MOEA/D: subproblem update criteria
 

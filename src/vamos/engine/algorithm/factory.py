@@ -11,7 +11,6 @@ from vamos.engine.algorithm.builders import (
     build_de_algorithm,
     build_gde3_algorithm,
     build_ibea_algorithm,
-    build_ils_algorithm,
     build_lshade_algorithm,
     build_moead_algorithm,
     build_nsgaii_algorithm,
@@ -25,7 +24,9 @@ from vamos.engine.algorithm.builders import (
     build_smsemoa_algorithm,
     build_spea2_algorithm,
     build_top_algorithm,
+    build_trajectory_algorithm,
 )
+from vamos.engine.algorithm.catalog import POPULATION_FREE_ALGORITHMS
 from vamos.engine.algorithm.components.weight_vectors import bind_config_vector_files
 from vamos.engine.algorithm.config import GenericAlgorithmConfig
 from vamos.engine.algorithm.config.types import AlgorithmConfigProtocol
@@ -42,7 +43,8 @@ from vamos.foundation.problem.types import ProblemProtocol
 GENEALOGY_ALGORITHMS = ("nsgaii", "moead", "smsemoa", "nsgaiii", "spea2", "ibea", "smpso")
 _ALGORITHMS_WITHOUT_GENEALOGY = (
     *("agemoea", "rvea", "ccmo", "ctaea", "top", "cmoeams", "pps", "paes", "gde3", "pesa2"),
-    *("de", "shade", "lshade", "ils"),
+    *("de", "shade", "lshade"),
+    *POPULATION_FREE_ALGORITHMS,
 )
 
 
@@ -228,13 +230,10 @@ def build_algorithm(
             pop_size=pop_size,
             lshade_variation=variations.get("lshade"),
         ),
-        "ils": lambda: build_ils_algorithm(
-            kernel=kernel,
-            problem=problem,
-            ils_variation=variations.get("ils"),
-        ),
     }
 
+    if algorithm_key in POPULATION_FREE_ALGORITHMS:
+        return build_trajectory_algorithm(algorithm_key, kernel=kernel, problem=problem, variation=variations.get(algorithm_key))
     builder = builders.get(algorithm_key)
     if builder is not None:
         return builder()

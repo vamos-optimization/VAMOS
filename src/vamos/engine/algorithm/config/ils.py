@@ -10,7 +10,7 @@ from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.kernel.local_moves import neighborhoods
 
 from .base import _ConfigBuilderState, _InitializerBuilder, _SerializableConfig, _validate_operators
-from .validation import did_you_mean
+from .trajectory import check_name, check_neighborhood
 
 ILSImprovement = Literal["first", "best"]
 ILSAcceptance = Literal["better", "random_walk"]
@@ -53,9 +53,9 @@ class ILSConfig(_SerializableConfig):
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        _check_name("neighborhood", self.neighborhood, tuple(neighborhoods()))
-        _check_name("improvement", self.improvement, get_args(ILSImprovement))
-        _check_name("acceptance", self.acceptance, get_args(ILSAcceptance))
+        check_neighborhood("ILS", "neighborhood", self.neighborhood)
+        check_name("ILS", "improvement", self.improvement, get_args(ILSImprovement))
+        check_name("ILS", "acceptance", self.acceptance, get_args(ILSAcceptance))
         object.__setattr__(self, "perturbation", _perturbation(self.perturbation))
         moves, change = neighborhoods()[self.neighborhood].encodings, ILS_PERTURBATIONS[self.perturbation[0]][0]
         if not set(moves) & set(change):
@@ -76,17 +76,12 @@ class ILSConfig(_SerializableConfig):
         return _ILSConfigBuilder()
 
 
-def _check_name(field: str, value: object, options: tuple[str, ...]) -> None:
-    if value not in options:
-        raise ConfigurationError(f"ILS's {field} must be one of {', '.join(options)}; got {value!r}.{did_you_mean(value, options)}")
-
-
 def _perturbation(value: object) -> tuple[str, dict[str, Any]]:
     """The perturbation with its strength written out, when it has one."""
     if not (isinstance(value, tuple) and len(value) == 2 and isinstance(value[1], dict)):
         raise ConfigurationError(f"ILS's perturbation must be a pair (name, parameters); got {value!r}.")
     name, params = value
-    _check_name("perturbation", name, tuple(ILS_PERTURBATIONS))
+    check_name("ILS", "perturbation", name, tuple(ILS_PERTURBATIONS))
     default = ILS_PERTURBATIONS[name][1]
     accepted = {} if default is None else {"strength": default}
     unknown = sorted(str(key) for key in params if key not in accepted)

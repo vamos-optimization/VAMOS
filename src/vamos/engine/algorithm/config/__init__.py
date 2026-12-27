@@ -29,6 +29,7 @@ from .paes import PAESConfig
 from .pesa2 import PESA2Config
 from .pps import PPSConfig
 from .rvea import RVEAConfig
+from .sa import SAConfig
 from .shade import LSHADEConfig, SHADEConfig
 from .smpso import SMPSOConfig
 from .smsemoa import SMSEMOAConfig
@@ -83,6 +84,8 @@ __all__ = [
     "LSHADEConfig",
     # ILS
     "ILSConfig",
+    # SA
+    "SAConfig",
     # Plugin/custom
     "GenericAlgorithmConfig",
     # Typing helpers

@@ -68,6 +68,7 @@ _OTHER_RUNS: dict[str, dict[str, Any]] = {
     **{name: {"problem": "sphere", "pop_size": 20, "max_evaluations": 2000} for name in ("de", "shade", "lshade")},
     # A descent of ILS, its generation, takes more than the 4850 moves of a whole neighbourhood.
     "ils": {"problem": "tsp_kroa100", "max_evaluations": 400_000},
+    "sa": {"problem": "tsp_kroa100", "max_evaluations": 30_000},
 }
 
 

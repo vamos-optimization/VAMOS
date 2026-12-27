@@ -26,6 +26,7 @@ from vamos.engine.algorithm.config import (
     PESA2Config,
     PPSConfig,
     RVEAConfig,
+    SAConfig,
     SHADEConfig,
     SMPSOConfig,
     SMSEMOAConfig,
@@ -73,6 +74,7 @@ _ALGORITHM_BLOCKS: dict[str, type] = {
     "shade": SHADEConfig,
     "lshade": LSHADEConfig,
     "ils": ILSConfig,
+    "sa": SAConfig,
 }
 
 _OPERATOR_SPEC_KEYS = ("crossover", "mutation", "selection", "repair", "aggregation")

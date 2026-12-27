@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias, overload
 
 import numpy as np
 from numpy.typing import NDArray
 
 if TYPE_CHECKING:
-    from .local_descent import Descent, DescentFunctions
     from .moead_kernels import MOEADSteadyStateKernels
     from .paes_kernels import PAESKernels
     from .pesa2_kernels import PESA2Kernels
@@ -425,8 +424,8 @@ class KernelBackend(ABC):
         """Optional compiled PESA-II archive comparisons and grid, with the NumPy reference's decisions (VAMOS 1.5.3)."""
         return None
 
-    def local_descent(self, functions: DescentFunctions) -> Descent | None:
-        """Optional compiled ``local_descent.descend``, with its evaluations, moves and values (Development after 1.6.0)."""
+    def move_loop(self, build: Callable[..., Callable[..., Any]], functions: tuple[Callable[..., Any], ...]) -> Callable[..., Any] | None:
+        """Optional compiled ``build(*functions)``, as ``local_descent.descent_loop``: same moves, same values (Development after 1.6.0)."""
         return None
 
     # -------- Evolutionary kernels --------

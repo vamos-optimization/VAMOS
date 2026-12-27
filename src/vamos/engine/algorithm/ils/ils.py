@@ -15,7 +15,8 @@ from numpy.typing import NDArray
 
 from vamos.engine.algorithm.components.hooks import live_should_stop
 from vamos.engine.algorithm.components.local_search import LocalSearch
-from vamos.engine.algorithm.components.single_objective import SingleObjectiveAlgorithm, SingleObjectiveState, better
+from vamos.engine.algorithm.components.move_search import Solution
+from vamos.engine.algorithm.components.trajectory import SLICE, TrajectoryAlgorithm, TrajectoryState
 from vamos.engine.algorithm.config.ils import ILSConfig
 
 from .perturbation import perturb
@@ -26,26 +27,9 @@ if TYPE_CHECKING:
 
 FloatArray = NDArray[np.float64]
 
-# Evaluations between two checks of the stop conditions inside a descent.
-_SLICE = 65536
-
-
-@dataclass(frozen=True)
-class Solution:
-    """A solution with its objective, its constraint values and its violation."""
-
-    x: NDArray[np.int64]
-    objective: float
-    constraints: FloatArray | None
-    violation: float
-
-    def better_than(self, other: Solution) -> bool:
-        """By the feasibility rule; a tie is not better."""
-        return bool(better(self.violation, self.objective, other.violation, other.objective))
-
 
 @dataclass
-class ILSState(SingleObjectiveState):
+class ILSState(TrajectoryState):
     """An ILS run. ``X``, ``F``, ``G`` and ``V`` are its best solution, one row.
 
     ``current`` is the local optimum that the next iteration changes, ``search`` the descent under way, and
@@ -59,7 +43,7 @@ class ILSState(SingleObjectiveState):
     perturbation: tuple[str, dict[str, Any]] = field(default=("double_bridge", {}))
 
 
-class ILS(SingleObjectiveAlgorithm[ILSState]):
+class ILS(TrajectoryAlgorithm[ILSState]):
     """Iterated local search (Lourenço, Martin and Stützle, 2003).
 
     It starts with a random solution and descends to a local optimum. Each iteration then changes the current local
@@ -81,9 +65,6 @@ class ILS(SingleObjectiveAlgorithm[ILSState]):
     def __init__(self, config: dict[str, Any], kernel: KernelBackend | None = None) -> None:
         super().__init__(ILSConfig.from_dict(dict(config)).to_dict(), kernel)
 
-    def _generation_size(self) -> None:
-        return None
-
     def _first_state(self, problem: ProblemProtocol, rng: np.random.Generator, budget: int) -> ILSState:
         search = LocalSearch(
             problem,
@@ -92,30 +73,15 @@ class ILS(SingleObjectiveAlgorithm[ILSState]):
             kernel=self.kernel,
             eval_strategy=self._strategy,
         )
-        rows = self._initial_rows(problem, rng, 1, budget)
-        search.start(rows.X[0], float(rows.F[0, 0]), None if rows.G is None else rows.G[0])
-        return ILSState(
-            X=np.asarray(rows.X, dtype=np.int64),
-            F=rows.F,
-            G=rows.G,
-            V=rows.V,
-            rng=rng,
-            pop_size=1,
-            offspring_size=1,
-            constraint_mode="feasibility",
-            n_constraints=0 if rows.G is None else rows.G.shape[1],
-            n_eval=rows.evaluations,
-            max_evals=budget,
-            search=search,
-            current=_solution(search),
-            perturbation=self.cfg["perturbation"],
-        )
+        first, fields = self._start(problem, rng, budget)
+        search.start(first.x, first.objective, first.constraints)
+        return ILSState(**fields, search=search, current=first, perturbation=self.cfg["perturbation"])
 
     def _step(self, problem: ProblemProtocol) -> bool:
         st, search = self._running()
         if search.at_optimum:
             return super()._step(problem)
-        st.n_eval += search.run(min(_SLICE, st.max_evals - st.n_eval))
+        st.n_eval += search.run(min(SLICE, st.max_evals - st.n_eval))
         return self._finish_iteration(st) if search.at_optimum else live_should_stop(self._live_cb)
 
     def _propose(self, st: ILSState) -> NDArray[Any]:
@@ -142,32 +108,20 @@ class ILS(SingleObjectiveAlgorithm[ILSState]):
 
     def _accept(self, st: ILSState) -> None:
         """Decide whether the local optimum just found becomes the current one."""
+        st, search = self._running()
         assert st.current is not None
-        found = self._remember_best(st)
-        if self.cfg["acceptance"] == "random_walk" or found.better_than(st.current):
-            st.current = found
-
-    def _remember_best(self, st: ILSState) -> Solution:
-        """Take the current solution of the descent as the best of the run when it is; return it."""
-        search = st.search
-        assert search is not None
         search.settle()
-        found = _solution(search)
-        if better(found.violation, found.objective, float(st.V[0]), float(st.F[0, 0])):
-            st.X, st.F, st.V = found.x[None, :], np.array([[found.objective]]), np.array([found.violation])
-            st.G = None if found.constraints is None else found.constraints[None, :]
-        return found
+        self._remember(st, search.best)
+        if self.cfg["acceptance"] == "random_walk" or search.solution.better_than(st.current):
+            st.current = search.solution
 
-    def _result_rows(self, st: ILSState) -> dict[str, Any]:
-        """The best solution and, in ``current``, the local optimum that the next iteration would change."""
-        self._remember_best(st)
+    def _current(self, st: ILSState) -> Solution:
+        """The local optimum that the next iteration would change."""
+        st, search = self._running()
+        search.settle()
+        self._remember(st, search.best)
         assert st.current is not None
-        return {
-            "X": st.X.copy(),
-            "F": st.F.copy(),
-            "G": None if st.G is None else st.G.copy(),
-            "current": {"X": st.current.x[None, :].copy(), "F": np.array([[st.current.objective]])},
-        }
+        return st.current
 
     def _running(self) -> tuple[ILSState, LocalSearch]:
         st = self._require_state()
@@ -175,8 +129,4 @@ class ILS(SingleObjectiveAlgorithm[ILSState]):
         return st, st.search
 
 
-def _solution(search: LocalSearch) -> Solution:
-    return Solution(search.x, search.objective, search.constraints, search.violation)
-
-
-__all__ = ["ILS", "ILSState", "Solution"]
+__all__ = ["ILS", "ILSState"]

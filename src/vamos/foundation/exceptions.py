@@ -85,6 +85,7 @@ class InvalidAlgorithmError(ConfigurationError):
             "gde3",
             "ibea",
             "ils",
+            "sa",
             "lshade",
             "moead",
             "nsgaii",

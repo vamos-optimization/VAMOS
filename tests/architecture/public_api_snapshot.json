@@ -58,6 +58,7 @@
     "ProbabilityExpression",
     "ProbabilityValue",
     "RVEAConfig",
+    "SAConfig",
     "SHADEConfig",
     "SMPSOConfig",
     "SMSEMOAConfig",

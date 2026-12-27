@@ -63,6 +63,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [algorithms/pesa2.md](../algorithms/pesa2.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/pps.md](../algorithms/pps.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/rvea.md](../algorithms/rvea.md) | Tutorial | Tutorials → Algorithms | Add |
+| [algorithms/sa.md](../algorithms/sa.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/smpso.md](../algorithms/smpso.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/smsemoa.md](../algorithms/smsemoa.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/spea2.md](../algorithms/spea2.md) | Tutorial | Tutorials → Algorithms | Add |
@@ -206,6 +207,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [reference/api/algorithms/nsgaii.md](../reference/api/algorithms/nsgaii.md) | Reference | Reference → API Reference → Algorithm configuration → NSGA-II | Keep |
 | [reference/api/algorithms/nsgaiii.md](../reference/api/algorithms/nsgaiii.md) | Reference | Reference → API Reference → Algorithm configuration → NSGA-III | Keep |
 | [reference/api/algorithms/rvea.md](../reference/api/algorithms/rvea.md) | Reference | Reference → API Reference → Algorithm configuration → RVEA | Keep |
+| [reference/api/algorithms/sa.md](../reference/api/algorithms/sa.md) | Reference | Reference → API Reference → Algorithm configuration → SA | Add |
 | [reference/api/algorithms/smpso.md](../reference/api/algorithms/smpso.md) | Reference | Reference → API Reference → Algorithm configuration → SMPSO | Keep |
 | [reference/api/algorithms/smsemoa.md](../reference/api/algorithms/smsemoa.md) | Reference | Reference → API Reference → Algorithm configuration → SMS-EMOA | Keep |
 | [reference/api/algorithms/spea2.md](../reference/api/algorithms/spea2.md) | Reference | Reference → API Reference → Algorithm configuration → SPEA2 | Keep |

@@ -32,7 +32,7 @@ from vamos.engine.algorithm._builder_differential import (
     build_lshade_algorithm,
     build_shade_algorithm,
 )
-from vamos.engine.algorithm._builder_trajectory import build_ils_algorithm
+from vamos.engine.algorithm._builder_trajectory import build_trajectory_algorithm
 
 __all__ = [
     "build_nsgaii_algorithm",
@@ -55,5 +55,5 @@ __all__ = [
     "build_de_algorithm",
     "build_shade_algorithm",
     "build_lshade_algorithm",
-    "build_ils_algorithm",
+    "build_trajectory_algorithm",
 ]

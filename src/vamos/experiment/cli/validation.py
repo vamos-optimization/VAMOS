@@ -216,5 +216,6 @@ def finalize_args(
     args.shade_variation = defaults.get("shade", {})
     args.lshade_variation = defaults.get("lshade", {})
     args.ils_variation = defaults.get("ils", {})
+    args.sa_variation = defaults.get("sa", {})
 
     return args

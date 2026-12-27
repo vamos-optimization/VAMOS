@@ -40,3 +40,26 @@ def test_a_neighborhood_lists_every_distinct_neighbor_once(name: str, n: int) ->
     neighbors = {neighbor(*pair) for pair in pairs} - {same(x)}
     assert len(set(listed)) == len(listed) == len(neighbors)
     assert {neighbor(*pair) for pair in listed} == neighbors
+
+
+@pytest.mark.parametrize("name", sorted(neighborhoods()))
+@pytest.mark.parametrize("n", range(1, 8))
+def test_a_random_move_is_any_move_with_the_same_probability(name: str, n: int) -> None:
+    moves = neighborhoods()[name]
+    size = moves.size(n)
+    if size == 0:
+        return
+    # Points that split [0, 1) evenly among the choices of each number.
+    first = size if name == "insertion" else n
+    points = [((a + 0.5) / first, (b + 0.5) / (60 * n - 60)) for a in range(first) for b in range(60 * n - 60)] or [(0.5, 0.5)]
+    counts: dict[tuple[int, int], int] = {}
+    for u, v in points:
+        move = moves.random_move(n, u, v)
+        counts[move] = counts.get(move, 0) + 1
+
+    listed, move = set(), moves.first
+    for _ in range(size):
+        listed.add(move)
+        move = moves.next_move(n, *move)
+    assert set(counts) == listed and max(counts.values()) == min(counts.values())
+    assert moves.random_move(n, 0.0, 0.0) in listed and moves.random_move(n, np.nextafter(1, 0), np.nextafter(1, 0)) in listed
