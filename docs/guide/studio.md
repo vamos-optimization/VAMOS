@@ -394,6 +394,12 @@ the canonical studies at or below the chosen folder. A study that cannot be
 loaded is reported as an error; synthetic demo fronts appear only after you
 choose **Load demo data**, and are labelled as such.
 
+**Development after 1.6.0:** for a study without completed runs,
+the page names the commands that its state allows, the next actions of
+`vamos study inspect`: `vamos study retry --failed` when only failed tasks that
+can be retried are left, for example. VAMOS 1.6.0 and earlier always advised
+`vamos study resume`, which does not retry failed tasks.
+
 **VAMOS 1.2.0:** Find studies, and the study lists of Batch
 Comparison and Statistical Comparison, search in the background, look at most
 four folders below the chosen one, and read at most 50 studies, the most

@@ -18,24 +18,37 @@ from vamos.ux.studio.experiment_setup import ExperimentSetup, setup_from_run
 from vamos.ux.studio.front_filters import filter_fronts, have_constraints, objective_bounds, solution_count
 from vamos.ux.studio.ranking import MCDM_METHODS, front_summary_rows, fronts_for, problems_in, rank_fronts
 
+# What to do about the next actions that a study's inspection reports.
+_NEXT_STEPS = {
+    "restore_referenced_run_evidence": "restore the run files that it references",
+    "resume_to_reconcile": "continue it with `vamos study resume`",
+    "wait_for_current_owner_or_resume_after_interruption": (
+        "wait for the process that runs it or, if that process has ended, continue it with `vamos study resume`"
+    ),
+    "run": "start it with `vamos study run`",
+    "resume": "continue it with `vamos study resume`",
+    "retry_failed": "retry its failed tasks with `vamos study retry --failed`",
+    "create_new_study": "create a new study",
+}
+
 
 def study_state_text(root: Path) -> str:
     """Describe a study's state from its data-only inspection, and what to do next."""
     from vamos.study_artifacts import load_study
 
     try:
-        report = load_study(root).inspect().as_dict()
+        report = load_study(root).inspect()
     except Exception:
         return ""
-    counts_value = report.get("counts")
-    counts: dict[str, Any] = counts_value if isinstance(counts_value, dict) else {}
-    text = (
-        f"The study is {report.get('state', 'unknown')}: {counts.get('succeeded', 0)} of {counts.get('tasks', 0)} tasks "
-        f"succeeded, {counts.get('failed', 0)} failed, {counts.get('pending', 0)} pending."
+    counts = report.counts
+    interrupted = f"{counts['interrupted']} interrupted, " if counts["interrupted"] else ""
+    steps = dict.fromkeys(_NEXT_STEPS[action] for action in report.next_actions if action in _NEXT_STEPS)
+    *first, last = ("Inspect it with `vamos study inspect`", *steps)
+    advice = f"{', '.join(first)} and {last}" if first else last
+    return (
+        f"The study is {report.state}: {counts['succeeded']} of {counts['tasks']} tasks succeeded, {counts['failed']} failed, "
+        f"{interrupted}{counts['pending']} pending. {advice}."
     )
-    if counts.get("failed") or counts.get("pending"):
-        text += " Inspect it with `vamos study inspect` and continue it with `vamos study resume`."
-    return text
 
 
 class ResultsState(param.Parameterized):
