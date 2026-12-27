@@ -55,6 +55,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [algorithms/cmoeams.md](../algorithms/cmoeams.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/ctaea.md](../algorithms/ctaea.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/de.md](../algorithms/de.md) | Tutorial | Tutorials → Algorithms | Add |
+| [algorithms/ga.md](../algorithms/ga.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/gde3.md](../algorithms/gde3.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/ibea.md](../algorithms/ibea.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/ils.md](../algorithms/ils.md) | Tutorial | Tutorials → Algorithms | Add |
@@ -199,6 +200,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [reference/api/algorithms/cmoeams.md](../reference/api/algorithms/cmoeams.md) | Reference | Reference → API Reference → Algorithm configuration → CMOEA-MS | Add |
 | [reference/api/algorithms/ctaea.md](../reference/api/algorithms/ctaea.md) | Reference | Reference → API Reference → Algorithm configuration → C-TAEA | Add |
 | [reference/api/algorithms/de.md](../reference/api/algorithms/de.md) | Reference | Reference → API Reference → Algorithm configuration → DE | Add |
+| [reference/api/algorithms/ga.md](../reference/api/algorithms/ga.md) | Reference | Reference → API Reference → Algorithm configuration → GA | Add |
 | [reference/api/algorithms/gde3.md](../reference/api/algorithms/gde3.md) | Reference | Reference → API Reference → Algorithm configuration → GDE3 | Add |
 | [reference/api/algorithms/ibea.md](../reference/api/algorithms/ibea.md) | Reference | Reference → API Reference → Algorithm configuration → IBEA | Keep |
 | [reference/api/algorithms/ils.md](../reference/api/algorithms/ils.md) | Reference | Reference → API Reference → Algorithm configuration → ILS | Add |

@@ -44,6 +44,7 @@
     "CMOEAMSConfig",
     "CTAEAConfig",
     "DEConfig",
+    "GAConfig",
     "GDE3Config",
     "GenericAlgorithmConfig",
     "IBEAConfig",

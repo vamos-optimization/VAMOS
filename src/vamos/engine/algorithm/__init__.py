@@ -32,6 +32,7 @@ Algorithms
 - Tabu: Tabu search, for one objective
 - CMAES: Evolution strategy with covariance matrix adaptation (CMA-ES), for one objective
 - PSO: Particle swarm optimization, for one objective
+- GA: Genetic algorithm, for one objective
 
 Usage
 -----
@@ -65,6 +66,7 @@ if TYPE_CHECKING:
     from vamos.engine.algorithm.cmoeams import CMOEAMS
     from vamos.engine.algorithm.ctaea import CTAEA
     from vamos.engine.algorithm.de import DE
+    from vamos.engine.algorithm.ga import GA
     from vamos.engine.algorithm.gde3 import GDE3
     from vamos.engine.algorithm.ibea import IBEA
     from vamos.engine.algorithm.ils import ILS
@@ -112,6 +114,7 @@ _ALGORITHM_EXPORTS = {
     "Tabu": ("vamos.engine.algorithm.tabu", "Tabu"),
     "CMAES": ("vamos.engine.algorithm.cmaes", "CMAES"),
     "PSO": ("vamos.engine.algorithm.pso", "PSO"),
+    "GA": ("vamos.engine.algorithm.ga", "GA"),
 }
 
 __all__ = [
@@ -142,6 +145,7 @@ __all__ = [
     "Tabu",
     "CMAES",
     "PSO",
+    "GA",
     # Protocols and enums
     "AlgorithmProtocol",
     "InteractiveAlgorithmProtocol",

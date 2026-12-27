@@ -14,6 +14,7 @@ from vamos.engine.algorithm.config import (
     CMOEAMSConfig,
     CTAEAConfig,
     DEConfig,
+    GAConfig,
     GDE3Config,
     IBEAConfig,
     ILSConfig,
@@ -162,6 +163,24 @@ _ALGORITHMS: tuple[tuple[str, str, Callable[[], Any], dict[str, int]], ...] = (
     # PSO: the standard, and every other option.
     ("pso", "rosenbrock", lambda: PSOConfig.default(pop_size=7), {"n_var": 5}),
     ("pso", "rastrigin", lambda: PSOConfig(pop_size=6, topology="global", c1=2.8, c2=1.3, vmax_fraction=1.0), {"n_var": 5}),
+    # GA: every encoding and every option.
+    ("ga", "rosenbrock", lambda: GAConfig.default(pop_size=8, n_var=5), {"n_var": 5}),
+    ("ga", "tsp_kroa100", lambda: GAConfig.default(pop_size=6, encoding="permutation"), {}),
+    (
+        "ga",
+        "rastrigin",
+        lambda: GAConfig(
+            pop_size=8,
+            crossover=("sbx", {"prob": 0.8, "eta": 5.0}),
+            mutation=("pm", {"prob": "1/n", "eta": 10.0}),
+            selection=("tournament", {"size": 3}),
+            offspring_size=3,
+            replacement="generational",
+            elites=2,
+            repair=("random", {}),
+        ),
+        {"n_var": 5},
+    ),
     # ILS: no population; the default configuration, and every other option.
     ("ils", "tsp_kroa100", ILSConfig.default, {}),
     ("ils", "tsp_krob100", lambda: ILSConfig("insertion", "best", ("swap", {"strength": 2}), "random_walk"), {}),

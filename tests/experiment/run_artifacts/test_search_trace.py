@@ -190,6 +190,7 @@ def test_a_combined_time_limit_is_not_replayable(tmp_path: Path) -> None:
         ("sphere", "lshade"),
         ("sphere", "cmaes"),
         ("sphere", "pso"),
+        ("sphere", "ga"),
         ("tsp_kroa100", "ils"),
         ("tsp_kroa100", "sa"),
         ("tsp_kroa100", "vns"),

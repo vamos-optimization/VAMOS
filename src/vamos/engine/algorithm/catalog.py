@@ -34,6 +34,7 @@ ENABLED_ALGORITHMS = (
     "tabu",
     "cmaes",
     "pso",
+    "ga",
 )
 
 OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
@@ -56,8 +57,9 @@ OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
 # PESA-II draws its parents with replacement from an archive of at least one, for any number of objectives.
 # DE draws, like GDE3, three vectors different from each other and from the target. L-SHADE's paper shrinks its
 # population to four vectors, the fewest its strategy takes, and SHADE has the same strategy. CMA-ES moves towards the
-# better half of its population, so it needs two solutions, and a particle of PSO learns from another one. The
-# algorithms of POPULATION_FREE_ALGORITHMS have no population: they follow one solution.
+# better half of its population, so it needs two solutions, and a particle of PSO learns from another one. GA
+# needs as many as its tournament, 2 by default. The algorithms of POPULATION_FREE_ALGORITHMS have no population: they
+# follow one solution.
 ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "nsgaii": {"pop_size": 2, "n_obj": 1},
     "moead": {"pop_size": 2, "n_obj": 1},
@@ -85,10 +87,22 @@ ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "tabu": {"pop_size": 1, "n_obj": 1},
     "cmaes": {"pop_size": 2, "n_obj": 1},
     "pso": {"pop_size": 2, "n_obj": 1},
+    "ga": {"pop_size": 2, "n_obj": 1},
 }
 
 # The largest number of objectives of the algorithms that have one; the others take any number from their minimum up.
-ALGORITHM_MAX_OBJECTIVES: dict[str, int] = {"de": 1, "shade": 1, "lshade": 1, "ils": 1, "sa": 1, "vns": 1, "tabu": 1, "cmaes": 1, "pso": 1}
+ALGORITHM_MAX_OBJECTIVES: dict[str, int] = {
+    "de": 1,
+    "shade": 1,
+    "lshade": 1,
+    "ils": 1,
+    "sa": 1,
+    "vns": 1,
+    "tabu": 1,
+    "cmaes": 1,
+    "pso": 1,
+    "ga": 1,
+}
 
 # The encodings of the algorithms that take only some; the others have operators for every encoding.
 ALGORITHM_ENCODINGS: dict[str, tuple[str, ...]] = {
@@ -154,6 +168,7 @@ _LABELS = {
     "tabu": "Tabu search",
     "cmaes": "CMA-ES",
     "pso": "PSO",
+    "ga": "GA",
 }
 
 
@@ -176,7 +191,7 @@ def runs_on(algorithm: str, *, n_obj: int, encoding: str) -> bool:
 
 
 # Algorithms whose population minimum comes from their configurable parent selection.
-_SELECTION_DEPENDENT_POPULATION = ("nsgaii", "ibea")
+_SELECTION_DEPENDENT_POPULATION = ("nsgaii", "ibea", "ga")
 # Selections that draw parents from any number of individuals, one included.
 _SINGLETON_SELECTIONS = ("random", "boltzmann", "ranking", "sus")
 

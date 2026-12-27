@@ -221,5 +221,6 @@ def finalize_args(
     args.tabu_variation = defaults.get("tabu", {})
     args.cmaes_variation = defaults.get("cmaes", {})
     args.pso_variation = defaults.get("pso", {})
+    args.ga_variation = defaults.get("ga", {})
 
     return args

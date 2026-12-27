@@ -208,6 +208,12 @@ def _build_pso(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None)
     return PSO(dict(cfg), kernel=kernel)
 
 
+def _build_ga(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) -> AlgorithmLike:
+    from .ga import GA
+
+    return GA(dict(cfg), kernel=kernel)
+
+
 def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("nsgaii", _build_nsgaii)
     registry.register("nsgaiii", _build_nsgaiii)
@@ -235,6 +241,7 @@ def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("tabu", _build_tabu)
     registry.register("cmaes", _build_cmaes)
     registry.register("pso", _build_pso)
+    registry.register("ga", _build_ga)
 
 
 def get_builtin_algorithm_names() -> tuple[str, ...]:
@@ -253,6 +260,7 @@ def get_builtin_algorithm_names() -> tuple[str, ...]:
         "tabu",
         "cmaes",
         "pso",
+        "ga",
         "lshade",
         "moead",
         "nsgaii",

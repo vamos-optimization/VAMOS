@@ -23,7 +23,7 @@ from vamos.engine.algorithm.components.population import initialize_evaluated_po
 from vamos.engine.algorithm.components.state import AlgorithmState
 from vamos.engine.algorithm.components.termination import hv_target_reached, parse_termination, remaining_evaluations
 from vamos.foundation.constraints.utils import compute_violation
-from vamos.foundation.encoding import normalize_encoding
+from vamos.foundation.encoding import ENCODINGS, normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.kernel import default_kernel
 from vamos.foundation.observer import RunContext
@@ -243,7 +243,7 @@ class SingleObjectiveAlgorithm(ABC, Generic[StateT]):
         if int(problem.n_obj) != 1:
             raise ConfigurationError(f"{self.label} takes problems with one objective; this one has {problem.n_obj}.")
         encoding = normalize_encoding(getattr(problem, "encoding", "real"))
-        encodings = ALGORITHM_ENCODINGS[self.name]
+        encodings = ALGORITHM_ENCODINGS.get(self.name, ENCODINGS)
         if encoding not in encodings:
             raise ConfigurationError(f"{self.label} takes {' and '.join(encodings)} variables; the problem's encoding is {encoding}.")
 

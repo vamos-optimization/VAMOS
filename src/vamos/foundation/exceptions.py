@@ -90,6 +90,7 @@ class InvalidAlgorithmError(ConfigurationError):
             "tabu",
             "cmaes",
             "pso",
+            "ga",
             "lshade",
             "moead",
             "nsgaii",

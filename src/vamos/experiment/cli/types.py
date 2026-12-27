@@ -36,3 +36,4 @@ class SpecDefaults:
     tabu_defaults: SpecBlock
     cmaes_defaults: SpecBlock
     pso_defaults: SpecBlock
+    ga_defaults: SpecBlock

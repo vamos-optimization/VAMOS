@@ -83,7 +83,7 @@ first such addition, `ctaea` with its `CTAEAConfig` the second, `top` with
 its `ToPConfig` the third and `cmoeams` with its `CMOEAMSConfig` the fourth.
 Until a later release lists them here, they are not part of the stable surface,
 although `vamos.algorithms` exports `CCMOConfig`, `CTAEAConfig`, `ToPConfig`
-and `CMOEAMSConfig`. **VAMOS 1.5.3:** `pps` with its `PPSConfig` is the fifth, `paes` with its `PAESConfig` the sixth, `gde3` with its `GDE3Config` the seventh, and `pesa2` with its `PESA2Config` the eighth. **Development after 1.6.0:** `de` with its `DEConfig`, `ils` with its `ILSConfig`, `shade` with its `SHADEConfig`, `lshade` with its `LSHADEConfig`, `sa` with its `SAConfig`, `vns` with its `VNSConfig`, `tabu` with its `TabuConfig`, `cmaes` with its `CMAESConfig` and `pso` with its `PSOConfig`, for one objective, are the ninth to the seventeenth.
+and `CMOEAMSConfig`. **VAMOS 1.5.3:** `pps` with its `PPSConfig` is the fifth, `paes` with its `PAESConfig` the sixth, `gde3` with its `GDE3Config` the seventh, and `pesa2` with its `PESA2Config` the eighth. **Development after 1.6.0:** `de` with its `DEConfig`, `ils` with its `ILSConfig`, `shade` with its `SHADEConfig`, `lshade` with its `LSHADEConfig`, `sa` with its `SAConfig`, `vns` with its `VNSConfig`, `tabu` with its `TabuConfig`, `cmaes` with its `CMAESConfig`, `pso` with its `PSOConfig` and `ga` with its `GAConfig`, for one objective, are the ninth to the eighteenth.
 
 For these entry points:
 

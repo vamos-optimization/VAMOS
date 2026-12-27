@@ -16,13 +16,14 @@ def test_the_range_of_every_built_in_algorithm() -> None:
 
     assert ranges["nsgaii"] == ObjectiveRange(1, None) and ranges["nsgaiii"] == ObjectiveRange(2, None)
     assert {name for name, limits in ranges.items() if limits.minimum == 1} == {
-        *("ccmo", "cmaes", "cmoeams", "de", "gde3", "ibea", "ils", "lshade", "moead", "nsgaii"),
+        *("ccmo", "cmaes", "cmoeams", "de", "ga", "gde3", "ibea", "ils", "lshade", "moead", "nsgaii"),
         *("paes", "pesa2", "pps", "pso", "sa", "shade", "smpso", "spea2", "tabu", "top", "vns"),
     }
     assert {name for name, limits in ranges.items() if limits.maximum is not None} == {
         "cmaes",
         "de",
         "ils",
+        "ga",
         "lshade",
         "pso",
         "sa",

@@ -13,6 +13,7 @@ from .cmaes import CMAESConfig
 from .cmoeams import CMOEAMSConfig
 from .ctaea import CTAEAConfig
 from .de import DEConfig
+from .ga import GAConfig
 from .gde3 import GDE3Config
 from .ibea import IBEAConfig
 from .ils import ILSConfig
@@ -63,6 +64,7 @@ _DEFAULT_FACTORIES: dict[str, Callable[..., AlgorithmConfigProtocol]] = {
     "tabu": TabuConfig.default,
     "cmaes": CMAESConfig.default,
     "pso": PSOConfig.default,
+    "ga": GAConfig.default,
 }
 
 # The built-in algorithm each configuration class configures.
@@ -93,6 +95,7 @@ _CONFIG_ALGORITHMS: dict[type, str] = {
     TabuConfig: "tabu",
     CMAESConfig: "cmaes",
     PSOConfig: "pso",
+    GAConfig: "ga",
 }
 
 

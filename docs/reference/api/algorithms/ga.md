@@ -1,0 +1,29 @@
+# GA configuration
+
+Configure `ga` through `vamos.algorithms.GAConfig`. This page is the parameter reference, not a tutorial about the algorithm; see [GA](../../../algorithms/ga.md) for the algorithm, its replacements, the operators of each encoding and its agreement with the published results.
+
+**Development after 1.6.0.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover GA and `GAConfig`.
+
+```python
+from vamos.algorithms import GAConfig
+```
+
+[Configuration overview](index.md) · [Algorithm contracts](../../algorithms.md) · [Optimization](../optimization.md)
+
+::: vamos.algorithms.GAConfig
+    options:
+      heading_level: 2
+      show_root_heading: true
+      show_root_full_path: false
+      show_source: false
+
+## Builder methods
+
+Use `GAConfig.builder()` to obtain the fluent builder; do not import the private builder class directly. The methods below are generated from that returned object, so their signatures are not maintained as a second manual parameter table.
+
+::: vamos.engine.algorithm.config.ga._GAConfigBuilder
+    options:
+      heading_level: 2
+      show_root_heading: false
+      show_root_full_path: false
+      show_source: false

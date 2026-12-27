@@ -24,6 +24,7 @@ BUILT_IN_ALGORITHMS = (
     "tabu",
     "cmaes",
     "pso",
+    "ga",
     "lshade",
     "moead",
     "nsgaii",

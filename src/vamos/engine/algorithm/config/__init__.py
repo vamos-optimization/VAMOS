@@ -19,6 +19,7 @@ from .cmaes import CMAESConfig
 from .cmoeams import CMOEAMSConfig
 from .ctaea import CTAEAConfig
 from .de import DEConfig
+from .ga import GAConfig
 from .gde3 import GDE3Config
 from .generic import GenericAlgorithmConfig
 from .ibea import IBEAConfig
@@ -98,6 +99,8 @@ __all__ = [
     "CMAESConfig",
     # PSO
     "PSOConfig",
+    # GA
+    "GAConfig",
     # Plugin/custom
     "GenericAlgorithmConfig",
     # Typing helpers

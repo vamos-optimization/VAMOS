@@ -36,6 +36,7 @@ _VARIATION_FIELDS = (
     "tabu",
     "cmaes",
     "pso",
+    "ga",
 )
 
 
@@ -69,6 +70,7 @@ class VariationConfigs:
     tabu: VariationConfig | None = None
     cmaes: VariationConfig | None = None
     pso: VariationConfig | None = None
+    ga: VariationConfig | None = None
 
     @classmethod
     def from_namespace(cls, args: Namespace) -> VariationConfigs:
@@ -99,6 +101,7 @@ class VariationConfigs:
             tabu=getattr(args, "tabu_variation", None),
             cmaes=getattr(args, "cmaes_variation", None),
             pso=getattr(args, "pso_variation", None),
+            ga=getattr(args, "ga_variation", None),
         )
 
     def as_storage_dict(self) -> dict[str, VariationConfig | None]:
@@ -129,6 +132,7 @@ class VariationConfigs:
             "tabu_variation": self.tabu,
             "cmaes_variation": self.cmaes,
             "pso_variation": self.pso,
+            "ga_variation": self.ga,
         }
 
     def has_any(self) -> bool:
