@@ -16,6 +16,8 @@ _EPSILON_MODES = ("abs", "rel")
 # Smallest value of each integer field; ``window`` compares samples ``window`` apart, so it needs 2.
 _INTEGER_MINIMUMS = {"every_k": 1, "window": 2, "patience": 1, "min_points": 1, "bootstrap_samples": 1}
 _FLOAT_FIELDS = ("epsilon", "confidence")
+# Fewest improvements that the bootstrap of ``confidence`` resamples; it reads the last ``window`` ones.
+_MIN_BOOTSTRAP_DELTAS = 5
 
 
 def _is_integer(value: object) -> bool:
@@ -44,9 +46,10 @@ def coerce_hv_convergence_field(name: str, value: object) -> object:
 def check_hv_convergence_field(name: str, value: object) -> None:
     """Raise when ``value`` is not valid for the :class:`HVConvergenceConfig` field ``name``.
 
-    Only the field itself is checked: ``min_points >= window + 2`` relates two
-    fields and is checked when the monitor is built. Wrong types raise
-    ``TypeError`` and out-of-range values ``ValueError``; both name the field.
+    Only the field itself is checked: ``min_points >= window + 2``, and the
+    ``window`` of at least 5 that ``confidence`` needs, relate two fields and are
+    checked when the monitor is built. Wrong types raise ``TypeError`` and
+    out-of-range values ``ValueError``; both name the field.
     """
     if name in _INTEGER_MINIMUMS:
         minimum = _INTEGER_MINIMUMS[name]
@@ -128,6 +131,11 @@ class HVConvergenceMonitor:
             raise ValueError("patience must be > 0")
         if cfg.min_points < cfg.window + 2:
             raise ValueError("min_points must be at least window+2")
+        if cfg.confidence is not None and cfg.window < _MIN_BOOTSTRAP_DELTAS:
+            raise ValueError(
+                f"window must be at least {_MIN_BOOTSTRAP_DELTAS} with confidence, whose bootstrap resamples the last window improvements; "
+                f"got {cfg.window}"
+            )
         self.cfg = cfg
         self._evals: list[int] = []
         self._hv: list[float] = []
@@ -259,7 +267,7 @@ class HVConvergenceMonitor:
 
     def _bootstrap_ci_upper_recent(self, idx: int, conf: float) -> float | None:
         deltas = self._recent_window_deltas(idx)
-        if len(deltas) < 5:
+        if len(deltas) < _MIN_BOOTSTRAP_DELTAS:
             return None
         B = int(self.cfg.bootstrap_samples)
         if B <= 0:

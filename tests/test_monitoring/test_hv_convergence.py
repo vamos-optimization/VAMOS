@@ -155,3 +155,17 @@ def test_hv_monitor_accepts_a_negative_rng_seed():
     assert draws(-1) == draws(-1)
     assert draws(-1) == draws(2**64 - 1)
     assert draws(-1) != draws(1)
+
+
+def test_confidence_needs_a_window_that_its_bootstrap_can_resample():
+    import pytest
+
+    # Each of these used to run without ever having an interval, so the plateau never stopped the run.
+    for window in (2, 3, 4):
+        with pytest.raises(ValueError, match="window must be at least 5 with confidence"):
+            HVConvergenceMonitor(HVConvergenceConfig(window=window, confidence=0.95))
+        HVConvergenceMonitor(HVConvergenceConfig(window=window))
+
+    # The shortest window that is accepted does stop.
+    monitor = HVConvergenceMonitor(HVConvergenceConfig(window=5, confidence=0.95, patience=2, min_points=7))
+    assert any(monitor.add_sample(evals=100 * i, hv=0.5).stop for i in range(1, 30))
