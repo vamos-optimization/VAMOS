@@ -92,6 +92,28 @@ Pass that `config` as `algorithm_config` to `optimize()` as above. The string `"
 
 **VAMOS 1.2.0:** this example sets the SBX probability to 1.0 explicitly. `NSGAIIConfig.default()` uses 0.9, the value of Deb et al. (2002), jMetal and pymoo; VAMOS 1.1.0 used 1.0.
 
+### Parent selection
+
+`selection(...)` takes one of five methods:
+
+| Selection | Parents |
+| --- | --- |
+| `selection("tournament", size=2)` (the default) | The best of `size` solutions drawn at random, by rank and then by crowding distance. |
+| `selection("random")` | Drawn at random. |
+| `selection("boltzmann", temperature=2.0)` | With a probability proportional to `exp(f / temperature)`. `temperature` must be above 0: close to it, only the best solutions are parents, and a high one is a random choice. |
+| `selection("ranking", sp=2.0)` | Linear ranking on `f`: of `n` solutions, the best is a parent with probability `sp / n` and the worst with `(2 - sp) / n`. `sp` goes from 1, a random choice, to 2. |
+| `selection("sus")` | With a probability proportional to `f` minus the lowest `f` of the population, by stochastic universal sampling: a single random draw places as many evenly spaced pointers as parents, so each solution is a parent almost exactly as often as its probability says. |
+
+Here `f` is the number of fronts behind the solution's own, plus its crowding distance divided by the largest finite one of the population, or plus 1 when its distance is infinite.
+
+**Development after 1.6.0:** another name, an option that the method does not take or a value outside its range raises `ConfigurationError` when the configuration is created. VAMOS 1.6.0 and earlier had three defects in these selections, so `ranking` and `sus` give other results than before for the same seed:
+
+- `ranking` chose every solution with the same probability, as `random` does.
+- `temperature`, `sp` and any misspelt option were ignored without a warning, and `boltzmann` always used a temperature of 2.
+- `sus` returned the parents in the order of the population, so that most solutions were mated with themselves or with their neighbours. They now come in random order.
+
+On ZDT4 with 100 individuals and 25,000 evaluations (seeds 0 to 9, reference point (1.1, 1.1)), the mean hypervolume of `ranking` goes from 0.843 to 0.865 and that of `sus` from 0.861 to 0.865; `random` gives 0.842 and the binary tournament 0.865, as in VAMOS 1.6.0.
+
 ### Steady-state NSGA-II
 
 The default configuration is **generational**: when `offspring_size` is omitted, the runtime uses `pop_size`, so a full offspring batch is evaluated before survival. For the classic one-offspring **steady-state** variant, use the explicit `.steady_state()` builder switch:

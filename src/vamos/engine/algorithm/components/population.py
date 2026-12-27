@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import Any, TypeAlias
+from collections.abc import Callable, Mapping
+from numbers import Integral
+from typing import Any, TypeAlias, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -17,7 +18,9 @@ from vamos.engine.operators.impl.real import (
     ScatterSearchInitializer,
     SobolInitializer,
 )
+from vamos.foundation.checks import check_options, did_you_mean
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
+from vamos.foundation.exceptions import ConfigurationError
 
 DecisionArray: TypeAlias = NDArray[np.generic]
 BoundsArray: TypeAlias = NDArray[np.float64] | NDArray[np.int_]
@@ -28,6 +31,46 @@ EvaluateFn: TypeAlias = Callable[[DecisionArray], tuple[FloatArray, FloatArray |
 _REAL_INITIALIZERS = ("lhs", "scatter", "scatter_search", "sobol", "halton", "obl", "opposition")
 # Initializers that evaluate candidates to choose the initial population.
 _OPPOSITION_INITIALIZERS = ("obl", "opposition")
+# The options of each initializer.
+_INITIALIZER_OPTIONS: dict[str, tuple[str, ...]] = {
+    "random": (),
+    "lhs": (),
+    "obl": (),
+    "opposition": (),
+    "scatter": ("base_size",),
+    "scatter_search": ("base_size",),
+    "sobol": ("scramble",),
+    "halton": ("scramble",),
+    "custom": ("fn",),
+}
+
+
+def check_initializer(initializer: object) -> str:
+    """The name of a configured initializer: ``None`` (random), a callable (custom) or ``{"type": name, **options}``.
+
+    Raises ``ConfigurationError`` for an unknown name, an option that the initializer does not take or an invalid value.
+    """
+    if initializer is None:
+        return "random"
+    if callable(initializer):
+        return "custom"
+    if not isinstance(initializer, Mapping):
+        raise ConfigurationError(f"initializer must be a dictionary with its 'type' and options, or None; got {initializer!r}.")
+    given = initializer.get("type", "random")
+    name = str(given).strip().lower()
+    if name not in _INITIALIZER_OPTIONS:
+        names = tuple(_INITIALIZER_OPTIONS)
+        raise ConfigurationError(f"Unknown initializer {given!r}; use one of {', '.join(names)}.{did_you_mean(name, names)}")
+    options = {key: value for key, value in initializer.items() if key != "type"}
+    check_options(f"{name} initializer", options, _INITIALIZER_OPTIONS[name])
+    base_size = options.get("base_size", 1)
+    if isinstance(base_size, bool) or not isinstance(base_size, Integral) or base_size < 1:
+        raise ConfigurationError(f"{name} initializer option base_size must be a positive integer; got {base_size!r}.")
+    if options.get("scramble", True) not in (True, False):
+        raise ConfigurationError(f"{name} initializer option scramble must be True or False; got {options['scramble']!r}.")
+    if name == "custom" and not callable(options.get("fn")):
+        raise ConfigurationError("Custom initializer requires a callable 'fn'.")
+    return name
 
 
 def resolve_bounds(problem: Any, encoding: EncodingLike) -> tuple[BoundsArray, BoundsArray]:
@@ -83,16 +126,13 @@ def initialize_population(
             return arr.copy()
         return np.asarray(arr, dtype=float)
 
-    if initializer is not None and callable(initializer):
-        return _validate_custom_population(initializer(), label="custom initializer")
-    if initializer is not None and isinstance(initializer, dict):
-        init_type = initializer.get("type", "random").lower()
+    init_type = check_initializer(initializer)
+    if init_type == "custom":
+        custom_fn = initializer if callable(initializer) else cast(Any, initializer)["fn"]
+        return _validate_custom_population(custom_fn(), label="custom initializer")
+    if init_type != "random":
         _check_real_initializer(init_type, normalized)
-        if init_type == "custom":
-            custom_fn = initializer.get("fn")
-            if callable(custom_fn):
-                return _validate_custom_population(custom_fn(), label="custom initializer")
-            raise ValueError("Custom initializer requires a callable 'fn'.")
+        initializer = cast(dict[str, Any], initializer)
         if init_type == "lhs":
             return LatinHypercubeInitializer(pop_size, xl, xu, rng=rng)()
         if init_type in {"scatter", "scatter_search"}:
@@ -133,7 +173,7 @@ def _check_real_initializer(init_type: str, encoding: str) -> None:
 
 
 def _opposition_initializer(initializer: Any | None) -> bool:
-    return isinstance(initializer, dict) and str(initializer.get("type", "random")).lower() in _OPPOSITION_INITIALIZERS
+    return check_initializer(initializer) in _OPPOSITION_INITIALIZERS
 
 
 def initialize_evaluated_population(

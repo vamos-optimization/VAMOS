@@ -21,6 +21,7 @@ from vamos.engine.algorithm.components.population import (
 )
 from vamos.engine.algorithm.components.termination import parse_termination, validate_initial_budget
 from vamos.engine.algorithm.config.base import normalize_constraint_mode
+from vamos.engine.algorithm.config.selection import parent_selection
 from vamos.engine.algorithm.config.validation import normalize_ibea_indicator, normalize_ibea_kappa
 from vamos.engine.archive.factory import resolve_external_archive, setup_archive
 from vamos.engine.operators.policies.ibea import build_variation_pipeline
@@ -106,15 +107,7 @@ def initialize_ibea_run(
         algorithm="IBEA",
     )
 
-    # Tournament size
-    sel_method, sel_params = cfg["selection"]
-    if sel_method == "tournament":
-        unexpected = sorted(set(sel_params) - {"size"})
-        if unexpected:
-            raise ValueError(f"Unsupported tournament selection options: {', '.join(unexpected)}")
-        pressure = int(sel_params.get("size", 2))
-    else:
-        pressure = 2
+    sel_method, pressure = parent_selection(cfg["selection"], "IBEA")
 
     # Build variation pipeline
     variation = build_variation_pipeline(cfg, encoding, n_var, xl, xu, problem, variation_kernels=kernel.variation_kernels())
@@ -162,6 +155,7 @@ def initialize_ibea_run(
         indicator=indicator,
         kappa=kappa,
         fitness=fitness,
+        sel_method=sel_method,
         pressure=pressure,
         variation=variation,
         # Archive

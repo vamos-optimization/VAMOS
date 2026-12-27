@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from vamos.foundation.checks import check_finite
+
 from ._crossover_base import Crossover
 from .utils import ArrayLike, _ensure_bounds
 
@@ -52,8 +54,8 @@ class PCXCrossover(Crossover):
         allow_inplace: bool = False,
     ) -> None:
         _ = prob_crossover, workspace, allow_inplace
-        self.sigma_eta = float(sigma_eta)
-        self.sigma_zeta = float(sigma_zeta)
+        self.sigma_eta = check_finite("PCXCrossover sigma_eta", sigma_eta, minimum=0.0)
+        self.sigma_zeta = check_finite("PCXCrossover sigma_zeta", sigma_zeta, minimum=0.0)
         self.lower, self.upper = _ensure_bounds(lower, upper)
 
     def __call__(self, parents: ArrayLike, rng: np.random.Generator) -> ArrayLike:
@@ -111,7 +113,7 @@ class UNDXCrossover(Crossover):
     ) -> None:
         _ = workspace, allow_inplace
         self.prob = float(prob_crossover)
-        self.zeta = float(zeta)
+        self.zeta = check_finite("UNDXCrossover zeta", zeta, minimum=0.0)
         self.eta = float(eta)
         self.lower, self.upper = _ensure_bounds(lower, upper)
 
@@ -163,7 +165,7 @@ class SPXCrossover(Crossover):
         allow_inplace: bool = False,
     ) -> None:
         _ = prob_crossover, workspace, allow_inplace
-        self.epsilon = None if epsilon is None else float(epsilon)
+        self.epsilon = None if epsilon is None else check_finite("SPXCrossover epsilon", epsilon, minimum=0.0)
         self.lower, self.upper = _ensure_bounds(lower, upper)
 
     def __call__(self, parents: ArrayLike, rng: np.random.Generator) -> ArrayLike:

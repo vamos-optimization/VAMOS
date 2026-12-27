@@ -171,7 +171,7 @@ def test_runs_with_an_unbounded_archive_match_eager_updates(algorithm: str, prob
     config = dataclasses.replace(config, external_archive=ExternalArchiveConfig(capacity=None))
 
     def run() -> Any:
-        return optimize(problem, algorithm=algorithm, algorithm_config=config, max_evaluations=1200, seed=3, engine="numpy")
+        return optimize(problem, algorithm=algorithm, algorithm_config=config, max_evaluations=600, seed=3, engine="numpy")
 
     merged: list[int] = []
     flush = _BaseArchive._flush

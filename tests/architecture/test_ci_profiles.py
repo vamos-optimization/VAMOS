@@ -32,8 +32,8 @@ def _project() -> dict:
     return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
 
-def _ci_jobs() -> dict:
-    return yaml.load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)["jobs"]
+def _ci_jobs(workflow: str = "ci.yml") -> dict:
+    return yaml.load((ROOT / ".github" / "workflows" / workflow).read_text(encoding="utf-8"), Loader=yaml.BaseLoader)["jobs"]
 
 
 def _tested_pythons() -> list[str]:
@@ -175,23 +175,35 @@ def test_build_wheel_job_builds_like_the_release() -> None:
     assert "constraints/ci.txt" not in scripts
 
 
-def test_tests_full_runs_every_python_on_linux_and_the_newest_on_every_system() -> None:
+def test_tests_full_runs_every_python_on_linux_and_the_newest_on_windows() -> None:
     matrix = _ci_jobs()["tests-full"]["strategy"]["matrix"]
     versions = matrix["python-version"]
     excluded = {(entry["os"], entry["python-version"]) for entry in matrix["exclude"]}
 
-    # Only the merge queue adds Windows and macOS; pull requests and pushes to main, already tested there, run Linux.
-    assert matrix["os"].startswith(
-        '${{ fromJSON(github.event_name == \'merge_group\' && \'["ubuntu-latest", "windows-latest", "macos-latest"]\''
-    )
+    # Only the merge queue adds Windows; pull requests and pushes to main, already tested there, run Linux.
+    assert matrix["os"].startswith("${{ fromJSON(github.event_name == 'merge_group' && '[\"ubuntu-latest\", \"windows-latest\"]'")
     assert matrix["os"].endswith("|| '[\"ubuntu-latest\"]') }}")
     assert [version for version in versions if ("ubuntu-latest", version) in excluded] == []
-    # Windows and macOS skip only the versions older than the primary Python 3.12.
-    for system in ("windows-latest", "macos-latest"):
-        tested = [version for version in versions if (system, version) not in excluded]
-        assert tested == [version for version in versions if Version(version) >= Version("3.12")], system
+    # Windows skips only the versions older than the primary Python 3.12.
+    tested = [version for version in versions if ("windows-latest", version) not in excluded]
+    assert tested == [version for version in versions if Version(version) >= Version("3.12")]
     # A single job installs the tuning extra.
     assert matrix["include"] == [{"os": "ubuntu-latest", "python-version": "3.12", "tuning": "true"}]
+
+
+def test_macos_runs_the_fast_tier_every_week() -> None:
+    # The merge queue does not test macOS, so this workflow is what supports the claim that VAMOS runs there.
+    workflow = yaml.load((ROOT / ".github" / "workflows" / "macos-tests.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+    assert workflow["on"]["schedule"] == [{"cron": "30 21 * * 0"}]
+    assert "workflow_dispatch" in workflow["on"]
+
+    job = _ci_jobs("macos-tests.yml")["tests-macos"]
+    assert job["runs-on"] == "macos-latest"
+    tested = _ci_jobs()["tests-full"]["strategy"]["matrix"]["python-version"]
+    assert job["strategy"]["matrix"]["python-version"] == [version for version in tested if Version(version) >= Version("3.12")]
+    scripts = "\n".join(step.get("run", "") for step in job["steps"])
+    assert 'pytest -m "not slow" -n auto' in scripts
+    assert "-c constraints/ci.txt" in scripts
 
 
 def test_ci_constraints_pin_each_distribution_at_most_once_for_every_tested_python() -> None:

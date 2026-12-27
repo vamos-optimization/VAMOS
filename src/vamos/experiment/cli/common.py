@@ -1,6 +1,27 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Collection, Mapping
+
+from vamos.engine.config.variation import merge_variation_overrides
+
+from .args_algorithms import _as_block
+
+# Other names of the operators that the options offer; a config file may use any of them.
+_OPERATOR_SYNONYMS = {
+    "pm": "polynomial",
+    "bit_flip": "bitflip",
+    "random_reset": "reset",
+    "order": "ox",
+    "oxd": "ox",
+    "cx": "cycle",
+    "position_based": "position",
+    "pos": "position",
+    "edge_recombination": "edge",
+    "erx": "edge",
+    "clamp": "clip",
+    "resample": "random",
+}
 
 
 def _compact_mapping(raw: dict[str, object | None]) -> dict[str, object] | None:
@@ -157,6 +178,65 @@ def _collect_moead_variation(args: argparse.Namespace) -> dict[str, object] | No
     return base
 
 
+def _same_operator(first: object, second: object) -> bool:
+    names = [str(name).strip().lower() for name in (first, second)]
+    return _OPERATOR_SYNONYMS.get(names[0], names[0]) == _OPERATOR_SYNONYMS.get(names[1], names[1])
+
+
+def _operator_with_options(written: object, collected: Mapping[str, object], given: Collection[str]) -> dict[str, object]:
+    """The operator ``written`` in the config file with the command-line options on top.
+
+    ``collected`` holds the values of the operator's options, which take the config's as their
+    defaults, and ``given`` the names of those present on the command line. The parameters without
+    an option come from ``written``. An option that names another operator starts it afresh: only
+    the parameters given with it apply.
+    """
+    operator = dict(_as_block(written))
+    name = operator.pop("name", None)
+    if not operator.get("method") and name:
+        operator["method"] = name
+    if "method" in given and operator.get("method") and not _same_operator(collected["method"], operator["method"]):
+        return {key: value for key, value in collected.items() if key in given}
+    return {**operator, **collected}
+
+
+def _without_mutation_factor(block: Mapping[str, object]) -> dict[str, object]:
+    """``block`` without the factors of its mutation probability, which take the place of ``prob`` when the run starts."""
+    kept = {key: value for key, value in block.items() if key != "mutation_prob_factor"}
+    mutation = _as_block(kept.get("mutation"))
+    if mutation:
+        kept["mutation"] = {key: value for key, value in mutation.items() if key not in ("prob_factor", "mutation_prob_factor")}
+    return kept
+
+
+def with_defaults_block(
+    collected: dict[str, object] | None, defaults: Mapping[str, object], name: str, given: Collection[str]
+) -> dict[str, object] | None:
+    """The config's ``defaults.<name>`` block with the command-line options of the algorithm on top.
+
+    ``collected`` holds the values of those options and ``given`` the destinations of the ones
+    present on the command line (``moead_crossover_prob``).
+    """
+    block = defaults.get(name)
+    if not isinstance(block, dict) or not block:
+        return collected
+    if f"{name}_mutation_prob" in given:
+        block = _without_mutation_factor(block)
+    options = dict(collected or {})
+    for operator in ("crossover", "mutation"):
+        values = options.get(operator)
+        if block.get(operator) is not None and isinstance(values, dict):
+            prefix = f"{name}_{operator}"
+            fields = {"method" if dest == prefix else dest[len(prefix) + 1 :] for dest in given if dest.startswith(prefix)}
+            options[operator] = _operator_with_options(block[operator], values, fields)
+    for operator in ("repair", "aggregation"):
+        # Their only option is the name: the same one keeps the parameters that the block gives it.
+        written = _as_block(block.get(operator))
+        if operator in options and written and _same_operator(options[operator], written.get("method") or written.get("name")):
+            del options[operator]
+    return dict(merge_variation_overrides(block, options))
+
+
 __all__ = [
     "_parse_probability_arg",
     "_parse_positive_float",
@@ -164,4 +244,5 @@ __all__ = [
     "collect_nsgaii_variation_args",
     "_collect_generic_variation",
     "_collect_moead_variation",
+    "with_defaults_block",
 ]

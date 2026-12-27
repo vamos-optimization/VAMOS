@@ -400,8 +400,10 @@ differences, which `tests/experiment/test_cli_api_parity.py` keeps listed:
 - Result mode: the command line returns `non_dominated` for AGE-MOEA, CCMO,
   CMOEA-MS, C-TAEA, GDE3, IBEA, MOEA/D, PAES, PESA-II, PPS, RVEA, SMS-EMOA, SPEA2 and ToP, where
   `optimize` returns `population`. NSGA-II, NSGA-III and SMPSO agree.
-- NSGA-III: the command line derives the reference directions from the
-  population when the run starts; `optimize` records the lattice's divisions.
+- NSGA-III: both record the divisions of the largest lattice that fits in the
+  population; only `optimize` marks that population as its default
+  (`pop_size_auto`). The command line used to leave the reference directions
+  empty and let the run derive the same lattice when it started.
 - MOEA/D: the command line reads the packaged weight files and records their
   directory, a path inside the installation; `optimize` records the divisions.
   **VAMOS 1.3.0:** with three or more objectives,
@@ -726,6 +728,47 @@ RVEA now set the mutation probability to `factor / n_var` (at most 1), as
 NSGA-II and IBEA did. In VAMOS 1.2.0 those six ran with the mutation's own
 `prob`. The fields that still have no effect warn; see
 [stable configuration](../project/stability-and-versioning.md#stable-configuration).
+
+**Development after 1.6.0:** a misspelt option raises `ConfigurationError`,
+with the options that exist, where VAMOS 1.6.0 ran the default without a
+warning:
+
+| Setting | What is checked now | Example that ran the default |
+| --- | --- | --- |
+| MOEA/D's `aggregation` | the names of the parameters of every aggregation; `theta` and `rho` finite and at least 0 | `aggregation("pbi", tetha=50)` ran `theta=5` |
+| MOEA/D's `de` crossover | the options `cr`, `f`, `scheme` and `base`; `f` finite and at least 0 | `crossover("de", factor=0.9)` ran `f=0.5` |
+| SMPSO's mutation | the options `prob`, `eta` and `prob_factor` | `mutation("pm", etta=5)` ran `eta=20` |
+| `initializer`, in every algorithm | the name, its options and their values | `initializer("scatter", base_sise=5)` ran `base_size=20`; an unknown name ran `random` |
+| `SMSEMOAConfig(reference_point=...)` | the names and values, as the builder did | `{"ofset": 0.1}` ran `offset=1.0` |
+
+NumPy numbers count as numbers in all of them: `theta=np.int64(50)` and
+`offset=np.float32(0.1)` ran the default too.
+
+The binary, integer, permutation and mixed operators check their options as
+well, when the run builds them: `mutation("swap", probability=0.5)` ran the
+default probability. NSGA-II, IBEA, AGE-MOEA and RVEA build their operators
+after they evaluate the initial population, and the other algorithms before.
+The real-coded operators already rejected unknown options.
+
+The operators also check their values, where VAMOS 1.6.0 ran an impossible one
+as another value or took steps without a meaning:
+
+| Values | Domain | Examples that ran |
+| --- | --- | --- |
+| SBX's `prob_var`, `whole_arithmetic`'s `alpha`, the `uniform` mutation's `perturb`, and the probabilities of the mixed segments, such as `real_mutation_prob` | [0, 1] | `perturb=2` ran as 1; `real_mutation_prob=7` as 1, and `nan` as 0 |
+| `alpha` and `beta` of the BLX crossovers, `laplace`'s `b`, `fuzzy`'s `d`, `de`'s `F`, `simplex`'s `epsilon`, and every `sigma`, `gamma`, `zeta`, `scale` and `perturbation` | finite, at least 0 | `blx_alpha` with `alpha=-1` |
+| `levy_flight`'s `beta` | (0, 2] | `beta=5` |
+| `power_law`'s `index`, `real_mutation_eta` and `int_mutation_eta` | finite, above 0 | `index=inf` mutated nothing |
+| `creep`'s `step` and `int_mutation_step` | an integer of at least 1 | `step=0` mutated nothing |
+
+A setting of a mixed segment is checked even when the segment runs another
+operator. Numbers written as text, such as `alpha="0.5"`, are rejected too.
+
+**Development after 1.6.0:** with integer variables, MOEA/D, NSGA-III, SMS-EMOA
+and SPEA2 run the SBX crossover with its own `eta`. VAMOS 1.6.0 ran it with the
+`eta` of the polynomial mutation when the mutation was `pm` or `polynomial`. A
+run with the same `eta` in both, as in the default configurations, does not
+change.
 
 For a measured first-call/subsequent-call example, follow [Measure backend performance](../tutorials/measure-performance.md).
 

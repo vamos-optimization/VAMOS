@@ -48,13 +48,9 @@ KNOWN_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
     # VAMOS 1.6.0: both build MOEA/D's weights from the population, the lattice or the Riesz s-energy
     # set; the command line read the directory of packaged weight files, and recorded it.
     "moead": dict(_RESULT_MODE),
-    # The command line derives the reference directions from the population when the run starts;
-    # optimize records the lattice.
-    "nsgaiii": {
-        "algorithm.config.pop_size_auto": (False, True),
-        "algorithm.config.reference_directions.divisions": (ABSENT, VARIES),
-        "algorithm.config.reference_directions.path": (ABSENT, None),
-    },
+    # Both record the lattice of the population; the command line left the reference directions empty
+    # and let the run derive the same lattice. Only optimize marks the population as the default one.
+    "nsgaiii": {"algorithm.config.pop_size_auto": (False, True)},
 }
 # Differences of one problem only: (algorithm, problem) -> key -> (command line, optimize). VAMOS
 # 1.6.0: none; with three objectives MOEA/D ran a packaged jMetal file on the command line and the lattice with optimize.

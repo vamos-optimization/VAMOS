@@ -218,6 +218,13 @@ the checkpoint's evaluations raises `ConfigurationError`; VAMOS 1.1.0 returned
 the checkpoint's state, with more evaluations than `max_evaluations`, and no
 warning.
 
+**Development after 1.6.0:** a resumed run leaves the checkpoint, and the result
+that holds it, as they were, so one checkpoint can start several runs. In VAMOS
+1.6.0 and earlier a resumed MOEA/D run worked in the checkpoint's own arrays: it
+overwrote `result.data["population"]` of the first run, and resuming the same
+checkpoint again gave another result. To avoid it in those versions, pass
+`copy.deepcopy(result.data["checkpoint"])`.
+
 ## 5. Using Numba
 
 **Stable backend selection; optional dependency.** Install the `compute` extra

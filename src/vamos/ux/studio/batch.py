@@ -18,6 +18,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from vamos.foundation.quality_indicators.hypervolume import hypervolume
+from vamos.ux.analysis.latex import latex_escape
 
 REFERENCE_POINT = 1.1
 HV_DESCRIPTION = (
@@ -144,26 +145,8 @@ def csv_text(rows: Sequence[Mapping[str, object]]) -> str:
     return buffer.getvalue()
 
 
-_LATEX_ESCAPES = {
-    "\\": r"\textbackslash{}",
-    "&": r"\&",
-    "%": r"\%",
-    "$": r"\$",
-    "#": r"\#",
-    "_": r"\_",
-    "{": r"\{",
-    "}": r"\}",
-    "~": r"\textasciitilde{}",
-    "^": r"\textasciicircum{}",
-}
-
-
 def _number(value: object) -> float:
     return float(value) if isinstance(value, (int, float)) else float("nan")
-
-
-def latex_escape(text: str) -> str:
-    return "".join(_LATEX_ESCAPES.get(char, char) for char in text)
 
 
 def summary_latex(rows: Sequence[Mapping[str, object]], *, caption: str = HV_DESCRIPTION, label: str = "tab:vamos-batch") -> str:

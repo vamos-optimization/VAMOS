@@ -15,6 +15,7 @@ from vamos.engine.algorithm.components.population import resolve_bounds
 from vamos.engine.algorithm.components.termination import HVTracker, parse_termination, validate_initial_budget
 from vamos.engine.algorithm.config.base import normalize_constraint_mode
 from vamos.engine.algorithm.config.nsgaii import normalize_nsgaii_steady_state
+from vamos.engine.algorithm.config.selection import parent_selection
 from vamos.engine.archive.factory import resolve_external_archive
 from vamos.engine.archive.resume import SavedArchive, resume_archive, saved_archive
 from vamos.engine.hooks.live_viz import LiveVisualization, NoOpLiveVisualization
@@ -31,7 +32,6 @@ from .helpers import fronts_from_ranks
 from .initialization import (
     setup_genealogy,
     setup_population,
-    setup_selection,
 )
 from .injection import ImmigrationManager
 from .state import NSGAIIState
@@ -174,8 +174,7 @@ def initialize_run(
     track_genealogy = bool(algo.cfg.get("track_genealogy", False))
     genealogy_tracker, ids = setup_genealogy(pop_size, F, track_genealogy)
 
-    sel_method, sel_params = algo.cfg["selection"]
-    sel_method, pressure = setup_selection(sel_method, sel_params)
+    sel_method, pressure = parent_selection(algo.cfg["selection"], "NSGA-II")
 
     cross_method, cross_params = algo.cfg["crossover"]
     cross_method = cross_method.lower()

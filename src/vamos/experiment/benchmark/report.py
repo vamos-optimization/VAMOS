@@ -20,6 +20,7 @@ from vamos.experiment.benchmark.report_utils import (
     min_rank_sum_p_value,
 )
 from vamos.experiment.benchmark.runner import BenchmarkResult
+from vamos.ux.analysis.latex import latex_escape
 from vamos.ux.analysis.stats import friedman_test, pairwise_wilcoxon
 
 
@@ -198,7 +199,7 @@ class BenchmarkReport:
             algorithms = mean_table.columns.tolist()
             unattainable: dict[str, float] = {}
             for problem in problems:
-                row_cells = {"Problem": problem}
+                row_cells = {"Problem": latex_escape(str(problem))}
                 markers, floor = self._per_problem_markers(dfm, problem, best_map[problem], metric)
                 if floor is not None:
                     unattainable[str(problem)] = floor
@@ -207,11 +208,11 @@ class BenchmarkReport:
                     std = std_table.loc[problem, alg]
                     is_best = alg == best_map[problem]
                     marker = markers.get(alg, "")
-                    row_cells[alg] = format_cell(self.config.latex_float_format, mean, std, is_best, marker)
+                    row_cells[latex_escape(str(alg))] = format_cell(self.config.latex_float_format, mean, std, is_best, marker)
                 rows.append(row_cells)
             table_df = pd.DataFrame(rows)
             latex_path = tables_dir / f"{self.result.suite.name}_{metric}.tex"
-            caption = f"{self.config.table_caption_prefix}{metric} results for {self.result.suite.name}"
+            caption = f"{metric} results for {self.result.suite.name}"
             if unattainable:
                 note = self._unattainable_note(metric, unattainable)
                 _logger().warning("%s", note)
@@ -221,7 +222,8 @@ class BenchmarkReport:
                 latex_path,
                 index=False,
                 escape=False,
-                caption=caption,
+                # The prefix comes from the configuration, which may hold LaTeX commands.
+                caption=f"{self.config.table_caption_prefix}{latex_escape(caption)}",
                 label=label,
             )
             created[metric] = latex_path

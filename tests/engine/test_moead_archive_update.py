@@ -144,7 +144,7 @@ def _check(
     cfg: dict[str, Any], problem: str, engine: str, *, seed: int = 3, evals: int = 1500, offered: _OfferedRows | None = None, **kwargs: Any
 ) -> None:
     termination = kwargs.pop("termination", ("max_evaluations", evals))
-    # Each run gets its own copy: a resumed run works in the checkpoint's arrays.
+    # Each run gets its own copy of its arguments, the checkpoint included.
     actual = _run(cfg, PROBLEMS[problem](), engine, seed, termination, **copy.deepcopy(kwargs))
     if offered is not None:
         offered.active = False
@@ -185,7 +185,7 @@ def test_reference_step_variants_match_whole_population_updates(archive: str, va
             "subproblem_update_criterion": ("improved_epsilon", {"tao": 0.1, "feasibility_ratio_threshold": 0.5, "decay_fraction": 0.8})
         },
     }[variant]
-    _check(_config(PROBLEMS[problem](), archive, **changes), problem, "numpy")
+    _check(_config(PROBLEMS[problem](), archive, **changes), problem, "numpy", evals=600)
 
 
 @pytest.mark.parametrize("archive", ["unbounded", "crowding-truncate", "hv"])

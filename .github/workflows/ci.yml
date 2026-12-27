@@ -47,16 +47,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Only the merge queue tests Windows and macOS. Pull requests and pushes to main test Linux, to save runners:
-        # a push to main is a commit that the merge queue has already tested on the three systems.
-        os: ${{ fromJSON(github.event_name == 'merge_group' && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+        # Only the merge queue tests Windows. Pull requests and pushes to main test Linux, to save runners:
+        # a push to main is a commit that the merge queue has already tested on both systems.
+        # macOS has its own weekly workflow, macos-tests.yml: its runners are scarce and held the merge queue.
+        os: ${{ fromJSON(github.event_name == 'merge_group' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
         # Keep this list and the Python classifiers in pyproject.toml identical.
         python-version: ["3.11", "3.12", "3.13", "3.14"]
-        # Windows and macOS test the primary Python 3.12 and every newer version.
+        # Windows tests the primary Python 3.12 and every newer version.
         exclude:
           - os: windows-latest
-            python-version: "3.11"
-          - os: macos-latest
             python-version: "3.11"
         include:
           # The only job with the tuning extra; without it, the Optuna, SMAC3 and BOHB backend tests are skipped.
