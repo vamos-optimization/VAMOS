@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, ClassVar, Literal, TypeAlias
 
 from vamos.engine.algorithm.components.constraint_handling import FRONT_TECHNIQUES, TechniqueParameter
 from vamos.engine.archive import ExternalArchiveConfig
+from vamos.foundation.checks import check_finite, check_options
 from vamos.foundation.encoding import EncodingLike
+from vamos.foundation.exceptions import ConfigurationError
 
 from .base import (
     DEFAULT_POP_SIZE,
@@ -43,6 +46,24 @@ _REFERENCE_POINT_RULES = ("relative", "jmetal")
 SMSEMOA_SELECTIONS = ("random", "tournament")
 
 
+def reference_point_rule(reference: Mapping[str, object]) -> ReferencePointRule:
+    """The rule of a reference point configuration, ``"relative"`` unless it says ``"jmetal"``.
+
+    Raises ``ConfigurationError`` for another rule, an unknown option or an invalid value.
+    """
+    check_options("reference_point", reference, ("vector", "offset", "adaptive", "rule"))
+    rule, offset, adaptive = reference.get("rule", "relative"), reference.get("offset"), reference.get("adaptive")
+    if rule != "relative" and rule != "jmetal":
+        raise ConfigurationError(f"reference_point rule must be one of {', '.join(map(repr, _REFERENCE_POINT_RULES))}; got {rule!r}.")
+    if rule == "jmetal" and (reference.get("vector") is not None or offset is not None or adaptive is False):
+        raise ConfigurationError("The 'jmetal' reference_point rule takes no vector, offset or adaptive=False.")
+    if offset is not None:
+        check_finite("reference_point offset", offset, minimum=0.0)
+    if adaptive not in (None, True, False):
+        raise ConfigurationError(f"reference_point adaptive must be True or False; got {adaptive!r}.")
+    return rule
+
+
 @dataclass(frozen=True)
 class SMSEMOAConfig(_SerializableConfig):
     #: The techniques that rank a population into fronts; ``two_rankings`` is defined for NSGA-II only.
@@ -67,6 +88,7 @@ class SMSEMOAConfig(_SerializableConfig):
     def __post_init__(self) -> None:
         super().__post_init__()
         parent_selection(self.selection, "SMS-EMOA", methods=SMSEMOA_SELECTIONS)
+        reference_point_rule(self.reference_point or {})
 
     @classmethod
     def default(

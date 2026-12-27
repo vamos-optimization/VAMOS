@@ -727,6 +727,21 @@ NSGA-II and IBEA did. In VAMOS 1.2.0 those six ran with the mutation's own
 `prob`. The fields that still have no effect warn; see
 [stable configuration](../project/stability-and-versioning.md#stable-configuration).
 
+**Development after 1.6.0:** a misspelt option raises `ConfigurationError`,
+with the options that exist, where VAMOS 1.6.0 ran the default without a
+warning:
+
+| Setting | What is checked now | Example that ran the default |
+| --- | --- | --- |
+| MOEA/D's `aggregation` | the names of the parameters of every aggregation; `theta` and `rho` finite and at least 0 | `aggregation("pbi", tetha=50)` ran `theta=5` |
+| MOEA/D's `de` crossover | the options `cr`, `f`, `scheme` and `base`; `f` finite and at least 0 | `crossover("de", factor=0.9)` ran `f=0.5` |
+| SMPSO's mutation | the options `prob`, `eta` and `prob_factor` | `mutation("pm", etta=5)` ran `eta=20` |
+| `initializer`, in every algorithm | the name, its options and their values | `initializer("scatter", base_sise=5)` ran `base_size=20`; an unknown name ran `random` |
+| `SMSEMOAConfig(reference_point=...)` | the names and values, as the builder did | `{"ofset": 0.1}` ran `offset=1.0` |
+
+NumPy numbers count as numbers in all of them: `theta=np.int64(50)` and
+`offset=np.float32(0.1)` ran the default too.
+
 For a measured first-call/subsequent-call example, follow [Measure backend performance](../tutorials/measure-performance.md).
 
 ## Comparative benchmarking
