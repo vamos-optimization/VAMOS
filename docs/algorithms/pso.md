@@ -65,6 +65,8 @@ config = PSOConfig.builder().pop_size(50).topology("ring").c1(2.05).c2(2.05).vma
 
 **A particle outside the bounds is not evaluated.** It keeps its velocity and flies on until the attraction of the best positions, which are inside, brings it back. A generation therefore takes at most one evaluation per particle, and fewer when some are outside. It also works when the optimum is on a bound, although more particles are then outside, and the search is less precise when many variables are at their bounds.
 
+With the best position on the bounds of tens of variables, such as a known solution given as the start, the particles pass some bound at almost every move, and the whole swarm could stay outside for ever. **After 100 moves in a row without any particle inside**, each one therefore lands on the bounds that it has passed, with no velocity in those variables, and the whole swarm is evaluated. The papers do not cover this case. Runs from a random start do not reach it: with 100 variables, the longest flight of 30 runs was 27 moves.
+
 ### Constraints
 
 The best positions follow Deb's feasibility rule: less total violation first, then a lower objective. `constraint_mode="none"` ignores the constraints.

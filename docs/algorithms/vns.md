@@ -43,12 +43,14 @@ VNS evaluates one random solution and descends from it. Then, from `k = k_min`, 
 
 | Option | Values |
 | --- | --- |
-| `neighborhood` | The moves of the descent. Permutations: `"two_opt"` (default) reverses a part of the tour, `"swap"` exchanges two items and `"insertion"` moves one. Binary variables: `"bit_flip"` changes one bit. |
+| `neighborhood` | The moves of the descent. Permutations: `"two_opt"` reverses a part of the tour, `"swap"` exchanges two items and `"insertion"` moves one. Binary variables: `"bit_flip"` changes one bit. By default, the moves that [fit the problem](#the-default-moves). |
 | `improvement` | `"best"` (default) evaluates the whole neighbourhood and makes its best move; `"first"` makes a move as soon as it improves. |
-| `shaking` | Permutations: `"k_opt"` (default) replaces `k` edges of the closed tour, `"swap"` exchanges two random items `k` times and `"insertion"` moves a random item `k` times. Binary variables: `"bit_flip"` changes `k` random bits. |
+| `shaking` | Permutations: `"k_opt"`, the default with `"two_opt"`, replaces `k` edges of the closed tour, `"swap"` exchanges two random items `k` times and `"insertion"` moves a random item `k` times. Binary variables: `"bit_flip"` changes `k` random bits. The default with the other moves is the shaking of the same name. |
 | `k_min` | The first `k`: 2 for `"k_opt"`, the fewest edges that a tour can replace, and 1 for the others. |
 | `k_max` | The last `k`: the number of variables (`None`). |
 | `k_step` | How much `k` grows (1). |
+
+This is the default configuration for a tour:
 
 ```python
 from vamos.algorithms import VNSConfig
@@ -56,7 +58,17 @@ from vamos.algorithms import VNSConfig
 config = VNSConfig.builder().neighborhood("two_opt").improvement("best").shaking("k_opt").k_min(2).k_max(None).k_step(1).build()
 ```
 
-The defaults are the VNS that Hansen and Mladenović use for the travelling salesman problem, VNS-1 [2]. `VNSConfig.default("binary")`, which `optimize` takes for a binary problem, has `bit_flip` moves and shaking.
+### The default moves
+
+Without a `neighborhood`, VNS takes the moves that fit the problem:
+
+- **For a tour of VAMOS**, 2-opt, with `k_opt`. It is the VNS that Hansen and Mladenović use for the travelling salesman problem, VNS-1 [2].
+- **For another permutation**, the moves that the problem [evaluates from what they change](../dev/add_problem.md#evaluating-a-move-of-a-local-search), or swaps when it defines none.
+- **For binary variables**, bit flips.
+
+**Choose `"two_opt"` only for closed tours.** It never changes the first item, and neither does `"k_opt"`. A tour can start anywhere, so it loses nothing, but in an assignment or a sequence the first item would stay as the random initial solution has it, and the optimum would usually be out of reach. For a tour that your problem evaluates as a whole solution, do choose it: it finds shorter tours than swaps.
+
+`VNSConfig().for_problem(problem)` returns the configuration that a run would take.
 
 **A smaller `k_max` is usually better.** With `k_max` equal to the number of cities, most iterations change so many edges that they start almost from a random tour. With a [budget of hundreds of descents](#distance-to-the-published-optima), stopping at 10 edges and `improvement="first"` give shorter tours.
 
@@ -66,9 +78,9 @@ The defaults are the VNS that Hansen and Mladenović use for the travelling sale
 
 **A move whose objective is computed counts as one evaluation, made or not.** Making a move already evaluated costs none. Budgets are exact, and a run may end inside a descent: the result is then the best solution seen.
 
-A problem that [evaluates a move from what it changes](../dev/add_problem.md#evaluating-a-move-of-a-local-search), as `tsp_kroa100` and the other tours of one objective do for `two_opt`, has the whole descent compiled by the Numba engine. For the others, each move is evaluated as a whole solution. Both ways give the same run, up to the rounding of the objective.
+A problem that [evaluates a move from what it changes](../dev/add_problem.md#evaluating-a-move-of-a-local-search), as `tsp_kroa100` and the other tours of one objective do for `two_opt`, has the whole descent compiled by the Numba engine. For the others, each move is evaluated as a whole solution. With the same moves and budget, both ways give the same run, up to the rounding of the objective.
 
-VNS accepts `max_evaluations`, `max_time` and, in combination, `target` and `stagnation`. It rejects `n_gen`: an iteration takes as many evaluations as its descent needs. `result.data["generation"]` is the number of local optima reached, and a live callback gets the best solution after each one.
+VNS accepts `max_evaluations`, `max_time` and, in combination, `target` and `stagnation`. It rejects `n_gen`: an iteration takes as many evaluations as its descent needs. `result.data["generation"]` is the number of local optima reached, and a live callback gets the best solution after each one. The time limit, the other criteria and the callback's `should_stop` are also checked inside a descent: after each evaluation of a whole solution, or every 65,536 moves evaluated from what they change.
 
 ## Agreement with the paper
 

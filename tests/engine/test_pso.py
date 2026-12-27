@@ -154,6 +154,29 @@ def test_a_swarm_that_starts_in_a_corner_comes_back() -> None:
     assert (algorithm.result()["X"] == 1.0).all()
 
 
+@pytest.mark.parametrize("n", [30, 100])
+@pytest.mark.parametrize("topology", ["ring", "global"])
+def test_a_known_solution_on_the_bounds_of_many_variables_does_not_stop_the_search(
+    monkeypatch: pytest.MonkeyPatch, topology: str, n: int
+) -> None:
+    start = np.random.default_rng(0).random((10, n))
+    start[0] = 0.0
+    start[0, 0] = 0.5  # The start is not the optimum, which has every variable at zero.
+    problem = vamos.make_problem(lambda X: X.sum(axis=1), n_var=n, n_obj=1, xl=0.0, xu=1.0, vectorized=True, encoding="real")
+    moves, move = [0], PSO._move
+
+    def counted(self: PSO, st: Any) -> None:
+        moves[0] += 1
+        assert moves[0] < 20000, f"{st.n_eval} evaluations after {moves[0]} moves"
+        move(self, st)
+
+    monkeypatch.setattr(PSO, "_move", counted)
+    result = _run(problem, 2000, topology=topology, initializer=_start(start))
+
+    assert result["evaluations"] == 2000
+    assert result["F"][0, 0] <= 0.5 and ((result["X"] >= 0.0) & (result["X"] <= 1.0)).all()
+
+
 def test_many_variables_do_not_stop_the_search() -> None:
     result = _run(_sphere(n_var=1000), 1000)
     assert result["evaluations"] == 1000 and result["F"][0, 0] < 1000 * (1 / 3 + 0.09)

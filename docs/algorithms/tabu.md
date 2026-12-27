@@ -45,12 +45,14 @@ A move is **tabu** when it brings back two things that both left the solution wi
 
 | `neighborhood` | What the memory records | Tenure by default, for `n` variables |
 | --- | --- | --- |
-| `"two_opt"` (default) | The two edges of the tour that the move replaces | `n / 4` to `n`, the list sizes of Glover for tours [1] |
+| `"two_opt"` | The two edges of the tour that the move replaces | `n / 4` to `n`, the list sizes of Glover for tours [1] |
 | `"swap"` | The two items, each in its position | `0.9 n` to `1.1 n`, those of Taillard [2] |
 | `"insertion"` | The item that moves, in its position | `0.9 n` to `1.1 n` |
 | `"bit_flip"`, for binary variables | The bit, with its value | 5 to 12, those that Glover reports for other problems [1] |
 
 The tenure is a random integer of that range, and changes every `2 * tenure_max` iterations. `tenure_min` and `tenure_max` set another range.
+
+This is the default configuration for a tour:
 
 ```python
 from vamos.algorithms import TabuConfig
@@ -58,7 +60,9 @@ from vamos.algorithms import TabuConfig
 config = TabuConfig.builder().neighborhood("two_opt").build()
 ```
 
-`TabuConfig.default("binary")`, which `optimize` takes for a binary problem, has `bit_flip` moves. For a permutation that is not a tour, choose `"swap"` or `"insertion"`: the default is 2-opt.
+**Without a `neighborhood`**, tabu search takes the moves that fit the problem: 2-opt for a tour of VAMOS, swaps for a quadratic assignment, bit flips for binary variables and, for another permutation, the moves that the problem [evaluates from what they change](../dev/add_problem.md#evaluating-a-move-of-a-local-search), or swaps when it defines none. `TabuConfig().for_problem(problem)` returns the configuration that a run would take.
+
+**Choose `"two_opt"` only for closed tours.** It never changes the first item. A tour can start anywhere, so it loses nothing, but in an assignment or a sequence the first item would stay as the random initial solution has it, and the optimum would usually be out of reach. For a tour that your problem evaluates as a whole solution, do choose it: it finds shorter tours than swaps.
 
 **Long runs may go round in circles.** The search is deterministic between two changes of the tenure, and a random tenure does not always break a cycle: after 20,000 iterations on `qap_tai17a`, 18 of 100 runs repeated the same solutions. Taillard's second aspiration avoids it: with `aspiration_age`, a move that puts both items where they have not been for that many iterations goes before the others, whatever its cost. With `5 n²`, 1445 there, 2 of 100 runs did. The paper uses it for very irregular flows and for its largest problems, from 30 units on, there with values from 3000 to 10000. Do not use it with `two_opt`, where it brings in every edge that the tour never had.
 
@@ -68,9 +72,9 @@ config = TabuConfig.builder().neighborhood("two_opt").build()
 
 **A move whose objective is computed counts as one evaluation, made or not.** An iteration therefore costs as many evaluations as the neighbourhood has moves: 190 for `swap` with 20 items, 4850 for `two_opt` with 100 cities. Budgets are exact, and a run may end in the middle of a neighbourhood: the result is then the best solution seen.
 
-A problem that [evaluates a move from what it changes](../dev/add_problem.md#evaluating-a-move-of-a-local-search) has the whole search compiled by the Numba engine. The quadratic assignment problem does it for `swap`, and the tours of one objective for `two_opt`. For the others, the neighbours are evaluated as whole solutions, up to 1024 together. Both ways give the same run, up to the rounding of the objective.
+A problem that [evaluates a move from what it changes](../dev/add_problem.md#evaluating-a-move-of-a-local-search) has the whole search compiled by the Numba engine. The quadratic assignment problem does it for `swap`, and the tours of one objective for `two_opt`. For the others, the neighbours are evaluated as whole solutions, up to 64 together. With the same moves and budget, both ways give the same run, up to the rounding of the objective.
 
-Tabu search accepts `max_evaluations`, `max_time` and, in combination, `target` and `stagnation`. It rejects `n_gen`: `result.data["generation"]` counts the changes of the tenure, `result.data["moves"]` the iterations, and a live callback gets the best solution after each generation.
+Tabu search accepts `max_evaluations`, `max_time` and, in combination, `target` and `stagnation`. It rejects `n_gen`: `result.data["generation"]` counts the changes of the tenure, `result.data["moves"]` the iterations, and a live callback gets the best solution after each generation. The time limit, the other criteria and the callback's `should_stop` are also checked inside a generation: after each group of up to 64 whole solutions, or every 65,536 moves evaluated from what they change.
 
 ## Agreement with the paper
 
