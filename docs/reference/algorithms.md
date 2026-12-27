@@ -799,6 +799,13 @@ change.
 
 For a measured first-call/subsequent-call example, follow [Measure backend performance](../tutorials/measure-performance.md).
 
+**Development after 1.6.0:** the `repair` field of every configuration takes the
+name of the operator, as in `dataclasses.replace(config, repair="reflect")`, and
+not only the pair `("reflect", {})` that the builders store. In VAMOS 1.6.0 and
+earlier, IBEA, MOEA/D, NSGA-II, NSGA-III, SMS-EMOA and SPEA2 accepted the name in
+the configuration and failed when the run started. The builders'
+`.repair("reflect")` always worked.
+
 ## Comparative benchmarking
 
 - Kernel-focused benchmarks: `python tools/benchmark_kernels.py --smoke --output artifacts/performance/kernel_smoke.json`

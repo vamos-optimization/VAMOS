@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, cast
 import numpy as np
 from numpy.typing import NDArray
 
+from vamos.engine.config.variation import ensure_operator_tuple
 from vamos.engine.operators.impl.registry import get_operator_registry
 from vamos.engine.variation.helpers import (
     apply_mutation_prob_factor,
@@ -20,7 +21,6 @@ from vamos.engine.variation.protocol import (
     CrossoverName,
     MutationName,
     RepairConfigValue,
-    RepairName,
     RepairOperator,
     VariationWorkspaceProtocol,
 )
@@ -100,11 +100,8 @@ class VariationPipeline:
             if self.repair_cfg == "auto":
                 return None
             raise ValueError("Repair operators are only supported for real encoding.")
-        if self.repair_cfg == "auto":
-            method: RepairName = "clip"
-            params: dict[str, Any] = {}
-        else:
-            method, params = self.repair_cfg
+        # A name, a (name, params) pair or a mapping with the name: the forms that every algorithm takes.
+        method, params = ensure_operator_tuple("clip" if self.repair_cfg == "auto" else self.repair_cfg, key="repair")
         try:
             op_cls = cast(type[Any], get_operator_registry().get(method.lower()))
         except KeyError as exc:
