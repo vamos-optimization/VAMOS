@@ -417,6 +417,46 @@ def test_classic_fronts_are_not_dominated_by_random_feasible_designs(name: str) 
     assert not _dominated_by(feasible, front).any()
 
 
+def _osyczka2_pareto_set() -> np.ndarray:
+    """Designs on the five pieces of Osyczka2's Pareto set (Deb 2001), from the least f1 to the least f2."""
+    t = np.linspace(0.0, 1.0, 20_001)
+    one, zero = np.ones_like(t), np.zeros_like(t)
+    # The third and the fourth piece have the same objectives at x1 = 4.0565 and x3 = 3.7317.
+    x1, x3 = 5.0 + t * (4.05654301243128 - 5.0), 3.73168475605747 + t * (1.0 - 3.73168475605747)
+    pieces = [
+        [5 * one, one, 5 - 4 * t, zero, 5 * one, zero],
+        [5 * one, one, 5 - 4 * t, zero, one, zero],
+        [x1, (x1 - 2) / 3, one, zero, one, zero],
+        [zero, 2 * one, x3, zero, one, zero],
+        [t, 2 - t, one, zero, one, zero],
+    ]
+    return np.vstack([np.column_stack(piece) for piece in pieces])
+
+
+def test_osyczka2_front_is_exact() -> None:
+    # jMetal's front, which VAMOS 1.6.0 and earlier packaged, lay above the exact one by up to 1.5 % of the range of f2.
+    problem = make_problem_selection("osyczka2").instantiate()
+    X, front = _osyczka2_pareto_set(), _load("osyczka2")
+    F, G = _evaluate(problem, X)
+    assert np.all(G <= 1e-12)
+    # A feasible design reaches every point, from one end of the front to the other, without gaps.
+    np.testing.assert_allclose(np.interp(front[:, 0], F[:, 0], F[:, 1]), front[:, 1], rtol=0, atol=1e-5)
+    np.testing.assert_allclose(front[[0, -1]], [[-274.0, 76.0], [-42.0, 4.0]])
+    steps = np.linalg.norm(np.diff(front, axis=0) / np.ptp(front, axis=0), axis=1)
+    assert len(front) == 1000 and steps.max() < 0.002
+
+    # No feasible design around the Pareto set or on a grid with x4 = x6 = 0 dominates a point.
+    rng = np.random.default_rng(1)
+    near = np.clip(X[rng.integers(len(X), size=50_000)] + rng.normal(0.0, 0.1, (50_000, 6)), problem.xl, problem.xu)
+    axes = np.meshgrid(np.linspace(0, 5, 41), np.linspace(0, 2, 17), np.linspace(1, 5, 17), [0.0], np.linspace(1, 5, 17), [0.0])
+    F, G = _evaluate(problem, np.vstack([near, np.column_stack([axis.ravel() for axis in axes])]))
+    feasible = F[np.all(G <= 0.0, axis=1)]
+    assert len(feasible) > 10_000
+    reached = np.interp(feasible[:, 0], front[:, 0], front[:, 1], left=np.inf, right=front[-1, 1])
+    # Between two points of the sample the front is below their chord by less than this.
+    assert np.all(feasible[:, 1] >= reached - 0.002)
+
+
 # jMetal's CRE and RCM fronts. Uniform random designs of many of these problems are almost never feasible (those
 # with equality constraints never are), so their fronts cannot be checked this way. Where the feasible set is
 # easy to sample, 50 000 random designs on it are added.
