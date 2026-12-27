@@ -238,7 +238,16 @@ class CCMO:
         helper_fitness, _ = ccmo_fitness(helper_F, np.zeros(helper_F.shape[0]))
 
         ext_cfg = resolve_external_archive(self.cfg, seed=seed)
-        archive_X, archive_F, archive_manager = setup_archive(self.kernel, X, F, problem.n_var, problem.n_obj, X.dtype, ext_cfg, G)
+        archive_X, archive_F, archive_manager = setup_archive(
+            self.kernel,
+            np.vstack([X, helper_X]),
+            np.vstack([F, helper_F]),
+            problem.n_var,
+            problem.n_obj,
+            X.dtype,
+            ext_cfg,
+            combine_constraints(G, helper_G, constraint_mode, algorithm="CCMO"),
+        )
 
         self._live_cb = live_cb
         self._st = CCMOState(
@@ -371,7 +380,7 @@ class CCMO:
 
         st.n_eval += X_off.shape[0]
         if st.archive_manager is not None:
-            record_archive_rows(st, st.X, st.F, st.G)
+            record_archive_rows(st, X_off, F_off, G_off)
         st.pending_offspring = None
         st.pending_from_main = 0
         st.generation += 1

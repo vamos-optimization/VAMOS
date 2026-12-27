@@ -153,7 +153,7 @@ class IBEA:
 
             # Update archive
             if st.archive_manager is not None:
-                record_archive_rows(st, st.X, st.F, st.G)
+                record_archive_rows(st, X_off, F_off, G_off)
 
             # Live callback
             send_live_generation(live_cb, st.generation, st)
@@ -340,7 +340,7 @@ class IBEA:
 
         # Update archive
         if st.archive_manager is not None:
-            record_archive_rows(st, st.X, st.F, st.G)
+            record_archive_rows(st, X_off, F, G)
 
         # Live callback
         if self._live_cb is not None:

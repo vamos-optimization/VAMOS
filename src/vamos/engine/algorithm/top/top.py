@@ -458,7 +458,7 @@ class ToP:
 
         st.n_eval += k
         if st.archive_manager is not None:
-            record_archive_rows(st, st.X, st.F, st.G)
+            record_archive_rows(st, X_off, F_off, G_off)
         st.pending_offspring = None
         st.pending_phase = None
         st.generation += 1
