@@ -79,6 +79,9 @@ Summarize recent runs:
 vamos summarize --results results
 ```
 
+**Development after 1.6.0:** `evals_per_sec` also has a value for the runs of a study and
+of `save_result`, from their evaluations and time.
+
 Show only the latest run:
 
 ```bash

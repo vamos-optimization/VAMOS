@@ -40,7 +40,6 @@ def _load_records(base_dir: str, *, problem: str | None, algorithm: str | None, 
             continue
         manifest = load_run(run.path, verify="manifest").manifest
         outcome = manifest.get("outcome", {})
-        metrics = outcome.get("metrics", {}) if isinstance(outcome, Mapping) else {}
         record = {
             "timestamp": run.completed_at,
             "problem": run.problem,
@@ -49,7 +48,7 @@ def _load_records(base_dir: str, *, problem: str | None, algorithm: str | None, 
             "seed": run.seed,
             "evaluations": outcome.get("evaluations") if isinstance(outcome, Mapping) else None,
             "time_ms": outcome.get("runtime_ms") if isinstance(outcome, Mapping) else None,
-            "evals_per_sec": metrics.get("evals_per_sec"),
+            "evals_per_sec": _evals_per_sec(outcome) if isinstance(outcome, Mapping) else None,
             "termination": outcome.get("termination_reason") if isinstance(outcome, Mapping) else None,
             "path": str(run.path),
         }
@@ -57,6 +56,18 @@ def _load_records(base_dir: str, *, problem: str | None, algorithm: str | None, 
         records.append(record)
     records.sort(key=_record_sort_key, reverse=True)
     return records
+
+
+def _evals_per_sec(outcome: Mapping[str, object]) -> float | None:
+    """The recorded speed; ``save_result`` and studies store only the evaluations and the time."""
+    metrics = outcome.get("metrics")
+    stored = metrics.get("evals_per_sec") if isinstance(metrics, Mapping) else None
+    if isinstance(stored, (int, float)):
+        return float(stored)
+    evaluations, runtime_ms = outcome.get("evaluations"), outcome.get("runtime_ms")
+    if isinstance(evaluations, int) and isinstance(runtime_ms, (int, float)) and runtime_ms > 0:
+        return evaluations * 1000.0 / runtime_ms
+    return None
 
 
 def _record_sort_key(row: dict[str, object]) -> datetime:
