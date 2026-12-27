@@ -29,6 +29,7 @@ from vamos.engine.algorithm.components.hooks import (
     send_live_generation,
     track_offspring_genealogy,
 )
+from vamos.engine.algorithm.components.state import record_archive_rows
 from vamos.engine.algorithm.components.termination import capped_offspring_size
 from vamos.engine.algorithm.components.utils import variation_operator_label
 from vamos.engine.archive.resume import archive_checkpoint_extra
@@ -40,7 +41,7 @@ from .helpers import update_neighborhood, update_neighborhood_batch
 from .initialization import initialize_moead_run
 from .nadir import update_nadir
 from .neighborhood import update_neighborhoods_recording_replacements, update_neighborhoods_with_criterion
-from .state import MOEADState, archive_baseline, build_moead_result, update_moead_archive
+from .state import MOEADState, build_moead_result
 from .steady_state import SteadyStateStep
 from .subproblems import next_active_indices, sample_parents
 
@@ -451,7 +452,6 @@ class MOEAD:
 
         st.ideal = np.minimum(st.ideal, F_child.min(axis=0))
         update_nadir(st, F_child, G_child)
-        baseline = archive_baseline(st)
         offspring_ids = st.pending_offspring_ids if st.track_genealogy and st.ids is not None else None
         st.pending_offspring_ids = None
 
@@ -491,7 +491,7 @@ class MOEAD:
                 candidate_lengths=candidate_lengths,
             )
 
-        update_moead_archive(st, baseline)
+        record_archive_rows(st, children, F_child, G_child)
 
         return st.hv_tracker is not None and st.hv_tracker.enabled and st.hv_tracker.reached(st.hv_points())
 

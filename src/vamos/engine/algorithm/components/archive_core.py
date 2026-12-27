@@ -149,9 +149,6 @@ class _BaseArchive(RowBuffer):
     merged rows, with exactly the same contents, order and truncation.
     """
 
-    # Whether truncating draws from a random generator, so that an update that truncates is not repeatable.
-    _truncation_draws_random_numbers = False
-
     def __init__(
         self,
         capacity: int | None,
@@ -209,16 +206,6 @@ class _BaseArchive(RowBuffer):
         # The contents are mutually non-dominated, with distinct finite objective vectors, feasible when
         # constraint values are kept, and deduplicated with a zero objective tolerance only.
         self._clean = False
-        #: Whether the contents cover every row of the last ``update`` and every row archived before it:
-        #: each such row is infeasible while the archive holds feasible rows, or some archived row is no
-        #: worse in every objective. Offering covered rows again, alone or with others, then gives the
-        #: same updates as not offering them. It needs clean contents and no capacity pruning in the
-        #: last update; it stays ``False`` otherwise (decision deduplication, a positive objective
-        #: tolerance, no feasible row yet, or non-finite objectives).
-        self.covers_last_input = False
-        #: Whether an update with exactly the rows of the last one would change nothing: the last update
-        #: left the contents as they were and drew no random numbers, and updates are deterministic.
-        self.unchanged_by_last_input = False
         # The configuration of the external archive this archive holds (``setup_archive``), whose final subset the result reports.
         self.external_config: ExternalArchiveConfig | None = None
         #: Whether ``add`` keeps the rows it is offered and merges them only when needed (see ``add``).
@@ -245,8 +232,6 @@ class _BaseArchive(RowBuffer):
         pop_X, pop_F, pop_G = self._checked_rows(population_X, population_F, population_G)
         self.last_capacity_pruned = 0
         if pop_X.shape[0] == 0:
-            self.covers_last_input = self._clean
-            self.unchanged_by_last_input = True
             return self._snapshot()
 
         if self._insertable(pop_X.shape[0], pop_G) and self._insert(pop_X, pop_F, pop_G):
@@ -256,7 +241,7 @@ class _BaseArchive(RowBuffer):
         X_work, F_work, G_work = self._apply_feasibility_filter(X_comb, F_comb, G_comb)
         if F_work.shape[0] == 0:
             self._replace_contents(X_work, F_work, G_work)
-            self._clean = self.covers_last_input = self.unchanged_by_last_input = False
+            self._clean = False
             return self._snapshot()
         clean = (
             self._deduplicate_in == "objective"
@@ -279,10 +264,8 @@ class _BaseArchive(RowBuffer):
 
         ``clean`` tells whether those rows are clean contents (see :meth:`_insert`).
         """
-        random = False
         if self.capacity is not None and F_nd.shape[0] > self.capacity:
             assert self.truncate_size is not None
-            random = self._truncation_draws_random_numbers
             keep_idx = np.asarray(self._select_subset(F_nd, self.truncate_size, G_nd), dtype=int)
             if keep_idx.ndim != 1:
                 raise ValueError("_select_subset() must return a 1D index array.")
@@ -291,23 +274,11 @@ class _BaseArchive(RowBuffer):
             self.last_capacity_pruned = int(F_nd.shape[0] - keep_idx.size)
             X_nd, F_nd, G_nd = _subset_arrays(X_nd, F_nd, G_nd, keep_idx)
 
-        unchanged = not random and self._holds(X_nd, F_nd, G_nd)
         self._replace_contents(X_nd, F_nd, G_nd)
         self._clean = clean
-        self.covers_last_input = clean and self.last_capacity_pruned == 0
-        self.unchanged_by_last_input = unchanged
-
-    def _holds(self, X: DecisionArray, F: FloatArray, G: FloatArray | None) -> bool:
-        """Whether the contents are exactly these rows, bit for bit and in this order."""
-        size = self._size
-        if F.shape[0] != size or (G is None) != (self._G is None):
-            return False
-        if F.tobytes() != self._F[:size].tobytes() or X.tobytes() != self._X[:size].tobytes():
-            return False
-        return G is None or self._G is None or G.tobytes() == self._G[:size].tobytes()
 
     def _insertable(self, n_rows: int, pop_G: FloatArray | None) -> bool:
-        """Whether :meth:`_insert` may take an update of ``n_rows`` rows (see :attr:`covers_last_input`)."""
+        """Whether :meth:`_insert` may take an update of ``n_rows`` rows."""
         if not self._clean or self._size == 0 or n_rows > INSERTION_ROWS or (self._G is None) != (pop_G is None):
             return False
         return pop_G is None or (self._G is not None and pop_G.shape[1] == self._G.shape[1])
@@ -331,7 +302,6 @@ class _BaseArchive(RowBuffer):
         size = self._size
         dominated, accepted = insertion(self._F[:size], pop_F)
         if not accepted.any() and not dominated.any():
-            self.covers_last_input = self.unchanged_by_last_input = True
             return True
 
         n_kept = size - int(np.count_nonzero(dominated))
@@ -354,8 +324,6 @@ class _BaseArchive(RowBuffer):
         if self._G is not None and pop_G is not None:
             self._G[n_kept:new_size] = pop_G[accepted]
         self._size = new_size
-        self.covers_last_input = True
-        self.unchanged_by_last_input = False
         return True
 
     def contents(self) -> tuple[DecisionArray, FloatArray]:

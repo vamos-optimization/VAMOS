@@ -28,9 +28,9 @@ from vamos.engine.algorithm.components.hooks import (
     survivor_genealogy_ids,
     track_offspring_genealogy,
 )
+from vamos.engine.algorithm.components.state import record_archive_rows
 from vamos.engine.algorithm.components.termination import HVTracker, capped_offspring_size
 from vamos.engine.algorithm.components.utils import variation_operator_label
-from vamos.engine.archive.factory import update_archive
 from vamos.foundation.kernel import default_kernel
 
 from .helpers import environmental_selection_indices, selection_fitness_density
@@ -386,7 +386,7 @@ class SPEA2:
         st.G = st.env_G
 
         # Update external archive
-        update_archive(st, st.env_X, st.env_F, st.env_G)
+        record_archive_rows(st, offspring_X, F, G)
 
         # Clear pending
         st.pending_offspring = None
