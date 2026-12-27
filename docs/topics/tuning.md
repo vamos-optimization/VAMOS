@@ -283,6 +283,12 @@ its initial configurations: it does not sample new ones around the elites as
 irace's iterated racing does. For that, use `--backend irace`; see
 [The irace backend](#the-irace-backend).
 
+**Development after 1.6.0:** `TwoPhaseScenario(phase2_first_test=...)` sets the
+first test of the race of `TwoPhaseTuner`, also 5 by default. In VAMOS 1.6.0 and
+earlier it could not be changed, so a `phase2_min_blocks_before_elimination`
+below 5, such as its default 3, had no effect with statistical tests, and a task
+with fewer than 5 instance/seed blocks eliminated nothing.
+
 ### Model-based backends run one fidelity unless given levels
 
 **VAMOS 1.2.0:** without `--fidelity-levels` (`budget_levels=None`

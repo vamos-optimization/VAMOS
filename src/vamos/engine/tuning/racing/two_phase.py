@@ -116,13 +116,17 @@ class TwoPhaseScenario:
     """Minimum configurations that survive the final race."""
 
     phase2_use_statistical_tests: bool = True
-    """Use Friedman + paired t-tests for elimination (irace-style)."""
+    """Use F-race tests for elimination: Friedman and Conover's post-hoc, or a paired Wilcoxon test with two alive."""
 
     phase2_alpha: float = 0.05
     """Significance level for the statistical tests."""
 
     phase2_min_blocks_before_elimination: int = 3
-    """Minimum (instance × seed) blocks before first elimination attempt."""
+    """Minimum (instance × seed) blocks before the first elimination attempt."""
+
+    phase2_first_test: int = 5
+    """Blocks before the first statistical test, as irace's ``firstTest``. With ``phase2_use_statistical_tests``,
+    a race waits for the larger of this and ``phase2_min_blocks_before_elimination``."""
 
     phase2_use_elitist_restarts: bool = False
     """Refill population with local neighbours of elites after elimination."""
@@ -152,6 +156,10 @@ class TwoPhaseScenario:
             raise ValueError("phase2_min_survivors must be >= 1")
         if not (0.0 < self.phase2_alpha < 1.0):
             raise ValueError("phase2_alpha must be in (0, 1)")
+        if self.phase2_min_blocks_before_elimination < 1:
+            raise ValueError("phase2_min_blocks_before_elimination must be >= 1")
+        if self.phase2_first_test < 1:
+            raise ValueError("phase2_first_test must be >= 1")
 
 
 # ---------------------------------------------------------------------------
@@ -455,8 +463,8 @@ class TwoPhaseTuner:
 
         # Use a near-zero elimination_fraction so that rank-based elimination
         # is effectively disabled.  This prevents noisy early blocks from
-        # killing configs before the Friedman + paired t-tests have enough
-        # data (min_blocks_before_elimination).  Once statistical tests
+        # killing configs before the F-race tests have enough data
+        # (first_test, min_blocks_before_elimination).  Once statistical tests
         # activate, THEY drive elimination — which is the whole point of
         # irace-style racing.
         racing_scenario = Scenario(
@@ -466,6 +474,7 @@ class TwoPhaseTuner:
             alpha=sc.phase2_alpha,
             min_survivors=sc.phase2_min_survivors,
             min_blocks_before_elimination=sc.phase2_min_blocks_before_elimination,
+            first_test=sc.phase2_first_test,
             elimination_fraction=0.01,  # defer to statistical tests
             use_elitist_restarts=sc.phase2_use_elitist_restarts,
             n_jobs=sc.n_jobs,
