@@ -72,10 +72,8 @@ def initialize_run(
     )
     offspring_size = pop_size if offspring_setting is None else offspring_setting
     incremental_mode = bool(steady_state or offspring_size < pop_size)
-    # The current incremental survival implementation replaces one slot at a
-    # time. ``replacement_size`` remains at its historical runtime value outside
-    # the explicit steady-state contract; broader replacement-size semantics are
-    # a separate compatibility change.
+    # The incremental survival replaces one slot at a time. The configured value is
+    # not read: a configuration that sets another one warns when it is built.
     replacement_size = 1
 
     constraint_mode = normalize_constraint_mode(algo.cfg.get("constraint_mode", "feasibility"))
