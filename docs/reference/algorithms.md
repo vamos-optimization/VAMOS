@@ -696,6 +696,22 @@ NSGA-II, IBEA and SMPSO rejected `"1/N"`; MOEA/D and the binary, integer and
 permutation builders replaced an unreadable string such as `"0,5"` with
 `1/n` and clipped numbers to [0, 1]; and `prob_factor` made NSGA-II fail.
 
+**Development after 1.6.0:** a mutation without `prob`, such as
+`.mutation("reset")`, and one with `prob_factor` run in every algorithm:
+
+- On binary, integer, permutation and mixed problems, a mutation without `prob`
+  uses `1/n`. For permutations it is `2/n` in the algorithms listed below, as in
+  NSGA-II and IBEA, except in PAES, which always mutates. In VAMOS 1.6.0 and
+  earlier, AGE-MOEA, RVEA, CCMO, C-TAEA, CMOEA-MS, PESA-II and PAES ran such a
+  mutation with probability 0: it never changed a solution. To repeat one of
+  those runs, set `prob=0.0`. On real problems nothing changes.
+- `mutation("pm", prob_factor=2.0)` sets the probability to `2 / n_var`. In
+  VAMOS 1.6.0 and earlier it did so only in NSGA-II, IBEA and SMPSO. The other
+  algorithms failed when they built the operator, or, on discrete and mixed
+  problems, ignored the factor.
+- `prob=None` counts as a mutation without `prob` also in NSGA-II, IBEA and
+  SMPSO, where it meant probability 1.
+
 **VAMOS 1.2.0:** the typed configurations check their values
 whenever they are built (`builder().build()`, `from_dict()` or the
 constructor) and raise `ConfigurationError`, a `ValueError`, before anything
@@ -728,22 +744,6 @@ RVEA now set the mutation probability to `factor / n_var` (at most 1), as
 NSGA-II and IBEA did. In VAMOS 1.2.0 those six ran with the mutation's own
 `prob`. The fields that still have no effect warn; see
 [stable configuration](../project/stability-and-versioning.md#stable-configuration).
-
-**Development after 1.6.0:** a mutation without `prob`, such as
-`.mutation("reset")`, and one with `prob_factor` run in every algorithm:
-
-- On binary, integer, permutation and mixed problems, a mutation without `prob`
-  uses `1/n`. For permutations it is `2/n` in the algorithms listed below, as in
-  NSGA-II and IBEA, except in PAES, which always mutates. In VAMOS 1.6.0 and
-  earlier, AGE-MOEA, RVEA, CCMO, C-TAEA, CMOEA-MS, PESA-II and PAES ran such a
-  mutation with probability 0: it never changed a solution. To repeat one of
-  those runs, set `prob=0.0`. On real problems nothing changes.
-- `mutation("pm", prob_factor=2.0)` sets the probability to `2 / n_var`. In
-  VAMOS 1.6.0 and earlier it did so only in NSGA-II, IBEA and SMPSO. The other
-  algorithms failed when they built the operator, or, on discrete and mixed
-  problems, ignored the factor.
-- `prob=None` counts as a mutation without `prob` also in NSGA-II, IBEA and
-  SMPSO, where it meant probability 1.
 
 For a measured first-call/subsequent-call example, follow [Measure backend performance](../tutorials/measure-performance.md).
 
