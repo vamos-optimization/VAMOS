@@ -11,7 +11,7 @@ from vamos.engine.tuning import Boolean, Categorical, ModelBasedSampler, ParamSp
 from vamos.engine.tuning.racing.refill import make_neighbor_config
 
 SPACE = ParamSpace({"flag": Boolean("flag"), "kind": Categorical("kind", ["u", "v"]), "x": Real("x", 0.0, 1.0)})
-DRAWS = 2000
+DRAWS = 5000
 
 
 def _good(share: float, count: int = 20) -> list[dict[str, Any]]:
