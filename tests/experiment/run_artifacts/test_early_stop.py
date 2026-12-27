@@ -198,3 +198,34 @@ def test_verification_finds_the_early_stop_of_runs_saved_by_earlier_versions(tmp
     assert "stopped_early" in {reason.code for reason in report.reasons}
     assert vamos.load_result(run).meta["early_stop"] == "hv_convergence"
     _refuses_to_replay(run, monkeypatch)
+
+
+class _ShortSignatures:
+    """A callback that takes only the arguments that the algorithms pass."""
+
+    def __init__(self, stop: bool) -> None:
+        self.stop = stop
+        self.final_F: Any = None
+
+    def on_start(self, ctx: Any) -> None:
+        self.ctx = ctx
+
+    def on_generation(self, generation: int, F: Any, X: Any, stats: Any) -> None:
+        self.generation = generation
+
+    def on_end(self, final_F: Any) -> None:
+        self.final_F = final_F
+
+    def should_stop(self) -> bool:
+        return self.stop
+
+
+@pytest.mark.parametrize("stop", [False, True])
+@pytest.mark.parametrize("termination", [("max_evaluations", BUDGET), ("max_time", {"seconds": 600, "max_evaluations": BUDGET})])
+def test_a_callback_receives_the_calls_as_the_algorithm_makes_them(termination: Any, stop: bool) -> None:
+    callback = _ShortSignatures(stop)
+
+    result = _optimize(live_viz=callback, termination=termination)
+
+    assert callback.final_F is not None
+    assert result.meta.get("early_stop") == ("callback" if stop else None)
