@@ -142,6 +142,8 @@ def resolve_default_variation_config(
 ) -> VariationConfig:
     """Default variation configuration of ``encoding``, merged with ``overrides``.
 
+    The operators of each encoding are those of the algorithms' ``default(encoding=...)``, so the
+    command line and ``optimize`` run the same ones.
     ``defaults`` replaces entries of the encoding's table, for an algorithm with its own operators.
     A ``crossover`` or ``mutation`` override that names the default operator keeps the default
     parameters it does not set: ``{"method": "sbx", "eta": 5}`` keeps the default ``prob``, and
@@ -160,13 +162,13 @@ def resolve_default_variation_config(
         }
     elif normalized == "binary":
         base = {
-            "crossover": ("hux", {"prob": 0.9}),
+            "crossover": ("uniform", {"prob": 0.9}),
             "mutation": ("bitflip", {"prob": "1/n"}),
         }
     elif normalized == "integer":
         base = {
-            "crossover": ("uniform", {"prob": 0.9}),
-            "mutation": ("reset", {"prob": "1/n"}),
+            "crossover": ("sbx", {"prob": 0.9, "eta": 20.0}),
+            "mutation": ("polynomial", {"prob": "1/n", "eta": 20.0}),
         }
     elif normalized == "mixed":
         base = {
