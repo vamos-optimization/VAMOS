@@ -42,6 +42,7 @@ raises `InvalidProblemError`, which is also the `KeyError` of VAMOS 1.1.0.
       heading_level: 3
       show_root_heading: true
       show_root_full_path: false
+      show_source: false
 
 ## Known optimum
 
