@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from vamos.engine.algorithm.components.evaluation import extract_evaluation_arrays
 from vamos.engine.algorithm.components.hooks import (
     finalize_genealogy,
     is_no_op_live_callback,
@@ -31,6 +32,7 @@ from vamos.engine.algorithm.components.hooks import (
 from vamos.engine.algorithm.components.termination import capped_offspring_size
 from vamos.engine.algorithm.components.utils import variation_operator_label
 from vamos.foundation.constraints.utils import compute_violation
+from vamos.foundation.eval import EvaluationResult
 from vamos.foundation.kernel import default_kernel
 
 from .helpers import update_neighborhood, update_neighborhood_batch
@@ -396,6 +398,8 @@ class MOEAD:
     def tell(self, eval_result: Any, problem: ProblemProtocol | None = None) -> bool:
         """Receive evaluated offspring and update the current MOEA/D state.
 
+        ``eval_result`` is the array of objectives, a mapping with ``"F"`` (and ``"G"``) or an object
+        with ``F`` (and ``G``). A malformed one raises ``ValueError`` and changes nothing.
         Returns ``True`` once the HV target of an ``("hv", ...)`` termination is reached.
         """
         hv_reached = self._tell(eval_result, problem)
@@ -413,20 +417,25 @@ class MOEAD:
         st = self._st
         if st is None:
             raise RuntimeError("tell() called before initialization.")
-        if self._steady is not None:
-            hv_reached = self._steady.tell(st, eval_result)
-            if hv_reached is not None:
-                return hv_reached
-
         children = st.pending_offspring
         active = st.pending_active_indices
         use_neighbors = st.pending_use_neighbors
-
         if children is None or active is None or use_neighbors is None:
-            raise ValueError("tell() called without a pending ask().")
+            raise RuntimeError("tell() called without a pending ask().")
 
-        F_child = eval_result.F
-        G_child = eval_result.G if st.constraint_mode != "none" else None
+        F_child, G_child = extract_evaluation_arrays(
+            eval_result,
+            st.constraint_mode,
+            0 if st.G is None else st.G.shape[1],
+            algorithm="MOEA/D",
+            n_rows=children.shape[0],
+            n_obj=st.F.shape[1],
+        )
+        if self._steady is not None:
+            hv_reached = self._steady.tell(st, EvaluationResult(F_child, G_child))
+            if hv_reached is not None:
+                return hv_reached
+
         cv_child = compute_violation(G_child) if G_child is not None else None
         batch_size = children.shape[0]
         st.n_eval += batch_size

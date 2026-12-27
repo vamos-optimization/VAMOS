@@ -289,9 +289,9 @@ def test_signed_zero_ties_and_unexpected_results_match_numpy_engine(monkeypatch:
     numpy_ideal = steady_state.SteadyStateStep._replace_with_numpy_ideal
     reference_tell = MOEAD.tell
 
-    def counting_numpy_ideal(self: Any, *args: Any) -> None:
+    def counting_numpy_ideal(self: Any, *args: Any) -> int:
         counts["numpy_ideal"] += 1
-        numpy_ideal(self, *args)
+        return numpy_ideal(self, *args)
 
     def counting_tell(self: Any, *args: Any) -> Any:
         counts["reference_tell"] += 1

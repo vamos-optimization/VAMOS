@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any, cast
 import numpy as np
 
 from vamos.engine.algorithm.components.constraint_handling import run_progress
+from vamos.engine.algorithm.components.evaluation import extract_evaluation_arrays
 from vamos.engine.algorithm.components.hooks import (
     finalize_genealogy,
     live_should_stop,
@@ -42,26 +43,6 @@ from vamos.engine.hooks.live_viz import LiveVisualization
 from vamos.foundation.observer import RunContext
 
 __all__ = ["NSGAIII"]
-
-
-def _offspring_constraints(G: Any, F: FloatArray, population_G: FloatArray | None, constraint_mode: str) -> FloatArray | None:
-    """Offspring constraint values for survival; required while the population carries constraints."""
-    if constraint_mode == "none" or population_G is None:
-        return None
-    if G is None:
-        raise ValueError(
-            "NSGA-III requires constraint values G when constraint handling is active "
-            f"for a population with {population_G.shape[1]} constraint(s)."
-        )
-    offspring_G = np.asarray(G, dtype=float)
-    if offspring_G.ndim == 1:
-        offspring_G = offspring_G.reshape(-1, 1)
-    if offspring_G.shape != (F.shape[0], population_G.shape[1]):
-        raise ValueError(
-            f"NSGA-III constraint values G must align row-wise with objective values F and have "
-            f"{population_G.shape[1]} column(s); got shape {offspring_G.shape} for {F.shape[0]} offspring."
-        )
-    return offspring_G
 
 
 def _archive_offspring(st: NSGAIIIState, X_off: DecisionArray, F_off: FloatArray, G_off: FloatArray | None) -> None:
@@ -287,16 +268,14 @@ class NSGAIII:
         X_off = st.pending_offspring
         assert X_off is not None
 
-        if hasattr(eval_result, "F"):
-            F = np.asarray(eval_result.F, dtype=float)
-            G = getattr(eval_result, "G", None)
-        elif isinstance(eval_result, dict):
-            F = np.asarray(eval_result["F"], dtype=float)
-            G = eval_result.get("G")
-        else:
-            F = np.asarray(eval_result, dtype=float)
-            G = None
-        G = _offspring_constraints(G, F, st.G, st.constraint_mode)
+        F, G = extract_evaluation_arrays(
+            eval_result,
+            st.constraint_mode,
+            0 if st.G is None else st.G.shape[1],
+            algorithm="NSGA-III",
+            n_rows=X_off.shape[0],
+            n_obj=st.F.shape[1],
+        )
         st.pending_offspring = None
         _archive_offspring(st, X_off, F, G)
 

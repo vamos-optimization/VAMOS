@@ -17,6 +17,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from vamos.engine.algorithm.components.constraint_handling import run_progress
+from vamos.engine.algorithm.components.evaluation import extract_evaluation_arrays
 from vamos.engine.algorithm.components.hooks import (
     finalize_genealogy,
     live_should_stop,
@@ -396,17 +397,15 @@ class SMSEMOA:
         st = self._st
         X_off = st.pending_offspring
         assert X_off is not None
+        F, G = extract_evaluation_arrays(
+            eval_result,
+            st.constraint_mode,
+            0 if st.G is None else st.G.shape[1],
+            algorithm="SMS-EMOA",
+            n_rows=X_off.shape[0],
+            n_obj=st.F.shape[1],
+        )
         st.pending_offspring = None
-
-        if hasattr(eval_result, "F"):
-            F = np.asarray(eval_result.F, dtype=float)
-            G = getattr(eval_result, "G", None)
-        elif isinstance(eval_result, dict):
-            F = np.asarray(eval_result["F"], dtype=float)
-            G = eval_result.get("G")
-        else:
-            F = np.asarray(eval_result, dtype=float)
-            G = None
 
         # ``ask`` creates one child per call.
         survival_selection(st, X_off, F, G, self.kernel, run_progress(st.n_eval, st.max_evals))
