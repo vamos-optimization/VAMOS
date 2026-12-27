@@ -53,8 +53,23 @@ def _override_mapping(override: SpecBlock, key: str) -> VariationOverrides | Non
     return cast(VariationOverrides, value) if isinstance(value, dict) else None
 
 
+def _under_problem_probabilities(args: Namespace, override: SpecBlock) -> Namespace:
+    """``args`` without each ``mutation_prob_factor`` that would win over a mutation probability of the problem's block.
+
+    The factor is a field next to the operator, so the operator of the block does not replace it.
+    """
+    kept: dict[str, object] = {}
+    for name, block in override.items():
+        variation = getattr(args, f"{name}_variation", None)
+        mutation = block.get("mutation") if isinstance(block, dict) else None
+        if variation and isinstance(mutation, dict) and mutation.get("prob") is not None:
+            kept[f"{name}_variation"] = {key: value for key, value in variation.items() if key != "mutation_prob_factor"}
+    return Namespace(**{**vars(args), **kept})
+
+
 def _effective_variation(args: Namespace, override: SpecBlock, name: str) -> Mapping[str, object]:
     """The variation options ``name`` runs with for one problem: CLI and config defaults, then its override."""
+    args = _under_problem_probabilities(args, override)
     return merge_variation_overrides(getattr(args, f"{name}_variation", None), _override_mapping(override, name))
 
 
@@ -200,6 +215,7 @@ def _effective_run(
     """The selection, configuration and arguments one problem runs with, after its ``problems.<name>`` overrides."""
     override_raw = overrides.get(selection.spec.key)
     override: SpecBlock = override_raw if isinstance(override_raw, dict) else {}
+    args = _under_problem_probabilities(args, override)
     effective_selection = selection
     if override.get("n_var") is not None or override.get("n_obj") is not None:
         effective_selection = make_problem_selection(
