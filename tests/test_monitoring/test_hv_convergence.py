@@ -145,18 +145,6 @@ def test_hv_monitor_bootstrap_uses_numpy_generator():
     assert upper_bound(fixed, 3) == upper_bound(fixed, 4)
 
 
-def test_hv_monitor_accepts_a_negative_rng_seed():
-    # Configuration validation accepts any integer seed, and VAMOS 1.2.1's random.Random took negative ones.
-    # The NumPy generator needs a nonnegative seed, so a negative one is reduced as the run seed is (mod 2**64).
-    def draws(seed: int) -> list[float]:
-        monitor = HVConvergenceMonitor(HVConvergenceConfig(rng_seed=seed))
-        return [float(value) for value in monitor._rng.random(3)]
-
-    assert draws(-1) == draws(-1)
-    assert draws(-1) == draws(2**64 - 1)
-    assert draws(-1) != draws(1)
-
-
 def test_confidence_needs_a_window_that_its_bootstrap_can_resample():
     import pytest
 
@@ -169,3 +157,15 @@ def test_confidence_needs_a_window_that_its_bootstrap_can_resample():
     # The shortest window that is accepted does stop.
     monitor = HVConvergenceMonitor(HVConvergenceConfig(window=5, confidence=0.95, patience=2, min_points=7))
     assert any(monitor.add_sample(evals=100 * i, hv=0.5).stop for i in range(1, 30))
+
+
+def test_hv_monitor_accepts_a_negative_rng_seed():
+    # Configuration validation accepts any integer seed, and VAMOS 1.2.1's random.Random took negative ones.
+    # The NumPy generator needs a nonnegative seed, so a negative one is reduced as the run seed is (mod 2**64).
+    def draws(seed: int) -> list[float]:
+        monitor = HVConvergenceMonitor(HVConvergenceConfig(rng_seed=seed))
+        return [float(value) for value in monitor._rng.random(3)]
+
+    assert draws(-1) == draws(-1)
+    assert draws(-1) == draws(2**64 - 1)
+    assert draws(-1) != draws(1)
