@@ -61,6 +61,9 @@ from ._tune_utils import (
     parse_csv_strings as _parse_csv_strings,
 )
 from ._tune_utils import (
+    problems_label as _problems_label,
+)
+from ._tune_utils import (
     resolve_n_jobs as _resolve_n_jobs,
 )
 from ._tune_utils import (
@@ -100,8 +103,7 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 def _resolve_output_dir(base: Path, run_name: str, *, problems: Sequence[str], algorithm: str, backend: str, seed: int) -> Path:
     ts = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
-    label = "-".join(problems[:3]) + (f"-and-{len(problems) - 3}-more" if len(problems) > 3 else "")
-    suffix = run_name.strip() or f"{label}_{algorithm}_{backend}_seed{seed}_{ts}"
+    suffix = run_name.strip() or f"{_problems_label(problems)}_{algorithm}_{backend}_seed{seed}_{ts}"
     out = base.expanduser().resolve() / suffix
     out.mkdir(parents=True, exist_ok=True)
     return out
