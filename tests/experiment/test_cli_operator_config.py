@@ -21,6 +21,7 @@ from vamos.experiment.services import orchestrator
 FLAGS = {"nsgaii": "nsgaii", "moead": "moead", "smsemoa": "smsemoa", "nsgaiii": "nsga3", "agemoea": "agemoea", "rvea": "rvea"}
 SBX = {"method": "sbx", "prob": 0.7, "eta": 11.0}
 PM = {"method": "polynomial", "prob": 0.2, "eta": 7.0}
+_FIELDS = ("crossover", "mutation", "mutation_prob_factor", "repair", "aggregation", "selection")
 Build = Callable[..., dict[str, Any]]
 
 
@@ -63,7 +64,7 @@ def build(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Build:
             argv = [f"--config={path}", *argv]
         with pytest.raises(_Built):
             _run_standard_cli(argv)
-        return {key: found[0].get(key) for key in ("crossover", "mutation", "repair", "aggregation", "selection")}
+        return {key: found[0].get(key) for key in _FIELDS}
 
     return _build
 
@@ -159,6 +160,32 @@ def test_an_option_changes_only_the_parameter_it_names(build: Build, algorithm: 
     # Naming the operator that the block already has keeps its parameters too.
     changed = build(algorithm, f"--{flag}-crossover=sbx", f"--{flag}-crossover-prob=0.5", defaults=block, on=on)
     assert changed == {**written, "crossover": ("sbx", {"prob": 0.5, "eta": 11.0})}
+
+
+@pytest.mark.parametrize("algorithm", list(FLAGS))
+@pytest.mark.parametrize(
+    "written",
+    [
+        {"mutation": {"method": "polynomial", "eta": 7.0, "prob_factor": 2.0}},
+        {"mutation": ["polynomial", {"eta": 7.0, "mutation_prob_factor": 2.0}]},
+        {"mutation": PM, "mutation_prob_factor": 2.0},
+    ],
+    ids=["prob_factor", "alias", "field"],
+)
+def test_a_mutation_probability_option_replaces_the_factor_of_the_block(build: Build, algorithm: str, written: dict[str, Any]) -> None:
+    """A factor sets the probability after ``prob``, so one left next to the option would undo it."""
+    option = f"--{FLAGS[algorithm]}-mutation-prob=0.5"
+    operators = build(algorithm, option, defaults=written, on=_problem(algorithm))
+    assert operators["mutation"] == ("polynomial", {"prob": 0.5, "eta": 7.0})
+    assert operators["mutation_prob_factor"] is None
+
+
+def test_other_options_keep_the_factor_of_the_block(build: Build) -> None:
+    operators = build("nsgaii", "--nsgaii-mutation-eta=30", defaults={"mutation": {"method": "polynomial", "prob_factor": 2.0}})
+    assert operators["mutation"][1].items() >= {"prob_factor": 2.0, "eta": 30.0}.items()
+    block = {"mutation": {"method": "polynomial"}, "mutation_prob_factor": 2.0}
+    operators = build("nsgaii", "--nsgaii-mutation-eta=30", defaults=block)
+    assert operators["mutation_prob_factor"] == 2.0
 
 
 def test_an_option_of_one_operator_leaves_the_others_as_written(build: Build) -> None:

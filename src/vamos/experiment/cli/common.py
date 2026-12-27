@@ -207,6 +207,15 @@ def _given_fields(name: str, operator: str, given: Collection[str]) -> set[str]:
     return {"method" if dest == prefix else dest[len(prefix) + 1 :] for dest in given if dest.startswith(prefix)}
 
 
+def _without_mutation_factor(block: Mapping[str, object]) -> dict[str, object]:
+    """``block`` without the factors of its mutation probability, which take the place of ``prob`` when the run starts."""
+    kept = {key: value for key, value in block.items() if key != "mutation_prob_factor"}
+    mutation = _as_block(kept.get("mutation"))
+    if mutation:
+        kept["mutation"] = {key: value for key, value in mutation.items() if key not in ("prob_factor", "mutation_prob_factor")}
+    return kept
+
+
 def with_defaults_block(
     collected: dict[str, object] | None, defaults: Mapping[str, object], name: str, given: Collection[str]
 ) -> dict[str, object] | None:
@@ -218,6 +227,8 @@ def with_defaults_block(
     block = defaults.get(name)
     if not isinstance(block, dict) or not block:
         return collected
+    if f"{name}_mutation_prob" in given:
+        block = _without_mutation_factor(block)
     options = dict(collected or {})
     for operator in ("crossover", "mutation"):
         values = options.get(operator)
@@ -236,7 +247,7 @@ def _under_options(block: SpecBlock, collected: Mapping[str, object], name: str,
 
     An operator that an option replaces is left out: the run then takes it from the defaults and the options.
     """
-    kept = dict(block)
+    kept = _without_mutation_factor(block) if f"{name}_mutation_prob" in given else dict(block)
     for operator in ("crossover", "mutation", "repair", "aggregation"):
         fields = _given_fields(name, operator, given)
         if kept.get(operator) is None or not fields:

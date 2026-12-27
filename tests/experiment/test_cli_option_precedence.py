@@ -103,6 +103,18 @@ def test_an_option_that_names_another_operator_discards_the_one_of_the_block(tmp
     assert variation == {"crossover": {"method": "blx_alpha", "alpha": 0.3}, "mutation": PM}
 
 
+@pytest.mark.parametrize("field", ["prob_factor", "mutation_prob_factor"])
+def test_a_mutation_probability_option_replaces_the_factor_of_the_block(field: str, tmp_path: Path) -> None:
+    mutation = {"method": "polynomial", "eta": 7.0}
+    block = {"mutation": {**mutation, field: 2.0}, "mutation_prob_factor": 3.0}
+    args = _effective(tmp_path, {"nsgaii": block, "moead": block}, "--nsgaii-mutation-prob=0.5")[2]
+    assert args.nsgaii_variation == {"mutation": {**mutation, "prob": 0.5}}
+    assert args.moead_variation == block
+    # Another option leaves the factors in place.
+    args = _effective(tmp_path, {"nsgaii": block}, "--nsgaii-mutation-eta=30")[2]
+    assert args.nsgaii_variation == {**block, "mutation": {**block["mutation"], "eta": 30.0}}
+
+
 def test_the_options_of_an_algorithm_leave_the_blocks_of_the_others(tmp_path: Path) -> None:
     block = {
         "nsgaii": {"crossover": SBX},
