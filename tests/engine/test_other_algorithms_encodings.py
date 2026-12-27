@@ -83,7 +83,7 @@ def test_moead_binary_and_integer():
     _run_moead(
         IntegerResourceAllocationProblem(n_var=6, max_per_task=4),
         ("uniform", {"prob": 0.9}),
-        ("reset", {"prob": "1/n", "step": 1}),
+        ("reset", {"prob": "1/n"}),
     )
 
 
@@ -96,7 +96,7 @@ def test_smsemoa_binary_and_integer():
     _run_smsemoa(
         IntegerResourceAllocationProblem(n_var=6, max_per_task=4),
         ("uniform", {"prob": 0.9}),
-        ("reset", {"prob": "1/n", "step": 1}),
+        ("reset", {"prob": "1/n"}),
     )
 
 
@@ -109,7 +109,7 @@ def test_nsgaiii_binary_and_integer():
     _run_nsgaiii(
         IntegerResourceAllocationProblem(n_var=6, max_per_task=4),
         ("uniform", {"prob": 0.9}),
-        ("reset", {"prob": "1/n", "step": 1}),
+        ("reset", {"prob": "1/n"}),
     )
 
 
@@ -165,7 +165,7 @@ def test_advertised_operator_methods_work_for_every_algorithm(algorithm: str, en
                 vamos.optimize(
                     problem,
                     algorithm=algorithm,
-                    algorithm_config=dataclasses.replace(config, **{field: (method, dict(params))}),
+                    algorithm_config=dataclasses.replace(config, **{field: (method, {k: v for k, v in params.items() if k == "prob"})}),
                     max_evaluations=150,
                     seed=1,
                 )

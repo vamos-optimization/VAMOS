@@ -742,6 +742,12 @@ warning:
 NumPy numbers count as numbers in all of them: `theta=np.int64(50)` and
 `offset=np.float32(0.1)` ran the default too.
 
+The binary, integer, permutation and mixed operators check their options as
+well, when the run builds them: `mutation("swap", probability=0.5)` ran the
+default probability. NSGA-II, IBEA, AGE-MOEA and RVEA build their operators
+after they evaluate the initial population, and the other algorithms before.
+The real-coded operators already rejected unknown options.
+
 For a measured first-call/subsequent-call example, follow [Measure backend performance](../tutorials/measure-performance.md).
 
 ## Comparative benchmarking

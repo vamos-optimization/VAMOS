@@ -15,7 +15,7 @@ from numpy.typing import NDArray
 from vamos.engine.algorithm.smpso.helpers import resolve_repair
 from vamos.engine.operators.impl.mixed import mixed_mutation
 from vamos.engine.operators.impl.real import ClampRepair, PolynomialMutation, VariationWorkspace
-from vamos.engine.operators.policies.operator_options import POLYNOMIAL_MUTATION_OPTIONS
+from vamos.engine.operators.policies.operator_options import POLYNOMIAL_MUTATION_OPTIONS, check_discrete_options
 from vamos.engine.variation import prepare_mutation_params
 from vamos.foundation.checks import check_options
 from vamos.foundation.encoding import normalize_encoding
@@ -84,6 +84,7 @@ def build_mutation_operator(
         if mixed_spec is None:
             raise ValueError("SMPSO mixed encoding requires problem.mixed_spec.")
         mut_params = prepare_mutation_params(dict(mut_params or {}), normalized, n_var)
+        check_discrete_options("mutation", mut_method, mixed_mutation, mut_params)
         prob_raw = mut_params.get("prob")
         prob = float(prob_raw) if prob_raw is not None else 1.0 / max(1, n_var)
         spec = dict(mixed_spec)
