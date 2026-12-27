@@ -5,12 +5,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, cast
 
 from vamos.engine.algorithm._builder_common import finalize_algorithm
-from vamos.engine.algorithm.config import AlgorithmConfigProtocol, CMAESConfig
+from vamos.engine.algorithm.config import AlgorithmConfigProtocol, CMAESConfig, PSOConfig
 from vamos.foundation.kernel.backend import KernelBackend
 from vamos.foundation.problem.types import ProblemProtocol
 
 if TYPE_CHECKING:
     from vamos.engine.algorithm.cmaes import CMAES
+    from vamos.engine.algorithm.pso import PSO
 
 
 def build_cmaes_algorithm(
@@ -27,4 +28,18 @@ def build_cmaes_algorithm(
     return cast("tuple[CMAES, AlgorithmConfigProtocol]", built)
 
 
-__all__ = ["build_cmaes_algorithm"]
+def build_pso_algorithm(
+    *,
+    kernel: KernelBackend,
+    problem: ProblemProtocol,
+    pop_size: int,
+    pso_variation: dict[str, Any] | None,
+) -> tuple[PSO, AlgorithmConfigProtocol]:
+    """PSO with ``pop_size`` particles, and the defaults of :class:`PSOConfig` for what its block does not set."""
+    built = finalize_algorithm(
+        algorithm_name="pso", builder=PSOConfig.builder().pop_size(pop_size), kernel=kernel, block=pso_variation or {}
+    )
+    return cast("tuple[PSO, AlgorithmConfigProtocol]", built)
+
+
+__all__ = ["build_cmaes_algorithm", "build_pso_algorithm"]

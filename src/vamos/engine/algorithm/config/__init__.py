@@ -29,6 +29,7 @@ from .nsgaiii import NSGAIIIConfig
 from .paes import PAESConfig
 from .pesa2 import PESA2Config
 from .pps import PPSConfig
+from .pso import PSOConfig
 from .rvea import RVEAConfig
 from .sa import SAConfig
 from .shade import LSHADEConfig, SHADEConfig
@@ -95,6 +96,8 @@ __all__ = [
     "TabuConfig",
     # CMA-ES
     "CMAESConfig",
+    # PSO
+    "PSOConfig",
     # Plugin/custom
     "GenericAlgorithmConfig",
     # Typing helpers

@@ -278,6 +278,7 @@ def _effective_run(
     effective_args.vns_variation = merge_variation_overrides(getattr(args, "vns_variation", None), _override_mapping(override, "vns"))
     effective_args.tabu_variation = merge_variation_overrides(getattr(args, "tabu_variation", None), _override_mapping(override, "tabu"))
     effective_args.cmaes_variation = merge_variation_overrides(getattr(args, "cmaes_variation", None), _override_mapping(override, "cmaes"))
+    effective_args.pso_variation = merge_variation_overrides(getattr(args, "pso_variation", None), _override_mapping(override, "pso"))
     effective_args.effective_problem_override = override
     return effective_selection, effective_config, effective_args, override
 

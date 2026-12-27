@@ -76,6 +76,7 @@ def run_single(
             "vns": variations.vns,
             "tabu": variations.tabu,
             "cmaes": variations.cmaes,
+            "pso": variations.pso,
         },
         track_genealogy=track_genealogy,
     )

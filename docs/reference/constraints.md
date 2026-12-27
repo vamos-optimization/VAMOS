@@ -425,9 +425,10 @@ a second solution neither dominates it nor is dominated by it.
 **Development after 1.6.0:** the algorithms for one objective,
 [DE](../algorithms/de.md), [SHADE](../algorithms/shade.md),
 [L-SHADE](../algorithms/lshade.md), [CMA-ES](../algorithms/cmaes.md),
-[ILS](../algorithms/ils.md), [VNS](../algorithms/vns.md) and
-[tabu search](../algorithms/tabu.md), follow the feasibility rule with the total
-violation, and take no `constraint_handling` technique either.
+[PSO](../algorithms/pso.md), [ILS](../algorithms/ils.md),
+[VNS](../algorithms/vns.md) and [tabu search](../algorithms/tabu.md), follow the
+feasibility rule with the total violation, and take no `constraint_handling`
+technique either.
 [SA](../algorithms/sa.md) accepts worse objectives, but never a larger total violation.
 
 ### MOEA/D: subproblem update criteria

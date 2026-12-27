@@ -202,6 +202,12 @@ def _build_cmaes(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = Non
     return CMAES(dict(cfg), kernel=kernel)
 
 
+def _build_pso(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) -> AlgorithmLike:
+    from .pso import PSO
+
+    return PSO(dict(cfg), kernel=kernel)
+
+
 def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("nsgaii", _build_nsgaii)
     registry.register("nsgaiii", _build_nsgaiii)
@@ -228,6 +234,7 @@ def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("vns", _build_vns)
     registry.register("tabu", _build_tabu)
     registry.register("cmaes", _build_cmaes)
+    registry.register("pso", _build_pso)
 
 
 def get_builtin_algorithm_names() -> tuple[str, ...]:
@@ -245,6 +252,7 @@ def get_builtin_algorithm_names() -> tuple[str, ...]:
         "vns",
         "tabu",
         "cmaes",
+        "pso",
         "lshade",
         "moead",
         "nsgaii",

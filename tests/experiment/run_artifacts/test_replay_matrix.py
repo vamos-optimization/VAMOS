@@ -24,6 +24,7 @@ from vamos.engine.algorithm.config import (
     PAESConfig,
     PESA2Config,
     PPSConfig,
+    PSOConfig,
     RVEAConfig,
     SAConfig,
     SHADEConfig,
@@ -158,6 +159,9 @@ _ALGORITHMS: tuple[tuple[str, str, Callable[[], Any], dict[str, int]], ...] = (
     # CMA-ES: restarts on both, the default ones and others, with a partial generation.
     ("cmaes", "rosenbrock", lambda: CMAESConfig.default(n_var=5), {"n_var": 5}),
     ("cmaes", "step", lambda: CMAESConfig(pop_size=4, sigma=1.0, restart_growth=1.0), {"n_var": 5}),
+    # PSO: the standard, and every other option.
+    ("pso", "rosenbrock", lambda: PSOConfig.default(pop_size=7), {"n_var": 5}),
+    ("pso", "rastrigin", lambda: PSOConfig(pop_size=6, topology="global", c1=2.8, c2=1.3, vmax_fraction=1.0), {"n_var": 5}),
     # ILS: no population; the default configuration, and every other option.
     ("ils", "tsp_kroa100", ILSConfig.default, {}),
     ("ils", "tsp_krob100", lambda: ILSConfig("insertion", "best", ("swap", {"strength": 2}), "random_walk"), {}),

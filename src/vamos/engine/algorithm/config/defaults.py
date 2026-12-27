@@ -22,6 +22,7 @@ from .nsgaiii import NSGAIIIConfig
 from .paes import PAESConfig
 from .pesa2 import PESA2Config
 from .pps import PPSConfig
+from .pso import PSOConfig
 from .rvea import RVEAConfig
 from .sa import SAConfig
 from .shade import LSHADEConfig, SHADEConfig
@@ -61,6 +62,7 @@ _DEFAULT_FACTORIES: dict[str, Callable[..., AlgorithmConfigProtocol]] = {
     "vns": VNSConfig.default,
     "tabu": TabuConfig.default,
     "cmaes": CMAESConfig.default,
+    "pso": PSOConfig.default,
 }
 
 # The built-in algorithm each configuration class configures.
@@ -90,6 +92,7 @@ _CONFIG_ALGORITHMS: dict[type, str] = {
     VNSConfig: "vns",
     TabuConfig: "tabu",
     CMAESConfig: "cmaes",
+    PSOConfig: "pso",
 }
 
 

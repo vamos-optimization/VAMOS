@@ -35,6 +35,7 @@ ALGORITHM_LABELS: dict[str, str] = {
     "vns": "VNS",
     "tabu": "Tabu search",
     "cmaes": "CMA-ES",
+    "pso": "PSO",
 }
 
 _SPACE_SUFFIX = {

@@ -23,6 +23,7 @@ BUILT_IN_ALGORITHMS = (
     "vns",
     "tabu",
     "cmaes",
+    "pso",
     "lshade",
     "moead",
     "nsgaii",

@@ -59,6 +59,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [algorithms/ibea.md](../algorithms/ibea.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/ils.md](../algorithms/ils.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/lshade.md](../algorithms/lshade.md) | Tutorial | Tutorials → Algorithms | Add |
+| [algorithms/pso.md](../algorithms/pso.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/shade.md](../algorithms/shade.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/paes.md](../algorithms/paes.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/pesa2.md](../algorithms/pesa2.md) | Tutorial | Tutorials → Algorithms | Add |
@@ -202,6 +203,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [reference/api/algorithms/ibea.md](../reference/api/algorithms/ibea.md) | Reference | Reference → API Reference → Algorithm configuration → IBEA | Keep |
 | [reference/api/algorithms/ils.md](../reference/api/algorithms/ils.md) | Reference | Reference → API Reference → Algorithm configuration → ILS | Add |
 | [reference/api/algorithms/lshade.md](../reference/api/algorithms/lshade.md) | Reference | Reference → API Reference → Algorithm configuration → L-SHADE | Add |
+| [reference/api/algorithms/pso.md](../reference/api/algorithms/pso.md) | Reference | Reference → API Reference → Algorithm configuration → PSO | Add |
 | [reference/api/algorithms/shade.md](../reference/api/algorithms/shade.md) | Reference | Reference → API Reference → Algorithm configuration → SHADE | Add |
 | [reference/api/algorithms/paes.md](../reference/api/algorithms/paes.md) | Reference | Reference → API Reference → Algorithm configuration → PAES | Add |
 | [reference/api/algorithms/pesa2.md](../reference/api/algorithms/pesa2.md) | Reference | Reference → API Reference → Algorithm configuration → PESA-II | Add |

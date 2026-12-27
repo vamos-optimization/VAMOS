@@ -31,6 +31,7 @@ Algorithms
 - VNS: Variable neighbourhood search, for one objective
 - Tabu: Tabu search, for one objective
 - CMAES: Evolution strategy with covariance matrix adaptation (CMA-ES), for one objective
+- PSO: Particle swarm optimization, for one objective
 
 Usage
 -----
@@ -73,6 +74,7 @@ if TYPE_CHECKING:
     from vamos.engine.algorithm.paes import PAES
     from vamos.engine.algorithm.pesa2 import PESA2
     from vamos.engine.algorithm.pps import PPS
+    from vamos.engine.algorithm.pso import PSO
     from vamos.engine.algorithm.rvea import RVEA
     from vamos.engine.algorithm.sa import SA
     from vamos.engine.algorithm.shade import LSHADE, SHADE
@@ -109,6 +111,7 @@ _ALGORITHM_EXPORTS = {
     "VNS": ("vamos.engine.algorithm.vns", "VNS"),
     "Tabu": ("vamos.engine.algorithm.tabu", "Tabu"),
     "CMAES": ("vamos.engine.algorithm.cmaes", "CMAES"),
+    "PSO": ("vamos.engine.algorithm.pso", "PSO"),
 }
 
 __all__ = [
@@ -138,6 +141,7 @@ __all__ = [
     "VNS",
     "Tabu",
     "CMAES",
+    "PSO",
     # Protocols and enums
     "AlgorithmProtocol",
     "InteractiveAlgorithmProtocol",

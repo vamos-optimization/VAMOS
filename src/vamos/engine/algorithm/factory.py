@@ -19,6 +19,7 @@ from vamos.engine.algorithm.builders import (
     build_paes_algorithm,
     build_pesa2_algorithm,
     build_pps_algorithm,
+    build_pso_algorithm,
     build_rvea_algorithm,
     build_shade_algorithm,
     build_smpso_algorithm,
@@ -44,7 +45,7 @@ from vamos.foundation.problem.types import ProblemProtocol
 GENEALOGY_ALGORITHMS = ("nsgaii", "moead", "smsemoa", "nsgaiii", "spea2", "ibea", "smpso")
 _ALGORITHMS_WITHOUT_GENEALOGY = (
     *("agemoea", "rvea", "ccmo", "ctaea", "top", "cmoeams", "pps", "paes", "gde3", "pesa2"),
-    *("de", "shade", "lshade", "cmaes"),
+    *("de", "shade", "lshade", "cmaes", "pso"),
     *POPULATION_FREE_ALGORITHMS,
 )
 
@@ -236,6 +237,12 @@ def build_algorithm(
             problem=problem,
             pop_size=pop_size,
             cmaes_variation=variations.get("cmaes"),
+        ),
+        "pso": lambda: build_pso_algorithm(
+            kernel=kernel,
+            problem=problem,
+            pop_size=pop_size,
+            pso_variation=variations.get("pso"),
         ),
     }
 
