@@ -733,6 +733,22 @@ probability 1.7 or `eta=-5`, `kappa` at or below 0 (which inverts IBEA's
 selection) and `delta=1.5` ran without warning, and a `result_mode` or
 aggregation typo failed only after the initial population was evaluated.
 
+**Development after 1.6.0:** a mutation without `prob`, such as
+`.mutation("reset")`, and one with `prob_factor` run in every algorithm:
+
+- On binary, integer, permutation and mixed problems, a mutation without `prob`
+  uses `1/n`. For permutations it is `2/n` in the algorithms listed below, as in
+  NSGA-II and IBEA, except in PAES, which always mutates. In VAMOS 1.6.0 and
+  earlier, AGE-MOEA, RVEA, CCMO, C-TAEA, CMOEA-MS, PESA-II and PAES ran such a
+  mutation with probability 0: it never changed a solution. To repeat one of
+  those runs, set `prob=0.0`. On real problems nothing changes.
+- `mutation("pm", prob_factor=2.0)` sets the probability to `2 / n_var`. In
+  VAMOS 1.6.0 and earlier it did so only in NSGA-II, IBEA and SMPSO. The other
+  algorithms failed when they built the operator, or, on discrete and mixed
+  problems, ignored the factor.
+- `prob=None` counts as a mutation without `prob` also in NSGA-II, IBEA and
+  SMPSO, where it meant probability 1.
+
 **VAMOS 1.3.0:** `mutation_prob_factor` reaches every algorithm
 whose configuration has it: MOEA/D, NSGA-III, SMS-EMOA, SPEA2, AGE-MOEA and
 RVEA now set the mutation probability to `factor / n_var` (at most 1), as
