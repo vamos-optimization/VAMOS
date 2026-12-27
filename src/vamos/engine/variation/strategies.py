@@ -20,6 +20,7 @@ from vamos.engine.operators.policies.operator_options import check_discrete_opti
 from vamos.engine.variation.helpers import (
     BINARY_CROSSOVER,
     BINARY_MUTATION,
+    DEFAULT_CROSSOVER_PROB,
     INT_CROSSOVER,
     INT_MUTATION,
     MIXED_CROSSOVER,
@@ -134,7 +135,7 @@ class RealEncodingStrategy:
         prob = kwargs.pop("prob", None)
         if prob is not None and "prob_crossover" in kwargs:
             raise ValueError("Use either 'prob' or 'prob_crossover', not both.")
-        kwargs.setdefault("prob_crossover", 0.9 if prob is None else float(prob))
+        kwargs.setdefault("prob_crossover", DEFAULT_CROSSOVER_PROB if prob is None else float(prob))
         kwargs.setdefault("allow_inplace", True)
         kwargs.setdefault("lower", self.ctx.xl)
         kwargs.setdefault("upper", self.ctx.xu)
@@ -196,7 +197,7 @@ class PairwiseEncodingStrategy:
 
     def build_crossover(self, method: CrossoverName, params: dict[str, Any]) -> CrossoverOperator:
         registry = PERM_CROSSOVER if self.encoding == "permutation" else BINARY_CROSSOVER
-        cross_prob = float(params.get("prob", 1.0))
+        cross_prob = float(params.get("prob", DEFAULT_CROSSOVER_PROB))
         cross_fn = cast(Any, registry[method])
         check_discrete_options("crossover", method, cross_fn, params)
 
@@ -230,7 +231,7 @@ class IntegerEncodingStrategy:
         return 2
 
     def build_crossover(self, method: CrossoverName, params: dict[str, Any]) -> CrossoverOperator:
-        cross_prob = float(params.get("prob", 1.0))
+        cross_prob = float(params.get("prob", DEFAULT_CROSSOVER_PROB))
         cross_fn = cast(Any, INT_CROSSOVER[method])
         check_discrete_options("crossover", method, cross_fn, params)
         if method == "sbx":
@@ -296,7 +297,7 @@ class MixedEncodingStrategy:
 
     def build_crossover(self, method: CrossoverName, params: dict[str, Any]) -> CrossoverOperator:
         spec = self._merged_spec(params)
-        cross_prob = float(params.get("prob", 1.0))
+        cross_prob = float(params.get("prob", DEFAULT_CROSSOVER_PROB))
         cross_fn = cast(Any, MIXED_CROSSOVER[method])
         check_discrete_options("crossover", method, cross_fn, params)
 
