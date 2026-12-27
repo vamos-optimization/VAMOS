@@ -189,3 +189,16 @@ def test_every_algorithm_offered_for_an_encoding_runs_in_a_batch(encoding: str, 
 
     assert failed == {}
     assert len(rows) == len(algorithms)
+
+
+@pytest.mark.parametrize("encoding", sorted(_BATCH_PROBLEM_BY_ENCODING))
+def test_an_algorithm_that_studio_does_not_offer_for_an_encoding_cannot_run_it(encoding: str) -> None:
+    import vamos
+    from vamos.ux.studio.algorithm_catalog import algorithms_for_encoding, studio_algorithms
+
+    offered = algorithms_for_encoding(encoding)
+
+    assert {"nsgaii", "ccmo", "ctaea", "cmoeams"} <= set(offered)
+    for algorithm in set(studio_algorithms()) - set(offered):
+        with pytest.raises(ValueError, match="encoding"):
+            vamos.optimize(_BATCH_PROBLEM_BY_ENCODING[encoding], algorithm=algorithm, max_evaluations=24, pop_size=8, seed=0)

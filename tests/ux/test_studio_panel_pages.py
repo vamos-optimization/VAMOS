@@ -556,6 +556,88 @@ def test_running_a_default_configuration_run_again_reproduces_it(tmp_path: Path,
     assert np.allclose(np.sort(rerun_F, axis=0), np.sort(run.fun, axis=0))
 
 
+@pytest.mark.parametrize(
+    ("problem", "algorithm"), [("zdt5", "ccmo"), ("int_alloc", "ctaea"), ("mixed_design", "cmoeams"), ("tsp6", "ccmo")]
+)
+def test_a_run_of_an_algorithm_without_a_tuning_space_runs_again(
+    problem: str, algorithm: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vamos.ux.studio.data import load_run_from_directory
+    from vamos.ux.studio.experiment_setup import setup_from_run
+
+    stored = vamos.optimize(problem, algorithm=algorithm, max_evaluations=100, pop_size=10, seed=7, engine="numpy")
+    vamos.save_result(stored, tmp_path / "run")
+    seen: list[dict[str, Any]] = []
+    original = experiment._run_algorithm
+
+    def run_algorithm(problem: Any, **kwargs: Any) -> Any:
+        seen.append({**kwargs, "result": original(problem, **kwargs)})
+        return seen[-1]["result"]
+
+    monkeypatch.setattr(experiment, "_run_algorithm", run_algorithm)
+    state = experiment.ExperimentState()
+
+    state.apply_setup(setup_from_run(load_run_from_directory(tmp_path / "run")))
+    configurator = state.configurator
+    state.run_experiment()
+
+    assert configurator.selected_algorithm == seen[0]["algorithm"] == algorithm
+    assert "runs with its VAMOS default configuration, as that run did." in state.setup_note
+    assert "no operators" not in state.setup_note and "does not offer" not in state.setup_note
+    assert "nothing to customize" in configurator._summary.object and '"pop_size": 10' in configurator._details.object
+    rerun = {tuple(row) for row in np.asarray(seen[0]["result"]["F"]).round(9).tolist()}
+    assert {tuple(row) for row in np.asarray(stored.F).round(9).tolist()} <= rerun
+
+
+def test_running_again_says_that_nsgaiii_sets_its_own_population(tmp_path: Path) -> None:
+    from vamos.ux.studio.data import load_run_from_directory
+    from vamos.ux.studio.experiment_setup import setup_from_run
+
+    notes = {}
+    for algorithm in ("nsgaii", "nsgaiii"):
+        result = vamos.optimize("zdt1", algorithm=algorithm, max_evaluations=100, pop_size=20, seed=7, engine="numpy")
+        vamos.save_result(result, tmp_path / algorithm)
+        state = experiment.ExperimentState()
+        state.apply_setup(setup_from_run(load_run_from_directory(tmp_path / algorithm)))
+        notes[algorithm] = state.setup_note
+        assert state.configurator.effective_pop_size() == {"nsgaii": 20, "nsgaiii": 100}[algorithm]
+
+    assert "population" not in notes["nsgaii"]
+    assert "That run had a population of 20; NSGA-III takes 100 here, one per reference direction." in notes["nsgaiii"]
+
+
+def test_the_form_recovers_after_a_configuration_that_cannot_be_built(monkeypatch: pytest.MonkeyPatch) -> None:
+    from vamos.ux.panel.components import algorithm_config
+
+    def refuse(*_args: Any, **_kwargs: Any) -> Any:
+        raise ValueError("not this population")
+
+    configurator = algorithm_config.AlgorithmConfigurator()
+    with monkeypatch.context() as patch:
+        patch.setattr(algorithm_config, "build_algorithm_form", refuse)
+        configurator.pop_size.value = 50
+    assert configurator._message.visible and "not this population" in configurator._message.object
+    assert (configurator._summary.object, configurator._details.object) == ("", "")
+
+    configurator.pop_size.value = 60
+
+    assert not configurator._message.visible
+    assert '"pop_size": 60' in configurator._details.object
+
+
+def test_a_setup_whose_algorithm_is_not_offered_says_which_one_runs() -> None:
+    from vamos.ux.studio.experiment_setup import ExperimentSetup
+
+    state = experiment.ExperimentState()
+
+    state.apply_setup(
+        ExperimentSetup(problem="zdt5", algorithm="smpso", pop_size=20, algorithm_notes=("SMPSO runs with its default configuration.",))
+    )
+
+    assert state.configurator.selected_algorithm == "nsgaii"
+    assert state.setup_note == "Studio does not offer SMPSO for binary problems, so this page keeps NSGA-II."
+
+
 def test_results_filter_fronts_and_run_a_run_again(tmp_path: Path) -> None:
     spec = vamos.StudySpec(problems=["zdt1"], algorithms=["nsgaii"], seeds=[0, 1], pop_size=8, max_evaluations=40, engine="numpy")
     vamos.create_study(spec, output=tmp_path / "study").run()
