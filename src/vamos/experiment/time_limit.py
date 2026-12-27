@@ -1,4 +1,4 @@
-"""The ``("max_time", seconds)`` termination of ``optimize``: a wall-clock limit checked once per generation."""
+"""Callbacks that ``optimize`` puts around the user's: the ``max_time`` limit, and the record of an early stop."""
 
 from __future__ import annotations
 
@@ -43,6 +43,32 @@ def parse_time_limit(value: object) -> tuple[float, int | None]:
     return float(seconds), None if cap is None else int(cap)
 
 
+class StopRecorder:
+    """Forward every call to a callback and remember whether its ``should_stop`` ended the run.
+
+    The run must be recorded as stopped by the callback: its resolved configuration alone does not repeat it.
+    """
+
+    def __init__(self, inner: LiveVisualization) -> None:
+        self._inner = inner
+        self.stopped = False
+
+    def on_start(self, ctx: RunContext | None = None) -> None:
+        self._inner.on_start(ctx)
+
+    def on_generation(self, generation: int, F: Any = None, X: Any = None, stats: dict[str, Any] | None = None) -> None:
+        self._inner.on_generation(generation, F=F, X=X, stats=stats)
+
+    def on_end(self, final_F: Any = None, final_stats: dict[str, Any] | None = None) -> None:
+        self._inner.on_end(final_F=final_F, final_stats=final_stats)
+
+    def should_stop(self) -> bool:
+        if live_should_stop(self._inner):
+            self.stopped = True
+            return True
+        return False
+
+
 class TimeLimit:
     """A live callback that asks the run to stop once its wall-clock time has passed.
 
@@ -78,4 +104,4 @@ class TimeLimit:
         return self.reached
 
 
-__all__ = ["UNBOUNDED_EVALUATIONS", "TimeLimit", "parse_time_limit"]
+__all__ = ["UNBOUNDED_EVALUATIONS", "StopRecorder", "TimeLimit", "parse_time_limit"]

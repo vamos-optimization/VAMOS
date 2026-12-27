@@ -16,7 +16,7 @@ from vamos.experiment.optimization_result import OptimizationResult
 
 from .bundle import snapshot_result_arrays
 from .bundle_safety import result_descriptor, validate_problem_columns
-from .component_support import WALL_CLOCK_TERMINATION, is_time_limited
+from .component_support import EARLY_STOP, WALL_CLOCK_TERMINATION, early_stop_reason, is_time_limited
 from .errors import IncompleteRunMetadataError
 from .jsonio import canonical_json_bytes, normalize_json, sha256_bytes
 from .manifest import DOCUMENT_TYPE, SCHEMA_VERSION
@@ -74,6 +74,9 @@ def save_result(
     )
     deterministic = _declared_deterministic(resolved)
     replayability = replayability_from_provenance(provenance, deterministic=deterministic)
+    early_stop = early_stop_reason(meta.get("early_stop"), _integer(_result_data_mapping(result).get("evaluations")), resolved)
+    if early_stop is not None:
+        replayability = _manual_replayability(deterministic, "stopped_early", EARLY_STOP)
     if is_time_limited(resolved):
         replayability["reasons"].append({"code": "wall_clock_termination", "message": WALL_CLOCK_TERMINATION})
     unavailable_reason = _find_unavailable_reason(resolved)
@@ -130,7 +133,7 @@ def save_result(
         "resolved_spec": resolved,
         "provenance": provenance,
         "replayability": replayability,
-        "outcome": _outcome(result, arrays, resolved=resolved, runtime_ms=runtime_ms),
+        "outcome": _outcome(result, arrays, resolved=resolved, runtime_ms=runtime_ms, early_stop=early_stop),
         "artifacts": [],
     }
     if labels is not None:
@@ -336,6 +339,7 @@ def _outcome(
     *,
     resolved: Mapping[str, Any],
     runtime_ms: float,
+    early_stop: str | None,
 ) -> dict[str, Any]:
     data = _result_data_mapping(result)
     f_array = arrays["F"]
@@ -353,6 +357,8 @@ def _outcome(
     termination_reason = "interrupted" if data.get("interrupted") is True else _component_suffix(termination_id)
     if termination_reason == "max_time" and _result_meta_mapping(result).get("time_limit_reached") is not True:
         termination_reason = "max_evaluations"  # the cap of the time limit stopped it
+    if early_stop is not None and data.get("interrupted") is not True:
+        termination_reason = early_stop
     recorded_metrics = data.get("metrics")
     metrics: dict[str, Any] = (
         dict(normalize_json(recorded_metrics, field="$.outcome.metrics")) if isinstance(recorded_metrics, Mapping) else {}

@@ -10,6 +10,7 @@ from typing import Any
 from vamos.experiment.optimization_result import OptimizationResult
 
 from .bundle import load_result_bundle
+from .component_support import recorded_early_stop
 from .errors import (
     ArtifactIntegrityError,
     ArtifactMissingError,
@@ -315,6 +316,9 @@ def _result_meta(manifest: RunManifest) -> dict[str, Any]:
     # As optimize does, a time-limited run says whether the time, not its evaluation cap, stopped it.
     if _component_name(resolved.get("termination")) == "max_time" and isinstance(outcome, Mapping):
         meta["time_limit_reached"] = outcome.get("termination_reason") == "max_time"
+    early_stop = recorded_early_stop(manifest)
+    if early_stop is not None:
+        meta["early_stop"] = early_stop
     return meta
 
 

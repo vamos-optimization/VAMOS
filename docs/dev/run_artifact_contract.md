@@ -276,6 +276,13 @@ reason `wall_clock_termination`, and verification reports that reason and no
 exact replay. `outcome.termination_reason` is `max_time`, or `max_evaluations`
 when the optional evaluation cap stopped it first.
 
+**Development after 1.6.0:** a run that ends before its evaluation budget because of
+a live callback or `stopping.hv_convergence` has `outcome.termination_reason`
+`callback` or `hv_convergence`, and replayability `manual` with the reason
+`stopped_early`. Its resolved spec keeps the termination that it was given.
+Verification reports the same reason for a run that VAMOS 1.6.0 or earlier stored as
+`exact` with `outcome.metrics.termination` `hv_convergence`.
+
 Exact verification compares only material evidence: VAMOS version and
 implementation fingerprint, source kind, Python implementation and major/minor
 version, operating system and architecture, NumPy/SciPy, selected backend and

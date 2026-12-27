@@ -72,6 +72,14 @@ Notes:
 - This hook computes HV for **exactly two objectives**. For more objectives it
   records an unavailable-HV reason and cannot apply HV-convergence stopping;
   installing another backend does not change this hook's dimensionality guard.
+- **Development after 1.6.0:** a run that this block stops has
+  `outcome.termination_reason` `hv_convergence` in its manifest and replayability
+  `manual`, with the reason `stopped_early`: the resolved spec states the whole
+  budget and not this block, so `vamos reproduce` refuses the run. To repeat it,
+  launch it again with the same configuration file and seed. VAMOS 1.6.0 and earlier
+  recorded `max_evaluations` and `exact`, and `vamos reproduce` spent the whole
+  budget to end in a mismatch. `vamos results verify` reports those runs as
+  `manual` too.
 - `ref_point: "auto"` derives a reference point from the observed set. Use an
   explicit fixed reference point for comparisons across runs.
   **VAMOS 1.2.0:** the automatic reference is fixed at the first

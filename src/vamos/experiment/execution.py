@@ -33,6 +33,7 @@ from vamos.experiment.runtime.catalog import (
     EXPERIMENT_TYPES,
     resolve_engine,
 )
+from vamos.experiment.time_limit import StopRecorder
 from vamos.foundation.core.execution import execute_algorithm
 from vamos.foundation.core.experiment_config import ExperimentConfig
 from vamos.foundation.core.hv_stop import compute_hv_reference
@@ -193,6 +194,7 @@ def run_single(
         observers.append(live_viz)
 
     main_observer = CompositeObserver(observers)
+    stop_recorder = StopRecorder(LiveVizAdapter(main_observer))
 
     # 3. Notify Start
     main_observer.on_start(ctx)
@@ -226,7 +228,7 @@ def run_single(
             termination=termination_spec,
             seed=config.seed,
             eval_strategy=eval_strategy,
-            live_viz=LiveVizAdapter(main_observer),
+            live_viz=stop_recorder,
         )
     finally:
         # Release only what resolution built here (for example the Dask client opened for --dask-address). A backend
@@ -245,8 +247,10 @@ def run_single(
 
     # Termination reason determination
     termination_reason = "max_evaluations"
-    if main_observer.should_stop():  # Check hooks via composite
+    if hook_mgr is not None and hook_mgr.should_stop():
         termination_reason = "hv_convergence"
+    elif stop_recorder.stopped:
+        termination_reason = "callback"
     if hv_enabled and payload.get("hv_reached"):
         termination_reason = "hv_threshold"
 
