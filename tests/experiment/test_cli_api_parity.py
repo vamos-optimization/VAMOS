@@ -63,18 +63,23 @@ KNOWN_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
     # and let the run derive the same lattice. Only optimize marks the population as the default one.
     "nsgaiii": {"algorithm.config.pop_size_auto": (False, True)},
 }
-# Differences of one problem only: (algorithm, problem) -> key -> (command line, optimize). VAMOS
-# 1.6.0: none for real variables; with three objectives MOEA/D ran a packaged jMetal file on the command line and the
-# lattice with optimize.
-PROBLEM_DIFFERENCES: dict[tuple[str, str], dict[str, tuple[object, object]]] = {
-    # The command line writes out the probability of the order crossover, which optimize leaves to its default, also 0.9.
-    **{(name, "kroa100"): {"operators.crossover.config.prob": (0.9, ABSENT)} for name in ALGORITHMS if name not in ("paes", "pesa2")},
-    # The command line gives SMPSO the mutation of real variables, which does not take a mixed problem.
-    ("smpso", "mixed_design"): {
-        "operators.mutation.component_id": ("vamos.operator:polynomial@1", "vamos.operator:mixed@1"),
-        "operators.mutation.config.eta": (20.0, ABSENT),
+# The default operators of one encoding: problem -> key -> (command line, optimize). PAES and PESA-II take those of optimize
+# on both paths. VAMOS 1.6.0: real variables have none; with three objectives MOEA/D ran a packaged jMetal file on the
+# command line and the lattice with optimize.
+SAME_OPERATORS = {"paes", "pesa2"}
+OPERATOR_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
+    "bin_knapsack": {"operators.crossover.component_id": ("vamos.operator:hux@1", "vamos.operator:uniform@1")},
+    "int_alloc": {
+        "operators.crossover.component_id": ("vamos.operator:uniform@1", "vamos.operator:sbx@1"),
+        "operators.crossover.config.eta": (ABSENT, 20.0),
+        "operators.mutation.component_id": ("vamos.operator:reset@1", "vamos.operator:polynomial@1"),
+        "operators.mutation.config.eta": (ABSENT, 20.0),
     },
+    # The command line writes out the probability of the order crossover, which optimize leaves to its default, also 0.9.
+    "kroa100": {"operators.crossover.config.prob": (0.9, ABSENT)},
 }
+# NSGA-II's optimize leaves the swap probability to its default, 2/n.
+NSGAII_SWAP: dict[str, tuple[object, object]] = {"operators.mutation.config.prob": (0.1, ABSENT)}
 
 
 class _Built(Exception):
@@ -159,7 +164,8 @@ def _differences(cli: Mapping[str, object], api: Mapping[str, object]) -> dict[s
     return {
         key: (cli.get(key, ABSENT), api.get(key, ABSENT))
         for key in sorted(set(cli) | set(api))
-        if cli.get(key, ABSENT) != api.get(key, ABSENT)
+        # Who provides an operator follows from its name.
+        if ".provider." not in key and cli.get(key, ABSENT) != api.get(key, ABSENT)
     }
 
 
@@ -180,7 +186,11 @@ def test_cli_and_optimize_resolve_the_same_config(algorithm: str, problem: str, 
     api = _flat(_resolved_spec(problem, algorithm, _api_config(problem, algorithm, monkeypatch)))
 
     differences = _differences(cli, api)
-    known = {**KNOWN_DIFFERENCES[algorithm], **PROBLEM_DIFFERENCES.get((algorithm, problem), {})}
+    known = dict(KNOWN_DIFFERENCES[algorithm])
+    if algorithm not in SAME_OPERATORS:
+        known.update(OPERATOR_DIFFERENCES.get(problem, {}))
+    if (algorithm, problem) == ("nsgaii", "kroa100"):
+        known.update(NSGAII_SWAP)
     assert set(differences) == set(known), f"new or resolved differences: {differences}"
     for key, (cli_value, api_value) in differences.items():
         expected_cli, expected_api = known[key]

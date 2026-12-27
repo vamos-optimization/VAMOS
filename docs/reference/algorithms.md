@@ -442,23 +442,35 @@ the general SBX default of VAMOS too. Command-line NSGA-III runs on
 real-coded problems therefore follow a different trajectory;
 `--nsga3-crossover-eta 20` reproduces the earlier setting.
 
-**Development after 1.6.0:** the command line takes the default operators of
-binary, integer and permutation problems from the same table as `optimize`. In
-VAMOS 1.6.0 and earlier it ran others, except with PAES and PESA-II, so
-`vamos --problem int_alloc` and `optimize("int_alloc")` used different operators:
+**Development after 1.6.0:** this page and the test also list the default
+operators of discrete problems, which differ since VAMOS 1.2.0. Without
+configured operators, `vamos --problem int_alloc` and `optimize("int_alloc")`
+therefore run two different searches:
 
-| Problem | Command line in 1.6.0 | Both now | To repeat a 1.6.0 run |
-| --- | --- | --- | --- |
-| Binary | HUX 0.9 | uniform crossover 0.9 | `crossover: {method: hux, prob: 0.9}` |
-| Integer | uniform crossover 0.9 and reset `1/n` | SBX (0.9, eta 20) and polynomial `1/n` (eta 20) | `crossover: {method: uniform, prob: 0.9}` and `mutation: {method: reset, prob: 1/n}` |
-| Permutation, NSGA-II only | swap 0.1 | swap `2/n` | `mutation: {method: swap, prob: "0.1"}` |
+| Problem | Command line | `optimize` |
+| --- | --- | --- |
+| Binary | HUX (0.9), bit-flip (`1/n`) | uniform crossover (0.9), bit-flip (`1/n`) |
+| Integer | uniform crossover (0.9), `reset` (`1/n`) | SBX (0.9, eta 20), polynomial (`1/n`, eta 20) |
+| Permutation, NSGA-II only | OX (0.9), swap (0.1) | OX (0.9), swap (`2/n`) |
 
-The last column goes under `defaults.<algorithm>` of a config file. Runs of real
-and mixed problems, runs that write out their operators with the probabilities
-and runs of `optimize` do not change. Two differences remain on discrete and
-mixed problems. The command line records the probability 0.9 of the order
-crossover, which `optimize` leaves to its default, also 0.9. And SMPSO needs its
-`mixed` mutation named on the command line to run a mixed problem.
+PAES and PESA-II run the operators of `optimize` on both paths, and real and mixed
+problems have the same operators on both. To run the operators of one path on
+the other, name them with their parameters: under `defaults.<algorithm>` of a
+config file, such as `crossover: {method: uniform, prob: 0.9}`, or in Python with
+`.crossover("hux", prob=0.9)`.
+
+With integers of few values, prefer the mutation of the command line. The
+polynomial mutation that `optimize` uses rounds its step to an integer, and with
+eta 20 the step is nearly always below one half. A variable chosen for mutation
+changes in this share of the cases:
+
+| Values of the variable | 0 to 1 | 0 to 2 | 0 to 4 | 0 to 10 | 0 to 20 | 0 to 100 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Polynomial, eta 20 | never | 0.2 % | 5 % | 30 % | 55 % | 88 % |
+
+A value that the population loses then hardly ever comes back. `reset`, which
+draws another value, and `creep`, which moves by a small step, suit such ranges:
+`.crossover("uniform", prob=0.9)` with `.mutation("reset", prob="1/n")`.
 
 When the two must agree, set these options explicitly on both and compare the
 resolved configuration that each run records. Both paths are stable, so their

@@ -59,9 +59,7 @@ def build_nsgaii_algorithm(
     track_genealogy: bool,
 ) -> tuple[NSGAII, AlgorithmConfigProtocol]:
     encoding = resolve_problem_encoding(problem)
-    # NSGA-II swaps with probability 2/n where the encoding's table has 0.1.
-    defaults = {"mutation": NSGAIIConfig.default(encoding=encoding).mutation} if encoding == "permutation" else None
-    var_cfg = resolve_variation_config(encoding=encoding, overrides=nsgaii_variation, defaults=defaults)
+    var_cfg = resolve_variation_config(encoding=encoding, overrides=nsgaii_variation)
 
     builder = NSGAIIConfig.builder()
     builder.pop_size(pop_size)
