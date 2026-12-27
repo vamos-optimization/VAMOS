@@ -39,6 +39,8 @@ from vamos.foundation.kernel.tabu import (
 _SLICE = 4096
 # Neighbours evaluated together without an incremental objective.
 _ROWS = 1024
+# Whole solutions evaluated between two checks of the stop conditions of a run: as many as a small population, together.
+_STOP_ROWS = 64
 
 
 class TabuSearch(MoveSearch):
@@ -91,6 +93,11 @@ class TabuSearch(MoveSearch):
         self._level_violation = np.inf
         self._drawn = 0
         self._asked: list[tuple[int, int]] = []
+
+    @property
+    def stop_interval(self) -> int:
+        """The evaluations that a run makes between two checks of its stop conditions."""
+        return _STOP_ROWS if self._loop is None else super().stop_interval
 
     @property
     def moves(self) -> int:

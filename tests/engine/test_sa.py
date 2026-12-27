@@ -265,7 +265,8 @@ def test_a_run_spends_its_exact_budget(problem_type: type[TourLengthProblem], bu
 @pytest.mark.parametrize("rounded", [True, False])
 def test_every_way_of_evaluating_gives_the_same_run(rounded: bool) -> None:
     pytest.importorskip("numba")
-    cities, config = _cities(12), {"size_factor": 2.0, "cooling": 0.8}
+    # The moves are given: without them, the tours evaluated whole would get swaps.
+    cities, config = _cities(12), {"neighborhood": "two_opt", "size_factor": 2.0, "cooling": 0.8}
     problem = TourLengthProblem(coordinates=cities, rounded=rounded)
     expected = _run(WholeTour(coordinates=cities, rounded=rounded), 12000, **config)
 
@@ -318,7 +319,7 @@ def test_a_run_reaches_a_published_optimum_and_stops() -> None:
 def test_the_defaults_are_those_of_the_paper() -> None:
     expected = {"initial_acceptance": 0.4, "cooling": 0.95, "size_factor": 16.0, "min_acceptance": 0.02, "initial_temperature": None}
     assert {key: SAConfig.default().to_dict()[key] for key in expected} == expected
-    assert (SAConfig.default().neighborhood, SAConfig.default("binary").neighborhood) == ("two_opt", "bit_flip")
+    assert (SAConfig.default().neighborhood, SAConfig.default("binary").neighborhood) == (None, "bit_flip")
     built = (
         SAConfig.builder()
         .neighborhood("swap")

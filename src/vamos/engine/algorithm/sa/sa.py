@@ -21,7 +21,7 @@ from numpy.typing import NDArray
 
 from vamos.engine.algorithm.components.hooks import live_should_stop
 from vamos.engine.algorithm.components.move_search import FloatArray, Solution
-from vamos.engine.algorithm.components.trajectory import SLICE, TrajectoryAlgorithm, TrajectoryState
+from vamos.engine.algorithm.components.trajectory import TrajectoryAlgorithm, TrajectoryState
 from vamos.engine.algorithm.config.sa import SAConfig
 
 from .walk import MetropolisWalk
@@ -83,7 +83,8 @@ class SA(TrajectoryAlgorithm[SAState]):
     name: ClassVar[str] = "sa"
 
     def __init__(self, config: dict[str, Any], kernel: KernelBackend | None = None) -> None:
-        super().__init__(SAConfig.from_dict(dict(config)).to_dict(), kernel)
+        self._config = SAConfig.from_dict(dict(config))
+        super().__init__(self._config.to_dict(), kernel)
 
     def run(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         """Run until the budget, a hypervolume target or a stop request of the live callback ends it."""
@@ -101,6 +102,7 @@ class SA(TrajectoryAlgorithm[SAState]):
         return result
 
     def _first_state(self, problem: ProblemProtocol, rng: np.random.Generator, budget: int) -> SAState:
+        self.cfg = self._config.for_problem(problem).to_dict()
         walk = MetropolisWalk(problem, self.cfg["neighborhood"], kernel=self.kernel, eval_strategy=self._strategy)
         first, fields = self._start(problem, rng, budget)
         walk.start(first.x, first.objective, first.constraints)
@@ -115,7 +117,7 @@ class SA(TrajectoryAlgorithm[SAState]):
         st, walk = self._running()
         if st.restarting:
             return super()._step(problem)
-        st.n_eval += walk.run(min(SLICE, self._length(st) - walk.tried, st.max_evals - st.n_eval), st.rng)
+        st.n_eval += walk.run(min(walk.stop_interval, self._length(st) - walk.tried, st.max_evals - st.n_eval), st.rng)
         return self._end_generation(st) if self._cooled(st) else live_should_stop(self._live_cb)
 
     def _propose(self, st: SAState) -> NDArray[Any]:

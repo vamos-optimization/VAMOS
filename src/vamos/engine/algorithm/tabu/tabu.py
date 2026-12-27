@@ -18,7 +18,7 @@ from numpy.typing import NDArray
 
 from vamos.engine.algorithm.components.hooks import live_should_stop
 from vamos.engine.algorithm.components.move_search import FloatArray, Solution
-from vamos.engine.algorithm.components.trajectory import SLICE, TrajectoryAlgorithm, TrajectoryState
+from vamos.engine.algorithm.components.trajectory import TrajectoryAlgorithm, TrajectoryState
 from vamos.engine.algorithm.config.tabu import TabuConfig, default_tenures
 
 from .memory import TabuSearch
@@ -60,9 +60,11 @@ class Tabu(TrajectoryAlgorithm[TabuState]):
     name: ClassVar[str] = "tabu"
 
     def __init__(self, config: dict[str, Any], kernel: KernelBackend | None = None) -> None:
-        super().__init__(TabuConfig.from_dict(dict(config)).to_dict(), kernel)
+        self._config = TabuConfig.from_dict(dict(config))
+        super().__init__(self._config.to_dict(), kernel)
 
     def _first_state(self, problem: ProblemProtocol, rng: np.random.Generator, budget: int) -> TabuState:
+        self.cfg = self._config.for_problem(problem).to_dict()
         neighborhood, shortest, longest = self.cfg["neighborhood"], self.cfg["tenure_min"], self.cfg["tenure_max"]
         if shortest is None:
             shortest, longest = default_tenures(neighborhood, int(problem.n_var))
@@ -83,7 +85,7 @@ class Tabu(TrajectoryAlgorithm[TabuState]):
         if search.size == 0:
             return super()._step(problem)
         left = search.left_in_period
-        used = search.run(min(SLICE, left, st.max_evals - st.n_eval), st.rng)
+        used = search.run(min(search.stop_interval, left, st.max_evals - st.n_eval), st.rng)
         st.n_eval += used
         return self._end_period(st) if used == left else live_should_stop(self._live_cb)
 

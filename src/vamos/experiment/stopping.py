@@ -15,11 +15,10 @@ from typing import Any
 from vamos.engine.algorithm.components.hooks import live_should_stop
 from vamos.engine.algorithm.components.termination import parse_budget
 from vamos.engine.hooks.live_viz import LiveVisualization
-from vamos.experiment.time_limit import UNBOUNDED_EVALUATIONS, TimeLimit, parse_time_limit
+from vamos.experiment.time_limit import UNBOUNDED_EVALUATIONS, Forwarder, TimeLimit, parse_time_limit
 from vamos.experiment.types import TerminationSpec
 from vamos.foundation.eval.incumbent import IncumbentTracker
 from vamos.foundation.exceptions import ConfigurationError
-from vamos.foundation.observer import RunContext
 
 #: The criteria that ``any`` combines, each at most once.
 COMBINABLE_CRITERIA = ("max_evaluations", "n_gen", "hv", "max_time", "target", "stagnation")
@@ -105,7 +104,7 @@ def is_wall_clock(termination: tuple[str, object]) -> bool:
     return kind == "max_time" or (kind == "any" and isinstance(value, Mapping) and "max_time" in value)
 
 
-class StopConditions:
+class StopConditions(Forwarder):
     """A live callback that ends a run at its target, its stagnation limit or its time limit, whichever is met first.
 
     It forwards every call to the user's callback, whose ``should_stop`` still stops the run. The target and the
@@ -116,24 +115,12 @@ class StopConditions:
         self._plan = plan
         self._tracker = tracker
         self.time_limit = None if plan.seconds is None else TimeLimit(plan.seconds, callback)
-        self._inner: LiveVisualization | None = callback if self.time_limit is None else self.time_limit
+        super().__init__(callback if self.time_limit is None else self.time_limit)
         self._reason: str | None = None
         # The stagnation count: the last improvement that counted, and how many of the record were read.
         self._reference: tuple[float, float] = (math.inf, math.inf)
         self._last_progress = 0
         self._read = 0
-
-    def on_start(self, ctx: RunContext | None = None) -> None:
-        if self._inner is not None:
-            self._inner.on_start(ctx)
-
-    def on_generation(self, generation: int, F: Any = None, X: Any = None, stats: dict[str, Any] | None = None) -> None:
-        if self._inner is not None:
-            self._inner.on_generation(generation, F=F, X=X, stats=stats)
-
-    def on_end(self, final_F: Any = None, final_stats: dict[str, Any] | None = None) -> None:
-        if self._inner is not None:
-            self._inner.on_end(final_F=final_F, final_stats=final_stats)
 
     def should_stop(self) -> bool:
         asked = self._inner is not None and live_should_stop(self._inner)
