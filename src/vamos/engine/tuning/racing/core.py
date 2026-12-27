@@ -70,11 +70,10 @@ def _final_evidence(survivors: list[ConfigState], *, multi_fidelity: bool) -> li
     return evidence
 
 
-def _select_final(configs: list[ConfigState], *, task: TuningTask, multi_fidelity: bool) -> EliteEntry | None:
-    """Choose the returned configuration among the survivors only.
+def _final_scores(configs: list[ConfigState], *, task: TuningTask, multi_fidelity: bool) -> list[tuple[ConfigState, float]]:
+    """The survivors that the final choice compares, each with its score on the blocks they all share.
 
-    Survivors are aggregated over the blocks they all share, so a configuration
-    cannot win because it was scored on easier instances or on fewer blocks.
+    A configuration cannot win because it was scored on easier instances or on fewer blocks.
     When survivors share no block, those with the fewest blocks are left out
     until some block is shared.
     """
@@ -90,15 +89,13 @@ def _select_final(configs: list[ConfigState], *, task: TuningTask, multi_fidelit
             break
         pool = richer
 
-    best: EliteEntry | None = None
+    scored: list[tuple[ConfigState, float]] = []
     for state, by_block in pool:
         blocks = [block for block in by_block if block in shared] if shared else list(by_block)
         agg_score = float(task.aggregator([by_block[block] for block in blocks]))
-        if np.isnan(agg_score):
-            continue
-        if best is None or (agg_score > best.score if task.maximize else agg_score < best.score):
-            best = EliteEntry(config=state.config, score=agg_score)
-    return best
+        if not np.isnan(agg_score):
+            scored.append((state, agg_score))
+    return scored
 
 
 class RacingTuner:
@@ -455,11 +452,17 @@ class RacingTuner:
 
     def _finalize_results(self, configs: list[ConfigState]) -> tuple[EliteEntry | None, list[TrialResult]]:
         history: list[TrialResult] = []
+        multi_fidelity = self.scenario.use_multi_fidelity
+        compared = _final_scores(configs, task=self.task, multi_fidelity=multi_fidelity)
+        final_scores_by_id = {state.config_id: score for state, score in compared}
 
         for state in configs:
             scores = state.scores
-            details = {"num_evals": len(state.scores), "alive": state.alive, "failed_evaluations": state.failures}
-            if self.scenario.use_multi_fidelity:
+            details: dict[str, Any] = {"num_evals": len(state.scores), "alive": state.alive, "failed_evaluations": state.failures}
+            if state.config_id in final_scores_by_id:
+                # What the final choice compared: `score` can cover other blocks than the other survivors' score.
+                details["shared_score"] = final_scores_by_id[state.config_id]
+            if multi_fidelity:
                 final_level = len(self.scenario.fidelity_levels) - 1
                 final_scores = state.fidelity_scores.get(final_level) or []
                 details["final_fidelity_level"] = int(final_level)
@@ -481,7 +484,11 @@ class RacingTuner:
                 )
             )
 
-        return _select_final(configs, task=self.task, multi_fidelity=self.scenario.use_multi_fidelity), history
+        best: EliteEntry | None = None
+        for state, score in compared:
+            if best is None or (score > best.score if self.task.maximize else score < best.score):
+                best = EliteEntry(config=state.config, score=score)
+        return best, history
 
 
 __all__ = ["RacingTuner"]

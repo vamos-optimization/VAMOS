@@ -1224,6 +1224,27 @@ other, already shuffled, instances, so it changes little. Rank elimination
 breaks ties by position, so with identical scores (identical failure scores,
 for example) the configurations sampled first survive.
 
+**Development after 1.6.0:** validation and the statistical finisher take their
+top-k in the order of the search, not by the raw scores of the history. Two
+scores compare only when both trials ran on the same instances, seeds and
+budget, and several backends stop trials early. The order is:
+
+- **`racing`:** the survivors by their score on the instances and seeds they all
+  ran, which is `shared_score` in the `details` of `tuning_history.json`, and
+  then the eliminated configurations by the evaluations they completed. The
+  race's choice is always the first candidate.
+- **`irace`:** its elites in their order, then the rest by evaluations.
+- **`optuna` and `bohb_optuna`:** the completed trials, then the pruned ones by
+  the fidelity levels they reached.
+- **`smac3` and `bohb`:** the trials with a larger budget first.
+
+The score decides among equals, and alone with `random`. When a race leaves
+fewer survivors than the top-k, eliminated configurations complete the list;
+the stage evaluates every candidate again on all its instances and seeds. VAMOS
+1.6.0 and earlier sorted the history by score, so a configuration that a race
+had eliminated after a few easy instances could take the place of the
+survivors, and the finisher could return it as `best_config`.
+
 Keep these together with the command/configuration and environment used for the
 campaign. A best configuration without its search space, seeds, HV reference
 point, fixed final-population score source, aggregation rule, budget/fidelity
