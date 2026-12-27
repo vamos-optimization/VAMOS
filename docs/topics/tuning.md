@@ -134,6 +134,14 @@ every elimination of a race, let an exception abort `--backend random`, and
 ended a search in which nothing ran with exit code 0 and an arbitrary
 configuration.
 
+**Development after 1.6.0:** the screening of `TwoPhaseTuner` follows the same
+rule, with `TuningTask.failure_score` and the task's `aggregator`, and its trials
+record `failed_evaluations`. In VAMOS 1.6.0 and earlier a NaN or an infinite score
+went into its ranking as it was: the order was then arbitrary, failed
+configurations could reach the race and good ones could be dropped. An evaluation
+that raised always scored -1e30 or 1e30, and the history averaged the scores
+whatever the aggregator.
+
 Choose and report a reference point that is meaningful for **all** problems in
 the tuning campaign. The CLI uses the same supplied reference point across the
 selected instances. In particular, validate that the reference point is valid
