@@ -11,6 +11,8 @@ from numpy.typing import NDArray
 
 from vamos.engine.operators.impl.registry import get_operator_registry
 from vamos.engine.variation.helpers import (
+    apply_mutation_prob_factor,
+    prepare_mutation_params,
     resolve_prob_expression,
     validate_operator_support,
 )
@@ -59,7 +61,11 @@ class VariationPipeline:
         n_var = int(getattr(problem, "n_var", None) or np.asarray(xl).size)
         # Operators receive numeric probabilities: "k/n" expressions are resolved here.
         cross_params = _with_resolved_prob(cross_params, n_var)
-        mut_params = _with_resolved_prob(mut_params, n_var)
+        if self.encoding == "real":
+            # Without a probability, a real mutation keeps the default of its operator.
+            mut_params = _with_resolved_prob(apply_mutation_prob_factor(mut_params, n_var, None), n_var)
+        else:
+            mut_params = prepare_mutation_params(mut_params, self.encoding, n_var)
         self.cross_method = cross_method
         self.cross_params = cross_params
         self.mut_method = mut_method
