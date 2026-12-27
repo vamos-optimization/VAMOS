@@ -4,7 +4,6 @@ import argparse
 import json
 import logging
 import math
-import warnings
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
@@ -27,6 +26,7 @@ from vamos.engine.tuning import (
 from vamos.engine.tuning.racing.bridge_assignments import assignment_adjustments
 from vamos.engine.tuning.racing.eval_types import EvalFn
 from vamos.engine.tuning.racing.stats import select_configs_by_paired_test
+from vamos.foundation.statistics import friedman
 
 
 def _logger() -> logging.Logger:
@@ -196,17 +196,13 @@ def run_statistical_finisher(
         should_run_paired = True
         if bool(use_friedman) and n_cfg >= 3 and n_blocks >= 3:
             try:
-                from scipy.stats import friedmanchisquare  # type: ignore[import-untyped]
-
-                with warnings.catch_warnings():
-                    warnings.simplefilter("ignore", RuntimeWarning)
-                    _, p_val = friedmanchisquare(*[scores[i, :] for i in range(n_cfg)])
-                if np.isfinite(p_val):
-                    friedman_pvalue = float(p_val)
-                    if float(p_val) > float(alpha):
-                        should_run_paired = False
-                        method = "friedman_no_difference"
-            except Exception:
+                # Blocks are the rows of the Friedman design, candidates its columns.
+                _, p_val = friedman(scores.T)
+                friedman_pvalue = p_val
+                if p_val > float(alpha):
+                    should_run_paired = False
+                    method = "friedman_no_difference"
+            except ValueError:
                 _logger().debug("Friedman pre-check failed; continuing with paired tests.", exc_info=True)
 
         if should_run_paired:

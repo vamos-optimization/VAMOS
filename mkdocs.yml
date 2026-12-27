@@ -180,6 +180,7 @@ nav:
     - Algorithms & Backends: reference/algorithms.md
     - Problems: reference/problems.md
     - Constraints: reference/constraints.md
+    - Statistical methods: reference/statistics.md
     - Stopping & Archive: experiment/stopping_and_archive.md
     - Support & Versions:
       - Stability and Versioning: project/stability-and-versioning.md

@@ -9,8 +9,6 @@ import math
 from pathlib import Path
 from typing import Any
 
-from vamos.ux.analysis.stats import holm_adjust
-
 
 def ensure_dir(path: Path) -> Path:
     path.mkdir(parents=True, exist_ok=True)
@@ -90,7 +88,6 @@ __all__ = [
     "ensure_dir",
     "import_pandas",
     "higher_is_better",
-    "holm_adjust",
     "min_rank_sum_p_value",
     "format_cell",
     "dump_stats_summary",

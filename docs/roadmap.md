@@ -23,9 +23,9 @@ not here.
 | Item | Status | Motivation | Measurable completion criterion | Dependency |
 | --- | --- | --- | --- | --- |
 | Statistical comparison | Exploring | Turn verified study outputs into attributable comparisons. | A versioned report records inputs, missingness, aggregation, and paired blocks for every statistic. | Stable study-to-run provenance. |
-| Effect sizes | Planned | Report practical magnitude alongside significance. | Supported effect sizes have formula references, direction conventions, and independent numeric fixtures. | Statistical report schema. |
+| Effect sizes | In progress | Report practical magnitude alongside significance. | Supported effect sizes have formula references, direction conventions, and independent numeric fixtures. Vargha-Delaney A12 meets it ([Statistical methods](reference/statistics.md)). | Statistical report schema. |
 | Hypothesis tests | Planned | Make assumptions and multiplicity handling explicit. | Each test records hypotheses, assumptions, correction method, alpha, and deterministic fixture results. | Statistical report schema. |
-| Attainment analysis | Planned | Compare stochastic fronts beyond scalar indicators. | Attainment surfaces reproduce reference fixtures within declared numerical tolerances. | Comparable objective scaling and verified fronts. |
+| Attainment analysis | In progress | Compare stochastic fronts beyond scalar indicators. | Attainment surfaces reproduce reference fixtures within declared numerical tolerances. Two-objective surfaces reproduce moocore's empirical attainment function. | Comparable objective scaling and verified fronts. |
 | Publication reporting | Planned | Export reviewable tables and plots with provenance. | Every exported value links to a report field and ultimately to verified run IDs. | Stable analysis report. |
 | Run checkpoints | Exploring | Support analysis of progress without weakening final-run integrity. | A versioned checkpoint format has bounded readers, integrity rules, and deterministic progress fixtures. | Public schema-evolution design. |
 

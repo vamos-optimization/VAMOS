@@ -323,21 +323,11 @@ def test_report_with_many_runs_per_algorithm_marks_differences(tmp_path: Path):
     assert other.endswith("$^{-}$")
 
 
-def test_holm_adjustment_is_step_down_and_monotone():
-    from vamos.experiment.benchmark.report_utils import holm_adjust
-
-    assert holm_adjust([0.01, 0.04, 0.03]) == pytest.approx([0.03, 0.06, 0.06])
-    assert holm_adjust([0.5, 0.01]) == pytest.approx([0.5, 0.02])
-    adjusted = holm_adjust([0.02, math.nan, 0.6])
-    assert adjusted[0] == pytest.approx(0.04) and math.isnan(adjusted[1]) and adjusted[2] == pytest.approx(0.6)
-    assert holm_adjust([]) == []
-
-
 @pytest.mark.parametrize("algorithms", [("a1", "a2", "a3"), ("a1", "a2")])
 def test_statistics_json_records_holm_adjusted_pairwise_tests(tmp_path: Path, algorithms: tuple[str, ...]):
     pytest.importorskip("pandas")
     pytest.importorskip("scipy")
-    from vamos.experiment.benchmark.report_utils import holm_adjust
+    from vamos.foundation.statistics import holm
 
     values = {
         (f"p{problem}", algorithm): [0.1 * (index + 1) + 0.013 * problem * (index % 2) + 0.001 * seed for seed in range(2)]
@@ -352,7 +342,7 @@ def test_statistics_json_records_holm_adjusted_pairwise_tests(tmp_path: Path, al
     pairs = [(a, b) for i, a in enumerate(algorithms) for b in algorithms[i + 1 :]]
     assert [(entry["algorithm_a"], entry["algorithm_b"]) for entry in pairwise] == pairs
     raw = [entry["p_value"] for entry in pairwise]
-    assert [entry["p_value_holm"] for entry in pairwise] == pytest.approx(holm_adjust(raw))
+    assert [entry["p_value_holm"] for entry in pairwise] == pytest.approx(holm(raw))
     assert all(entry["p_value_holm"] >= entry["p_value"] for entry in pairwise)
     assert [entry["significant"] for entry in pairwise] == [entry["p_value_holm"] <= 0.05 for entry in pairwise]
 

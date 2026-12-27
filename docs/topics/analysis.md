@@ -81,7 +81,9 @@ and [T08](../tutorials/t08-study-report.md), or inspect their
 uses descriptive summaries and ranks only; it does not justify an inferential test.
 
 The public `vamos.ux.api` facade exposes non-parametric helpers for comparing
-algorithms across benchmark problems.
+algorithms across benchmark problems. [Statistical methods](../reference/statistics.md)
+states the conventions and references of every test, correction and effect size
+that these helpers, Studio and `vamos bench` share.
 
 The statistical matrix has shape **`(n_problems, n_algorithms)`**:
 
@@ -141,6 +143,10 @@ for comparison in comparisons:
 - **Holm adjustment:** each `WilcoxonResult` also has `p_adjusted`, Holm's step-down adjustment over all the pairs of the call, and `significant`, which is `p_adjusted <= alpha`. `vamos bench` writes the same values to `statistics.json` (`p_value_holm` and `significant`). Report the procedure you use; for another correction, start from the raw `p_value`.
 - **Friedman input:** `friedman_test(...)` raises `ValueError` for fewer than 3 algorithms, fewer than 2 problems, or a NaN score.
 - **Before:** in VAMOS 1.1.0, `pairwise_wilcoxon` ignored `alpha` and returned only raw p-values. `friedman_test` let SciPy's error through for two algorithms and returned NaN for a NaN score.
+
+**Development after 1.6.0:** `friedman_test(...)` of problems that tie every
+algorithm gives statistic 0 and p-value 1, and `vamos bench` records them in
+`statistics.json`; VAMOS 1.6.0 gave NaN, written as `null`.
 
 **VAMOS 1.2.0:** `pairwise_wilcoxon(...)` counts two equal scores
 as a tie (Pratt's treatment of zero differences), including two infinite
