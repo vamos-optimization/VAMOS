@@ -135,19 +135,25 @@ def wants_population_result(state: Any) -> bool:
     return mode == "population"
 
 
-def result_objectives(state: Any) -> np.ndarray[Any, Any]:
-    """Objectives of the rows a result built from ``state`` reports, before non-dominated filtering.
+def hypervolume_objectives(state: Any) -> np.ndarray[Any, Any]:
+    """Objectives of the feasible rows that a result built from ``state`` reports, before non-dominated filtering.
 
-    The external archive unless the result mode is ``population``; the whole population in that
-    mode; otherwise the feasible rows, or the least violated ones when none is feasible.
+    The rows of the external archive unless the result mode is ``population``; otherwise those of the population.
     """
-    archive = get_external_archive_contents(state)
+    archive = _external_archive(state)
     if archive is not None and not wants_population_result(state):
-        return np.asarray(archive[1])
-    F = np.asarray(state.F)
-    if wants_population_result(state):
-        return F
-    return F[feasible_result_indices(F, getattr(state, "G", None), str(getattr(state, "constraint_mode", "none")))]
+        return feasible_objectives(archive[1], archive[2])
+    return feasible_objectives(state.F, getattr(state, "G", None))
+
+
+def feasible_objectives(F: np.ndarray[Any, Any], G: np.ndarray[Any, Any] | None) -> np.ndarray[Any, Any]:
+    """The rows of ``F`` that violate no constraint of ``G``, the only ones that count in a hypervolume; all without ``G``.
+
+    An infeasible row can dominate the whole front, so it would reach any target. ``G`` is ``None`` with
+    ``constraint_mode="none"``, which drops the constraints.
+    """
+    rows = np.asarray(F)
+    return rows if G is None else rows[is_feasible(G)]
 
 
 def feasible_result_indices(
@@ -176,9 +182,11 @@ def feasible_result_indices(
 __all__ = [
     "apply_final_archive_subset",
     "build_result",
+    "feasible_objectives",
     "feasible_result_indices",
     "get_external_archive_constraints",
     "get_external_archive_contents",
+    "hypervolume_objectives",
     "wants_population_result",
     "with_constraints",
 ]

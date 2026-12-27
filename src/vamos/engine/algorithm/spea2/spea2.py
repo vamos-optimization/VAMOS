@@ -190,7 +190,7 @@ class SPEA2:
         generation = 0
         send_live_generation(live_cb, generation, st, F=st.env_F, X=st.env_X)
         stop_requested = live_should_stop(live_cb)
-        hv_reached = hv_tracker.enabled and hv_tracker.reached(st.env_F)
+        hv_reached = hv_tracker.enabled and hv_tracker.reached(st.hv_points())
 
         while st.n_eval < max_eval and not hv_reached and not stop_requested:
             st.generation = generation
@@ -201,7 +201,7 @@ class SPEA2:
             hv_reached = self.tell(eval_result, problem)
 
             assert st.env_F is not None
-            if hv_tracker.enabled and hv_tracker.reached(st.env_F):
+            if hv_tracker.enabled and hv_tracker.reached(st.hv_points()):
                 hv_reached = True
                 # The batch that reaches the target is the result; the live view gets it too.
                 notify_generation(live_cb, generation + 1, st, F=st.env_F, X=st.env_X)
@@ -393,7 +393,7 @@ class SPEA2:
 
         # Check HV termination
         if st.hv_tracker is not None and st.hv_tracker.enabled:
-            return st.hv_tracker.reached(st.env_F)
+            return st.hv_tracker.reached(st.hv_points())
 
         return False
 
@@ -407,7 +407,7 @@ class SPEA2:
                 return True
 
         if self._hv_tracker is not None and self._hv_tracker.enabled and self._st.env_F is not None:
-            return self._hv_tracker.reached(self._st.env_F)
+            return self._hv_tracker.reached(self._st.hv_points())
 
         return False
 
@@ -420,7 +420,7 @@ class SPEA2:
             self._hv_tracker is not None
             and self._hv_tracker.enabled
             and self._st.env_F is not None
-            and self._hv_tracker.reached(self._st.env_F)
+            and self._hv_tracker.reached(self._st.hv_points())
         )
         return build_spea2_result(self._st, hv_reached, self.kernel)
 
