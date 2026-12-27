@@ -148,6 +148,7 @@ def test_workers_produce_the_rows_runs_and_arrays_of_a_sequential_run(tmp_path: 
         actual = vamos.load_run(parallel_runs[task_id])
         assert actual.manifest.task_id == expected.manifest.task_id == task_id
         assert actual.manifest.resolved_spec == expected.manifest.resolved_spec
+        assert actual.manifest["provenance"]["source"] == expected.manifest["provenance"]["source"]
         expected_result = vamos.load_result(serial_root)
         actual_result = vamos.load_result(parallel_runs[task_id])
         np.testing.assert_array_equal(actual_result.F, expected_result.F)
@@ -156,6 +157,37 @@ def test_workers_produce_the_rows_runs_and_arrays_of_a_sequential_run(tmp_path: 
     assert claimed == sorted(claimed) and len(claimed) == len(parallel.tasks)
     assert len({event.execution_id for event in parallel.events if event.execution_id is not None}) == 1
     _no_coordination_left(parallel.root)
+
+
+# A worker waits for messages of its owner on standard input while its task runs another program.
+_CHANNEL_AND_CHILD = """
+import subprocess
+import sys
+import threading
+
+from vamos.experiment.study.worker import _OwnerChannel
+
+channel = _OwnerChannel()
+reader = threading.Thread(target=lambda: print(channel.readline()), daemon=True)
+reader.start()
+child = subprocess.run([sys.executable, "-c", "import sys; print(sys.stdin.read())"], capture_output=True, timeout=30)
+print(child.returncode, child.stdout.strip(), flush=True)
+reader.join(30)
+"""
+
+
+def test_a_program_started_by_a_task_neither_waits_for_the_owner_nor_takes_its_messages() -> None:
+    worker = subprocess.Popen(
+        [sys.executable, "-c", _CHANNEL_AND_CHILD], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+    )
+    assert worker.stdin is not None and worker.stdout is not None
+    try:
+        child = worker.stdout.readline()
+        output, errors = worker.communicate(b"stop\n", timeout=_WAIT_SECONDS)
+    finally:
+        worker.kill()
+    assert child.split() == [b"0", b"b''"], errors.decode()
+    assert output.strip() == rb"b'stop\n'"
 
 
 def test_workers_store_the_indicators_of_a_sequential_run(tmp_path: Path) -> None:

@@ -38,14 +38,20 @@ class _OwnerChannel:
     """Lines from the owner on standard input, read from the descriptor itself.
 
     A daemon thread blocked in a buffered read would keep the stream's lock at interpreter shutdown.
+
+    The channel keeps the pipe to itself and leaves the null device as standard input. A program that a task starts
+    inherits standard input: with the pipe, it could take the owner's messages, and on Windows it waited for this read.
     """
 
     def __init__(self) -> None:
         self._pending = b""
+        self._descriptor = os.dup(0)  # The programs that a task starts do not inherit it.
+        with open(os.devnull, "rb") as nothing:
+            os.dup2(nothing.fileno(), 0)
 
     def readline(self) -> bytes:
         while b"\n" not in self._pending:
-            chunk = os.read(0, 65536)
+            chunk = os.read(self._descriptor, 65536)
             if not chunk:
                 line, self._pending = self._pending, b""
                 return line
