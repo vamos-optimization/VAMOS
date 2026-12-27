@@ -213,12 +213,29 @@ def test_a_grammar_space_of_another_encoding_is_refused() -> None:
     assert caught.value.field == "$.matrix[0].algorithm"
 
 
-def test_a_configuration_with_an_operator_replay_does_not_support_is_refused() -> None:
-    # BLX-alpha is in the nsgaii space but is no built-in component of exact replay, as with algorithm_configs.
+def test_a_contender_can_use_any_built_in_operator(tmp_path: Path) -> None:
+    # VAMOS 1.6.0 and earlier refused BLX-alpha, as every operator that no algorithm has by default.
     values = {key: value for key, value in TUNED.items() if key != "sbx_distribution_index"}
     values.update({"crossover": "blx_alpha", "crossover_alpha": 0.5})
+    spec = _spec({"blx": {"algorithm": "nsgaii", "space": "nsgaii", "values": values}})
+    completed = vamos.create_study(spec, output=tmp_path / "study").run()
+    assert completed.status == "completed"
+    row = completed.summarize().rows[0]
+    assert row.run_manifest_path is not None
+    run = completed.root / Path(row.run_manifest_path).parent
+    assert vamos.load_result(run).manifest.resolved_spec["operators"]["crossover"]["component_id"] == "vamos.operator:blx_alpha@1"
+    assert vamos.reproduce(run, output=tmp_path / "replay").exact is True
+
+
+def test_a_configuration_with_an_operator_replay_does_not_support_is_refused() -> None:
+    config = {
+        "pop_size": 20,
+        "crossover": ["my_crossover", {"prob": 0.9}],
+        "mutation": ["pm", {"prob": 0.1}],
+        "selection": ["tournament", {}],
+    }
     with pytest.raises(UnresolvedStudyTaskError) as caught:
-        vamos.plan_study(_spec({"blx": {"algorithm": "nsgaii", "space": "nsgaii", "values": values}}))
+        vamos.plan_study(_spec({"mine": {"algorithm": "nsgaii", "config": config}}))
     assert (caught.value.reason, caught.value.field) == ("UNAVAILABLE_COMPONENT", "$.matrix[0].operators.crossover")
 
 

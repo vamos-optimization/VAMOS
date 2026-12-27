@@ -30,20 +30,42 @@ BUILT_IN_ALGORITHMS = (
     "top",
 )
 BUILT_IN_BACKENDS = ("numpy", "numba", "moocore")
+# Recorded names of the operators. After 1.6.0: every operator of VAMOS except the ones that need something of the caller, the
+# `custom` initializer (an array) and the `gradient` repair (functions). VAMOS 1.6.0 and earlier: the default operators only.
 BUILT_IN_OPERATORS = (
-    "bitflip",
-    "clip",
-    "differential_evolution",
-    "mixed",
-    "neighborhood",
-    "order",
-    "polynomial",
-    "random",
-    "sbx",
-    "swap",
-    "tournament",
-    "uniform",
+    *("aex", "arithmetic", "bitflip", "blx_alpha", "blx_alpha_beta", "boltzmann", "boundary", "cauchy", "clip", "creep"),
+    *("cycle", "differential_evolution", "displacement", "edge", "fuzzy", "gaussian", "halton", "hux", "insert", "inversion"),
+    *("laplace", "levy_flight", "lhs", "linked_polynomial", "midpoint", "mixed", "neighborhood", "non_uniform", "obl"),
+    *("one_point", "order", "pcx", "pmx", "polynomial", "position", "power_law", "random", "ranking", "reflect", "reset"),
+    *("round", "sbx", "scatter", "scramble", "segment_inversion", "simplex", "sobol", "sus", "swap", "tournament", "two_opt"),
+    *("two_point", "undx", "uniform", "uniform_reset", "whole_arithmetic", "wrap"),
 )
+# The other configuration names of those operators.
+OPERATOR_SYNONYMS = {
+    "1point": "one_point",
+    "2point": "two_point",
+    "alternating_edges": "aex",
+    "bit_flip": "bitflip",
+    "blend": "arithmetic",
+    "clamp": "clip",
+    "cx": "cycle",
+    "de": "differential_evolution",
+    "edge_recombination": "edge",
+    "erx": "edge",
+    "midpoint_base": "midpoint",
+    "opposition": "obl",
+    "ox": "order",
+    "oxd": "order",
+    "pm": "polynomial",
+    "pos": "position",
+    "position_based": "position",
+    "random_reset": "reset",
+    "resample": "random",
+    "scatter_search": "scatter",
+    "single_point": "one_point",
+    "spx": "one_point",
+    "wrapping": "wrap",
+}
 BUILT_IN_TERMINATIONS = ("max_evaluations", "n_gen", "hv")
 WALL_CLOCK_TERMINATION = (
     "The run stopped at a wall-clock time limit, after a number of evaluations that depends on the machine and its load, "
@@ -199,6 +221,7 @@ __all__ = [
     "BUILT_IN_BACKENDS",
     "BUILT_IN_OPERATORS",
     "BUILT_IN_TERMINATIONS",
+    "OPERATOR_SYNONYMS",
     "WALL_CLOCK_TERMINATION",
     "component_reconstructability",
     "is_time_limited",
