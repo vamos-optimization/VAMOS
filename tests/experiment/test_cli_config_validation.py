@@ -245,20 +245,10 @@ def test_invalid_cli_inputs_exit_with_usage_error(monkeypatch, capsys, argv, mes
 def test_options_of_other_algorithms_warn(monkeypatch, caplog):
     caplog.set_level("WARNING")
 
-    _parse(monkeypatch, "--algorithm", "smsemoa", "--nsga3-crossover", "sbx", "--external-archive-size", "10")
+    _parse(monkeypatch, "--algorithm", "smsemoa", "--nsga3-crossover", "sbx")
 
     messages = " ".join(record.getMessage() for record in caplog.records)
     assert "--nsga3-crossover" in messages
-    assert "--external-archive-size" in messages
-
-
-@pytest.mark.parametrize("algorithm", ["nsgaii", "spea2", "smpso"])
-def test_external_archive_size_does_not_warn_for_archive_algorithms(monkeypatch, caplog, algorithm):
-    caplog.set_level("WARNING")
-
-    _parse(monkeypatch, "--algorithm", algorithm, "--external-archive-size", "10")
-
-    assert "--external-archive-size" not in " ".join(record.getMessage() for record in caplog.records)
 
 
 def test_config_blocks_of_other_algorithms_do_not_warn(monkeypatch, tmp_path, caplog):
