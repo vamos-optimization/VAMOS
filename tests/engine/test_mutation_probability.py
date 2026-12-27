@@ -11,7 +11,8 @@ import pytest
 
 import vamos.algorithms as algorithms
 from vamos import make_problem_selection, optimize
-from vamos.engine.variation.helpers import apply_mutation_prob_factor, prepare_mutation_params
+from vamos.engine.variation.helpers import REAL_MUTATION_METHODS, apply_mutation_prob_factor, prepare_mutation_params
+from vamos.engine.variation.pipeline import VariationPipeline
 
 REAL_ONLY = ("PPS", "ToP")
 CONFIGS = {
@@ -46,7 +47,7 @@ def _run(name: str, encoding: str, **params: Any) -> np.ndarray[Any, Any]:
     return np.asarray(result.X)
 
 
-@pytest.mark.parametrize(("name", "encoding"), [pair for pair in PAIRS if pair[1] != "real"])
+@pytest.mark.parametrize(("name", "encoding"), PAIRS)
 def test_a_mutation_without_a_probability_mutates(name: str, encoding: str) -> None:
     n_var = PROBLEMS[encoding][1]
     expected: object = "1/n"
@@ -68,9 +69,26 @@ def test_the_factor_of_a_mutation_sets_its_probability(name: str, encoding: str,
     np.testing.assert_array_equal(_run(name, encoding, **{key: 3.0}, prob=0.9), _run(name, encoding, prob=probability))
 
 
-@pytest.mark.parametrize("name", ["AGEMOEA", "RVEA", "CCMO", "CTAEA", "CMOEAMS", "PESA2", "PAES", "PPS", "ToP"])
-def test_a_real_mutation_without_a_probability_keeps_the_default_of_its_operator(name: str) -> None:
-    np.testing.assert_array_equal(_run(name, "real"), _run(name, "real", prob=0.1))
+def test_the_operators_own_name_of_the_probability_still_sets_it() -> None:
+    np.testing.assert_array_equal(_run("RVEA", "real", prob_mutation=0.4), _run("RVEA", "real", prob=0.4))
+
+
+@pytest.mark.parametrize("method", REAL_MUTATION_METHODS)
+def test_every_real_mutation_takes_the_same_default(method: str) -> None:
+    X = np.full((2000, 20), 0.5)
+    for prob in ({}, {"prob": None}):
+        pipeline = VariationPipeline(
+            encoding="real",
+            cross_method=None,
+            cross_params={},
+            mut_method=method,  # type: ignore[arg-type]
+            mut_params=dict(prob),
+            xl=np.zeros(20),
+            xu=np.ones(20),
+            workspace=None,
+        )
+        changed = pipeline.mutate(X.copy(), np.random.default_rng(1)) != X
+        assert changed.mean() == pytest.approx(1 / 20, abs=0.01)
 
 
 def test_the_factor_of_the_configuration_wins_over_the_one_of_the_mutation() -> None:

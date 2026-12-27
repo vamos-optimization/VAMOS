@@ -160,7 +160,8 @@ class RealEncodingStrategy:
         prob = kwargs.pop("prob", None)
         if prob is not None and "prob_mutation" in kwargs:
             raise ValueError("Use either 'prob' or 'prob_mutation', not both.")
-        kwargs.setdefault("prob_mutation", 0.1 if prob is None else float(prob))
+        # Without a probability, 1/n, as in the other encodings and in the algorithms that build their own operators.
+        kwargs.setdefault("prob_mutation", 1.0 / np.asarray(self.ctx.xl).size if prob is None else float(prob))
         kwargs.setdefault("lower", self.ctx.xl)
         kwargs.setdefault("upper", self.ctx.xu)
         kwargs.setdefault("workspace", self.ctx.workspace)
