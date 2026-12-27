@@ -247,6 +247,12 @@ earlier use the unsigned distance, which on a concave front picks the point
 farthest from the ideal and can pick a dominated point. The distances use the
 units of `F`, so normalize objectives with different scales first.
 
+**Development after 1.6.0:** the helpers raise `ValueError` when `F`, the weights
+or the reference point has NaN or an infinite value, as the quality indicators
+do, and Studio's Results page leaves those solutions out with a warning. VAMOS 1.6.0
+and earlier could select precisely such a row, because its score was NaN. The
+fronts that `optimize` returns are always finite.
+
 Weighted methods are sensitive to objective scale. If objectives use different
 units or magnitudes, normalize them deliberately before applying weights and
 keep the returned index to recover the original objective vector (and the
