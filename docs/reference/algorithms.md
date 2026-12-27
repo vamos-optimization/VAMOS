@@ -442,6 +442,24 @@ the general SBX default of VAMOS too. Command-line NSGA-III runs on
 real-coded problems therefore follow a different trajectory;
 `--nsga3-crossover-eta 20` reproduces the earlier setting.
 
+**Development after 1.6.0:** the command line takes the default operators of
+binary, integer and permutation problems from the same table as `optimize`. In
+VAMOS 1.6.0 and earlier it ran others, and `vamos --problem int_alloc` and
+`optimize("int_alloc")` were different algorithms:
+
+| Problem | Command line in 1.6.0 | Both now | To repeat a 1.6.0 run |
+| --- | --- | --- | --- |
+| Binary | HUX 0.9 | uniform crossover 0.9 | `crossover: {method: hux, prob: 0.9}` |
+| Integer | uniform crossover 0.9 and reset `1/n` | SBX (0.9, eta 20) and polynomial `1/n` (eta 20) | `crossover: {method: uniform, prob: 0.9}` and `mutation: {method: reset, prob: 1/n}` |
+| Permutation, NSGA-II only | swap 0.1 | swap `2/n` | `mutation: {method: swap, prob: 0.1}` |
+
+The last column goes under `defaults.<algorithm>` of a config file. Runs of real
+and mixed problems, runs that name their operators and runs of `optimize` do not
+change. Two differences remain on discrete and mixed problems: the command line
+records the probability 0.9 of the order crossover, which `optimize` leaves to
+its default, also 0.9; and SMPSO needs its `mixed` mutation named on the command
+line to run a mixed problem.
+
 When the two must agree, set these options explicitly on both and compare the
 resolved configuration that each run records. Both paths are stable, so their
 defaults stay until one execution path replaces them in 2.0.

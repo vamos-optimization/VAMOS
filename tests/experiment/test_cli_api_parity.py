@@ -64,8 +64,17 @@ KNOWN_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
     "nsgaiii": {"algorithm.config.pop_size_auto": (False, True)},
 }
 # Differences of one problem only: (algorithm, problem) -> key -> (command line, optimize). VAMOS
-# 1.6.0: none; with three objectives MOEA/D ran a packaged jMetal file on the command line and the lattice with optimize.
-PROBLEM_DIFFERENCES: dict[tuple[str, str], dict[str, tuple[object, object]]] = {}
+# 1.6.0: none for real variables; with three objectives MOEA/D ran a packaged jMetal file on the command line and the
+# lattice with optimize.
+PROBLEM_DIFFERENCES: dict[tuple[str, str], dict[str, tuple[object, object]]] = {
+    # The command line writes out the probability of the order crossover, which optimize leaves to its default, also 0.9.
+    **{(name, "kroa100"): {"operators.crossover.config.prob": (0.9, ABSENT)} for name in ALGORITHMS if name not in ("paes", "pesa2")},
+    # The command line gives SMPSO the mutation of real variables, which does not take a mixed problem.
+    ("smpso", "mixed_design"): {
+        "operators.mutation.component_id": ("vamos.operator:polynomial@1", "vamos.operator:mixed@1"),
+        "operators.mutation.config.eta": (20.0, ABSENT),
+    },
+}
 
 
 class _Built(Exception):
