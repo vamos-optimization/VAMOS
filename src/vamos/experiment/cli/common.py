@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 from collections.abc import Collection, Mapping
 
+from vamos.engine.config.spec import ProblemOverrides, SpecBlock
 from vamos.engine.config.variation import merge_variation_overrides
 
 from .args_algorithms import _as_block
@@ -200,6 +201,12 @@ def _operator_with_options(written: object, collected: Mapping[str, object], giv
     return {**operator, **collected}
 
 
+def _given_fields(name: str, operator: str, given: Collection[str]) -> set[str]:
+    """The fields of an operator of algorithm ``name`` that the command line sets, ``method`` for its name."""
+    prefix = f"{name}_{operator}"
+    return {"method" if dest == prefix else dest[len(prefix) + 1 :] for dest in given if dest.startswith(prefix)}
+
+
 def _without_mutation_factor(block: Mapping[str, object]) -> dict[str, object]:
     """``block`` without the factors of its mutation probability, which take the place of ``prob`` when the run starts."""
     kept = {key: value for key, value in block.items() if key != "mutation_prob_factor"}
@@ -226,15 +233,53 @@ def with_defaults_block(
     for operator in ("crossover", "mutation"):
         values = options.get(operator)
         if block.get(operator) is not None and isinstance(values, dict):
-            prefix = f"{name}_{operator}"
-            fields = {"method" if dest == prefix else dest[len(prefix) + 1 :] for dest in given if dest.startswith(prefix)}
-            options[operator] = _operator_with_options(block[operator], values, fields)
+            options[operator] = _operator_with_options(block[operator], values, _given_fields(name, operator, given))
     for operator in ("repair", "aggregation"):
         # Their only option is the name: the same one keeps the parameters that the block gives it.
         written = _as_block(block.get(operator))
         if operator in options and written and _same_operator(options[operator], written.get("method") or written.get("name")):
             del options[operator]
     return dict(merge_variation_overrides(block, options))
+
+
+def _under_options(block: SpecBlock, collected: Mapping[str, object], name: str, given: Collection[str]) -> SpecBlock:
+    """The block of algorithm ``name`` in ``problems.<problem>`` with the options present on the command line on top.
+
+    An operator that an option replaces is left out: the run then takes it from the defaults and the options.
+    """
+    kept = _without_mutation_factor(block) if f"{name}_mutation_prob" in given else dict(block)
+    for operator in ("crossover", "mutation", "repair", "aggregation"):
+        fields = _given_fields(name, operator, given)
+        if kept.get(operator) is None or not fields:
+            continue
+        written, option = _as_block(kept[operator]), _as_block(collected.get(operator))
+        if "method" in fields and not _same_operator(option["method"], written.get("method") or written.get("name")):
+            del kept[operator]
+        elif fields != {"method"}:
+            kept[operator] = {**written, **{field: option[field] for field in fields - {"method"}}}
+    return kept
+
+
+def problem_blocks_under_options(
+    problem_overrides: ProblemOverrides, collected: Mapping[str, Mapping[str, object] | None], given: Collection[str]
+) -> ProblemOverrides:
+    """The ``problems.<name>`` blocks without the settings that the command line gives, which win over the file.
+
+    ``collected`` maps each algorithm with operator options to their values, and ``given`` holds the
+    destinations of the options present on the command line.
+    """
+    blocks: ProblemOverrides = {}
+    for problem, block in problem_overrides.items():
+        if not isinstance(block, dict):
+            blocks[problem] = block
+            continue
+        kept = {key: value for key, value in block.items() if key not in given}
+        for name, values in collected.items():
+            own = kept.get(name)
+            if isinstance(own, dict):
+                kept[name] = _under_options(own, values or {}, name, given)
+        blocks[problem] = kept
+    return blocks
 
 
 __all__ = [
@@ -244,5 +289,6 @@ __all__ = [
     "collect_nsgaii_variation_args",
     "_collect_generic_variation",
     "_collect_moead_variation",
+    "problem_blocks_under_options",
     "with_defaults_block",
 ]

@@ -13,6 +13,7 @@ from .common import (
     _collect_moead_variation,
     _normalize_operator_args,
     collect_nsgaii_variation_args,
+    problem_blocks_under_options,
     with_defaults_block,
 )
 from .types import SpecDefaults
@@ -194,15 +195,17 @@ def finalize_args(
         parser.error("--hv-reference-front requires --hv-threshold to be set.")
 
     defaults = spec_defaults.experiment_defaults
-    args.nsgaii_variation = with_defaults_block(collect_nsgaii_variation_args(args), defaults, "nsgaii", given)
-    args.moead_variation = with_defaults_block(_collect_moead_variation(args), defaults, "moead", given)
-    args.smsemoa_variation = with_defaults_block(_collect_generic_variation(args, "smsemoa"), defaults, "smsemoa", given)
-    args.nsgaiii_variation = with_defaults_block(_collect_generic_variation(args, "nsgaiii"), defaults, "nsgaiii", given)
+    collected = {
+        "nsgaii": collect_nsgaii_variation_args(args),
+        "moead": _collect_moead_variation(args),
+        **{name: _collect_generic_variation(args, name) for name in ("smsemoa", "nsgaiii", "agemoea", "rvea")},
+    }
+    for name, values in collected.items():
+        setattr(args, f"{name}_variation", with_defaults_block(values, defaults, name, given))
+    args.problem_overrides = problem_blocks_under_options(spec_defaults.problem_overrides, collected, given)
     args.spea2_variation = defaults.get("spea2", {})
     args.ibea_variation = defaults.get("ibea", {})
     args.smpso_variation = defaults.get("smpso", {})
-    args.agemoea_variation = with_defaults_block(_collect_generic_variation(args, "agemoea"), defaults, "agemoea", given)
-    args.rvea_variation = with_defaults_block(_collect_generic_variation(args, "rvea"), defaults, "rvea", given)
     args.ccmo_variation = defaults.get("ccmo", {})
     args.ctaea_variation = defaults.get("ctaea", {})
     args.top_variation = defaults.get("top", {})
