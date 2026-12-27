@@ -829,6 +829,13 @@ the configuration and failed when the run started. The builders'
 
 The visualization surface is **Experimental**. Enable `--live-viz` to stream Pareto fronts during runs (`--live-viz-interval`, `--live-viz-max-points`). Saves a `live_pareto.png` at run end.
 
+**Development after 1.6.0:** `--live-viz` saves the last frame as
+`live_pareto.png` in the directory of each run, next to its `manifest.json`,
+also without a screen (`MPLBACKEND=Agg`). VAMOS 1.6.0 and earlier saved nothing.
+The last frame, here and in the `save_final_path` of `LiveParetoPlot`, is the
+final population whatever the update interval. Before, an interval longer than 1
+left the picture up to that many generations behind.
+
 **VAMOS 1.2.0:** the live window plots the current population,
 dominated and infeasible solutions included, and its title says so. It rescales
 its axes at every update, labels them with the plotted objectives, and samples

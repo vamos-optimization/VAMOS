@@ -3,6 +3,7 @@ import pytest
 
 pytest.importorskip("matplotlib")
 
+import vamos
 from vamos.engine.algorithm.agemoea import AGEMOEA
 from vamos.engine.algorithm.config import AGEMOEAConfig, NSGAIIConfig, RVEAConfig
 from vamos.engine.algorithm.nsgaii import NSGAII
@@ -167,3 +168,46 @@ def test_live_pareto_plot_saves_file(monkeypatch, tmp_path):
     viz.on_generation(0, F=F)
     viz.on_end(final_F=F)
     assert (tmp_path / "live.png").exists()
+
+
+def _drawn(viz: LiveParetoPlot) -> np.ndarray:
+    return np.column_stack(viz.scatter.get_data())
+
+
+@pytest.mark.parametrize("interval", [1, 5, 7, 100])
+def test_the_last_frame_is_the_final_population(monkeypatch, tmp_path, interval):
+    monkeypatch.setenv("MPLBACKEND", "Agg")
+    saved = []
+    monkeypatch.setattr("matplotlib.figure.Figure.savefig", lambda *_args, **_kwargs: saved.append(_drawn(viz)))
+    viz = LiveParetoPlot(update_interval=interval, save_final_path=tmp_path / "live.png")
+    result = vamos.optimize("zdt1", algorithm="nsgaii", max_evaluations=20 * 13, pop_size=20, seed=1, engine="numpy", live_viz=viz)
+    np.testing.assert_array_equal(_drawn(viz), result.data["population"]["F"])
+    np.testing.assert_array_equal(saved[0], result.data["population"]["F"])
+
+
+def test_the_command_line_saves_the_last_frame_with_the_run(monkeypatch, tmp_path):
+    from vamos.experiment import presentation
+    from vamos.experiment.cli.main import _run_standard_cli
+
+    monkeypatch.setenv("MPLBACKEND", "Agg")
+    built = []
+    build = presentation.build_live_viz
+    monkeypatch.setattr(presentation, "build_live_viz", lambda *args: built.append(build(*args)) or built[-1])
+    options = ["--problem=zdt1", "--algorithm=both", "--max-evaluations=260", "--population-size=20", "--engine=numpy", "--seed=1"]
+    monkeypatch.setattr("vamos.experiment.execution.ENABLED_ALGORITHMS", ("nsgaii", "spea2"))
+    _run_standard_cli([*options, "--live-viz", f"--output-root={tmp_path}"])
+
+    runs = sorted(path.parent for path in tmp_path.rglob("manifest.json"))
+    assert len(runs) == len(built) == 2
+    for run, viz in zip(runs, built, strict=True):
+        assert (run / "live_pareto.png").stat().st_size > 0
+        # The picture is no part of the run's record, which still verifies.
+        assert vamos.verify_run(run).effective_replayability == "exact"
+        np.testing.assert_array_equal(_drawn(viz), vamos.load_result(run).data["population"]["F"])
+
+
+def test_a_run_without_live_viz_saves_no_picture(tmp_path):
+    from vamos.experiment.cli.main import _run_standard_cli
+
+    _run_standard_cli(["--problem=zdt1", "--max-evaluations=40", "--population-size=20", "--engine=numpy", f"--output-root={tmp_path}"])
+    assert list(tmp_path.rglob("manifest.json")) and not list(tmp_path.rglob("*.png"))
