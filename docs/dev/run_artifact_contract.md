@@ -276,7 +276,7 @@ reason `wall_clock_termination`, and verification reports that reason and no
 exact replay. `outcome.termination_reason` is `max_time`, or `max_evaluations`
 when the optional evaluation cap stopped it first.
 
-**Development after 1.6.0:** a run that ends before its evaluation budget because of
+**Development after 1.6.0:** a run that ends before its termination criterion because of
 a live callback or `stopping.hv_convergence` has `outcome.termination_reason`
 `callback` or `hv_convergence`, and replayability `manual` with the reason
 `stopped_early`. Its resolved spec keeps the termination that it was given.

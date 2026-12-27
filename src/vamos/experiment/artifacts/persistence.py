@@ -74,7 +74,9 @@ def save_result(
     )
     deterministic = _declared_deterministic(resolved)
     replayability = replayability_from_provenance(provenance, deterministic=deterministic)
-    early_stop = early_stop_reason(meta.get("early_stop"), _integer(_result_data_mapping(result).get("evaluations")), resolved)
+    data = _result_data_mapping(result)
+    ended = {"evaluations": _integer(data.get("evaluations")), "hv_reached": _scalar(data.get("hv_reached"))}
+    early_stop = early_stop_reason(meta.get("early_stop"), ended, resolved)
     if early_stop is not None:
         replayability = _manual_replayability(deterministic, "stopped_early", EARLY_STOP)
     if is_time_limited(resolved):

@@ -109,15 +109,36 @@ def test_a_callback_that_does_not_shorten_the_run_leaves_it_exact(limit: int, tm
     assert "early_stop" not in vamos.load_result(stored.root).meta
 
 
+HV_TARGET = {"target_value": 60.0, "reference_point": [11.0, 11.0], "max_evaluations": 10 * BUDGET}
+
+
+@pytest.mark.parametrize("algorithm", ["nsgaii", "pesa2", "ibea", "rvea"])
+@pytest.mark.parametrize("termination", [("n_gen", 10), ("hv", HV_TARGET)], ids=["n_gen", "hv"])
+def test_a_callback_that_stops_where_the_termination_does_leaves_the_run_exact(termination: Any, algorithm: str, tmp_path: Path) -> None:
+    whole = _optimize(algorithm, termination=termination)
+    callback = _StopAt(whole.data["evaluations"])
+    result = _optimize(algorithm, termination=termination, live_viz=callback)
+    assert callback.asked
+    np.testing.assert_array_equal(result.F, whole.F)
+
+    stored = vamos.save_result(result, tmp_path / "run")
+    assert stored.manifest["outcome"]["termination_reason"] == termination[0]
+    assert "stopped_early" not in _codes(stored.manifest)
+    assert "early_stop" not in vamos.load_result(stored.root).meta
+    assert "stopped_early" not in {reason.code for reason in vamos.verify_run(stored.root).reasons}
+    assert vamos.reproduce(stored.root).exact
+
+
 @pytest.mark.parametrize(
     ("termination", "codes", "level"),
     [
         (("n_gen", 10), {"stopped_early"}, "manual"),
+        (("hv", {**HV_TARGET, "target_value": 1000.0}), {"stopped_early"}, "manual"),
         # No run with a time limit can be replayed, stopped or not.
         (("max_time", 1000), {"stopped_early", "wall_clock_termination"}, "unavailable"),
         (("max_time", {"seconds": 1000, "max_evaluations": BUDGET}), {"stopped_early", "wall_clock_termination"}, "unavailable"),
     ],
-    ids=["n_gen", "max_time", "max_time-cap"],
+    ids=["n_gen", "hv", "max_time", "max_time-cap"],
 )
 def test_a_callback_is_the_reason_with_every_termination(termination: Any, codes: set[str], level: str, tmp_path: Path) -> None:
     stored = vamos.save_result(_optimize(termination=termination, live_viz=_StopAt(60)), tmp_path / "run")
