@@ -30,6 +30,9 @@ if TYPE_CHECKING:
 
 FloatArray = NDArray[np.float64]
 
+# Moves of the swarm in a row without any particle inside the bounds. Runs from a random start need a few tens at most.
+_LONGEST_FLIGHT = 100
+
 
 def constriction(c1: float, c2: float) -> float:
     """The factor of Clerc and Kennedy that keeps the swarm from exploding, for ``c1 + c2 > 4``: 0.72984 for 2.05 and 2.05."""
@@ -71,6 +74,7 @@ class PSO(SingleObjectiveAlgorithm[PSOState]):
     Each particle keeps its velocity, multiplied by the constriction factor, and is attracted by the best position it has
     found and by the best one of its neighbours. Every generation moves the whole swarm and evaluates, as one batch, the
     particles within the bounds; the others keep flying, without an evaluation, until the attraction brings them back.
+    When the whole swarm has been outside for 100 moves in a row, every particle lands on the bounds that it has passed.
     Constraints follow the feasibility rule. The result is the best position of the swarm.
 
     ``config`` is what ``PSOConfig.to_dict()`` builds.
@@ -116,12 +120,17 @@ class PSO(SingleObjectiveAlgorithm[PSOState]):
         )
 
     def _propose(self, st: PSOState) -> NDArray[Any]:
-        # The best particle of a neighbourhood converges to its own best position, so some particle always comes back.
-        while True:
+        for _ in range(_LONGEST_FLIGHT):
             self._move(st)
             st.inside = np.flatnonzero(((st.position >= st.xl) & (st.position <= st.xu)).all(axis=1))
             if st.inside.size:
                 return st.position[st.inside]
+        # Around a best position on the bounds of many variables, a particle is outside in some of them at almost every
+        # move, so none might ever come back.
+        landed = np.clip(st.position, st.xl, st.xu)
+        st.velocity = np.where(landed == st.position, st.velocity, 0.0)
+        st.position, st.inside = landed, np.arange(st.pop_size)
+        return st.position
 
     def _move(self, st: PSOState) -> None:
         """One step of the swarm: equations 5 and 2 of the standard, with an independent random number for every variable."""
