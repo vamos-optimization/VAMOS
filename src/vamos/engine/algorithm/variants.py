@@ -114,7 +114,7 @@ VARIANT_TO_CANONICAL: dict[str, str] = {
 
 # From the catalogue, so that every algorithm that ``--algorithm both`` chooses for a permutation problem can run it.
 PERMUTATION_COMPATIBLE_ALGORITHMS: set[str] = {
-    name for name in ENABLED_ALGORITHMS if "permutation" in ALGORITHM_ENCODINGS.get(name, ("permutation",))
+    name for name in ENABLED_ALGORITHMS if name not in ALGORITHM_ENCODINGS or "permutation" in ALGORITHM_ENCODINGS[name]
 }
 
 
