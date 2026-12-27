@@ -153,7 +153,7 @@ algorithm with the required constraint support in the [matrix](algorithms.md).
 | `cec2009_cf6`, `cec2009_cf7` | 10 | 2 | 2 | Fixed M; n ≥ 4 | [CEC2009][cec2009-cf] | 2D, each |
 | `cec2009_cf8`–`cec2009_cf10` | 10 | 3 | 1 | Fixed M; n ≥ 5 | [CEC2009][cec2009-cf] | 3D, each |
 | `c1dtlz1` | 12 | 3 | 1 | Configurable M; n remains 12 unless supplied | [C-DTLZ][constrained] | 2D and 3D |
-| `c1dtlz3` | 12 | 3 | 1 | Default radius `r = 9` at M = 3; varies with M | [C-DTLZ][constrained] | 2D and 3D |
+| `c1dtlz3` | 12 | 3 | 1 | Default radius `r = 9` below M = 5, `r = 12.5` below M = 10 and `r = 15` from there | [C-DTLZ][constrained] | 2D and 3D |
 | `c2dtlz2` | 12 | 3 | 1 | Default radius `r = 0.4` at M = 3 and `r = 0.5` otherwise | [C-DTLZ][constrained] | 2D and 3D |
 | `c3dtlz1` | 12 | 3 | M | Configurable M | [C-DTLZ][constrained] | 2D and 3D |
 | `c3dtlz4` | 12 | 3 | M | Configurable M; DTLZ4's `alpha = 100` | [C-DTLZ][constrained] | 2D and 3D |
@@ -235,6 +235,16 @@ otherwise. VAMOS 1.2.0 and earlier used `r = 0.2` with two objectives. With
 `r = 0.5` the whole of the unconstrained front, the quarter of the unit circle,
 is feasible, and the packaged two-objective front is that quarter circle instead
 of the three arcs that `r = 0.2` left. Pass `r=0.2` to keep the former problem.
+
+**Development after 1.6.0:** C1-DTLZ3 has the radius of Jain and Deb (2014) with
+10 objectives too. They set `r` to 9, 12.5, 12.5, 15 and 15 with 3, 5, 8, 10 and
+15 objectives; a number between two of these takes the radius of the lower one.
+VAMOS 1.6.0 and earlier used `r = 12.5` with 10, 11 and 12 objectives. The
+infeasible shell between norms 4 and `r` was therefore narrower and the problem
+somewhat easier, so results with 10 to 12 objectives are not comparable across
+the two versions. The front, at norm 1, does not change.
+`CDTLZProblem("c1dtlz3", n_var=19, n_obj=10, r=12.5)`, in
+`vamos.foundation.problem.constrained_many`, is the former problem.
 
 **VAMOS 1.2.0:** the classic constrained problems follow jMetal's
 classes of the same names, bounds and constraint scaling included. The front
