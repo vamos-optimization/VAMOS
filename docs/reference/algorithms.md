@@ -696,6 +696,13 @@ NSGA-II, IBEA and SMPSO rejected `"1/N"`; MOEA/D and the binary, integer and
 permutation builders replaced an unreadable string such as `"0,5"` with
 `1/n` and clipped numbers to [0, 1]; and `prob_factor` made NSGA-II fail.
 
+**Development after 1.6.0:** the second child of the alternating-edges
+crossover, `crossover("aex")`, follows the same rule as the first with the
+parents swapped: it starts at the first item of the second parent and takes its
+successor there first. In VAMOS 1.6.0 and earlier both children started from the
+first parent, so they differed only where a random item was needed. Runs with
+AEX follow a different trajectory.
+
 **VAMOS 1.2.0:** the typed configurations check their values
 whenever they are built (`builder().build()`, `from_dict()` or the
 constructor) and raise `ConfigurationError`, a `ValueError`, before anything
