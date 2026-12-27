@@ -294,6 +294,13 @@ def _generate_class(
     )
 
 
+def _smallest_budget(n_var: int, n_obj: int) -> int:
+    """The population of the generated script, which does not run with a smaller budget."""
+    from vamos.experiment.auto import _compute_pop_size
+
+    return _compute_pop_size(n_var, n_obj)
+
+
 # ---------------------------------------------------------------------------
 # CLI entry-point
 # ---------------------------------------------------------------------------
@@ -368,10 +375,13 @@ def run_create_problem(argv: Sequence[str] | None = None) -> None:
     else:
         bounds = [(0.0, 1.0)] * n_var
 
+    smallest_budget = _smallest_budget(n_var, n_obj)
     if args.budget is not None:
         budget = args.budget
+        if budget < smallest_budget:
+            parser.error(f"--budget must be at least {smallest_budget}, the population that optimize uses for this problem; got {budget}.")
     elif interactive:
-        budget = _prompt_int("Evaluation budget (more = better results, slower)", 5000, min_value=100)
+        budget = _prompt_int("Evaluation budget (more = better results, slower)", 5000, min_value=max(100, smallest_budget))
     else:
         budget = 5000
 
