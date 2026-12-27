@@ -20,9 +20,6 @@ from .single_objective import SingleObjectiveAlgorithm, SingleObjectiveState
 if TYPE_CHECKING:
     from vamos.foundation.problem.types import ProblemProtocol
 
-# Evaluations between two checks of the stop conditions inside a search by moves.
-SLICE = 65536
-
 
 @dataclass
 class TrajectoryState(SingleObjectiveState):
@@ -86,4 +83,4 @@ class TrajectoryAlgorithm(SingleObjectiveAlgorithm[TrajectoryStateT]):
         }
 
 
-__all__ = ["SLICE", "TrajectoryAlgorithm", "TrajectoryState"]
+__all__ = ["TrajectoryAlgorithm", "TrajectoryState"]

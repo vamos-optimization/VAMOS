@@ -74,7 +74,7 @@ print(result.meta["stopped_by"], result.data["evaluations"])
 
 - `target` and `stagnation` need one objective. The others combine with any number of objectives.
 - One of `max_evaluations`, `n_gen` and `max_time` is required, so that the run always ends.
-- The target, the stagnation and the time are checked after each generation, so the run ends with the generation that met them. ILS also checks them inside a generation, which is a whole descent. The incumbent and the trace still give the exact evaluation.
+- The target, the stagnation and the time are checked after each generation, so the run ends with the generation that met them. ILS and SA also check them inside a generation, which is a whole descent or temperature. The incumbent and the trace still give the exact evaluation.
 - `result.meta["stopped_by"]` names the criterion that stopped the run, or `callback` when your live callback did. The saved run keeps it in `outcome.termination_reason`.
 
 A run without `max_time` is as reproducible as one with a fixed budget.
