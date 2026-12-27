@@ -1,8 +1,7 @@
 name: CI
 
+# No push trigger: main only changes through the merge queue, which has already run this workflow on the same commit.
 on:
-  push:
-    branches: [main, master]
   pull_request:
     branches: [main, master]
   merge_group:
@@ -23,7 +22,7 @@ jobs:
   typing:
     runs-on: ubuntu-latest
     env:
-      VAMOS_TYPECHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+      VAMOS_TYPECHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,8 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Only the merge queue tests Windows. Pull requests and pushes to main test Linux, to save runners:
-        # a push to main is a commit that the merge queue has already tested on both systems.
+        # Only the merge queue tests Windows; pull requests test Linux, to save runners.
         # macOS has its own weekly workflow, macos-tests.yml: its runners are scarce and held the merge queue.
         os: ${{ fromJSON(github.event_name == 'merge_group' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
         # Keep this list and the Python classifiers in pyproject.toml identical.
