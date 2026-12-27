@@ -242,9 +242,8 @@ of the three arcs that `r = 0.2` left. Pass `r=0.2` to keep the former problem.
 VAMOS 1.6.0 and earlier used `r = 12.5` with 10, 11 and 12 objectives. The
 infeasible shell between norms 4 and `r` was therefore narrower and the problem
 somewhat easier, so results with 10 to 12 objectives are not comparable across
-the two versions. The front, at norm 1, does not change.
-`CDTLZProblem("c1dtlz3", n_var=19, n_obj=10, r=12.5)`, in
-`vamos.foundation.problem.constrained_many`, is the former problem.
+the two versions. The front, at norm 1, does not change. The former problem has
+no public option: use VAMOS 1.6.0 to repeat those runs.
 
 **VAMOS 1.2.0:** the classic constrained problems follow jMetal's
 classes of the same names, bounds and constraint scaling included. The front
