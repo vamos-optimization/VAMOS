@@ -100,6 +100,14 @@ def _check_config_choices(parser: SpecArgumentParser, args: argparse.Namespace, 
                 _check_choice(parser, action, overrides[action.dest], f"problems.{problem}.{action.dest}")
 
 
+def _given_options(parser: argparse.ArgumentParser, argv: Sequence[str]) -> frozenset[str]:
+    """Destinations of the options present in ``argv``, also when they repeat their default."""
+    # argparse leaves a destination that the namespace already has, so only the options present replace the mark.
+    not_given = object()
+    marked = argparse.Namespace(**{action.dest: not_given for action in parser._actions})
+    return frozenset(dest for dest, value in vars(parser.parse_args(argv, marked)).items() if value is not not_given)
+
+
 # Config-file aware parser.
 def parse_args(default_config: ExperimentConfig, argv: Sequence[str] | None = None) -> argparse.Namespace:
     """Parse and finalize the arguments of a standard ``vamos`` run.
@@ -139,6 +147,7 @@ def parse_args(default_config: ExperimentConfig, argv: Sequence[str] | None = No
         args,
         spec_defaults=spec_defaults,
         config_path=getattr(pre_args, "config", None),
+        given=_given_options(parser, remaining),
     )
 
 

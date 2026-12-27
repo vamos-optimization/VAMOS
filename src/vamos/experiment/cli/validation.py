@@ -2,13 +2,19 @@ from __future__ import annotations
 
 import argparse
 import logging
+from collections.abc import Collection
 
 from vamos.engine.algorithm.catalog import INTERNAL_POPULATION_STARTS, WEIGHT_VECTOR_POPULATIONS, initial_evaluations
 from vamos.engine.archive import ExternalArchiveConfig
-from vamos.engine.config.variation import merge_variation_overrides
 from vamos.foundation.problem.resolver import resolve_problem_selections, resolve_reference_front_path
 
-from .common import _collect_generic_variation, _collect_moead_variation, _normalize_operator_args, collect_nsgaii_variation_args
+from .common import (
+    _collect_generic_variation,
+    _collect_moead_variation,
+    _normalize_operator_args,
+    collect_nsgaii_variation_args,
+    with_defaults_block,
+)
 from .types import SpecDefaults
 
 # Algorithm-specific options: the destination prefix of each algorithm's variation flags, and the
@@ -118,26 +124,19 @@ def _validate_budget_covers_initial_population(parser: argparse.ArgumentParser, 
         parser.error("--max-evaluations must be greater than or equal to --population-size.")
 
 
-def _with_defaults_block(collected: dict[str, object] | None, defaults: dict[str, object], name: str) -> dict[str, object] | None:
-    """The config's ``defaults.<name>`` block with the operators the command line resolved on top.
-
-    The command-line options take their defaults from the block's crossover and mutation; its
-    other fields reach the algorithm from here.
-    """
-    block = defaults.get(name)
-    if not isinstance(block, dict) or not block:
-        return collected
-    return dict(merge_variation_overrides(block, collected))
-
-
 def finalize_args(
     parser: argparse.ArgumentParser,
     args: argparse.Namespace,
     *,
     spec_defaults: SpecDefaults,
     config_path: str | None,
+    given: Collection[str] = (),
 ) -> argparse.Namespace:
-    """Normalize and validate parsed CLI arguments."""
+    """Normalize and validate parsed CLI arguments.
+
+    ``given`` holds the destinations of the options present on the command line; the others took
+    their value from the config file or from their default.
+    """
     args.config_path = config_path
     args.config_spec = spec_defaults.spec
     args.problem_overrides = spec_defaults.problem_overrides
@@ -195,15 +194,15 @@ def finalize_args(
         parser.error("--hv-reference-front requires --hv-threshold to be set.")
 
     defaults = spec_defaults.experiment_defaults
-    args.nsgaii_variation = _with_defaults_block(collect_nsgaii_variation_args(args), defaults, "nsgaii")
-    args.moead_variation = _with_defaults_block(_collect_moead_variation(args), defaults, "moead")
-    args.smsemoa_variation = _with_defaults_block(_collect_generic_variation(args, "smsemoa"), defaults, "smsemoa")
-    args.nsgaiii_variation = _with_defaults_block(_collect_generic_variation(args, "nsgaiii"), defaults, "nsgaiii")
+    args.nsgaii_variation = with_defaults_block(collect_nsgaii_variation_args(args), defaults, "nsgaii", given)
+    args.moead_variation = with_defaults_block(_collect_moead_variation(args), defaults, "moead", given)
+    args.smsemoa_variation = with_defaults_block(_collect_generic_variation(args, "smsemoa"), defaults, "smsemoa", given)
+    args.nsgaiii_variation = with_defaults_block(_collect_generic_variation(args, "nsgaiii"), defaults, "nsgaiii", given)
     args.spea2_variation = defaults.get("spea2", {})
     args.ibea_variation = defaults.get("ibea", {})
     args.smpso_variation = defaults.get("smpso", {})
-    args.agemoea_variation = _with_defaults_block(_collect_generic_variation(args, "agemoea"), defaults, "agemoea")
-    args.rvea_variation = _with_defaults_block(_collect_generic_variation(args, "rvea"), defaults, "rvea")
+    args.agemoea_variation = with_defaults_block(_collect_generic_variation(args, "agemoea"), defaults, "agemoea", given)
+    args.rvea_variation = with_defaults_block(_collect_generic_variation(args, "rvea"), defaults, "rvea", given)
     args.ccmo_variation = defaults.get("ccmo", {})
     args.ctaea_variation = defaults.get("ctaea", {})
     args.top_variation = defaults.get("top", {})
