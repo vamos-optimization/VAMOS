@@ -406,6 +406,10 @@ keep a grandchild such as `x_eta` (active when `x_kind == 'b'`) while its
 grandparent `use_x` was false, in spaces with conditions on the direct parent
 only. The built-in spaces were not affected.
 
+**Development after 1.6.0:** the model-based sampler learns `Boolean` parameters
+as it learns `Categorical` ones, and a neighbour of an elite changes them as often.
+VAMOS 1.6.0 and earlier drew them at random or left them as the elite had them.
+
 **VAMOS 1.3.0:** the SMS-EMOA spaces choose the mating selection,
 `random` or `tournament`, with `selection_pressure` only for a tournament, and
 the offset of the reference point, `reference_point_offset` in [0.1, 2.0].
