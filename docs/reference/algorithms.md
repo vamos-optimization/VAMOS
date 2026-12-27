@@ -730,7 +730,14 @@ aggregation typo failed only after the initial population was evaluated.
   NSGA-II and IBEA, except in PAES, which always mutates. In VAMOS 1.6.0 and
   earlier, AGE-MOEA, RVEA, CCMO, C-TAEA, CMOEA-MS, PESA-II and PAES ran such a
   mutation with probability 0: it never changed a solution. To repeat one of
-  those runs, set `prob=0.0`. On real problems nothing changes.
+  those runs, set `prob=0.0`.
+- On real problems, a mutation without `prob`, such as `.mutation("pm", eta=20)`,
+  uses `1/n` too. In VAMOS 1.6.0 and earlier, AGE-MOEA, RVEA, CCMO, C-TAEA,
+  CMOEA-MS, PESA-II, PAES, PPS and ToP used 0.1 whatever the number of variables,
+  three times `1/n` with 30 of them, and the other algorithms `1/n`. Runs of those
+  nine that state no probability therefore give other results now; set `prob=0.1`
+  to repeat the earlier ones. Runs that state one, and those of every `default()`
+  with the number of variables, which states `1/n`, do not change.
 - `mutation("pm", prob_factor=2.0)` sets the probability to `2 / n_var`. In
   VAMOS 1.6.0 and earlier it did so only in NSGA-II, IBEA and SMPSO. The other
   algorithms failed when they built the operator, or, on discrete and mixed

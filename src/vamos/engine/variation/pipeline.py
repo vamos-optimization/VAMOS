@@ -62,7 +62,7 @@ class VariationPipeline:
         # Operators receive numeric probabilities: "k/n" expressions are resolved here.
         cross_params = _with_resolved_prob(cross_params, n_var)
         if self.encoding == "real":
-            # Without a probability, a real mutation keeps the default of its operator.
+            # The probability may also come as `prob_mutation`, so the strategy sets the default one.
             mut_params = _with_resolved_prob(apply_mutation_prob_factor(mut_params, n_var, None), n_var)
         else:
             mut_params = prepare_mutation_params(mut_params, self.encoding, n_var)
