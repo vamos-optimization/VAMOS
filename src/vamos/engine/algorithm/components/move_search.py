@@ -33,6 +33,8 @@ IntArray = NDArray[np.int64]
 _DRIFT = 1e-7
 # A change of the objective below this fraction of it may be the rounding of its increments.
 _ROUNDING = 1e-12
+# Moves evaluated in the loop between two checks of the stop conditions of a run: some milliseconds.
+_STOP_INTERVAL = 65536
 
 
 @dataclass(frozen=True)
@@ -102,6 +104,14 @@ class MoveSearch:
         self._best_x = np.zeros(int(problem.n_var), dtype=np.int64)
         self._log_at = np.zeros(slice_size, dtype=np.int64)
         self._log_f = np.zeros(slice_size)
+
+    @property
+    def stop_interval(self) -> int:
+        """The evaluations that a run makes between two checks of its stop conditions.
+
+        Without an incremental objective, each evaluation is a whole solution, which may take any time.
+        """
+        return 1 if self._loop is None else _STOP_INTERVAL
 
     @property
     def x(self) -> IntArray:

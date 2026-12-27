@@ -16,7 +16,7 @@ from numpy.typing import NDArray
 from vamos.engine.algorithm.components.hooks import live_should_stop
 from vamos.engine.algorithm.components.local_search import LocalSearch
 from vamos.engine.algorithm.components.move_search import Solution
-from vamos.engine.algorithm.components.trajectory import SLICE, TrajectoryAlgorithm, TrajectoryState
+from vamos.engine.algorithm.components.trajectory import TrajectoryAlgorithm, TrajectoryState
 from vamos.engine.algorithm.config.ils import ILSConfig
 
 from .perturbation import perturb
@@ -63,9 +63,11 @@ class ILS(TrajectoryAlgorithm[ILSState]):
     name: ClassVar[str] = "ils"
 
     def __init__(self, config: dict[str, Any], kernel: KernelBackend | None = None) -> None:
-        super().__init__(ILSConfig.from_dict(dict(config)).to_dict(), kernel)
+        self._config = ILSConfig.from_dict(dict(config))
+        super().__init__(self._config.to_dict(), kernel)
 
     def _first_state(self, problem: ProblemProtocol, rng: np.random.Generator, budget: int) -> ILSState:
+        self.cfg = self._config.for_problem(problem).to_dict()
         search = LocalSearch(
             problem,
             self.cfg["neighborhood"],
@@ -81,7 +83,7 @@ class ILS(TrajectoryAlgorithm[ILSState]):
         st, search = self._running()
         if search.at_optimum:
             return super()._step(problem)
-        st.n_eval += search.run(min(SLICE, st.max_evals - st.n_eval))
+        st.n_eval += search.run(min(search.stop_interval, st.max_evals - st.n_eval))
         return self._finish_iteration(st) if search.at_optimum else live_should_stop(self._live_cb)
 
     def _propose(self, st: ILSState) -> NDArray[Any]:

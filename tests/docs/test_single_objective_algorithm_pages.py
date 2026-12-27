@@ -37,8 +37,8 @@ def test_the_example_prints_what_the_page_says(name: str) -> None:
         ("de", DEConfig.default()),
         ("shade", SHADEConfig.default()),
         ("lshade", LSHADEConfig.default(n_var=30)),
-        ("ils", ILSConfig.default()),
-        ("sa", SAConfig.default()),
+        ("ils", ILSConfig("two_opt")),
+        ("sa", SAConfig("two_opt")),
     ],
 )
 def test_the_builder_gives_the_default_configuration(name: str, default: object) -> None:
