@@ -390,8 +390,10 @@ def test_hv_target_is_measured_on_the_rows_the_result_reports() -> None:
 
     # The non-dominated result keeps the feasible row only: HV 1 < 2, so the target is not reached.
     assert hv_target_reached(_hv_state()) is False
-    # A population result reports the infeasible row too: HV 4 >= 2.
-    assert hv_target_reached(_hv_state(result_mode="population")) is True
+    # A population result reports the infeasible row too, but only feasible rows have a hypervolume.
+    assert hv_target_reached(_hv_state(result_mode="population")) is False
+    # Without constraints, every row counts: HV 4 >= 2.
+    assert hv_target_reached(_hv_state(result_mode="population", G=None)) is True
     # With result_mode="population" an external archive is not the result, so its HV does not count.
     archive_only = _Archive(np.array([[0.0, 0.0]]))
     population_result = _hv_state(result_mode="population", F=np.array([[1.5, 1.5]]), G=None, archive_manager=archive_only)
