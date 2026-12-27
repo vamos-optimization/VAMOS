@@ -388,6 +388,15 @@ ten times larger with nine runs per sample. VAMOS 1.1.0 used the exact test's
 bound for every run count, so with more runs the warning could be missing. The
 LaTeX comparison caption escapes the pivot's name.
 
+**Development after 1.6.0:** that warning applies the chosen
+correction to the smallest p-values that the run counts allow, and shows both.
+VAMOS 1.6.0 and earlier divided the significance level by the number of
+comparisons, which is right for Holm but not for Benjamini-Hochberg: with five
+runs per algorithm and ten comparisons, the page said that no difference could
+be significant and marked the ten as significant. The warning now also appears
+when the smallest p-value equals the significance level, as with three runs
+per algorithm at α = 0.1.
+
 ## Data-only exploration
 
 Explore Results reads `vamos.run-manifest` and StudyManifest artifacts through

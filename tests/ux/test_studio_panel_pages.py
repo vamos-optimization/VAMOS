@@ -696,6 +696,60 @@ def test_smallest_p_value_is_the_smallest_the_rank_sum_test_gives(n1: int, n2: i
     assert all(p >= smallest * (1 - 1e-9) for p in sampled)
 
 
+def _separated_algorithms(sizes: list[int]) -> Any:
+    """Two algorithms whose runs are fully separated on every problem, with ``sizes`` runs each."""
+    from vamos.ux.studio.comparison import HV, ComparisonData
+
+    problems = tuple(f"p{index}" for index in range(len(sizes)))
+    values = {(problem, name): np.arange(size) + 100.0 * (name == "B") for problem, size in zip(problems, sizes) for name in ("A", "B")}
+    return ComparisonData(Path("study"), problems, ("A", "B"), (), {HV: values})
+
+
+@pytest.mark.parametrize(
+    ("sizes", "correction", "alpha", "significant"),
+    [
+        # Five runs against five give 2 / C(10, 5) = 0.0079 at best.
+        ([5] * 10, "none", 0.05, 10),
+        ([5] * 10, "holm", 0.05, 0),
+        ([5] * 6, "holm", 0.05, 6),
+        ([5] * 10, "bh", 0.05, 10),
+        ([5] * 10, "bh", 0.01, 10),
+        # A single problem with enough runs is not enough for nine others: 10 x 0.0079 = 0.079.
+        ([5, *[3] * 9], "bh", 0.05, 0),
+        ([5, *[3] * 9], "bh", 0.1, 1),
+        # Three runs against three give 0.1 at best, and a p-value equal to the level is not significant.
+        ([3], "none", 0.1, 0),
+        ([3] * 4, "bh", 0.1, 0),
+        ([4] * 4, "bh", 0.05, 4),
+        ([4] * 4, "bh", 0.01, 0),
+    ],
+)
+def test_the_page_says_that_nothing_can_be_significant_only_when_that_is_so(
+    sizes: list[int], correction: str, alpha: float, significant: int
+) -> None:
+    from vamos.ux.panel.pages import compare
+    from vamos.ux.studio.comparison import HV
+
+    state = compare.CompareState()
+    state.data, state.indicator, state.pivot = _separated_algorithms(sizes), HV, "A"
+    state.correction, state.alpha = correction, alpha
+
+    assert sum(item.verdict == "+" for item in state.comparisons()) == significant
+    assert ("no per-problem difference can be significant" in state.power_warning()) == (significant == 0)
+
+
+def test_the_warning_gives_the_smallest_p_value_before_and_after_the_correction() -> None:
+    from vamos.ux.panel.pages import compare
+    from vamos.ux.studio.comparison import HV
+
+    state = compare.CompareState()
+    state.data, state.indicator, state.pivot = _separated_algorithms([5] * 10), HV, "A"
+
+    assert "smallest possible p-value is 0.0079 (0.079 after the correction) for runs without ties, not below 0.05" in state.power_warning()
+    state.correction, state.alpha, state.data = "none", 0.01, _separated_algorithms([4] * 2)
+    assert "smallest possible p-value is 0.029 for runs without ties, not below 0.01" in state.power_warning()
+
+
 def test_study_search_runs_off_the_event_loop(tmp_path: Path) -> None:
     from types import SimpleNamespace
 
