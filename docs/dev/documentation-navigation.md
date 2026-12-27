@@ -67,6 +67,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [algorithms/smpso.md](../algorithms/smpso.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/smsemoa.md](../algorithms/smsemoa.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/spea2.md](../algorithms/spea2.md) | Tutorial | Tutorials → Algorithms | Add |
+| [algorithms/tabu.md](../algorithms/tabu.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/top.md](../algorithms/top.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/vns.md](../algorithms/vns.md) | Tutorial | Tutorials → Algorithms | Add |
 | [dev/coverage-tutorials.md](coverage-tutorials.md) | Development | Developer → Maintainers | Add |
@@ -212,6 +213,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [reference/api/algorithms/smpso.md](../reference/api/algorithms/smpso.md) | Reference | Reference → API Reference → Algorithm configuration → SMPSO | Keep |
 | [reference/api/algorithms/smsemoa.md](../reference/api/algorithms/smsemoa.md) | Reference | Reference → API Reference → Algorithm configuration → SMS-EMOA | Keep |
 | [reference/api/algorithms/spea2.md](../reference/api/algorithms/spea2.md) | Reference | Reference → API Reference → Algorithm configuration → SPEA2 | Keep |
+| [reference/api/algorithms/tabu.md](../reference/api/algorithms/tabu.md) | Reference | Reference → API Reference → Algorithm configuration → Tabu search | Add |
 | [reference/api/algorithms/top.md](../reference/api/algorithms/top.md) | Reference | Reference → API Reference → Algorithm configuration → ToP | Add |
 | [reference/api/algorithms/vns.md](../reference/api/algorithms/vns.md) | Reference | Reference → API Reference → Algorithm configuration → VNS | Add |
 | [reference/api/discovery.md](../reference/api/discovery.md) | Reference | Reference → API Reference → Discovery | Keep |

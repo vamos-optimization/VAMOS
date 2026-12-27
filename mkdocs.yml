@@ -118,6 +118,7 @@ nav:
       - ILS (one objective): algorithms/ils.md
       - SA (one objective): algorithms/sa.md
       - VNS (one objective): algorithms/vns.md
+      - Tabu search (one objective): algorithms/tabu.md
     - Representations and applications:
       - Coverage Setup: tutorials/coverage-setup.md
       - Decision Representations: tutorials/encodings.md
@@ -179,6 +180,7 @@ nav:
         - ILS: reference/api/algorithms/ils.md
         - SA: reference/api/algorithms/sa.md
         - VNS: reference/api/algorithms/vns.md
+        - Tabu search: reference/api/algorithms/tabu.md
       - Run artifacts:
         - Save, load, and replay: reference/api/runs.md
         - Stored runs and reports: reference/api/run-models.md

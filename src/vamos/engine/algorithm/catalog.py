@@ -31,6 +31,7 @@ ENABLED_ALGORITHMS = (
     "ils",
     "sa",
     "vns",
+    "tabu",
 )
 
 OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
@@ -78,10 +79,11 @@ ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "ils": {"pop_size": 1, "n_obj": 1},
     "sa": {"pop_size": 1, "n_obj": 1},
     "vns": {"pop_size": 1, "n_obj": 1},
+    "tabu": {"pop_size": 1, "n_obj": 1},
 }
 
 # The largest number of objectives of the algorithms that have one; the others take any number from their minimum up.
-ALGORITHM_MAX_OBJECTIVES: dict[str, int] = {"de": 1, "shade": 1, "lshade": 1, "ils": 1, "sa": 1, "vns": 1}
+ALGORITHM_MAX_OBJECTIVES: dict[str, int] = {"de": 1, "shade": 1, "lshade": 1, "ils": 1, "sa": 1, "vns": 1, "tabu": 1}
 
 # The encodings of the algorithms that take only some; the others have operators for every encoding.
 ALGORITHM_ENCODINGS: dict[str, tuple[str, ...]] = {
@@ -95,10 +97,11 @@ ALGORITHM_ENCODINGS: dict[str, tuple[str, ...]] = {
     "ils": ("permutation", "binary"),
     "sa": ("permutation", "binary"),
     "vns": ("permutation", "binary"),
+    "tabu": ("permutation", "binary"),
 }
 
 # Built-in algorithms without a population: they follow one solution, and their configuration has no pop_size.
-POPULATION_FREE_ALGORITHMS: tuple[str, ...] = ("ils", "sa", "vns")
+POPULATION_FREE_ALGORITHMS: tuple[str, ...] = ("ils", "sa", "vns", "tabu")
 
 # Built-in algorithms that evaluate several populations of pop_size before their first
 # generation: CCMO initializes its two populations.
@@ -140,6 +143,7 @@ _LABELS = {
     "ils": "ILS",
     "sa": "SA",
     "vns": "VNS",
+    "tabu": "Tabu search",
 }
 
 

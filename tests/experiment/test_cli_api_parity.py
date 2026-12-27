@@ -30,7 +30,15 @@ SEED = 3
 POPULATIONS = {"zdt1": 40, "dtlz2": 91, "sphere": 40, "tsp_kroa100": 40}
 ALGORITHMS = sorted(vamos.algorithms.available_algorithms())
 # The algorithms for one objective have a problem of their encoding.
-ONE_OBJECTIVE = {"de": "sphere", "shade": "sphere", "lshade": "sphere", "ils": "tsp_kroa100", "sa": "tsp_kroa100", "vns": "tsp_kroa100"}
+ONE_OBJECTIVE = {
+    "de": "sphere",
+    "shade": "sphere",
+    "lshade": "sphere",
+    "ils": "tsp_kroa100",
+    "sa": "tsp_kroa100",
+    "vns": "tsp_kroa100",
+    "tabu": "tsp_kroa100",
+}
 CASES = [(name, problem) for name in ALGORITHMS for problem in ((ONE_OBJECTIVE[name],) if name in ONE_OBJECTIVE else ("dtlz2", "zdt1"))]
 
 # A value that depends on the problem, such as a lattice's divisions, or on the installation.
@@ -53,6 +61,7 @@ KNOWN_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
     "ils": {},
     "sa": {},
     "vns": {},
+    "tabu": {},
     # SMS-EMOA's command line leaves out the reference point vector that optimize records as null.
     "smsemoa": {**_RESULT_MODE, "algorithm.config.reference_point.vector": (ABSENT, None)},
     # VAMOS 1.6.0: both build MOEA/D's weights from the population, the lattice or the Riesz s-energy

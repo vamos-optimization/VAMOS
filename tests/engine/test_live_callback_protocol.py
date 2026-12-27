@@ -16,7 +16,7 @@ import pytest
 
 import vamos
 import vamos.api
-from vamos.algorithms import available_algorithms
+from vamos.algorithms import TabuConfig, available_algorithms
 from vamos.engine.hooks import live_viz as engine_live_viz
 from vamos.ux.visualization import live_viz as ux_live_viz
 
@@ -69,6 +69,7 @@ _OTHER_RUNS: dict[str, dict[str, Any]] = {
     # A descent of ILS or VNS, its generation, takes more than the 4850 moves of a whole neighbourhood.
     "ils": {"problem": "tsp_kroa100", "max_evaluations": 400_000},
     "vns": {"problem": "tsp_kroa100", "max_evaluations": 900_000},
+    "tabu": {"problem": "tsp_kroa100", "algorithm_config": TabuConfig("swap", 1, 2), "max_evaluations": 80_000},
     "sa": {"problem": "tsp_kroa100", "max_evaluations": 30_000},
 }
 

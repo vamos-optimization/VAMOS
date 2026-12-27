@@ -218,5 +218,6 @@ def finalize_args(
     args.ils_variation = defaults.get("ils", {})
     args.sa_variation = defaults.get("sa", {})
     args.vns_variation = defaults.get("vns", {})
+    args.tabu_variation = defaults.get("tabu", {})
 
     return args

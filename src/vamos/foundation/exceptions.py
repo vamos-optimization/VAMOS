@@ -87,6 +87,7 @@ class InvalidAlgorithmError(ConfigurationError):
             "ils",
             "sa",
             "vns",
+            "tabu",
             "lshade",
             "moead",
             "nsgaii",

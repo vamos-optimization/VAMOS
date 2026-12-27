@@ -31,6 +31,7 @@ from vamos.engine.algorithm.config import (
     SMPSOConfig,
     SMSEMOAConfig,
     SPEA2Config,
+    TabuConfig,
     ToPConfig,
     VNSConfig,
 )
@@ -77,6 +78,7 @@ _ALGORITHM_BLOCKS: dict[str, type] = {
     "ils": ILSConfig,
     "sa": SAConfig,
     "vns": VNSConfig,
+    "tabu": TabuConfig,
 }
 
 _OPERATOR_SPEC_KEYS = ("crossover", "mutation", "selection", "repair", "aggregation")

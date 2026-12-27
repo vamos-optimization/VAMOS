@@ -58,6 +58,7 @@ from vamos.engine.algorithm.config import (
     SMPSOConfig,
     SMSEMOAConfig,
     SPEA2Config,
+    TabuConfig,
     ToPConfig,
     VNSConfig,
 )
@@ -288,6 +289,7 @@ __all__ = [
     "ILSConfig",
     "SAConfig",
     "VNSConfig",
+    "TabuConfig",
     "GenericAlgorithmConfig",
     "ProbabilityExpression",
     "ProbabilityValue",

@@ -27,6 +27,7 @@ from .shade import LSHADEConfig, SHADEConfig
 from .smpso import SMPSOConfig
 from .smsemoa import SMSEMOAConfig
 from .spea2 import SPEA2Config
+from .tabu import TabuConfig
 from .top import ToPConfig
 from .types import AlgorithmConfigProtocol
 from .vns import VNSConfig
@@ -57,6 +58,7 @@ _DEFAULT_FACTORIES: dict[str, Callable[..., AlgorithmConfigProtocol]] = {
     "ils": ILSConfig.default,
     "sa": SAConfig.default,
     "vns": VNSConfig.default,
+    "tabu": TabuConfig.default,
 }
 
 # The built-in algorithm each configuration class configures.
@@ -84,6 +86,7 @@ _CONFIG_ALGORITHMS: dict[type, str] = {
     ILSConfig: "ils",
     SAConfig: "sa",
     VNSConfig: "vns",
+    TabuConfig: "tabu",
 }
 
 

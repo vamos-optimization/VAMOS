@@ -21,6 +21,7 @@ BUILT_IN_ALGORITHMS = (
     "ils",
     "sa",
     "vns",
+    "tabu",
     "lshade",
     "moead",
     "nsgaii",

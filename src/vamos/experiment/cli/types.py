@@ -33,3 +33,4 @@ class SpecDefaults:
     ils_defaults: SpecBlock
     sa_defaults: SpecBlock
     vns_defaults: SpecBlock
+    tabu_defaults: SpecBlock

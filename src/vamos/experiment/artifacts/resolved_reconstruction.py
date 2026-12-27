@@ -29,6 +29,7 @@ from vamos.engine.algorithm.config import (
     SMPSOConfig,
     SMSEMOAConfig,
     SPEA2Config,
+    TabuConfig,
     ToPConfig,
     VNSConfig,
 )
@@ -58,6 +59,7 @@ _CONFIG_TYPES = {
     "ils": ILSConfig,
     "sa": SAConfig,
     "vns": VNSConfig,
+    "tabu": TabuConfig,
     "ctaea": CTAEAConfig,
     "ibea": IBEAConfig,
     "moead": MOEADConfig,

@@ -27,6 +27,7 @@ Choose the configuration class for the algorithm passed to `optimize`. These cla
 | `ils` | [`ILSConfig`](ils.md) (development after 1.6.0; one objective) |
 | `sa` | [`SAConfig`](sa.md) (development after 1.6.0; one objective) |
 | `vns` | [`VNSConfig`](vns.md) (development after 1.6.0; one objective) |
+| `tabu` | [`TabuConfig`](tabu.md) (development after 1.6.0; one objective) |
 
 ## Explicit configuration
 

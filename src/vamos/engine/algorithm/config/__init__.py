@@ -34,6 +34,7 @@ from .shade import LSHADEConfig, SHADEConfig
 from .smpso import SMPSOConfig
 from .smsemoa import SMSEMOAConfig
 from .spea2 import SPEA2Config
+from .tabu import TabuConfig
 from .top import ToPConfig
 from .types import (
     AlgorithmConfigMapping,
@@ -89,6 +90,8 @@ __all__ = [
     "SAConfig",
     # VNS
     "VNSConfig",
+    # Tabu search
+    "TabuConfig",
     # Plugin/custom
     "GenericAlgorithmConfig",
     # Typing helpers

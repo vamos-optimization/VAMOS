@@ -190,6 +190,12 @@ def _build_vns(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None)
     return VNS(dict(cfg), kernel=kernel)
 
 
+def _build_tabu(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) -> AlgorithmLike:
+    from .tabu import Tabu
+
+    return Tabu(dict(cfg), kernel=kernel)
+
+
 def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("nsgaii", _build_nsgaii)
     registry.register("nsgaiii", _build_nsgaiii)
@@ -214,6 +220,7 @@ def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("ils", _build_ils)
     registry.register("sa", _build_sa)
     registry.register("vns", _build_vns)
+    registry.register("tabu", _build_tabu)
 
 
 def get_builtin_algorithm_names() -> tuple[str, ...]:
@@ -229,6 +236,7 @@ def get_builtin_algorithm_names() -> tuple[str, ...]:
         "ils",
         "sa",
         "vns",
+        "tabu",
         "lshade",
         "moead",
         "nsgaii",

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from ...qap import QuadraticAssignmentProblem
 from ...single_objective import SingleObjectiveFunction
 from ...tsp import TourLengthProblem
 from ..common import ProblemFactory, ProblemSpec
@@ -34,6 +35,13 @@ def _tour_factory(dataset: str) -> ProblemFactory:
     return _factory
 
 
+def _taillard_factory(size: int) -> ProblemFactory:
+    def _factory(_n_var: int, _ignored: int | None = None) -> QuadraticAssignmentProblem:
+        return QuadraticAssignmentProblem.taillard(size)
+
+    return _factory
+
+
 SPECS: dict[str, ProblemSpec] = {}
 
 
@@ -62,6 +70,19 @@ def get_specs() -> dict[str, ProblemSpec]:
             encoding="permutation",
             description=f"Shortest tour of TSPLIB's {instance}, with its rounded distances (development after 1.6.0).",
             factory=_tour_factory(instance),
+        )
+    for size in (12, 15, 17, 20, 25, 30):
+        key = f"qap_tai{size}a"
+        SPECS[key] = ProblemSpec(
+            key=key,
+            label=f"QAP tai{size}a",
+            default_n_var=size,
+            default_n_obj=1,
+            allow_n_obj_override=False,
+            fixed_n_var=True,
+            encoding="permutation",
+            description=f"Quadratic assignment, QAPLIB's tai{size}a (development after 1.6.0).",
+            factory=_taillard_factory(size),
         )
     return SPECS
 

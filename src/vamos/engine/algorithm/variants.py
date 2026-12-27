@@ -24,6 +24,7 @@ ALGORITHM_VARIANT_GROUPS: dict[str, set[str]] = {
     "ils": {"ils"},
     "sa": {"sa"},
     "vns": {"vns"},
+    "tabu": {"tabu"},
 }
 
 
@@ -99,6 +100,7 @@ VARIANT_TO_CANONICAL: dict[str, str] = {
     "ils": "ils",
     "sa": "sa",
     "vns": "vns",
+    "tabu": "tabu",
 }
 
 
@@ -119,6 +121,7 @@ PERMUTATION_COMPATIBLE_ALGORITHMS: set[str] = {
     "ils",
     "sa",
     "vns",
+    "tabu",
 }
 
 
