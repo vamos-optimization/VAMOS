@@ -77,13 +77,6 @@ lower bounds.
 
 **VAMOS 1.2.0:** the default real-coded crossover of every algorithm that uses SBX is SBX with probability 0.9, as in Deb et al. (2002), jMetal and pymoo, in `XConfig.default()`, in the CLI and in `build_algorithm`. Each algorithm keeps its distribution index: 20, 30 for NSGA-III and RVEA, and 15 for AGE-MOEA. VAMOS 1.1.0 used probability 1.0 in NSGA-II, NSGA-III, SMS-EMOA, SPEA2, IBEA and RVEA, so their default runs follow a different trajectory now; `.crossover("sbx", prob=1.0, eta=...)` reproduces the earlier setting. MOEA/D (differential evolution by default) and SMPSO are unchanged.
 
-**Development after 1.6.0:** the `displacement` mutation of permutations moves any
-segment, the last item included, and always to another place. In VAMOS 1.6.0 and
-earlier the segment never held the last item, and it could go back to where it
-was: with eight items, 19 % of the mutations changed nothing, and the last item
-moved in 19 % of them against 31 % for the first. Runs with this mutation follow a
-different trajectory now.
-
 Constraints use `G <= 0`, with positive residuals representing violation. Consult the [constraint reference](constraints.md) for residual construction; an accepted `constraint_mode` field alone does not establish constraint enforcement. NSGA-III now uses the same feasibility-first contract in both survival and parent selection.
 
 ### Constraint handling in 1.1.0
@@ -776,6 +769,13 @@ and SPEA2 run the SBX crossover with its own `eta`. VAMOS 1.6.0 ran it with the
 `eta` of the polynomial mutation when the mutation was `pm` or `polynomial`. A
 run with the same `eta` in both, as in the default configurations, does not
 change.
+
+**Development after 1.6.0:** the `displacement` mutation of permutations moves any
+segment, the last item included, and always to another place. In VAMOS 1.6.0 and
+earlier the segment never held the last item, and it could go back to where it
+was: with eight items, 19 % of the mutations changed nothing, and the last item
+moved in 19 % of them against 31 % for the first. Runs with this mutation follow a
+different trajectory now.
 
 For a measured first-call/subsequent-call example, follow [Measure backend performance](../tutorials/measure-performance.md).
 
