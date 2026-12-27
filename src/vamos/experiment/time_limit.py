@@ -11,7 +11,6 @@ from typing import Any
 from vamos.engine.algorithm.components.hooks import live_should_stop
 from vamos.engine.hooks.live_viz import LiveVisualization
 from vamos.foundation.exceptions import ConfigurationError
-from vamos.foundation.observer import RunContext
 
 #: The evaluation budget of a time limit without ``max_evaluations``: no run reaches it.
 UNBOUNDED_EVALUATIONS = 2**62
@@ -43,7 +42,29 @@ def parse_time_limit(value: object) -> tuple[float, int | None]:
     return float(seconds), None if cap is None else int(cap)
 
 
-class TimeLimit:
+class Forwarder:
+    """Pass each call on to the user's callback as the algorithm made it.
+
+    A callback may declare only the arguments that the algorithms pass, such as ``on_end(self, final_F)``.
+    """
+
+    def __init__(self, inner: LiveVisualization | None) -> None:
+        self._inner = inner
+
+    def on_start(self, *args: Any, **kwargs: Any) -> None:
+        if self._inner is not None:
+            self._inner.on_start(*args, **kwargs)
+
+    def on_generation(self, *args: Any, **kwargs: Any) -> None:
+        if self._inner is not None:
+            self._inner.on_generation(*args, **kwargs)
+
+    def on_end(self, *args: Any, **kwargs: Any) -> None:
+        if self._inner is not None:
+            self._inner.on_end(*args, **kwargs)
+
+
+class TimeLimit(Forwarder):
     """A live callback that asks the run to stop once its wall-clock time has passed.
 
     It forwards every call to the user's callback, whose ``should_stop`` is honored first;
@@ -54,21 +75,9 @@ class TimeLimit:
     """
 
     def __init__(self, seconds: float, inner: LiveVisualization | None = None) -> None:
+        super().__init__(inner)
         self._deadline = _clock() + seconds
-        self._inner = inner
         self.reached = False
-
-    def on_start(self, ctx: RunContext | None = None) -> None:
-        if self._inner is not None:
-            self._inner.on_start(ctx)
-
-    def on_generation(self, generation: int, F: Any = None, X: Any = None, stats: dict[str, Any] | None = None) -> None:
-        if self._inner is not None:
-            self._inner.on_generation(generation, F=F, X=X, stats=stats)
-
-    def on_end(self, final_F: Any = None, final_stats: dict[str, Any] | None = None) -> None:
-        if self._inner is not None:
-            self._inner.on_end(final_F=final_F, final_stats=final_stats)
 
     def should_stop(self) -> bool:
         if self._inner is not None and live_should_stop(self._inner):
@@ -78,4 +87,4 @@ class TimeLimit:
         return self.reached
 
 
-__all__ = ["UNBOUNDED_EVALUATIONS", "TimeLimit", "parse_time_limit"]
+__all__ = ["UNBOUNDED_EVALUATIONS", "Forwarder", "TimeLimit", "parse_time_limit"]

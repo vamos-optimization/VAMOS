@@ -47,10 +47,12 @@ ILS evaluates one random solution and descends from it. Each iteration then:
 
 | Option | Values |
 | --- | --- |
-| `neighborhood` | Permutations: `"two_opt"` (default) reverses a part of the tour, `"swap"` exchanges two items and `"insertion"` moves one. Binary variables: `"bit_flip"` changes one bit. |
+| `neighborhood` | Permutations: `"two_opt"` reverses a part of the tour, `"swap"` exchanges two items and `"insertion"` moves one. Binary variables: `"bit_flip"` changes one bit. By default, the moves that [fit the problem](#the-default-moves). |
 | `improvement` | `"first"` (default) makes a move as soon as it improves; `"best"` evaluates the whole neighbourhood and makes its best move. |
-| `perturbation` | Permutations: `"double_bridge"` (default) and `"swap"`, which exchanges two random items `strength` times (3). Binary variables: `"bit_flip"`, which changes `strength` random bits (3). |
+| `perturbation` | Permutations: `"double_bridge"`, the default with `"two_opt"`, and `"swap"`, the default with the other moves, which exchanges two random items `strength` times (3). Binary variables: `"bit_flip"`, which changes `strength` random bits (3). |
 | `acceptance` | `"better"` (default) goes on from the new local optimum when it is better; `"random_walk"` always does. |
+
+This is the default configuration for a tour:
 
 ```python
 from vamos.algorithms import ILSConfig
@@ -58,7 +60,17 @@ from vamos.algorithms import ILSConfig
 config = ILSConfig.builder().neighborhood("two_opt").improvement("first").perturbation("double_bridge").acceptance("better").build()
 ```
 
-The defaults are the ILS that Lourenço, Martin and Stützle describe for the travelling salesman problem, with 2-opt instead of 3-opt. `ILSConfig.default("binary")`, which `optimize` takes for a binary problem, has `bit_flip` moves and perturbations.
+### The default moves
+
+Without a `neighborhood`, ILS takes the moves that fit the problem:
+
+- **For a tour of VAMOS**, 2-opt, with the double bridge. It is the ILS that Lourenço, Martin and Stützle describe for the travelling salesman problem, with 2-opt instead of 3-opt.
+- **For another permutation**, the moves that the problem [evaluates from what they change](../dev/add_problem.md#evaluating-a-move-of-a-local-search), or swaps when it defines none.
+- **For binary variables**, bit flips.
+
+**Choose `"two_opt"` only for closed tours.** It never changes the first item. A tour can start anywhere, so it loses nothing, but in an assignment or a sequence the first item would stay as the random initial solution has it, and the optimum would usually be out of reach. For a tour that your problem evaluates as a whole solution, do choose it: it finds shorter tours than swaps.
+
+`ILSConfig().for_problem(problem)` returns the configuration with the moves and the perturbation that a run would take.
 
 **The double bridge** [2] cuts four edges of the tour, which leaves the parts A, B, C and D, and joins them as A, D, C, B. It reverses nothing, it changes few edges wherever they are, and 2-opt cannot easily undo it. The order A, C, B, D, often given for this move, changes only three edges of a closed tour, since it keeps the one from D to A.
 
@@ -73,9 +85,9 @@ How a move is evaluated depends on the problem:
 - **From what it changes**, when the problem [defines it](../dev/add_problem.md#evaluating-a-move-of-a-local-search), as `tsp_kroa100` and the other tours of one objective do for `two_opt`. The Numba engine compiles the whole descent.
 - **As a whole solution**, one at a time, otherwise. Any problem with one objective works, at the cost of a full evaluation per move.
 
-Both ways give the same run, up to the rounding of the objective. Runs are therefore comparable in evaluations with those of algorithms that evaluate whole solutions, although an evaluation takes much less time here.
+With the same moves and budget, both ways give the same run, up to the rounding of the objective. Runs are therefore comparable in evaluations with those of algorithms that evaluate whole solutions, although an evaluation takes much less time here.
 
-ILS accepts `max_evaluations`, `max_time` and, in combination, `target` and `stagnation`. It rejects `n_gen`: an iteration takes as many evaluations as its descent needs, so a number of iterations is not a budget. `result.data["generation"]` is the number of local optima reached, and a live callback gets the best solution after each one.
+ILS accepts `max_evaluations`, `max_time` and, in combination, `target` and `stagnation`. It rejects `n_gen`: an iteration takes as many evaluations as its descent needs, so a number of iterations is not a budget. `result.data["generation"]` is the number of local optima reached, and a live callback gets the best solution after each one. The time limit, the other criteria and the callback's `should_stop` are also checked inside a descent: after each evaluation of a whole solution, or every 65,536 moves evaluated from what they change.
 
 ## Distance to the published optima
 

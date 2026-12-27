@@ -50,6 +50,10 @@ Define `incremental(neighborhood)` in the problem. It returns an `IncrementalObj
 supports, and `None` for the others. The neighbourhoods are `two_opt`, `swap` and `insertion` for permutations and
 `bit_flip` for binary problems; `vamos.foundation.kernel.local_moves` defines what the positions `(i, j)` of a move mean.
 
+An algorithm whose configuration names no neighbourhood takes the first of them, in that order, that the problem supports,
+and `swap` when a permutation problem supports none. Offer `two_opt` only when the solution is a closed tour: its moves
+never change the first item.
+
 ```python
 from vamos.foundation.problem.incremental import IncrementalObjective
 

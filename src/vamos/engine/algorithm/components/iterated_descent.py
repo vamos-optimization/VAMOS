@@ -15,7 +15,7 @@ from numpy.typing import NDArray
 from .hooks import live_should_stop
 from .local_search import LocalSearch
 from .move_search import FloatArray, IntArray, Solution
-from .trajectory import SLICE, TrajectoryAlgorithm, TrajectoryState
+from .trajectory import TrajectoryAlgorithm, TrajectoryState
 
 if TYPE_CHECKING:
     from vamos.foundation.problem.types import ProblemProtocol
@@ -45,8 +45,12 @@ class IteratedDescent(TrajectoryAlgorithm[StateT]):
     Its configuration has the ``neighborhood`` and the ``improvement`` of the descent.
     """
 
+    #: The configuration as it was given; ``cfg`` has what it leaves to the problem too.
+    _config: Any
+
     def _first_descent(self, problem: ProblemProtocol, rng: np.random.Generator, budget: int) -> dict[str, Any]:
         """The fields of the state of a run that is about to descend from its first solution."""
+        self.cfg = self._config.for_problem(problem).to_dict()
         search = LocalSearch(
             problem,
             self.cfg["neighborhood"],
@@ -70,7 +74,7 @@ class IteratedDescent(TrajectoryAlgorithm[StateT]):
         st, search = self._running()
         if search.at_optimum:
             return super()._step(problem)
-        st.n_eval += search.run(min(SLICE, st.max_evals - st.n_eval))
+        st.n_eval += search.run(min(search.stop_interval, st.max_evals - st.n_eval))
         if not search.at_optimum:
             return live_should_stop(self._live_cb)
         self._accept(st)
