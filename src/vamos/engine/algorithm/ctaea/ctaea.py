@@ -231,7 +231,7 @@ class CTAEA:
 
         ext_cfg = resolve_external_archive(self.cfg, seed=seed)
         CA_X, CA_F, CA_G = X[kept], F[kept], None if G is None else G[kept]
-        archive_X, archive_F, archive_manager = setup_archive(self.kernel, CA_X, CA_F, problem.n_var, problem.n_obj, X.dtype, ext_cfg, CA_G)
+        archive_X, archive_F, archive_manager = setup_archive(self.kernel, X, F, problem.n_var, problem.n_obj, X.dtype, ext_cfg, G)
 
         self._live_cb = live_cb
         self._st = CTAEAState(
@@ -366,7 +366,7 @@ class CTAEA:
 
         st.n_eval += X_off.shape[0]
         if st.archive_manager is not None:
-            record_archive_rows(st, st.X, st.F, st.G)
+            record_archive_rows(st, X_off, F_off, G_off)
         st.pending_offspring = None
         st.generation += 1
         st.hv_reached = st.hv_reached or hv_target_reached(st)

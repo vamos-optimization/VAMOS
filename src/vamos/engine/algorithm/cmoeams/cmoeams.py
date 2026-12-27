@@ -419,7 +419,7 @@ class CMOEAMS:
         st.stage_b_generations += int(st.stage_b)
 
         if st.archive_manager is not None:
-            record_archive_rows(st, st.X, st.F, st.G)
+            record_archive_rows(st, X_off, F_off, G_off)
         st.pending_offspring = None
         st.generation += 1
         st.hv_reached = st.hv_reached or hv_target_reached(st)
