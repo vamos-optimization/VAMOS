@@ -92,7 +92,8 @@ SPEA2. Two kinds of run follow a different trajectory now:
 
 State the probability to repeat them: `.crossover("ox", prob=1.0)`. A stated
 probability means the same as before, and so do the defaults that state one,
-such as PESA-II's 0.7.
+such as PESA-II's 0.7. The tuning spaces `nsgaii_permutation`,
+`ibea_permutation` and `agemoea_permutation` default to 0.9 as well.
 
 Constraints use `G <= 0`, with positive residuals representing violation. Consult the [constraint reference](constraints.md) for residual construction; an accepted `constraint_mode` field alone does not establish constraint enforcement. NSGA-III now uses the same feasibility-first contract in both survival and parent selection.
 
