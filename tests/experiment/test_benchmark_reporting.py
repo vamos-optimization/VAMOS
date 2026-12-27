@@ -394,6 +394,32 @@ def test_latex_cell_with_an_infeasible_run_shows_inf_without_nan(tmp_path: Path)
     assert "nan" not in with_inf
 
 
+def test_latex_tables_escape_the_names_and_nothing_else(tmp_path: Path):
+    pytest.importorskip("pandas")
+    pytest.importorskip("scipy")
+    # Three runs per algorithm cannot reach alpha, so the caption also names the problems.
+    values = {
+        (problem, algorithm): [level + 0.01 * seed for seed in range(3)]
+        for problem in ("cec2009_uf1", "R&D 50%")
+        for level, algorithm in ((0.1, "nsgaii_de"), (0.5, "moead"))
+    }
+    report = _metric_report(tmp_path, "igd_plus", values)
+    report.config.table_caption_prefix = r"\emph{Study 1}: "
+
+    path = report.generate_latex_tables()["igd_plus"]
+    table = path.read_text(encoding="utf-8")
+
+    assert r"\caption{\emph{Study 1}: igd\_plus results for ZDT\_small. igd\_plus: too few runs" in table
+    assert r"on R\&D 50\%, cec2009\_uf1; the smallest" in table
+    assert r"Problem & moead & nsgaii\_de \\" in table
+    assert r"cec2009\_uf1 & 0.510 +/- 0.010 & \textbf{0.110 +/- 0.010} \\" in table
+    assert r"R\&D 50\% & 0.510 +/- 0.010 & \textbf{0.110 +/- 0.010} \\" in table
+    # A label is not typeset: there the names stay as they are.
+    label = r"\label{ZDT_small_igd_plus}"
+    assert label in table
+    assert not re.search(r"(?<!\\)[_%#]", table.replace(label, ""))
+
+
 def test_run_benchmark_suite_returns_traceable_canonical_studies(tmp_path: Path):
     suite = BenchmarkSuite(
         name="tiny",

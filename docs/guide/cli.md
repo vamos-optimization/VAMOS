@@ -629,6 +629,11 @@ infeasible solutions, so its values for constrained problems are not valid.
   `+` if it is significantly better. Runs with the same seed are independent,
   so they are not paired. VAMOS 1.1.0 paired them in a signed-rank test, which
   cannot reach p < 0.05 with five seeds, so its tables carried no marks.
+  **Development after 1.6.0:** the names in the captions, the columns and the
+  rows are escaped, so the tables compile as they are written, with
+  `\usepackage{booktabs}` in the document. In VAMOS 1.6.0 and earlier the `_`
+  of names such as `ZDT_small`, `igd_plus` or `cec2009_uf1` stopped LaTeX with
+  "Missing $ inserted".
 - Few runs cannot show a significant difference: without ties, the smallest
   two-sided p-value of the exact test is 0.1 with three runs per algorithm and
   0.0079 with five. When such a pair cannot reach `alpha`, the table caption
