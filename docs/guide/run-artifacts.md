@@ -210,34 +210,103 @@ failed canonical attempt.
 ### Replayable operators
 
 Replay rebuilds the crossover, mutation, selection, initializer and repair of a
-run only when each has one of the names below. The manifest records the stable
-name, so either spelling of a pair replays the same way. Every other operator,
-such as `blx_alpha`, `pcx`, `gaussian` or `pmx`, is recorded as a component
-that replay cannot rebuild, and `vamos reproduce` refuses the run before
-executing anything.
+run only when each has one of the names below. They are all the operators that
+VAMOS provides, except the two that need something of yours: the `custom`
+initializer, a function, and the `gradient` repair, the functions of the
+constraints. The manifest records the stable name, so every spelling of an
+operator replays the same way. An operator that you register is recorded as a
+component that replay cannot rebuild, and `vamos reproduce` refuses the run
+before executing anything.
+
+**Development after 1.6.0:** the list has every operator. In VAMOS 1.6.0 and
+earlier it had only the default ones: `bitflip`, `clip`,
+`differential_evolution`, `mixed`, `neighborhood`, `order`, `polynomial`,
+`random`, `sbx`, `swap`, `tournament` and `uniform`, with the names `de`, `ox`
+and `pm`. Those versions record any other operator, such as `blx_alpha`, `pmx`
+or `hux`, as unavailable, so their manifests stay out of replay.
 
 | Configuration name | Recorded as |
 | --- | --- |
+| `1point` | `one_point` |
+| `2point` | `two_point` |
+| `aex` | `aex` |
+| `alternating_edges` | `aex` |
+| `arithmetic` | `arithmetic` |
+| `bit_flip` | `bitflip` |
 | `bitflip` | `bitflip` |
+| `blend` | `arithmetic` |
+| `blx_alpha` | `blx_alpha` |
+| `blx_alpha_beta` | `blx_alpha_beta` |
+| `boltzmann` | `boltzmann` |
+| `boundary` | `boundary` |
+| `cauchy` | `cauchy` |
+| `clamp` | `clip` |
 | `clip` | `clip` |
+| `creep` | `creep` |
+| `cx` | `cycle` |
+| `cycle` | `cycle` |
 | `de` | `differential_evolution` |
 | `differential_evolution` | `differential_evolution` |
+| `displacement` | `displacement` |
+| `edge` | `edge` |
+| `edge_recombination` | `edge` |
+| `erx` | `edge` |
+| `fuzzy` | `fuzzy` |
+| `gaussian` | `gaussian` |
+| `halton` | `halton` |
+| `hux` | `hux` |
+| `insert` | `insert` |
+| `inversion` | `inversion` |
+| `laplace` | `laplace` |
+| `levy_flight` | `levy_flight` |
+| `lhs` | `lhs` |
+| `linked_polynomial` | `linked_polynomial` |
+| `midpoint` | `midpoint` |
+| `midpoint_base` | `midpoint` |
 | `mixed` | `mixed` |
 | `neighborhood` | `neighborhood` |
+| `non_uniform` | `non_uniform` |
+| `obl` | `obl` |
+| `one_point` | `one_point` |
+| `opposition` | `obl` |
 | `order` | `order` |
 | `ox` | `order` |
+| `oxd` | `order` |
+| `pcx` | `pcx` |
 | `pm` | `polynomial` |
+| `pmx` | `pmx` |
 | `polynomial` | `polynomial` |
+| `pos` | `position` |
+| `position` | `position` |
+| `position_based` | `position` |
+| `power_law` | `power_law` |
 | `random` | `random` |
+| `random_reset` | `reset` |
+| `ranking` | `ranking` |
+| `reflect` | `reflect` |
+| `resample` | `random` |
+| `reset` | `reset` |
+| `round` | `round` |
 | `sbx` | `sbx` |
+| `scatter` | `scatter` |
+| `scatter_search` | `scatter` |
+| `scramble` | `scramble` |
+| `segment_inversion` | `segment_inversion` |
+| `simplex` | `simplex` |
+| `single_point` | `one_point` |
+| `sobol` | `sobol` |
+| `spx` | `one_point` |
+| `sus` | `sus` |
 | `swap` | `swap` |
 | `tournament` | `tournament` |
+| `two_opt` | `two_opt` |
+| `two_point` | `two_point` |
+| `undx` | `undx` |
 | `uniform` | `uniform` |
-
-These cover the default operators of every built-in algorithm and encoding: SBX
-and polynomial mutation, differential evolution, OX and swap, bit-flip, uniform
-crossover, the mixed operators, tournament or random selection, MOEA/D's
-neighbourhood selection, random initialization and clipping repair.
+| `uniform_reset` | `uniform_reset` |
+| `whole_arithmetic` | `whole_arithmetic` |
+| `wrap` | `wrap` |
+| `wrapping` | `wrap` |
 
 ### Parallel evaluation
 

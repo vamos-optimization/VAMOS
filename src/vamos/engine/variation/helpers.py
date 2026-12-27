@@ -55,6 +55,12 @@ REAL_MUTATION_METHODS: tuple[str, ...] = (*_REAL_MUTATION_KEYS, "pm")
 THREE_PARENT_REAL_CROSSOVERS: tuple[str, ...] = ("pcx", "undx", "simplex", "de")
 """Real crossovers that take three parents per mating group."""
 
+DEFAULT_CROSSOVER_PROB = 0.9
+"""Probability of a crossover whose configuration states none, in every encoding.
+
+``operators/policies`` builds the operators of MOEA/D, NSGA-III, SMS-EMOA and SPEA2 with the same value.
+"""
+
 
 def validate_pairwise_real_operators(
     cross_method: str,

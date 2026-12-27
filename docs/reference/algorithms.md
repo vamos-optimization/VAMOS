@@ -77,6 +77,24 @@ lower bounds.
 
 **VAMOS 1.2.0:** the default real-coded crossover of every algorithm that uses SBX is SBX with probability 0.9, as in Deb et al. (2002), jMetal and pymoo, in `XConfig.default()`, in the CLI and in `build_algorithm`. Each algorithm keeps its distribution index: 20, 30 for NSGA-III and RVEA, and 15 for AGE-MOEA. VAMOS 1.1.0 used probability 1.0 in NSGA-II, NSGA-III, SMS-EMOA, SPEA2, IBEA and RVEA, so their default runs follow a different trajectory now; `.crossover("sbx", prob=1.0, eta=...)` reproduces the earlier setting. MOEA/D (differential evolution by default) and SMPSO are unchanged.
 
+**Development after 1.6.0:** a crossover that states no `prob` has probability
+0.9 in every algorithm and encoding. With binary, integer, permutation and mixed
+variables, VAMOS 1.6.0 and earlier used 1.0 in NSGA-II, IBEA, AGE-MOEA, RVEA,
+PESA-II, CCMO, C-TAEA and CMOEA-MS, and 0.9 in MOEA/D, NSGA-III, SMS-EMOA and
+SPEA2. Two kinds of run follow a different trajectory now:
+
+- The default permutation configuration, `crossover("ox")`, of NSGA-II, IBEA,
+  AGE-MOEA, RVEA, CCMO, C-TAEA and CMOEA-MS, which is also what `optimize` uses
+  for a permutation problem without a configuration. The command line already
+  used 0.9.
+- Any configuration of the first eight algorithms with a crossover for those
+  variables and no `prob`, such as `.crossover("uniform")`.
+
+State the probability to repeat them: `.crossover("ox", prob=1.0)`. A stated
+probability means the same as before, and so do the defaults that state one,
+such as PESA-II's 0.7. The tuning spaces `nsgaii_permutation`,
+`ibea_permutation` and `agemoea_permutation` default to 0.9 as well.
+
 Constraints use `G <= 0`, with positive residuals representing violation. Consult the [constraint reference](constraints.md) for residual construction; an accepted `constraint_mode` field alone does not establish constraint enforcement. NSGA-III now uses the same feasibility-first contract in both survival and parent selection.
 
 ### Constraint handling in 1.1.0
@@ -332,6 +350,8 @@ config = (
 
 **VAMOS 1.5.0:** an unbounded external archive no longer filters itself once per generation. Once it holds feasible, finite rows, it keeps the rows each generation offers and merges them, with moocore's non-dominated filter when moocore is installed, only when something reads the archive (the result, a live callback in `population_archive` mode, hypervolume termination, SMPSO's leaders) or when the kept rows outnumber twice the archive. One merge gives the same rows, in the same order, as one update per generation, so results do not change; a run that reads its archive only at the end filters it once. Over the 200 000 evaluations of an NSGA-II run, the archive took 0.1 s instead of 5.0 s on CRE21 (7 000 rows), 0.16 s instead of 11.5 s on RCM08 and 0.28 s instead of 85 s on RCM25 (112 000 rows). Before the first feasible row, and after rows with non-finite feasible objectives, the archive is updated at once, as before.
 
+**Development after 1.6.0:** with [`ask` and `tell`](#termination-criteria), an objective may be infinite, for example to mark an evaluation that failed; `optimize` and `run` refuse it. In VAMOS 1.6.0 and earlier, an infinite value with three or more objectives made the external archive and the `moocore` engine keep dominated solutions, a value of `-inf` could end the Python process, and SPEA2 stopped with an `IndexError`. SMS-EMOA needs finite objectives for its hypervolume and raises `ValueError`, as before.
+
 NSGA-III and RVEA require a population compatible with the configured reference directions. MOEA/D requires one weight vector per population member. For a simplex lattice with `p` divisions and `m` objectives, use `comb(p + m - 1, m - 1)`; for three objectives and 12 divisions, that is **91**. Explicit incompatible cardinalities fail; they are not warning-only cases. Follow the tutorials before changing objective count or population size.
 
 **VAMOS 1.2.0:** NSGA-III needs at least one individual per reference direction (N >= H) instead of exactly one, as Deb and Jain, jMetal and pymoo do; 100 individuals with 12 divisions and three objectives run with 91 directions, and fewer than 91 fail. Without `divisions`, NSGA-III uses the complete Das-Dennis lattice with the most directions that fit in `pop_size`; VAMOS 1.1.0 and earlier cut the next larger lattice to `pop_size` directions and lost the extreme direction of the first objective. With two objectives, NSGA-III and RVEA default to `pop_size - 1` divisions, or 99 without `pop_size`, instead of 6. RVEA and MOEA/D still need exactly one individual per vector; RVEA then keeps one survivor per occupied vector, so its population can end smaller than `pop_size` (see [RVEA](../algorithms/rvea.md)).
@@ -496,6 +516,7 @@ error. SMS-EMOA lost the pending solution when the result was malformed.
 
 ### Changes included in 1.0.1
 
+- **SMPSO on mixed problems (development after 1.6.0):** the command line runs them with the `mixed` mutation, as `optimize` does; in VAMOS 1.6.0 and earlier `vamos --algorithm smpso --problem mixed_design` stopped with an error about `polynomial`. A mixed problem with a permutation segment (`perm_idx`) stops before the first evaluation with an error that says so: a particle moves by adding a velocity, which does not keep a permutation. Earlier versions evaluated the initial swarm and then failed on an invalid permutation. The other algorithms for mixed problems accept such a problem.
 - **SMPSO:** `archive_size` controls search leaders, `.external_archive(...)` configures a separate result archive, and explicit `population` mode returns the final swarm. Version 1.0.0 returned the leaders archive without honoring these independent result controls.
 - **AGE-MOEA and RVEA:** constraint-aware survival and constraint-aligned results are included when constraint handling is enabled. Version 1.0.0 did not enforce constraints in survival. `constraint_mode="none"` remains an explicit opt-out.
 - **RVEA:** continue to use a numeric mutation probability such as `1.0 / problem.n_var`. Its variation setup still does not resolve the `"1/n"` shorthand in 1.0.1.
@@ -830,6 +851,13 @@ the configuration and failed when the run started. The builders'
 ## Live visualization
 
 The visualization surface is **Experimental**. Enable `--live-viz` to stream Pareto fronts during runs (`--live-viz-interval`, `--live-viz-max-points`). Saves a `live_pareto.png` at run end.
+
+**Development after 1.6.0:** `--live-viz` saves the last frame as
+`live_pareto.png` in the directory of each run, next to its `manifest.json`,
+also without a screen (`MPLBACKEND=Agg`). VAMOS 1.6.0 and earlier saved nothing.
+The last frame, here and in the `save_final_path` of `LiveParetoPlot`, is the
+final population whatever the update interval. Before, an interval longer than 1
+left the picture up to that many generations behind.
 
 **VAMOS 1.2.0:** the live window plots the current population,
 dominated and infeasible solutions included, and its title says so. It rescales

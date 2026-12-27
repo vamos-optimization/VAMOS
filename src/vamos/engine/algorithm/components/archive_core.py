@@ -13,7 +13,7 @@ except ImportError:  # pragma: no cover - optional dependency
 from vamos.engine.algorithm.components.archive_buffer import RowBuffer
 from vamos.engine.algorithm.components.archive_insertion import INSERTION_ROWS, drop_rows, insertion
 from vamos.foundation.constraints.utils import compute_violation, is_feasible
-from vamos.foundation.quality_indicators.pareto import pareto_filter
+from vamos.foundation.quality_indicators.pareto import finite_order, pareto_filter
 
 if TYPE_CHECKING:
     from vamos.engine.archive.config import ExternalArchiveConfig
@@ -29,7 +29,7 @@ def _nondominated_mask(F: FloatArray) -> BoolArray:
     if F.shape[0] == 0:
         return np.zeros(0, dtype=bool)
     if _moocore is not None:
-        return np.asarray(_moocore.is_nondominated(F), dtype=bool)
+        return np.asarray(_moocore.is_nondominated(finite_order(F)), dtype=bool)
     _, nd_idx = pareto_filter(F, return_indices=True)
     mask = np.zeros(F.shape[0], dtype=bool)
     mask[nd_idx] = True
