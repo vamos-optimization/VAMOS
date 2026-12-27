@@ -550,6 +550,62 @@ def test_sampled_reference_fronts_are_not_dominated_by_random_designs(name: str,
     assert not dominated.any(), f"{dominated.mean():.1%} of {name} is dominated by random designs"
 
 
+def _zcat_positions(k: int, front: np.ndarray) -> np.ndarray:
+    """The position variables of the rows of ZCAT13's or ZCAT16's front, from all their objectives but the last."""
+    m = front.shape[1]
+    F = front / np.arange(1.0, m + 1.0) ** 2
+    if k == 16:
+        return np.arcsin(np.clip(F[:, :1], 0.0, 1.0)) * 2.0 / np.pi
+    # ZCAT13: f1 has the sum of the sines of all the variables; fj, that of the first m - j and the cosine of the next.
+    Y = np.empty((len(F), m - 1))
+    sines = (1.0 - F[:, 0]) * (m - 1)
+    for j in range(2, m):
+        cosine_term = (1.0 - F[:, j - 1]) * (m - j + 1)
+        Y[:, m - j] = np.arcsin(np.clip((sines - cosine_term) / np.sqrt(2.0), -1.0, 1.0)) + np.pi / 4.0
+        sines = sines - np.sin(Y[:, m - j])
+    Y[:, 0] = np.arcsin(np.clip(sines, 0.0, 1.0))
+    return Y * 2.0 / np.pi
+
+
+def _zcat_objectives(k: int, positions: np.ndarray, m: int) -> np.ndarray:
+    problem = make_problem_selection(f"zcat{k}", n_obj=m).instantiate()
+    Y = np.full((len(positions), problem.n_var), 0.2210)  # Distance zero.
+    Y[:, : positions.shape[1]] = positions
+    out = {"F": np.empty((len(Y), m))}
+    problem.evaluate(problem.xl + Y * (problem.xu - problem.xl), out)
+    return out["F"]
+
+
+@pytest.mark.parametrize(
+    ("k", "m", "intervals"),
+    [
+        *[(13, m, [(0.0, 0.1826), (0.3561, 0.5826), (0.7561, 1.0)]) for m in (2, 3, 4, 6)],
+        (16, 2, None),
+        *[(16, m, None) for m in (3, 4, 6)],
+    ],
+)
+def test_zcat13_and_zcat16_fronts_cover_their_pareto_sets(k: int, m: int, intervals: list[tuple[float, float]] | None) -> None:
+    # Up to VAMOS 1.6.0, ZCAT13 had the intervals of ZCAT12, and ZCAT16 those of two objectives with any number of them.
+    front = _load(f"zcat{k}.{m}d")
+    positions = _zcat_positions(k, front)
+
+    # y1 is optimal when no other value, with the same y2, y3..., is better.
+    grid = np.linspace(0.0, 1.0, 4_001)
+    others = np.full((grid.size, 0 if k == 16 else m - 2), 0.5)
+    F = _zcat_objectives(k, np.column_stack([grid, others]), m)
+    optimal = grid[~_dominated_by(F, F)]
+    if intervals is not None:
+        ends = np.flatnonzero(np.diff(optimal) > 0.001)
+        found = list(zip(optimal[[0, *(ends + 1)]], optimal[[*ends, -1]], strict=True))
+        np.testing.assert_allclose(found, intervals, atol=5e-4)
+    y1 = np.sort(positions[:, 0])
+    assert np.abs(y1[:, None] - optimal[None]).min(axis=1).max() < 6e-4
+    assert np.abs(y1[:, None] - optimal[None]).min(axis=0).max() < 0.012
+
+    # A design at distance zero reaches every point. ZCAT16's file for two objectives is the authors', with six decimals.
+    np.testing.assert_allclose(_zcat_objectives(k, positions, m), front, rtol=0, atol=5e-4 if (k, m) == (16, 2) else 1e-6)
+
+
 CEC2009_CF = tuple(range(2, 11))
 # Only CF7's front from jMetal lies on the feasible front of ZXH-CF; the others are not packaged.
 ZXH_CF = tuple(k for k in range(1, 17) if f"zxh_cf{k}.3d" in _PACKAGED)
