@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING, Any, Literal, TypeAlias
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.spatial import cKDTree  # type: ignore[import-untyped]
 
 try:  # pragma: no cover - optional dependency
     import moocore as _moocore
@@ -95,6 +94,9 @@ def _unique_rows_with_tolerance(values: FloatArray, tol: float) -> IndexArray:
     finite_idx = np.flatnonzero(finite_rows)
     if finite_idx.size <= 32:
         return _unique_rows_with_tolerance_bucket(values, tol)
+
+    # Imported on first use: SciPy is slow to import, and every algorithm loads this module.
+    from scipy.spatial import cKDTree  # type: ignore[import-untyped]
 
     finite_values = np.ascontiguousarray(values[finite_idx], dtype=float)
     tree = cKDTree(finite_values)

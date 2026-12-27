@@ -185,7 +185,7 @@ def test_reference_step_variants_match_whole_population_updates(archive: str, va
             "subproblem_update_criterion": ("improved_epsilon", {"tao": 0.1, "feasibility_ratio_threshold": 0.5, "decay_fraction": 0.8})
         },
     }[variant]
-    _check(_config(PROBLEMS[problem](), archive, **changes), problem, "numpy")
+    _check(_config(PROBLEMS[problem](), archive, **changes), problem, "numpy", evals=600)
 
 
 @pytest.mark.parametrize("archive", ["unbounded", "crowding-truncate", "hv"])
