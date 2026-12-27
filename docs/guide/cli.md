@@ -399,11 +399,12 @@ defaults:
   engine: numpy
   population_size: 120
   max_evaluations: 20000
-  hv_threshold: 0.8
   moead:
     crossover: {method: sbx, prob: 1.0, eta: 20}
     mutation: {method: pm, prob: "1/n", eta: 20}
 problems:
+  zdt1:
+    hv_threshold: 0.8
   bin_knapsack:
     algorithm: nsgaii
     n_var: 30
@@ -414,7 +415,10 @@ problems:
 ```
 
 The `moead` block applies only when MOEA/D is selected, for example with
-`--algorithm moead`.
+`--algorithm moead`. `hv_threshold` is in the block of `zdt1` because it needs a
+reference front, and `bin_knapsack` has none: in `defaults` it would apply to
+both, and `bin_knapsack` would stop with an error that asks for
+`hv_reference_front`.
 
 **Development after 1.6.0:** an option on the command line wins over every value
 of the file, those of `problems.<name>` included. With the file above,
