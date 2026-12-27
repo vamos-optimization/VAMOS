@@ -453,6 +453,8 @@ command-line option changes only the parameter that it names:
 - An option that names the operator of the file, such as `--nsgaii-crossover sbx`,
   keeps the parameters that the file gives it.
 - An option that names another operator discards the parameters of the file's one.
+- A mutation probability, such as `--nsgaii-mutation-prob 0.5`, also takes the
+  place of a `prob_factor` or `mutation_prob_factor` of the file.
 
 In VAMOS 1.6.0 and earlier, the `defaults` blocks of NSGA-II, MOEA/D, SMS-EMOA,
 NSGA-III, AGE-MOEA and RVEA lost two kinds of crossover and mutation parameters

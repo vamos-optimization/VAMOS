@@ -200,6 +200,15 @@ def _operator_with_options(written: object, collected: Mapping[str, object], giv
     return {**operator, **collected}
 
 
+def _without_mutation_factor(block: Mapping[str, object]) -> dict[str, object]:
+    """``block`` without the factors of its mutation probability, which take the place of ``prob`` when the run starts."""
+    kept = {key: value for key, value in block.items() if key != "mutation_prob_factor"}
+    mutation = _as_block(kept.get("mutation"))
+    if mutation:
+        kept["mutation"] = {key: value for key, value in mutation.items() if key not in ("prob_factor", "mutation_prob_factor")}
+    return kept
+
+
 def with_defaults_block(
     collected: dict[str, object] | None, defaults: Mapping[str, object], name: str, given: Collection[str]
 ) -> dict[str, object] | None:
@@ -211,6 +220,8 @@ def with_defaults_block(
     block = defaults.get(name)
     if not isinstance(block, dict) or not block:
         return collected
+    if f"{name}_mutation_prob" in given:
+        block = _without_mutation_factor(block)
     options = dict(collected or {})
     for operator in ("crossover", "mutation"):
         values = options.get(operator)
