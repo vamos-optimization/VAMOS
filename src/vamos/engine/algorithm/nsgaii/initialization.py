@@ -1,7 +1,7 @@
 """
 Setup and initialization helpers for NSGA-II.
 
-This module initializes the population, genealogy tracking and parent selection.
+This module initializes the population and genealogy tracking.
 Termination parsing and archives use the shared helpers in
 ``components/termination.py`` and ``engine/archive/factory.py``.
 
@@ -18,9 +18,6 @@ from vamos.engine.algorithm.components.lifecycle import setup_initial_population
 from vamos.engine.hooks.genealogy import DefaultGenealogyTracker, GenealogyTracker
 from vamos.foundation.eval.backends import EvaluationBackend
 from vamos.foundation.problem.types import ProblemProtocol
-
-# Constants
-DEFAULT_TOURNAMENT_PRESSURE = 2
 
 
 def setup_population(
@@ -99,45 +96,7 @@ def setup_genealogy(
     return genealogy_tracker, ids
 
 
-def setup_selection(
-    sel_method: str,
-    sel_params: dict[str, Any],
-) -> tuple[str, int]:
-    """Parse selection config and return (method, tournament_size).
-
-    Parameters
-    ----------
-    sel_method : str
-        Selection method name ('tournament' or 'random').
-    sel_params : dict[str, Any]
-        Selection parameters.
-
-    Returns
-    -------
-    tuple[str, int]
-        (method, tournament_size)
-
-    Raises
-    ------
-    ValueError
-        If selection method is not supported.
-    """
-    allowed = ("tournament", "random", "boltzmann", "ranking", "sus")
-    if sel_method not in allowed:
-        raise ValueError(f"Unsupported selection method '{sel_method}'. Must be one of {allowed}.")
-    if sel_method == "tournament":
-        unexpected = sorted(set(sel_params) - {"size"})
-        if unexpected:
-            raise ValueError(f"Unsupported tournament selection options: {', '.join(unexpected)}")
-    tournament_size = (
-        int(sel_params.get("size", DEFAULT_TOURNAMENT_PRESSURE)) if sel_method == "tournament" else DEFAULT_TOURNAMENT_PRESSURE
-    )
-    return sel_method, tournament_size
-
-
 __all__ = [
     "setup_population",
     "setup_genealogy",
-    "setup_selection",
-    "DEFAULT_TOURNAMENT_PRESSURE",
 ]
