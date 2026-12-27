@@ -75,6 +75,19 @@ larger one, not towards the better parent as in the published operator, so the
 former defaults of 0.75 and 0.25 drove an unselected population towards the
 lower bounds.
 
+**Development after 1.6.0:** the order crossover (`ox`, also `order` and `oxd`),
+the default one of every permutation problem and of the permutation segments of
+mixed ones, is that of Davis (1985). Each child keeps a segment of one parent in
+place and takes the other items from the other parent, starting for both after
+the segment. With the segment 4567 of 123456789 and the other parent 937826514,
+the child is 382456719. VAMOS 1.6.0 and earlier read the other parent from its
+first position, which gave 821456793 with the same segment, and the segment never
+reached the last position. The order around a closed tour was the same, but
+the items of the other parent lost their positions, so problems in which the
+position matters, such as assignments and schedules, were searched worse. Every
+run with this crossover follows a different trajectory now, and no option
+brings the former one back.
+
 **VAMOS 1.2.0:** the default real-coded crossover of every algorithm that uses SBX is SBX with probability 0.9, as in Deb et al. (2002), jMetal and pymoo, in `XConfig.default()`, in the CLI and in `build_algorithm`. Each algorithm keeps its distribution index: 20, 30 for NSGA-III and RVEA, and 15 for AGE-MOEA. VAMOS 1.1.0 used probability 1.0 in NSGA-II, NSGA-III, SMS-EMOA, SPEA2, IBEA and RVEA, so their default runs follow a different trajectory now; `.crossover("sbx", prob=1.0, eta=...)` reproduces the earlier setting. MOEA/D (differential evolution by default) and SMPSO are unchanged.
 
 Constraints use `G <= 0`, with positive residuals representing violation. Consult the [constraint reference](constraints.md) for residual construction; an accepted `constraint_mode` field alone does not establish constraint enforcement. NSGA-III now uses the same feasibility-first contract in both survival and parent selection.

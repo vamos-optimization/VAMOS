@@ -10,7 +10,6 @@ from ._permutation_common import (
     PermPop,
     PermVec,
     ensure_distinct_indices,
-    ensure_valid_segment,
     trim_offspring,
     two_cut_points,
     validate_permutation_population,
@@ -34,6 +33,11 @@ def edge_recombination_crossover(X_parents: PermPop, prob: float, rng: RNG) -> P
 
 
 def order_crossover(X_parents: PermPop, prob: float, rng: RNG) -> PermPop:
+    """Davis's order crossover (OX) of consecutive pairs of parents.
+
+    Each child keeps a segment of one parent in place, between two distinct positions, both included. After the segment
+    and around the end, it takes the other items in the order in which the other parent has them from that same position.
+    """
     X_parents = validate_permutation_population(X_parents, label="X_parents")
     Np, D = X_parents.shape
     if Np == 0 or D < 2:
@@ -57,12 +61,12 @@ def order_crossover(X_parents: PermPop, prob: float, rng: RNG) -> PermPop:
     cut_high = np.maximum(cuts[:, 0], cuts[:, 1])
 
     for row, pair_idx in enumerate(active_idx):
-        lo, hi = ensure_valid_segment(length=D, lo=int(cut_low[row]), hi=int(cut_high[row]))
+        first, last = int(cut_low[row]), int(cut_high[row])
         p1, p2 = parents[pair_idx, 0], parents[pair_idx, 1]
         child1 = parents[pair_idx, 0].copy()
         child2 = parents[pair_idx, 1].copy()
-        _order_crossover_into(p1, p2, child1, lo, hi)
-        _order_crossover_into(p2, p1, child2, lo, hi)
+        _order_crossover_into(p1, p2, child1, first, last)
+        _order_crossover_into(p2, p1, child2, first, last)
         parents[pair_idx, 0], parents[pair_idx, 1] = child1, child2
 
     return trim_offspring(parents.reshape(Np, D), n_original)
@@ -72,21 +76,14 @@ def alternating_edges_crossover(X_parents: PermPop, prob: float, rng: RNG) -> Pe
     return _pairwise_crossover(X_parents, prob, rng, _alternating_edges_children)
 
 
-def _order_crossover_into(donor: PermVec, filler: PermVec, out: PermVec, cut1: int, cut2: int) -> None:
-    if cut1 == cut2:
-        cut2 = cut1 + 1
-    n = donor.size
-    cut2 = min(cut2, n)
-    out.fill(-1)
-    out[cut1:cut2] = donor[cut1:cut2]
+def _order_crossover_into(donor: PermVec, filler: PermVec, out: PermVec, first: int, last: int) -> None:
+    n, after = donor.size, last + 1
+    out[first:after] = donor[first:after]
     used = np.zeros(n, dtype=bool)
-    rows = donor[cut1:cut2]
-    if rows.size:
-        used[rows] = True
-
-    filtered = filler[~used[filler]]
-    fill_positions = np.concatenate([np.arange(cut2, n), np.arange(0, cut1)])
-    out[fill_positions] = filtered
+    used[donor[first:after]] = True
+    # Reading the other parent from the position after the segment, and not from its first one, keeps many items in place.
+    wrapped = np.concatenate([filler[after:], filler[:after]])
+    out[np.arange(after, first + n) % n] = wrapped[~used[wrapped]]
 
 
 def _pairwise_crossover(

@@ -855,7 +855,9 @@ def test_discrete_operator_ports_agree_with_vamos() -> None:
         s1, s2, sk = (json.dumps(v.tolist()) for v in (p1, p2, keep))
         pmx, ox, inverted, inserted = p1.copy(), p1.copy(), p1.copy(), p1.copy()
         perm_cx._pmx_into(p1, p2, pmx, a, b)
-        perm_cx._order_crossover_into(p1, p2, ox, a, b)
+        # The lesson documents the published release. Up to VAMOS 1.6.0, P2's items were taken from its first position on.
+        rest = p2[~np.isin(p2, p1[a:b])]
+        ox[np.arange(b, a + m) % m] = rest
         perm_mut._inversion_row_mutation(inverted, _Draws(a, b - 1))
         perm_mut._insert_row_mutation(inserted, _Draws(b, a))
         check(f"[O.pmxChild({s1}, {s2}, {a}, {b})]", [pmx])
