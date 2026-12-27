@@ -18,6 +18,8 @@ import numpy as np
 
 from vamos.foundation.version import get_version
 
+from .file_stamps import file_stamps, package_metadata_stamps, reuse_while_unchanged, tree_stamps
+from .git_head import read_git_head
 from .jsonio import normalize_json
 
 _THREAD_VARIABLES = (
@@ -26,15 +28,12 @@ _THREAD_VARIABLES = (
     "OPENBLAS_NUM_THREADS",
     "NUMEXPR_NUM_THREADS",
 )
+_TREE_HASHES: dict[tuple[Path, str], str] = {}
 
 
 def capture_environment(*, backend: str) -> dict[str, Any]:
     """Capture the contract-required, allowlisted environment description."""
-    packages: dict[str, str] = {}
-    for distribution in importlib_metadata.distributions():
-        name = distribution.metadata["Name"]
-        if isinstance(name, str) and name:
-            packages[name.lower()] = distribution.version
+    packages = reuse_while_unchanged("packages", package_metadata_stamps(), _installed_packages)
     locale_name = locale.getlocale()[0] or "unknown"
     return {
         "document_type": "vamos.environment",
@@ -48,7 +47,7 @@ def capture_environment(*, backend: str) -> dict[str, Any]:
             "release": platform.release(),
             "architecture": platform.machine(),
         },
-        "packages": dict(sorted(packages.items())),
+        "packages": dict(packages),
         "backend": {
             "name": backend,
             "package": _backend_distribution(backend),
@@ -58,6 +57,15 @@ def capture_environment(*, backend: str) -> dict[str, Any]:
         "locale": locale_name,
         "timezone": time.tzname[0] if time.tzname else "unknown",
     }
+
+
+def _installed_packages() -> dict[str, str]:
+    packages: dict[str, str] = {}
+    for distribution in importlib_metadata.distributions():
+        name = distribution.metadata["Name"]
+        if isinstance(name, str) and name:
+            packages[name.lower()] = distribution.version
+    return dict(sorted(packages.items()))
 
 
 def capture_provenance(
@@ -117,7 +125,7 @@ def capture_runtime_evidence(*, backend: str) -> tuple[dict[str, Any], dict[str,
         implementation["distribution"]["hash_unavailable_reason"] = distribution_reason
     source: dict[str, Any] = {
         "kind": kind,
-        "git_sha": _read_git_head(source_root),
+        "git_sha": read_git_head(source_root),
         "dirty": None,
         "package_sha256": distribution_sha,
     }
@@ -195,7 +203,7 @@ def _source_metadata() -> dict[str, Any]:
         if kind == "checkout":
             source["package_data_sha256"] = _package_data_hash()
         return source
-    revision = _git_output(root, ("rev-parse", "HEAD"), text=True)
+    revision = read_git_head(root) or _git_output(root, ("rev-parse", "HEAD"), text=True)
     status = _git_output(root, ("status", "--porcelain=v1", "-z"), text=False)
     if revision is None or status is None:
         return {
@@ -218,9 +226,7 @@ def _source_metadata() -> dict[str, Any]:
         digest.update(b"\x00STATUS\x00")
         digest.update(status_bytes)
         diff_hash = digest.hexdigest()
-    tree_inventory = _git_output(root, ("ls-tree", "-r", "--full-tree", "HEAD"), text=False)
-    tree_bytes = tree_inventory if isinstance(tree_inventory, bytes) else b""
-    tree_hash = hashlib.sha256(tree_bytes).hexdigest() if tree_bytes else None
+    tree_hash = _tree_hash(root, revision)
     return {
         "kind": "checkout",
         "git_sha": revision,
@@ -230,6 +236,17 @@ def _source_metadata() -> dict[str, Any]:
         "tree_hash_algorithm": "sha256-git-ls-tree" if tree_hash is not None else None,
         "package_data_sha256": _package_data_hash(),
     }
+
+
+def _tree_hash(root: Path, revision: str | bytes) -> str | None:
+    """SHA-256 of the file list of a commit. A commit never changes, so its hash is computed once per process."""
+    commit = str(revision)
+    if (root, commit) not in _TREE_HASHES:
+        inventory = _git_output(root, ("ls-tree", "-r", "--full-tree", commit), text=False)
+        if not isinstance(inventory, bytes) or not inventory:
+            return None
+        _TREE_HASHES[root, commit] = hashlib.sha256(inventory).hexdigest()
+    return _TREE_HASHES[root, commit]
 
 
 def _package_root() -> Path:
@@ -267,6 +284,7 @@ def _git_output(root: Path, args: tuple[str, ...], *, text: bool) -> str | bytes
             ("git", *args),
             cwd=root,
             check=False,
+            stdin=subprocess.DEVNULL,  # On Windows, Git waits for a read of an inherited pipe by this process.
             capture_output=True,
             text=text,
             timeout=10,
@@ -296,16 +314,29 @@ def _distribution_hash() -> tuple[str | None, str | None]:
         directory_info = direct_data.get("dir_info") if isinstance(direct_data, dict) else None
         if isinstance(directory_info, dict) and directory_info.get("editable") is True:
             return _source_package_hash()
-    files = distribution.files
-    if not files:
-        return _source_package_hash()
+    record = distribution.read_text("RECORD")
+    files = (
+        _installed_files(distribution)
+        if record is None
+        else reuse_while_unchanged(("recorded", str(distribution.locate_file("")), record), (), lambda: _installed_files(distribution))
+    )
+    # The stamps are those of the files that the hash reads, compiled modules included: pip records them too.
+    stamps = file_stamps(path for _, path in files)
+    return reuse_while_unchanged(("installed", files), stamps, lambda: _hash_installed_files(files)) or _source_package_hash()
+
+
+def _installed_files(distribution: importlib_metadata.Distribution) -> tuple[tuple[str, str], ...]:
+    """The name and the path of each package file that an installed distribution lists."""
+    names = sorted(name for file in distribution.files or () if (name := file.as_posix()).startswith("vamos/"))
+    return tuple((name, str(distribution.locate_file(name))) for name in names)
+
+
+def _hash_installed_files(files: tuple[tuple[str, str], ...]) -> tuple[str | None, str | None] | None:
+    """The hash of the listed files that exist, or ``None`` when there are none."""
     digest = hashlib.sha256()
     matched = 0
-    for relative in sorted(files, key=str):
-        relative_name = relative.as_posix()
-        if not relative_name.startswith("vamos/"):
-            continue
-        full_path = Path(str(distribution.locate_file(relative)))
+    for relative_name, path in files:
+        full_path = Path(path)
         if not full_path.is_file():
             continue
         try:
@@ -316,9 +347,7 @@ def _distribution_hash() -> tuple[str | None, str | None]:
         digest.update(b"\x00")
         digest.update(payload)
         matched += 1
-    if matched == 0:
-        return _source_package_hash()
-    return digest.hexdigest(), None
+    return (digest.hexdigest(), None) if matched else None
 
 
 def _installed_source_kind() -> str:
@@ -348,74 +377,6 @@ def _editable_install() -> bool | None:
     return isinstance(directory_info, dict) and directory_info.get("editable") is True
 
 
-def _read_git_head(root: Path | None) -> str | None:
-    """Read the current checkout revision directly from Git metadata."""
-    if root is None:
-        return None
-    directories = _git_directories(root)
-    if directories is None:
-        return None
-    git_dir, common_dir = directories
-    head = _read_text(git_dir / "HEAD", encoding="ascii")
-    if head is None:
-        return None
-    if not head.startswith("ref:"):
-        return head if _is_git_digest(head) else None
-    reference = head.split(":", 1)[1].strip()
-    return _read_loose_reference(git_dir, common_dir, reference) or _read_packed_reference(common_dir, reference)
-
-
-def _git_directories(root: Path) -> tuple[Path, Path] | None:
-    marker = root / ".git"
-    git_dir = marker
-    if marker.is_file():
-        text = _read_text(marker)
-        if text is None:
-            return None
-        if not text.startswith("gitdir:"):
-            return None
-        candidate = Path(text.split(":", 1)[1].strip())
-        git_dir = candidate if candidate.is_absolute() else (root / candidate).resolve()
-    common_dir = git_dir
-    common_value = _read_text(git_dir / "commondir")
-    if common_value is not None:
-        candidate = Path(common_value)
-        common_dir = candidate if candidate.is_absolute() else (git_dir / candidate).resolve()
-    return git_dir, common_dir
-
-
-def _read_text(path: Path, *, encoding: str = "utf-8") -> str | None:
-    try:
-        return path.read_text(encoding=encoding).strip()
-    except OSError:
-        return None
-
-
-def _read_loose_reference(git_dir: Path, common_dir: Path, reference: str) -> str | None:
-    for candidate in (git_dir / reference, common_dir / reference):
-        value = _read_text(candidate, encoding="ascii")
-        if value is not None and _is_git_digest(value):
-            return value
-    return None
-
-
-def _read_packed_reference(common_dir: Path, reference: str) -> str | None:
-    packed = _read_text(common_dir / "packed-refs", encoding="ascii")
-    if packed is None:
-        return None
-    for line in packed.splitlines():
-        if line.startswith(("#", "^")):
-            continue
-        parts = line.split(" ", 1)
-        if len(parts) == 2 and parts[1] == reference and _is_git_digest(parts[0]):
-            return parts[0]
-    return None
-
-
-def _is_git_digest(value: str) -> bool:
-    return len(value) in {40, 64} and all(character in "0123456789abcdef" for character in value)
-
-
 def _package_data_hash() -> str | None:
     """SHA-256 of the packaged data under ``vamos/resources`` for a checkout or an editable install.
 
@@ -425,6 +386,10 @@ def _package_data_hash() -> str | None:
     """
     package_root = _package_root()
     data_root = package_root / "resources"
+    return reuse_while_unchanged(("data", data_root), tree_stamps(data_root), lambda: _hash_package_data(package_root, data_root))
+
+
+def _hash_package_data(package_root: Path, data_root: Path) -> str | None:
     files = sorted(
         (
             path
@@ -446,6 +411,10 @@ def _package_data_hash() -> str | None:
 
 def _source_package_hash() -> tuple[str | None, str | None]:
     package_root = _package_root()
+    return reuse_while_unchanged(("sources", package_root), tree_stamps(package_root), lambda: _hash_package_sources(package_root))
+
+
+def _hash_package_sources(package_root: Path) -> tuple[str | None, str | None]:
     files = sorted(package_root.rglob("*.py"), key=lambda item: item.relative_to(package_root).as_posix())
     if not files:
         return None, "source_package_inventory_unavailable"

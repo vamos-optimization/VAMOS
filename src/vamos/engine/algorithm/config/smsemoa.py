@@ -32,12 +32,15 @@ from .base import (
     _TrackGenealogyBuilder,
     _validate_operators,
 )
+from .selection import parent_selection
 from .types import RepairConfigValue
 
 ReferencePointRule: TypeAlias = Literal["relative", "jmetal"]
 
 # The default rule goes unrecorded, so that configurations without a rule keep their 1.0 form.
 _REFERENCE_POINT_RULES = ("relative", "jmetal")
+#: The parent selections that SMS-EMOA runs: random parents, as its paper, or a tournament on rank and crowding distance.
+SMSEMOA_SELECTIONS = ("random", "tournament")
 
 
 @dataclass(frozen=True)
@@ -60,6 +63,10 @@ class SMSEMOAConfig(_SerializableConfig):
     # Fields added after 1.0 go last, so that the constructor keeps the positions of its parameters.
     constraint_handling: tuple[str, dict[str, TechniqueParameter]] | None = None
     live_callback_mode: LiveCallbackMode = "population"
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        parent_selection(self.selection, "SMS-EMOA", methods=SMSEMOA_SELECTIONS)
 
     @classmethod
     def default(

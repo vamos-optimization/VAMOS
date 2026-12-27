@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
-from scipy.stats.qmc import Halton, Sobol  # type: ignore[import-untyped]
 
 from vamos.foundation.constraints.utils import compute_violation
 from vamos.foundation.eval.population import evaluate_population_with_constraints
@@ -114,6 +113,9 @@ class SobolInitializer:
         self.rng = require_generator(rng, "SobolInitializer")
 
     def __call__(self) -> np.ndarray[Any, Any]:
+        # Imported on first use: SciPy is slow to import, and every algorithm loads this module.
+        from scipy.stats.qmc import Sobol  # type: ignore[import-untyped]
+
         seed = int(self.rng.integers(0, 2**31))
         sampler = Sobol(d=self.n_var, scramble=self.scramble, seed=seed)
         m = int(np.ceil(np.log2(max(self.n_solutions, 2))))
@@ -150,6 +152,9 @@ class HaltonInitializer:
         self.rng = require_generator(rng, "HaltonInitializer")
 
     def __call__(self) -> np.ndarray[Any, Any]:
+        # Imported on first use: SciPy is slow to import, and every algorithm loads this module.
+        from scipy.stats.qmc import Halton
+
         seed = int(self.rng.integers(0, 2**31))
         sampler = Halton(d=self.n_var, scramble=self.scramble, seed=seed)
         samples = sampler.random(self.n_solutions)

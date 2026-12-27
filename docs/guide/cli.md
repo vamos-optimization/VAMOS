@@ -444,6 +444,30 @@ operator override replaced the default operator, so changing only `eta` also
 lowered the SBX probability from 1.0 to 0.9, and the saved configuration did
 not record it.
 
+**Development after 1.6.0:** the operators under `defaults.<algorithm>` reach
+the run as they are written, like those under `problems.<name>`, and a
+command-line option changes only the parameter that it names:
+
+- `--nsgaii-mutation-eta 30` keeps the operator, the probability and the other
+  parameters of the file.
+- An option that names the operator of the file, such as `--nsgaii-crossover sbx`,
+  keeps the parameters that the file gives it.
+- An option that names another operator discards the parameters of the file's one.
+- A mutation probability, such as `--nsgaii-mutation-prob 0.5`, also takes the
+  place of a `prob_factor` or `mutation_prob_factor` of the file.
+
+In VAMOS 1.6.0 and earlier, the `defaults` blocks of NSGA-II, MOEA/D, SMS-EMOA,
+NSGA-III, AGE-MOEA and RVEA lost two kinds of crossover and mutation parameters
+without a warning, and the operator ran with its own defaults:
+
+- a mutation probability written as a number: `prob: 0.3` ran as `1/n`, whereas
+  `prob: "1/n"` and `prob: "0.3"` were applied;
+- a parameter without a command-line option, such as `f` and `cr` of `de`, those
+  of `pcx`, or the `sigma` of `gaussian`.
+
+`manifest.json` records the values that each run used. A misspelt parameter under
+`defaults`, or a probability outside `[0, 1]`, now stops the command; it was lost too.
+
 **VAMOS 1.2.0:** every field of an algorithm block reaches the
 algorithm configuration, in `defaults` and in `problems.<name>` (which wins).
 Examples include MOEA/D's `neighbor_size`, `delta`, `replace_limit` and
@@ -605,6 +629,11 @@ infeasible solutions, so its values for constrained problems are not valid.
   `+` if it is significantly better. Runs with the same seed are independent,
   so they are not paired. VAMOS 1.1.0 paired them in a signed-rank test, which
   cannot reach p < 0.05 with five seeds, so its tables carried no marks.
+  **Development after 1.6.0:** the names in the captions, the columns and the
+  rows are escaped, so the tables compile as they are written, with
+  `\usepackage{booktabs}` in the document. In VAMOS 1.6.0 and earlier the `_`
+  of names such as `ZDT_small`, `igd_plus` or `cec2009_uf1` stopped LaTeX with
+  "Missing $ inserted".
 - Few runs cannot show a significant difference: without ties, the smallest
   two-sided p-value of the exact test is 0.1 with three runs per algorithm and
   0.0079 with five. When such a pair cannot reach `alpha`, the table caption

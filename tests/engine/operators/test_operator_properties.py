@@ -28,9 +28,6 @@ _BOUNDS = {"real": (-2.0, 5.0), "integer": (0.0, 10.0), "binary": (0.0, 1.0)}
 _MIXED_SEGMENTS = ("real", "int", "cat")
 _MIXED_INDEX = {"real": "real_idx", "int": "int_idx", "cat": "cat_idx"}
 
-_TWIN_CHILDREN = {
-    ("permutation", "crossover", "aex"): "AEX builds its second child from the first parent, like the first child",
-}
 # The rounded children of the arithmetic crossover meet at the parents' midpoint when it is an integer:
 # with the three integer variables of the mixed problem, in [0, 6], about 6% of the pairs are twins.
 _MIDPOINT_TWINS = {("integer", "crossover", "arithmetic"), ("mixed", "int_crossover", "arithmetic")}
@@ -166,14 +163,8 @@ def test_crossover_with_prob_zero_copies_the_parents(case: tuple[str, str, str])
 
 
 def _two_child_cases() -> list[Any]:
-    cases = []
-    for case in _cases("crossover"):
-        if case[2] in _PROB_ZERO_NOT_A_COPY or case[2] == "mean":  # "mean" is the parents' mean by definition
-            continue
-        reason = _TWIN_CHILDREN.get(case)
-        marks = [pytest.mark.xfail(strict=True, reason=reason)] if reason else []
-        cases.append(pytest.param(case, marks=marks, id=_id(case)))
-    return cases
+    # "mean" is the parents' mean by definition.
+    return [pytest.param(case, id=_id(case)) for case in _cases("crossover") if case[2] not in _PROB_ZERO_NOT_A_COPY and case[2] != "mean"]
 
 
 @pytest.mark.parametrize("case", _two_child_cases())

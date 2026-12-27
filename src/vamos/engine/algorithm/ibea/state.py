@@ -36,8 +36,10 @@ class IBEAState(AlgorithmState):
         Scaling factor for fitness computation.
     fitness : np.ndarray
         Current fitness values.
-    pressure : int
-        Tournament selection pressure.
+    sel_method : str
+        Parent selection.
+    pressure : float
+        Size of the tournament, or the option of another selection: see ``parent_selection``.
     variation : Any
         Variation pipeline for offspring generation.
     """
@@ -45,7 +47,8 @@ class IBEAState(AlgorithmState):
     indicator: str = "epsilon"
     kappa: float = 0.05
     fitness: np.ndarray[Any, Any] = field(default_factory=lambda: np.array([]))
-    pressure: int = 2
+    sel_method: str = "tournament"
+    pressure: float = 2
     variation: VariationPipeline | None = None
 
 

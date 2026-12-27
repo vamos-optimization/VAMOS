@@ -107,7 +107,7 @@ class RankingSelection:
     linearly interpolated selection probabilities controlled by *sp*
     (selective pressure, 1.0 – 2.0):
 
-        p_i = (2 − sp + 2·(sp − 1)·(N − rank_i − 1) / (N − 1)) / N
+        p_i = (2 − sp + 2·(sp − 1)·rank_i / (N − 1)) / N
 
     where *rank_i = 0* is the worst and *rank_i = N − 1* is the best.
     """
@@ -153,6 +153,8 @@ class SUSSelection:
     A single random offset determines *n_parents* evenly spaced pointers
     along the cumulative fitness distribution, guaranteeing each
     individual is selected approximately proportionally to its fitness.
+    The selected individuals come in random order, so that neighbours in
+    the population are not mated with each other.
 
     The *fitness* array must be provided at call time (higher is better).
     """
@@ -185,7 +187,7 @@ class SUSSelection:
         pointers = start + step * np.arange(n_parents)
         selected = np.searchsorted(cumsum, pointers, side="left")
         np.clip(selected, 0, pop_size - 1, out=selected)
-        return np.asarray(selected, dtype=int)
+        return np.asarray(self.rng.permutation(selected), dtype=int)
 
 
 __all__ = [

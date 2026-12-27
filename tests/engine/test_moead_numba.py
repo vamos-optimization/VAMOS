@@ -249,14 +249,6 @@ def test_moead_numba_reproducible_with_seed_on_batch_path():
     np.testing.assert_allclose(result_a["F"], result_b["F"])
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "use_numba_variation sets a process-wide override in vamos.engine.operators.impl.flags that stays set "
-        "after the run and selects the Numba binary, integer and permutation operators of every later run; "
-        "passing the switch through the operator configuration removes it"
-    ),
-)
 def test_moead_numba_flag_does_not_outlive_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
     from vamos.engine.operators.impl import flags
 
@@ -276,9 +268,84 @@ def test_moead_numba_flag_does_not_outlive_the_run(monkeypatch: pytest.MonkeyPat
         .build()
     )
     before = flags.should_use_numba_variation()
-    try:
-        MOEAD(cfg.to_dict(), kernel=NumPyKernel()).run(ZDT1Problem(n_var=8), termination=("max_evaluations", 40), seed=0)
-        # The run's configuration must not choose the operators of the runs that follow it.
-        assert flags.should_use_numba_variation() == before, "use_numba_variation outlived the run"
-    finally:
-        flags.set_numba_variation(None)
+    MOEAD(cfg.to_dict(), kernel=NumPyKernel()).run(ZDT1Problem(n_var=8), termination=("max_evaluations", 40), seed=0)
+    # The run's configuration must not choose the operators of the runs that follow it.
+    assert flags.should_use_numba_variation() == before, "use_numba_variation outlived the run"
+
+
+def _binary_moead_config(use_numba_variation: bool) -> MOEADConfig:
+    return (
+        MOEADConfig.builder()
+        .pop_size(20)
+        .batch_size(4)
+        .neighbor_size(6)
+        .delta(0.9)
+        .replace_limit(3)
+        .crossover("one_point", prob=0.9)
+        .mutation("bitflip", prob="1/n")
+        .aggregation("tchebycheff")
+        .weight_vectors(divisions=19)
+        .use_numba_variation(use_numba_variation)
+        .build()
+    )
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_moead_numba_variation_holds_for_its_own_operators_only(enabled: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    from vamos.engine.operators.impl import binary, flags
+    from vamos.foundation.problem.binary import BinaryKnapsackProblem
+
+    # The environment chooses the opposite, so only the run's configuration can explain what its operators see.
+    monkeypatch.setenv("VAMOS_USE_NUMBA_VARIATION", "0" if enabled else "1")
+    seen: list[bool] = []
+    original = binary._get_bit_flip_masked
+
+    def spy() -> object:
+        seen.append(flags.should_use_numba_variation())
+        return original()
+
+    monkeypatch.setattr(binary, "_get_bit_flip_masked", spy)
+    problem = BinaryKnapsackProblem(n_var=12)
+    MOEAD(_binary_moead_config(enabled).to_dict(), kernel=NumPyKernel()).run(problem, termination=("max_evaluations", 40), seed=0)
+
+    assert seen, "the binary mutation never ran"
+    assert set(seen) == {enabled}
+    assert flags.should_use_numba_variation() is not enabled
+
+    # A later run without the option follows the environment again.
+    seen.clear()
+    later = _binary_moead_config(enabled).to_dict()
+    later["use_numba_variation"] = None
+    MOEAD(later, kernel=NumPyKernel()).run(problem, termination=("max_evaluations", 40), seed=0)
+    assert set(seen) == {not enabled}
+
+
+def test_numba_variation_choice_reads_the_flag_before_a_compiled_kernel(monkeypatch: pytest.MonkeyPatch) -> None:
+    from vamos.engine.operators.impl import _permutation_common, binary, flags, integer
+
+    monkeypatch.delenv("VAMOS_USE_NUMBA_VARIATION", raising=False)
+    sentinel = object()
+    monkeypatch.setattr(binary, "_BIT_FLIP_MASKED_JIT", sentinel)
+    monkeypatch.setattr(integer, "_RANDOM_RESET_MASKED_JIT", sentinel)
+    monkeypatch.setattr(_permutation_common, "_SWAP_ROWS_JIT", sentinel)
+    getters = (binary._get_bit_flip_masked, integer._get_random_reset_masked, _permutation_common.get_swap_rows_jit)
+
+    # A kernel compiled for an earlier run is not used once the choice is off.
+    assert [getter() for getter in getters] == [None, None, None]
+    with flags.numba_variation(True):
+        assert [getter() for getter in getters] == [sentinel, sentinel, sentinel]
+    assert [getter() for getter in getters] == [None, None, None]
+
+
+def test_numba_variation_block_restores_the_previous_choice_on_any_exit(monkeypatch: pytest.MonkeyPatch) -> None:
+    from vamos.engine.operators.impl import flags
+
+    monkeypatch.setenv("VAMOS_USE_NUMBA_VARIATION", "1")
+    with flags.numba_variation(False):
+        assert not flags.should_use_numba_variation()
+        with flags.numba_variation(None):
+            assert flags.should_use_numba_variation()  # None defers to the environment
+        assert not flags.should_use_numba_variation()
+    with pytest.raises(RuntimeError), flags.numba_variation(False):
+        raise RuntimeError("operator failed")
+    assert flags.should_use_numba_variation()
