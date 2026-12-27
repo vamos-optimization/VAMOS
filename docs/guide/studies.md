@@ -381,6 +381,18 @@ raises `RetryNotAllowedError` (a `StudyError`) with reason
 `TERMINAL_TASK_NOT_RETRYABLE`, and `vamos study retry` exits with code 4.
 Check `retryable_failed_work` first, as above.
 
+**Development after 1.6.0:** a task that cannot run again no longer keeps the
+others from running. `resume()` and `retry()` run the requested tasks that can,
+log a warning with the number of tasks left as they are, and refuse the
+operation only when none of them can run. A task cannot run again when its
+failure is deterministic or when it has used its `max_attempts_per_task`
+attempts. In VAMOS 1.6.0 and earlier, one such task made `retry()` refuse the
+whole study with `NONRETRYABLE_FAILURE` or `RETRY_LIMIT_REACHED`, although
+`retryable_task_ids` named tasks to retry, and one task that ended the process
+in every attempt kept `resume()` from running the pending ones. After such a
+`resume()` the study stays `paused`, because that task never got a result, and
+`inspect()` no longer suggests resuming it.
+
 The CLI equivalents are:
 
 ```bash

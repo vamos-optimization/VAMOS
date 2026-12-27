@@ -266,6 +266,14 @@ persisted built-in configuration is reconstructed and prior canonical run
 evidence, when present, must match the current material environment exactly.
 There is no environment-change override in this slice.
 
+**Development after 1.6.0:** the requested tasks that cannot run
+again (nonretryable failure, or no attempts left) are left out of the operation
+with a logged warning, and the others run. `RetryNotAllowedError` with
+`NONRETRYABLE_FAILURE` and `RetryLimitError` are raised, before any write, only
+when no requested task can run. `inspect().runnable_task_ids` leaves out
+interrupted tasks without attempts left. In VAMOS 1.6.0 and earlier, the first
+task that could not run again refused the operation for all of them.
+
 **VAMOS 1.2.0:** a study operation (`run`, `resume`, `retry`)
 captures the current environment once and reuses it for every run it verifies
 or compares; a separate `verify_run` call captures it again. Resume and retry

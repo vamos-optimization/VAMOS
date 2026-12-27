@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Literal
 
 from vamos.experiment.artifacts.compatibility import compare_current_environment
@@ -22,6 +23,10 @@ from .models import Study, TaskRecord
 from .reconciliation import reconcile_study
 
 _Operation = Literal["resume", "retry"]
+
+
+def _logger() -> logging.Logger:
+    return logging.getLogger(__name__)
 
 
 def resume_study(snapshot: Study, *, retry_failed: bool = False, workers: int | None = None) -> Study:
@@ -94,16 +99,42 @@ def _select_tasks(
     include_pending: bool,
     include_interrupted: bool,
 ) -> set[str]:
+    """The requested tasks that can run. The others are left as they are, and refused only when none can run."""
     _validate_operation_state(study, operation)
-    selected: list[TaskRecord] = []
-    for task in study.tasks:
-        if (
-            (include_pending and task.state == "pending")
-            or (include_failed and task.state == "failed")
-            or (include_interrupted and task.state == "interrupted")
-        ):
-            selected.append(task)
-    for task in selected:
+    requested = [
+        task
+        for task in study.tasks
+        if (include_pending and task.state == "pending")
+        or (include_failed and task.state == "failed")
+        or (include_interrupted and task.state == "interrupted")
+    ]
+    selected = {task.task_id for task in requested if _can_run(task)}
+    if selected:
+        left_out = len(requested) - len(selected)
+        if left_out:
+            _logger().warning(
+                "Study %s: %d of the %d tasks to %s cannot run again and stay as they are.",
+                study.study_id,
+                left_out,
+                len(requested),
+                operation,
+            )
+        return selected
+    if operation == "retry" and not requested:
+        # No failed task: an interrupted one without attempts left is what remains to explain.
+        requested = [task for task in study.tasks if task.state == "interrupted"]
+    _refuse_tasks(study, requested, operation)
+    return set()
+
+
+def _can_run(task: TaskRecord) -> bool:
+    """Whether the task never ran, or its failure or interruption allows another attempt and one is left."""
+    return task.state == "pending" or task.retryability.retryable
+
+
+def _refuse_tasks(study: Study, requested: list[TaskRecord], operation: _Operation) -> None:
+    """Raise the reason why none of the requested tasks can run; a retry without any is refused if a task ended."""
+    for task in requested:
         if task.retryability.attempts_remaining < 1:
             raise RetryLimitError(
                 operation=f"{operation} study task",
@@ -128,7 +159,7 @@ def _select_tasks(
                 actual=task.retryability.category,
                 action="Create a new study after correcting deterministic configuration or integrity.",
             )
-    if operation == "retry" and not selected:
+    if operation == "retry":
         terminal = next((task for task in study.tasks if task.state in {"succeeded", "skipped", "cancelled"}), None)
         if terminal is not None:
             raise RetryNotAllowedError(
@@ -142,7 +173,6 @@ def _select_tasks(
                 actual=terminal.state,
                 action="Successful, skipped, and cancelled tasks have no force-retry operation in v1.",
             )
-    return {task.task_id for task in selected}
 
 
 def _verify_resume_environment(study: Study, selected: set[str], operation: _Operation) -> None:
