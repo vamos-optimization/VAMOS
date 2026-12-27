@@ -30,6 +30,7 @@ from vamos.engine.operators.policies.smpso import (
     build_repair_operator,
 )
 from vamos.foundation.encoding import normalize_encoding
+from vamos.foundation.exceptions import ConfigurationError
 
 from .state import SMPSOState
 
@@ -195,6 +196,12 @@ def initialize_smpso_run(
     encoding = normalize_encoding(getattr(problem, "encoding", "real"))
     if encoding not in {"real", "mixed"}:
         raise ValueError(f"SMPSO does not support encoding '{encoding}'.")
+    if encoding == "mixed" and np.size((getattr(problem, "mixed_spec", None) or {}).get("perm_idx", ())):
+        raise ConfigurationError(
+            "SMPSO does not support a mixed problem with a permutation segment (perm_idx): its particles move by adding "
+            "a velocity, which does not keep a permutation.",
+            suggestion="Use another algorithm for mixed problems, such as nsgaii, moead or spea2.",
+        )
 
     n_var = int(problem.n_var)
     n_obj = int(problem.n_obj)

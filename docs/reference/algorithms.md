@@ -494,6 +494,7 @@ error. SMS-EMOA lost the pending solution when the result was malformed.
 
 ### Changes included in 1.0.1
 
+- **SMPSO on mixed problems (development after 1.6.0):** the command line runs them with the `mixed` mutation, as `optimize` does; in VAMOS 1.6.0 and earlier `vamos --algorithm smpso --problem mixed_design` stopped with an error about `polynomial`. A mixed problem with a permutation segment (`perm_idx`) stops before the first evaluation with an error that says so: a particle moves by adding a velocity, which does not keep a permutation. Earlier versions evaluated the initial swarm and then failed on an invalid permutation. The other algorithms for mixed problems accept such a problem.
 - **SMPSO:** `archive_size` controls search leaders, `.external_archive(...)` configures a separate result archive, and explicit `population` mode returns the final swarm. Version 1.0.0 returned the leaders archive without honoring these independent result controls.
 - **AGE-MOEA and RVEA:** constraint-aware survival and constraint-aligned results are included when constraint handling is enabled. Version 1.0.0 did not enforce constraints in survival. `constraint_mode="none"` remains an explicit opt-out.
 - **RVEA:** continue to use a numeric mutation probability such as `1.0 / problem.n_var`. Its variation setup still does not resolve the `"1/n"` shorthand in 1.0.1.

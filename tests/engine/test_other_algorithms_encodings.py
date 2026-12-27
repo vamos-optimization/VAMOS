@@ -137,6 +137,43 @@ def test_smpso_mixed_mutation_path():
     assert np.isfinite(res["F"]).all()
 
 
+class _MixedWithTour(MixedDesignProblem):
+    """The mixed design problem with a permutation of four items after its variables."""
+
+    def __init__(self) -> None:
+        super().__init__(n_var=9)
+        self.design = self.n_var
+        spec = {**self.mixed_spec, "perm_idx": np.arange(9, 13)}
+        self.n_var = 13
+        self.xl = np.concatenate([self.xl, np.zeros(4)])
+        self.xu = np.concatenate([self.xu, np.full(4, 3.0)])
+        self.mixed_spec = spec
+
+    def evaluate(self, X, out):
+        design = MixedDesignProblem(n_var=9)
+        design.evaluate(X[:, :9], out)
+        out["F"] = out["F"] + X[:, 9:10]
+
+
+def test_smpso_refuses_a_mixed_problem_with_a_permutation():
+    import vamos
+    from vamos.foundation.exceptions import ConfigurationError
+
+    problem = _MixedWithTour()
+    evaluated = []
+    evaluate = problem.evaluate
+    problem.evaluate = lambda X, out: (evaluated.append(len(X)), evaluate(X, out))
+    with pytest.raises(ConfigurationError, match="SMPSO.*permutation.*perm_idx") as caught:
+        vamos.optimize(problem, algorithm="smpso", max_evaluations=40, pop_size=10, seed=1)
+    assert "nsgaii" in str(caught.value)
+    assert evaluated == []
+    # The other algorithms of mixed problems take it, and SMPSO takes one with an empty permutation segment.
+    assert vamos.optimize(problem, algorithm="nsgaii", max_evaluations=40, pop_size=10, seed=1).X.shape[1] == 13
+    plain = MixedDesignProblem(n_var=9)
+    plain.mixed_spec = {**plain.mixed_spec, "perm_idx": np.array([], dtype=int)}
+    assert vamos.optimize(plain, algorithm="smpso", max_evaluations=40, pop_size=10, seed=1).X.shape[1] == 9
+
+
 _ADVERTISED_PROBLEMS = {"binary": "zdt5", "integer": "int_alloc", "permutation": "tsp6", "mixed": "mixed_design"}
 _DISCRETE_ALGORITHMS = ("agemoea", "ibea", "moead", "nsgaii", "nsgaiii", "rvea", "smsemoa", "spea2")
 
