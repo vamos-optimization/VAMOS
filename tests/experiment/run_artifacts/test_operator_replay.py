@@ -35,9 +35,13 @@ CASES = [
 ]
 
 
+# More than the 20 reference points of the scatter-search initializer, which otherwise is the Latin hypercube.
+POP_SIZE = 24
+
+
 def _config(encoding: str, role: str, name: str) -> Any:
-    builder = NSGAIIConfig.builder().pop_size(8)
-    default = NSGAIIConfig.default(pop_size=8, encoding=encoding)
+    builder = NSGAIIConfig.builder().pop_size(POP_SIZE)
+    default = NSGAIIConfig.default(pop_size=POP_SIZE, encoding=encoding)
     for own in ("crossover", "mutation", "selection"):
         operator, params = getattr(default, own)
         getattr(builder, own)(operator, **params)
@@ -47,7 +51,9 @@ def _config(encoding: str, role: str, name: str) -> Any:
 @pytest.mark.parametrize(("encoding", "role", "name"), CASES)
 def test_a_run_with_a_built_in_operator_replays(encoding: str, role: str, name: str, tmp_path: Path) -> None:
     config = _config(encoding, role, name)
-    result = vamos.optimize(PROBLEMS[encoding], algorithm="nsgaii", algorithm_config=config, max_evaluations=24, engine="numpy", seed=3)
+    result = vamos.optimize(
+        PROBLEMS[encoding], algorithm="nsgaii", algorithm_config=config, max_evaluations=2 * POP_SIZE, engine="numpy", seed=3
+    )
     source = vamos.save_result(result, tmp_path / "source")
     recorded = source.manifest.resolved_spec["operators"][role]
     assert recorded["component_id"] == f"vamos.operator:{_OPERATOR_ALIASES[name]}@1"
