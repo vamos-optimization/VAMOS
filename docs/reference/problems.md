@@ -494,7 +494,7 @@ print(result.X.shape, result.F.shape)  # (1, 30) (1, 1)
 | `qap_tai25a` | 1167256 | Yes |
 | `qap_tai30a` | 1818146 | No |
 
-The default neighbourhood of [ILS](../algorithms/ils.md), [SA](../algorithms/sa.md), [VNS](../algorithms/vns.md) and [tabu search](../algorithms/tabu.md) is 2-opt, which is for tours. Choose `"swap"` for an assignment.
+[ILS](../algorithms/ils.md), [SA](../algorithms/sa.md), [VNS](../algorithms/vns.md) and [tabu search](../algorithms/tabu.md) use swaps on these problems unless their configuration names another neighbourhood. Do not choose `"two_opt"`, which is for tours: it never changes the location of the first unit.
 
 `QuadraticAssignmentProblem.taillard(n)` builds the instance of any size, and your own matrices give any other problem:
 

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Self
 
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError
+from vamos.foundation.problem.incremental import default_neighborhood
 
 from .base import _ConfigBuilderState, _InitializerBuilder, _SerializableConfig, _validate_operators
 from .trajectory import check_neighborhood
@@ -21,6 +22,8 @@ class SAConfig(_SerializableConfig):
     McGeoch and Schevon (1989), whose names are in parentheses. SA follows one solution, so there is no ``pop_size``.
 
     - ``neighborhood``: ``"two_opt"``, ``"swap"`` or ``"insertion"`` for permutations; ``"bit_flip"`` for binary variables.
+      ``None`` takes the moves that fit the problem (see :meth:`for_problem`). 2-opt is for closed tours: it never
+      changes the first item, which matters in an assignment or a sequence.
     - ``initial_acceptance`` (INITPROB): a short trial annealing gives the starting temperature, at which about this
       fraction of the moves is made.
     - ``initial_temperature`` (STARTTEMP): the starting temperature itself, which saves the trial.
@@ -38,7 +41,7 @@ class SAConfig(_SerializableConfig):
     Development after 1.6.0: new.
     """
 
-    neighborhood: str = "two_opt"
+    neighborhood: str | None = None
     initial_acceptance: float = 0.4
     initial_temperature: float | None = None
     cooling: float = 0.95
@@ -48,7 +51,8 @@ class SAConfig(_SerializableConfig):
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        check_neighborhood("SA", "neighborhood", self.neighborhood)
+        if self.neighborhood is not None:
+            check_neighborhood("SA", "neighborhood", self.neighborhood)
         for name in ("initial_acceptance", "cooling"):
             _check_number(name, getattr(self, name), above=0.0, below=1.0, wanted="between 0 and 1, without them")
         _check_number("size_factor", self.size_factor, above=0.0, below=math.inf, wanted="positive")
@@ -59,8 +63,16 @@ class SAConfig(_SerializableConfig):
 
     @classmethod
     def default(cls, encoding: EncodingLike | None = None) -> SAConfig:
-        """2-opt for permutations, the default; ``bit_flip`` moves for binary variables."""
-        return cls(neighborhood="bit_flip" if normalize_encoding(encoding, default="permutation") == "binary" else "two_opt")
+        """The moves that fit the problem, the default; ``bit_flip`` moves for binary variables."""
+        return cls(neighborhood="bit_flip" if normalize_encoding(encoding, default="permutation") == "binary" else None)
+
+    def for_problem(self, problem: Any) -> SAConfig:
+        """This configuration with the neighbourhood that it leaves to the problem.
+
+        It is ``"bit_flip"`` for binary variables. For a permutation, it is the one whose moves the problem evaluates from
+        what they change, 2-opt for the tours of VAMOS, or ``"swap"`` when there is none.
+        """
+        return self if self.neighborhood is not None else replace(self, neighborhood=default_neighborhood(problem))
 
     @classmethod
     def builder(cls) -> _SAConfigBuilder:
@@ -79,8 +91,8 @@ class _SAConfigBuilder(_ConfigBuilderState, _InitializerBuilder):
         cfg = SAConfig.builder().neighborhood("two_opt").cooling(0.95).size_factor(16).build()
     """
 
-    def neighborhood(self, name: str) -> Self:
-        """The moves; ``"two_opt"`` by default."""
+    def neighborhood(self, name: str | None) -> Self:
+        """The moves; by default, those that fit the problem."""
         self._cfg["neighborhood"] = name
         return self
 

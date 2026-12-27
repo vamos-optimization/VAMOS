@@ -55,12 +55,14 @@ class VNS(IteratedDescent[VNSState]):
     name: ClassVar[str] = "vns"
 
     def __init__(self, config: dict[str, Any], kernel: KernelBackend | None = None) -> None:
-        super().__init__(VNSConfig.from_dict(dict(config)).to_dict(), kernel)
+        self._config = VNSConfig.from_dict(dict(config))
+        super().__init__(self._config.to_dict(), kernel)
 
     def _first_state(self, problem: ProblemProtocol, rng: np.random.Generator, budget: int) -> VNSState:
+        fields = self._first_descent(problem, rng, budget)
         k_max = self.cfg["k_max"]
         return VNSState(
-            **self._first_descent(problem, rng, budget),
+            **fields,
             k=self.cfg["k_min"],
             k_max=int(problem.n_var) if k_max is None else k_max,
         )

@@ -39,10 +39,10 @@ def test_the_example_prints_what_the_page_says(name: str) -> None:
         ("lshade", LSHADEConfig.default(n_var=30)),
         ("cmaes", CMAESConfig.default(n_var=30)),
         ("pso", PSOConfig.default()),
-        ("ils", ILSConfig.default()),
-        ("sa", SAConfig.default()),
-        ("vns", VNSConfig.default()),
-        ("tabu", TabuConfig.default()),
+        ("ils", ILSConfig("two_opt")),
+        ("sa", SAConfig("two_opt")),
+        ("vns", VNSConfig("two_opt")),
+        ("tabu", TabuConfig("two_opt")),
     ],
 )
 def test_the_builder_gives_the_default_configuration(name: str, default: object) -> None:

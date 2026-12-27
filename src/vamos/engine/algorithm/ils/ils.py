@@ -42,7 +42,8 @@ class ILS(IteratedDescent[IteratedDescentState]):
     name: ClassVar[str] = "ils"
 
     def __init__(self, config: dict[str, Any], kernel: KernelBackend | None = None) -> None:
-        super().__init__(ILSConfig.from_dict(dict(config)).to_dict(), kernel)
+        self._config = ILSConfig.from_dict(dict(config))
+        super().__init__(self._config.to_dict(), kernel)
 
     def _first_state(self, problem: ProblemProtocol, rng: np.random.Generator, budget: int) -> IteratedDescentState:
         return IteratedDescentState(**self._first_descent(problem, rng, budget))
