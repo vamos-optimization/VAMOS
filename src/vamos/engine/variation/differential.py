@@ -27,10 +27,11 @@ def draw_donors(n: int, rng: np.random.Generator, count: int = 3) -> tuple[IntAr
     return tuple(donors)
 
 
-def binomial_mask(n: int, n_var: int, cr: float, rng: np.random.Generator) -> NDArray[np.bool_]:
+def binomial_mask(n: int, n_var: int, cr: float | NDArray[np.float64], rng: np.random.Generator) -> NDArray[np.bool_]:
     """The components of ``n`` trial vectors that the binomial crossover takes from the mutant.
 
     Each one with probability ``cr``, and one drawn uniformly per vector always (``j_rand``). ``j_rand`` is drawn first.
+    A column of ``n`` values gives each vector its own ``cr``.
     """
     j_rand = rng.integers(0, n_var, size=n, dtype=np.int64)
     mask = rng.random((n, n_var)) < cr

@@ -37,6 +37,8 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
     gde3_defaults: SpecBlock = {}
     pesa2_defaults: SpecBlock = {}
     de_defaults: SpecBlock = {}
+    shade_defaults: SpecBlock = {}
+    lshade_defaults: SpecBlock = {}
     ils_defaults: SpecBlock = {}
     if config_path:
         raw = load_experiment_spec(config_path)
@@ -110,6 +112,8 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
         gde3_defaults = _algo_defaults("gde3")
         pesa2_defaults = _algo_defaults("pesa2")
         de_defaults = _algo_defaults("de")
+        shade_defaults = _algo_defaults("shade")
+        lshade_defaults = _algo_defaults("lshade")
         ils_defaults = _algo_defaults("ils")
     return SpecDefaults(
         spec=spec,
@@ -133,5 +137,7 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
         gde3_defaults=gde3_defaults,
         pesa2_defaults=pesa2_defaults,
         de_defaults=de_defaults,
+        shade_defaults=shade_defaults,
+        lshade_defaults=lshade_defaults,
         ils_defaults=ils_defaults,
     )

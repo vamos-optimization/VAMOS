@@ -269,6 +269,10 @@ def _effective_run(
     effective_args.gde3_variation = merge_variation_overrides(getattr(args, "gde3_variation", None), _override_mapping(override, "gde3"))
     effective_args.pesa2_variation = merge_variation_overrides(getattr(args, "pesa2_variation", None), _override_mapping(override, "pesa2"))
     effective_args.de_variation = merge_variation_overrides(getattr(args, "de_variation", None), _override_mapping(override, "de"))
+    effective_args.shade_variation = merge_variation_overrides(getattr(args, "shade_variation", None), _override_mapping(override, "shade"))
+    effective_args.lshade_variation = merge_variation_overrides(
+        getattr(args, "lshade_variation", None), _override_mapping(override, "lshade")
+    )
     effective_args.ils_variation = merge_variation_overrides(getattr(args, "ils_variation", None), _override_mapping(override, "ils"))
     effective_args.effective_problem_override = override
     return effective_selection, effective_config, effective_args, override

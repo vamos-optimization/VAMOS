@@ -28,6 +28,8 @@ _VARIATION_FIELDS = (
     "gde3",
     "pesa2",
     "de",
+    "shade",
+    "lshade",
     "ils",
 )
 
@@ -54,6 +56,8 @@ class VariationConfigs:
     gde3: VariationConfig | None = None
     pesa2: VariationConfig | None = None
     de: VariationConfig | None = None
+    shade: VariationConfig | None = None
+    lshade: VariationConfig | None = None
     ils: VariationConfig | None = None
 
     @classmethod
@@ -77,6 +81,8 @@ class VariationConfigs:
             gde3=getattr(args, "gde3_variation", None),
             pesa2=getattr(args, "pesa2_variation", None),
             de=getattr(args, "de_variation", None),
+            shade=getattr(args, "shade_variation", None),
+            lshade=getattr(args, "lshade_variation", None),
             ils=getattr(args, "ils_variation", None),
         )
 
@@ -100,6 +106,8 @@ class VariationConfigs:
             "gde3_variation": self.gde3,
             "pesa2_variation": self.pesa2,
             "de_variation": self.de,
+            "shade_variation": self.shade,
+            "lshade_variation": self.lshade,
             "ils_variation": self.ils,
         }
 

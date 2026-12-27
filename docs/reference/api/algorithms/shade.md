@@ -1,0 +1,29 @@
+# SHADE configuration
+
+Configure `shade` through `vamos.algorithms.SHADEConfig`. This page is the parameter reference, not a tutorial about the algorithm; see [SHADE](../../../algorithms/shade.md) for the algorithm, its memory and its archive, its budget rule and its validation.
+
+**Development after 1.6.0.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover SHADE and `SHADEConfig`.
+
+```python
+from vamos.algorithms import SHADEConfig
+```
+
+[Configuration overview](index.md) · [Algorithm contracts](../../algorithms.md) · [Optimization](../optimization.md)
+
+::: vamos.algorithms.SHADEConfig
+    options:
+      heading_level: 2
+      show_root_heading: true
+      show_root_full_path: false
+      show_source: false
+
+## Builder methods
+
+Use `SHADEConfig.builder()` to obtain the fluent builder; do not import the private builder class directly. The methods below are generated from that returned object, so their signatures are not maintained as a second manual parameter table.
+
+::: vamos.engine.algorithm.config.shade._SHADEConfigBuilder
+    options:
+      heading_level: 2
+      show_root_heading: false
+      show_root_full_path: false
+      show_source: false

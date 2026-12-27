@@ -29,6 +29,7 @@ from .paes import PAESConfig
 from .pesa2 import PESA2Config
 from .pps import PPSConfig
 from .rvea import RVEAConfig
+from .shade import LSHADEConfig, SHADEConfig
 from .smpso import SMPSOConfig
 from .smsemoa import SMSEMOAConfig
 from .spea2 import SPEA2Config
@@ -77,6 +78,9 @@ __all__ = [
     "PESA2Config",
     # DE
     "DEConfig",
+    # SHADE and L-SHADE
+    "SHADEConfig",
+    "LSHADEConfig",
     # ILS
     "ILSConfig",
     # Plugin/custom

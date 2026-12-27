@@ -12,6 +12,7 @@ from vamos.engine.algorithm.builders import (
     build_gde3_algorithm,
     build_ibea_algorithm,
     build_ils_algorithm,
+    build_lshade_algorithm,
     build_moead_algorithm,
     build_nsgaii_algorithm,
     build_nsgaiii_algorithm,
@@ -19,6 +20,7 @@ from vamos.engine.algorithm.builders import (
     build_pesa2_algorithm,
     build_pps_algorithm,
     build_rvea_algorithm,
+    build_shade_algorithm,
     build_smpso_algorithm,
     build_smsemoa_algorithm,
     build_spea2_algorithm,
@@ -38,7 +40,10 @@ from vamos.foundation.problem.types import ProblemProtocol
 
 # Built-in algorithms that record offspring genealogy through survival.
 GENEALOGY_ALGORITHMS = ("nsgaii", "moead", "smsemoa", "nsgaiii", "spea2", "ibea", "smpso")
-_ALGORITHMS_WITHOUT_GENEALOGY = ("agemoea", "rvea", "ccmo", "ctaea", "top", "cmoeams", "pps", "paes", "gde3", "pesa2", "de", "ils")
+_ALGORITHMS_WITHOUT_GENEALOGY = (
+    *("agemoea", "rvea", "ccmo", "ctaea", "top", "cmoeams", "pps", "paes", "gde3", "pesa2"),
+    *("de", "shade", "lshade", "ils"),
+)
 
 
 def _plugin_default_config(
@@ -210,6 +215,18 @@ def build_algorithm(
             problem=problem,
             pop_size=pop_size,
             de_variation=variations.get("de"),
+        ),
+        "shade": lambda: build_shade_algorithm(
+            kernel=kernel,
+            problem=problem,
+            pop_size=pop_size,
+            shade_variation=variations.get("shade"),
+        ),
+        "lshade": lambda: build_lshade_algorithm(
+            kernel=kernel,
+            problem=problem,
+            pop_size=pop_size,
+            lshade_variation=variations.get("lshade"),
         ),
         "ils": lambda: build_ils_algorithm(
             kernel=kernel,

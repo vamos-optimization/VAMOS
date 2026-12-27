@@ -399,7 +399,8 @@ def _run_single(
     if resolved_pop_size is None and algorithm_config is None and has_population:
         resolved_pop_size = effective_pop_size
     if algorithm_config is None and pop_size is None and has_population:
-        # The size the run uses: MOEA/D, NSGA-III and RVEA take their reference lattice's, PPS the largest with weights.
+        # The size the run uses: MOEA/D, NSGA-III and RVEA take their reference lattice's, PPS the largest with weights
+        # and L-SHADE 18 vectors per variable.
         _auto_defaults["pop_size"] = resolved_pop_size
     if _auto_defaults:
         _logger().info("[vamos] Auto-selected defaults: %s", _auto_defaults)

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from importlib import metadata as importlib_metadata
 from typing import Any
 
-from vamos.engine.algorithm.catalog import POPULATION_FREE_ALGORITHMS
+from vamos.engine.algorithm.catalog import POPULATION_FREE_ALGORITHMS, algorithm_label
 from vamos.engine.algorithm.components.weight_vectors import describe_generated_vectors, describe_vector_file, describe_weight_vectors
 from vamos.experiment.stopping import is_wall_clock, normalize_any
 from vamos.experiment.time_limit import parse_time_limit
@@ -263,8 +263,10 @@ def _algorithm_component(inputs: RunSpecInputs, config: Mapping[str, object], po
 # The option that names the reference vectors of NSGA-III and RVEA, and the weight vectors of C-TAEA.
 _VECTOR_FIELDS = {"ctaea": "weight_vectors", "nsgaiii": "reference_directions", "rvea": "reference_vectors"}
 # Algorithms without a parent selection operator, whose spec records none (GDE3, VAMOS 1.5.3,
-# and DE draw their vectors uniformly; ILS follows one solution).
-_WITHOUT_SELECTION = ("gde3", "de", "ils")
+# DE, SHADE and L-SHADE draw their vectors by themselves; ILS follows one solution).
+_WITHOUT_SELECTION = ("gde3", "de", "shade", "lshade", "ils")
+# Algorithms whose auto repair is a rule of their own, not an operator: halfway between the violated bound and the target vector.
+_WITH_OWN_REPAIR = ("de", "shade", "lshade")
 
 
 def _operators(config: Mapping[str, object], *, encoding: str, n_var: int, algorithm: str) -> dict[str, Any]:
@@ -288,9 +290,8 @@ def _operators(config: Mapping[str, object], *, encoding: str, n_var: int, algor
         operators["initializer"] = _operator_component("initializer", initializer, n_var=n_var)
     repair = config.get("repair", "auto")
     if repair == "auto":
-        if algorithm == "de":
-            # Its own rule, not an operator: halfway between the violated bound and the target vector.
-            operators["repair"] = _inactive_operator("repair", "auto repair of DE is part of its variation")
+        if algorithm in _WITH_OWN_REPAIR:
+            operators["repair"] = _inactive_operator("repair", f"auto repair of {algorithm_label(algorithm)} is part of its variation")
         elif encoding == "real":
             operators["repair"] = _operator_component("repair", ("clip", {}), n_var=n_var)
         else:

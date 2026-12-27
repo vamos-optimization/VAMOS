@@ -90,7 +90,7 @@ def test_the_first_criterion_met_stops_the_run() -> None:
     assert only_generations.data["evaluations"] == 60 and only_generations.meta["stopped_by"] == "n_gen"
 
 
-@pytest.mark.parametrize(("algorithm", "problem"), [*((name, "zdt1") for name in BI_OBJECTIVE), ("de", "sphere")])
+@pytest.mark.parametrize(("algorithm", "problem"), [*((name, "zdt1") for name in BI_OBJECTIVE), ("de", "sphere"), ("shade", "sphere")])
 def test_budgets_combine_for_every_algorithm(algorithm: str, problem: str) -> None:
     alone = vamos.optimize(problem, algorithm=algorithm, max_evaluations=130, pop_size=20, seed=1, engine="numpy")
     combined = _run(problem, {"max_evaluations": 130, "n_gen": 50}, algorithm)

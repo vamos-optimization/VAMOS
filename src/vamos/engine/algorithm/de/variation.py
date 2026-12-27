@@ -13,18 +13,13 @@ The draws come from the run's generator for the whole population at once: ``r1``
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 
-from vamos.engine.config.variation import ensure_operator_tuple
-from vamos.engine.operators.policies.real_repair import resolve_policy_repair
+from vamos.engine.algorithm.components.trial_repair import TrialRepair
 from vamos.engine.variation.differential import binomial_mask, draw_donors
-from vamos.engine.variation.helpers import ensure_supported_repair_name
-
-if TYPE_CHECKING:
-    from vamos.engine.variation.protocol import RepairOperator
 
 FloatArray = NDArray[np.float64]
 
@@ -49,22 +44,11 @@ class DEVariation:
         self.cr = float(config["cr"])
         self.f = float(config["f"])
         self.strategy = str(config["strategy"])
-        self.xl = np.asarray(xl, dtype=np.float64)
-        self.xu = np.asarray(xu, dtype=np.float64)
-        repair = config.get("repair") or "auto"
-        self._repair: RepairOperator | None = None
-        if repair != "auto":
-            name, params = ensure_operator_tuple(repair, key="repair")
-            self._repair = resolve_policy_repair("real", (ensure_supported_repair_name("real", name), dict(params)))
+        self._repair = TrialRepair(config.get("repair"), xl, xu)
 
     def trials(self, X: FloatArray, best: int, rng: np.random.Generator) -> FloatArray:
         """One trial vector per row of ``X``."""
-        trial = trial_vectors(X, best, self.strategy, self.cr, self.f, rng)
-        if self._repair is not None:
-            return np.asarray(self._repair(trial, self.xl, self.xu, rng), dtype=np.float64)
-        # Halfway between the violated bound and the target vector.
-        trial = np.where(trial < self.xl, (self.xl + X) / 2.0, trial)
-        return np.asarray(np.where(trial > self.xu, (self.xu + X) / 2.0, trial), dtype=np.float64)
+        return self._repair(trial_vectors(X, best, self.strategy, self.cr, self.f, rng), X, rng)
 
 
 __all__ = ["DEVariation", "trial_vectors"]

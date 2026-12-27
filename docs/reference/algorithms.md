@@ -28,9 +28,11 @@ Choose a built-in algorithm through its public identifier in `optimize()`. Start
 | GDE3 | `gde3` | [Generalized differential evolution](../algorithms/gde3.md) | [GDE3Config](api/algorithms/gde3.md) |
 | PESA-II | `pesa2` | [Region-based selection from an archive with an adaptive grid](../algorithms/pesa2.md) | [PESA2Config](api/algorithms/pesa2.md) |
 | DE | `de` | [Differential evolution for one objective](../algorithms/de.md) | [DEConfig](api/algorithms/de.md) |
+| SHADE | `shade` | [Adaptive differential evolution for one objective](../algorithms/shade.md) | [SHADEConfig](api/algorithms/shade.md) |
+| L-SHADE | `lshade` | [SHADE with a population that shrinks](../algorithms/lshade.md) | [LSHADEConfig](api/algorithms/lshade.md) |
 | ILS | `ils` | [Iterated local search for one objective](../algorithms/ils.md) | [ILSConfig](api/algorithms/ils.md) |
 
-To query the installed registry, use `available_algorithms()` from `vamos.algorithms`; see [discovery](api/discovery.md). **All nine built-in identifiers of VAMOS 1.1.0 and their public configuration classes are Stable** under the [1.x stability policy](../project/stability-and-versioning.md). **VAMOS 1.2.0:** `ccmo`, `ctaea`, `top`, `cmoeams`, `CCMOConfig`, `CTAEAConfig`, `ToPConfig` and `CMOEAMSConfig` are new and not yet covered by the 1.0 compatibility baseline. **VAMOS 1.5.3:** `pps`, `paes`, `gde3`, `pesa2`, `PPSConfig`, `PAESConfig`, `GDE3Config` and `PESA2Config` are new and not covered by it either. **Development after 1.6.0:** `de` and `ils`, with `DEConfig` and `ILSConfig`, take problems with **one objective** only; they are not covered by it either. Stable API status is a compatibility commitment, not evidence that every combination of algorithm, operator and problem has been validated.
+To query the installed registry, use `available_algorithms()` from `vamos.algorithms`; see [discovery](api/discovery.md). **All nine built-in identifiers of VAMOS 1.1.0 and their public configuration classes are Stable** under the [1.x stability policy](../project/stability-and-versioning.md). **VAMOS 1.2.0:** `ccmo`, `ctaea`, `top`, `cmoeams`, `CCMOConfig`, `CTAEAConfig`, `ToPConfig` and `CMOEAMSConfig` are new and not yet covered by the 1.0 compatibility baseline. **VAMOS 1.5.3:** `pps`, `paes`, `gde3`, `pesa2`, `PPSConfig`, `PAESConfig`, `GDE3Config` and `PESA2Config` are new and not covered by it either. **Development after 1.6.0:** `de`, `shade`, `lshade` and `ils`, with `DEConfig`, `SHADEConfig`, `LSHADEConfig` and `ILSConfig`, take problems with **one objective** only; they are not covered by it either. Stable API status is a compatibility commitment, not evidence that every combination of algorithm, operator and problem has been validated.
 
 ## Capability matrix
 
@@ -56,6 +58,8 @@ This table describes the **VAMOS 1.6.0 package**. Changes since 1.0.0 are listed
 | GDE3 | R (differential evolution) | Constraint-domination: feasibility first, then Pareto dominance on each constraint's violation or on the objectives | Optional external result archive | NumPy / Numba / MooCore | VAMOS 1.5.3 |
 | PESA-II | R / B / I / P / M (crossover and mutation) | Constrained dominance, the violation before the objectives, within the internal population and against the archive | Archive of `pop_size` non-dominated solutions with an adaptive grid (the result); optional external result archive | NumPy / Numba / MooCore | VAMOS 1.5.3 |
 | DE (one objective) | R (differential evolution) | Feasibility rule: the total violation, then the objective | None | NumPy / Numba / MooCore | Development after 1.6.0 |
+| SHADE (one objective) | R (differential evolution) | Feasibility rule: the total violation, then the objective | Its own archive of replaced vectors, for the variation | NumPy / Numba / MooCore | Development after 1.6.0 |
+| L-SHADE (one objective) | R (differential evolution) | Feasibility rule: the total violation, then the objective | Its own archive of replaced vectors, for the variation | NumPy / Numba / MooCore | Development after 1.6.0 |
 | ILS (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, in the descent and in the acceptance | None | NumPy / Numba / MooCore | Development after 1.6.0 |
 
 **Evidence and scope.** The encoding families are exercised by repository operator-combination tests and encoding integration tests. Historical real-coded, unconstrained ZDT1 smoke runs were checked for all nine algorithms on each of the three backends against the installed 1.0.0 package. That is not a validation of the full encoding × constraints × archive × backend Cartesian product, nor a convergence or speed benchmark. Custom operators and untested combinations require a representative check before a large study. SMPSO rejects standalone binary, integer and permutation encodings; its mixed path requires mixed-variable mutation.
@@ -299,6 +303,7 @@ the range of each variable.
 | An archive that steers the search toward the sparsely covered regions of the front | [PESA-II](../algorithms/pesa2.md) | Any encoding; `pop_size` is the archive and `internal_population_size` (10) the candidates of each generation; budget of at least the internal population |
 | Constrained problems whose infeasible regions block the way to the front | [PPS](../algorithms/pps.md) | Real variables; weight vectors for `pop_size`; enough generations to switch before `Tc` |
 | One objective, real variables | [DE](../algorithms/de.md) | One objective only; `pop_size >= 4`; CR, F and the strategy suited to the problem; see [Optimize one objective](../guide/single-objective.md) |
+| One objective, real variables, without choosing CR and F | [L-SHADE](../algorithms/lshade.md) or [SHADE](../algorithms/shade.md) | One objective only; `pop_size >= 4`; L-SHADE needs a known budget of evaluations, of at least its initial population, 18 vectors per variable by default |
 | One objective, permutations or binary variables | [ILS](../algorithms/ils.md) | One objective only; no population; a neighbourhood whose moves the problem evaluates quickly |
 | Differential evolution for real variables, with or without constraints | [GDE3](../algorithms/gde3.md) | Real variables; `pop_size >= 4`; CR and F suited to the problem (the defaults are jMetal's, 0.5 and 0.5) |
 
@@ -340,7 +345,7 @@ NSGA-III and RVEA require a population compatible with the configured reference 
 
 **VAMOS 1.2.0:** NSGA-III needs at least one individual per reference direction (N >= H) instead of exactly one, as Deb and Jain, jMetal and pymoo do; 100 individuals with 12 divisions and three objectives run with 91 directions, and fewer than 91 fail. Without `divisions`, NSGA-III uses the complete Das-Dennis lattice with the most directions that fit in `pop_size`; VAMOS 1.1.0 and earlier cut the next larger lattice to `pop_size` directions and lost the extreme direction of the first objective. With two objectives, NSGA-III and RVEA default to `pop_size - 1` divisions, or 99 without `pop_size`, instead of 6. RVEA and MOEA/D still need exactly one individual per vector; RVEA then keeps one survivor per occupied vector, so its population can end smaller than `pop_size` (see [RVEA](../algorithms/rvea.md)).
 
-**VAMOS 1.2.0:** `optimize` and study planning check each built-in algorithm's smallest population and number of objectives before the run and raise `ConfigurationError` (or, when planning, `UnresolvedStudyTaskError` with `INVALID_POPULATION_SIZE` or `UNSUPPORTED_OBJECTIVE_COUNT`) that names the minimum. NSGA-II, IBEA, AGE-MOEA, MOEA/D, NSGA-III and RVEA need `pop_size >= 2` (for NSGA-II and IBEA the selection decides: a tournament needs as many individuals as its size, 2 by default, and random, Boltzmann, ranking and SUS selection one); SMS-EMOA, AGE-MOEA, NSGA-III and RVEA need at least two objectives; **VAMOS 1.5.3:** GDE3 needs `pop_size >= 4`, as its three DE vectors differ from each other and from the target. The table is `vamos.engine.algorithm.catalog.ALGORITHM_MINIMUMS`. **Development after 1.6.0:** `vamos.algorithms.objective_range(name)` returns the smallest and largest number of objectives of an algorithm (`maximum` is `None` when there is none), and both limits are checked before the run: DE and ILS take one objective only, and DE needs `pop_size >= 4`. ILS has no population, so `optimize` rejects `pop_size` for it, and a study applies its shared `pop_size` to its other algorithms. VAMOS 1.1.0 failed later with an error from the parent tournament or from moocore, and AGE-MOEA ran a single-objective problem.
+**VAMOS 1.2.0:** `optimize` and study planning check each built-in algorithm's smallest population and number of objectives before the run and raise `ConfigurationError` (or, when planning, `UnresolvedStudyTaskError` with `INVALID_POPULATION_SIZE` or `UNSUPPORTED_OBJECTIVE_COUNT`) that names the minimum. NSGA-II, IBEA, AGE-MOEA, MOEA/D, NSGA-III and RVEA need `pop_size >= 2` (for NSGA-II and IBEA the selection decides: a tournament needs as many individuals as its size, 2 by default, and random, Boltzmann, ranking and SUS selection one); SMS-EMOA, AGE-MOEA, NSGA-III and RVEA need at least two objectives; **VAMOS 1.5.3:** GDE3 needs `pop_size >= 4`, as its three DE vectors differ from each other and from the target. The table is `vamos.engine.algorithm.catalog.ALGORITHM_MINIMUMS`. **Development after 1.6.0:** `vamos.algorithms.objective_range(name)` returns the smallest and largest number of objectives of an algorithm (`maximum` is `None` when there is none), and both limits are checked before the run: DE, SHADE, L-SHADE and ILS take one objective only, and the first three need `pop_size >= 4`. ILS has no population, so `optimize` rejects `pop_size` for it, and a study applies its shared `pop_size` to its other algorithms. VAMOS 1.1.0 failed later with an error from the parent tournament or from moocore, and AGE-MOEA ran a single-objective problem.
 
 **VAMOS 1.2.0:** with `pop_size`, `NSGAIIIConfig.default()` uses the complete lattice with the most directions that fit in it, for any number of objectives (four divisions, 70 directions, for 100 individuals and five objectives, which used to fail with six divisions and 210 directions); `RVEAConfig.default()` uses the lattice of exactly `pop_size` vectors and otherwise fails at once naming the nearest valid sizes, such as 91 or 105 for three objectives. Without `pop_size`, both still use 12 divisions for three objectives and 6 for four or more.
 
@@ -458,8 +463,8 @@ passed since it started, checked after each generation (MOEA/D after each
 limit by one generation. `("max_time", {"seconds": s, "max_evaluations": n})`
 also stops it after `n` evaluations, whichever comes first; without
 `max_evaluations` there is no evaluation budget. Schedules that measure progress
-against the budget, such as ToP's phases, CMOEA-MS's stages and the
-PPS's control generation and the
+against the budget, such as ToP's phases, CMOEA-MS's stages, L-SHADE's
+population (development after 1.6.0), PPS's control generation and the
 constraint-handling techniques that relax over the run, then barely advance, so
 give them `max_evaluations`. A live callback still receives every generation, and
 its `should_stop` still stops the run first. `result.meta["time_limit_reached"]`
@@ -485,8 +490,9 @@ objective, `target` and `stagnation`
 progress against the budget use the smallest one given. `result.meta["stopped_by"]`
 and the manifest's `outcome.termination_reason` name the criterion that stopped
 the run. An algorithm's own `run()` and `initialize()` accept `any` with
-`max_evaluations`, `n_gen` and `hv`. ILS rejects `n_gen`, alone and in
-combination: its iterations take different numbers of evaluations.
+`max_evaluations`, `n_gen` and `hv`. ILS and L-SHADE reject `n_gen`, alone and in
+combination: the iterations of the first and the generations of the second take
+different numbers of evaluations.
 
 **VAMOS 1.2.0:** all nine algorithms implement the same
 step-by-step protocol: `initialize(problem, termination, seed)` evaluates the
@@ -619,6 +625,7 @@ never compiles problem evaluation.
 | GDE3 (VAMOS 1.5.3) | The crowding-distance pruning of the front that overflows | DE/rand/1/bin, the selection and the non-dominated sorting under constraint-domination (vectorized NumPy) |
 | PESA-II (VAMOS 1.5.3) | The comparisons of each candidate with the archive, and the grid that chooses the member that leaves an over-full archive | Region-based selection (vectorized NumPy); the variation, through the variation pipeline; the updates of the archive |
 | DE (development after 1.6.0) | Nothing | The trial vectors and the selection (vectorized NumPy) |
+| SHADE and L-SHADE (development after 1.6.0) | Nothing | The memory, the trial vectors, the selection and the archive (vectorized NumPy) |
 | ILS (development after 1.6.0) | The whole descent, with the moves of a problem that evaluates them from what they change | The perturbation and the acceptance; the descent, when each neighbour is evaluated as a whole solution |
 
 **VAMOS 1.2.0:** steady-state NSGA-II (`.steady_state()`, one
