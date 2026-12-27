@@ -63,7 +63,8 @@ class NSGAIIState:
 
     # Selection
     sel_method: str = "tournament"
-    pressure: int = 2
+    # The size of the tournament, or the option of another selection: see ``parent_selection``.
+    pressure: float = 2
 
     # Sizes
     pop_size: int = 100

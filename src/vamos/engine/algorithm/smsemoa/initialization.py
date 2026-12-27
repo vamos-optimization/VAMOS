@@ -22,6 +22,8 @@ from vamos.engine.algorithm.components.population import initialize_evaluated_po
 from vamos.engine.algorithm.components.termination import parse_termination, validate_initial_budget
 from vamos.engine.algorithm.components.utils import resolve_bounds_array
 from vamos.engine.algorithm.config.base import normalize_constraint_mode
+from vamos.engine.algorithm.config.selection import parent_selection
+from vamos.engine.algorithm.config.smsemoa import SMSEMOA_SELECTIONS
 from vamos.engine.archive.factory import resolve_external_archive, setup_archive
 from vamos.engine.operators.policies.smsemoa import build_variation_operators
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
@@ -115,15 +117,7 @@ def initialize_smsemoa_run(
         variation_kernels=kernel.variation_kernels(),
     )
 
-    # Tournament size
-    sel_method, sel_params = config["selection"]
-    if sel_method == "tournament":
-        unexpected = sorted(set(sel_params) - {"size"})
-        if unexpected:
-            raise ValueError(f"Unsupported tournament selection options: {', '.join(unexpected)}")
-        pressure = int(sel_params.get("size", 2))
-    else:
-        pressure = 2
+    sel_method, pressure = parent_selection(config["selection"], "SMS-EMOA", methods=SMSEMOA_SELECTIONS)
     eliminate_duplicates = bool(config.get("eliminate_duplicates", False))
 
     # Reference point config
@@ -173,8 +167,8 @@ def initialize_smsemoa_run(
         ref_offset=ref_offset,
         ref_adaptive=ref_adaptive,
         ref_rule=ref_rule,
-        pressure=pressure,
-        selection_method=str(sel_method),
+        pressure=int(pressure),
+        selection_method=sel_method,
         eliminate_duplicates=eliminate_duplicates,
         crossover_fn=crossover_fn,
         mutation_fn=mutation_fn,

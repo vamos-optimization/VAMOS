@@ -427,6 +427,13 @@ selection, so no assignment ran the published algorithm; an assignment with
 size, which now compares ranks only (see
 [NSGA-III](../algorithms/nsgaiii.md#variants-and-their-effect)).
 
+**Development after 1.6.0:** the NSGA-II spaces are the same, but two of the
+selections that they offer now do what their names say. Up to VAMOS 1.6.0,
+`ranking` chose the parents at random and `sus` mated most solutions with
+themselves or with their neighbours, so a tuning run of those versions rated
+other algorithms under these names (see
+[NSGA-II](../algorithms/nsgaii.md#parent-selection)).
+
 **VAMOS 1.3.0:** the MOEA/D and SMS-EMOA spaces offer what
 Evolver's `MOEADDouble` and `SMSEMOADouble` spaces offer, so that a
 configuration tuned or published with Evolver is a point of them:

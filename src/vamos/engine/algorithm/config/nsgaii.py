@@ -30,6 +30,7 @@ from .base import (
     _TrackGenealogyBuilder,
     _validate_operators,
 )
+from .selection import parent_selection
 from .types import RepairConfigValue
 
 
@@ -186,6 +187,7 @@ class NSGAIIConfig(_SerializableConfig):
 
     def __post_init__(self) -> None:
         super().__post_init__()
+        parent_selection(self.selection, "NSGA-II")
         offspring_size, replacement_size = normalize_nsgaii_steady_state(
             steady_state=bool(self.steady_state),
             offspring_size=self.offspring_size,
