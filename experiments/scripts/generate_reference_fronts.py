@@ -20,6 +20,7 @@ provenance of every packaged file, including those this script leaves alone.
   front at g = 1 and the constraint boundaries. Disconnected fronts are filtered for non-dominance on a fine grid and thinned by
   farthest-point selection. The C-DTLZ and DC-DTLZ samples keep the points of DTLZ's front (C3-DTLZ1: of its
   constraint boundary) at which VAMOS's problem, evaluated at a design rebuilt from the point, is feasible.
+  After VAMOS 1.6.0, ZCAT13 (M = 2, 3, 4 and 6) and ZCAT16 (M = 3, 4 and 6) from their Pareto sets.
 - **The RE authors' fronts:** Tanabe and Ishibuchi's ``reference_points_RE*.dat`` from
   https://github.com/ryojitanabe/reproblems (``approximated_Pareto_fronts``), with only the separator changed.
   ``--reproblems-dir`` points at a local copy of that directory. Their MIT notice is
@@ -587,7 +588,35 @@ def _ctp(k: int) -> np.ndarray:
     return _checked_ctp(problem, front)
 
 
+def _zcat(k: int, m: int) -> np.ndarray:
+    """1000 points of ZCAT13 or ZCAT16, evenly spread over the optimal values of the first position variable.
+
+    ZCAT13's objectives but the last decrease with it, so a value is optimal when every larger one has a larger last
+    objective, and the other position variables are free. ZCAT16's only decrease or increase with it but for two, both
+    present from three objectives on, so three are enough to find its optimal values.
+    """
+    from vamos.foundation.problem.registry import make_problem_selection
+
+    def objectives(position: np.ndarray, n_obj: int) -> np.ndarray:
+        problem = make_problem_selection(f"zcat{k}", n_obj=n_obj).instantiate()
+        # At distance zero every other variable, normalized, is 0.221 (the problems' default Pareto set).
+        Y = np.full((position.shape[0], problem.n_var), 0.2210)
+        Y[:, : position.shape[1]] = position
+        out = {"F": np.empty((Y.shape[0], n_obj))}
+        problem.evaluate(problem.xl + Y * (problem.xu - problem.xl), out)
+        return out["F"]
+
+    grid = np.linspace(0.0, 1.0, 200_001)[:, None]
+    _, optimal = _nondominated_with_designs(objectives(grid, 3 if k == 16 else 2), grid)
+    first = np.sort(optimal[:, 0])[np.linspace(0, len(optimal) - 1, 1000).round().astype(int)]
+    others = np.random.default_rng(1).random((1000, m - 2 if k == 13 else 0))
+    return objectives(np.column_stack([first, others]), m)
+
+
 ANALYTIC: dict[str, Callable[[], np.ndarray]] = {
+    # The packaged two-objective front has two names, as those of the other ZCAT problems.
+    "zcat13": lambda: _zcat(13, 2),
+    **{f"zcat{k}.{m}d": (lambda k=k, m=m: _zcat(k, m)) for k, sizes in ((13, (2, 3, 4, 6)), (16, (3, 4, 6))) for m in sizes},
     "ctp1": _ctp1,
     **{f"ctp{k}": (lambda k=k: _ctp(k)) for k in range(2, 8)},
     **{f"zxh_cf{k}.3d": (lambda k=k: _zxh_cf(k)) for k in range(1, 17)},
