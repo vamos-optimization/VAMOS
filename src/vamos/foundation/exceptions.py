@@ -86,6 +86,7 @@ class InvalidAlgorithmError(ConfigurationError):
             "ibea",
             "ils",
             "sa",
+            "vns",
             "lshade",
             "moead",
             "nsgaii",

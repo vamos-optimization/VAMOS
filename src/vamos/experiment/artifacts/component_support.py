@@ -20,6 +20,7 @@ BUILT_IN_ALGORITHMS = (
     "ibea",
     "ils",
     "sa",
+    "vns",
     "lshade",
     "moead",
     "nsgaii",

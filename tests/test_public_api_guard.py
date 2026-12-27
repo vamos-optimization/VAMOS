@@ -22,7 +22,7 @@ PUBLIC_FACADES = (
 MAX_ALL_SIZE = 36
 # The algorithm facade has one configuration class per algorithm, so it has a cap of its own, also at its exact size.
 # Development after 1.6.0: SHADE and L-SHADE, 35 -> 37; SA, 38.
-FACADE_SIZES = {"src/vamos/algorithms.py": 38}
+FACADE_SIZES = {"src/vamos/algorithms.py": 39}
 
 
 def _repo_root() -> Path:

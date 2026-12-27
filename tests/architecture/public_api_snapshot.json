@@ -65,6 +65,7 @@
     "SPEA2Config",
     "SUBSET_SELECTION_METHODS",
     "ToPConfig",
+    "VNSConfig",
     "available_algorithms",
     "available_crossover_methods",
     "available_mutation_methods",

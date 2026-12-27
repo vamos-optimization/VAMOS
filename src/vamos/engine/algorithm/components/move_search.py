@@ -35,6 +35,10 @@ _DRIFT = 1e-7
 _ROUNDING = 1e-12
 
 
+def _rounding(objective: float) -> float:
+    return _ROUNDING * max(1.0, abs(objective))
+
+
 @dataclass(frozen=True)
 class Solution:
     """A solution with its objective, its constraint values and its violation."""
@@ -47,6 +51,13 @@ class Solution:
     def better_than(self, other: Solution) -> bool:
         """By the feasibility rule, less violation first and then a lower objective; a tie is not better."""
         return (self.violation, self.objective) < (other.violation, other.objective)
+
+    def improves(self, other: Solution) -> bool:
+        """Like :meth:`better_than`, but by more than the rounding of the objective.
+
+        Two arrays of the same closed tour add its distances in a different order, so their lengths may differ a little.
+        """
+        return (self.violation, self.objective + _rounding(self.objective)) < (other.violation, other.objective)
 
 
 class MoveSearch:
@@ -193,7 +204,7 @@ class MoveSearch:
             self._see(Solution(x, objective, None if G is None else np.array(G[row], dtype=float), violation))
 
     def _gain(self) -> float:
-        return _ROUNDING * max(1.0, abs(float(self._state[0])))
+        return _rounding(float(self._state[0]))
 
     def _call(self, *arguments: Any) -> Any:
         """Call the loop with these arguments."""

@@ -59,6 +59,7 @@ from vamos.engine.algorithm.config import (
     SMSEMOAConfig,
     SPEA2Config,
     ToPConfig,
+    VNSConfig,
 )
 from vamos.engine.archive.final_subset import SUBSET_SELECTION_METHODS, select_subset
 from vamos.engine.variation.helpers import operator_names
@@ -286,6 +287,7 @@ __all__ = [
     "LSHADEConfig",
     "ILSConfig",
     "SAConfig",
+    "VNSConfig",
     "GenericAlgorithmConfig",
     "ProbabilityExpression",
     "ProbabilityValue",

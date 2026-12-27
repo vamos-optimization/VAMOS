@@ -29,6 +29,7 @@ from .smsemoa import SMSEMOAConfig
 from .spea2 import SPEA2Config
 from .top import ToPConfig
 from .types import AlgorithmConfigProtocol
+from .vns import VNSConfig
 
 DefaultConfigBuilder = Callable[[int | None, int | None, int | None, str | None], AlgorithmConfigProtocol]
 
@@ -55,6 +56,7 @@ _DEFAULT_FACTORIES: dict[str, Callable[..., AlgorithmConfigProtocol]] = {
     "lshade": LSHADEConfig.default,
     "ils": ILSConfig.default,
     "sa": SAConfig.default,
+    "vns": VNSConfig.default,
 }
 
 # The built-in algorithm each configuration class configures.
@@ -81,6 +83,7 @@ _CONFIG_ALGORITHMS: dict[type, str] = {
     LSHADEConfig: "lshade",
     ILSConfig: "ils",
     SAConfig: "sa",
+    VNSConfig: "vns",
 }
 
 

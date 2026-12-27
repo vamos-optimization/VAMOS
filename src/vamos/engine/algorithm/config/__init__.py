@@ -41,6 +41,7 @@ from .types import (
     ProbabilityExpression,
     ProbabilityValue,
 )
+from .vns import VNSConfig
 
 __all__ = [
     # NSGA-II
@@ -86,6 +87,8 @@ __all__ = [
     "ILSConfig",
     # SA
     "SAConfig",
+    # VNS
+    "VNSConfig",
     # Plugin/custom
     "GenericAlgorithmConfig",
     # Typing helpers

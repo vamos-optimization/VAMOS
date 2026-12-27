@@ -26,6 +26,7 @@ Choose the configuration class for the algorithm passed to `optimize`. These cla
 | `lshade` | [`LSHADEConfig`](lshade.md) (development after 1.6.0; one objective) |
 | `ils` | [`ILSConfig`](ils.md) (development after 1.6.0; one objective) |
 | `sa` | [`SAConfig`](sa.md) (development after 1.6.0; one objective) |
+| `vns` | [`VNSConfig`](vns.md) (development after 1.6.0; one objective) |
 
 ## Explicit configuration
 

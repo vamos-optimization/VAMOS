@@ -32,3 +32,4 @@ class SpecDefaults:
     lshade_defaults: SpecBlock
     ils_defaults: SpecBlock
     sa_defaults: SpecBlock
+    vns_defaults: SpecBlock

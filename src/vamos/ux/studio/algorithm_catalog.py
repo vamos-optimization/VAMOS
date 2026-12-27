@@ -32,6 +32,7 @@ ALGORITHM_LABELS: dict[str, str] = {
     "lshade": "L-SHADE",
     "ils": "ILS",
     "sa": "SA",
+    "vns": "VNS",
 }
 
 _SPACE_SUFFIX = {

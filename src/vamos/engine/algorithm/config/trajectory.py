@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.kernel.local_moves import neighborhoods
 
 from .validation import did_you_mean
+
+#: How a descent chooses its next move.
+Improvement = Literal["first", "best"]
 
 
 def check_name(algorithm: str, field: str, value: object, options: tuple[str, ...]) -> None:
@@ -19,4 +24,14 @@ def check_neighborhood(algorithm: str, field: str, value: object) -> None:
     check_name(algorithm, field, value, tuple(neighborhoods()))
 
 
-__all__ = ["check_name", "check_neighborhood"]
+def check_same_encoding(algorithm: str, neighborhood: str, field: str, change: str, encodings: tuple[str, ...]) -> None:
+    """Reject a random ``change`` of a solution that does not take the solutions of the neighbourhood."""
+    moves = neighborhoods()[neighborhood].encodings
+    if not set(moves) & set(encodings):
+        raise ConfigurationError(
+            f"{algorithm}'s neighborhood '{neighborhood}' moves {' or '.join(moves)} solutions and its {field} "
+            f"'{change}' changes {' or '.join(encodings)} ones."
+        )
+
+
+__all__ = ["Improvement", "check_name", "check_neighborhood", "check_same_encoding"]

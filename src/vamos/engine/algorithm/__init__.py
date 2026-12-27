@@ -76,6 +76,7 @@ if TYPE_CHECKING:
     from vamos.engine.algorithm.smsemoa import SMSEMOA
     from vamos.engine.algorithm.spea2 import SPEA2
     from vamos.engine.algorithm.top import ToP
+    from vamos.engine.algorithm.vns import VNS
 
 _ALGORITHM_EXPORTS = {
     "NSGAII": ("vamos.engine.algorithm.nsgaii", "NSGAII"),
@@ -100,6 +101,7 @@ _ALGORITHM_EXPORTS = {
     "LSHADE": ("vamos.engine.algorithm.shade", "LSHADE"),
     "ILS": ("vamos.engine.algorithm.ils", "ILS"),
     "SA": ("vamos.engine.algorithm.sa", "SA"),
+    "VNS": ("vamos.engine.algorithm.vns", "VNS"),
 }
 
 __all__ = [
@@ -126,6 +128,7 @@ __all__ = [
     "LSHADE",
     "ILS",
     "SA",
+    "VNS",
     # Protocols and enums
     "AlgorithmProtocol",
     "InteractiveAlgorithmProtocol",

@@ -82,6 +82,7 @@ Each guide includes runnable code, an actual result, and its limits.
 - [L-SHADE](../algorithms/lshade.md): SHADE with a population that shrinks with the budget, its parameters and its agreement with the results of the CEC 2014 competition.
 - [ILS](../algorithms/ils.md): iterated local search for one objective over permutations and binary variables, how it counts evaluations, and its distance to the optima of TSPLIB.
 - [SA](../algorithms/sa.md): simulated annealing for one objective over the same variables, how to fit its schedule to a budget, and its agreement with the numbers of Johnson et al. (1989).
+- [VNS](../algorithms/vns.md): variable neighbourhood search for one objective, which changes a local optimum more and more until it improves, and its agreement with the results of Hansen and Mladenović (2001).
 
 Use the [algorithm capability matrix](../reference/algorithms.md) to check
 encoding, constraint, archive, and backend support before choosing a family.
