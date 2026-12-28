@@ -193,6 +193,10 @@ def test_a_run_spends_its_exact_budget(algorithm: type[ILS] | type[VNS], problem
     np.testing.assert_array_equal(out["F"], result["F"])
 
 
+def _edges(tour: np.ndarray) -> set[frozenset[int]]:
+    return {frozenset((int(a), int(b))) for a, b in zip(tour, np.roll(tour, -1), strict=True)}
+
+
 @pytest.mark.parametrize("improvement", ["first", "best"])
 @pytest.mark.parametrize("rounded", [True, False])
 @pytest.mark.parametrize("algorithm", [ILS, VNS])
