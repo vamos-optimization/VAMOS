@@ -5,8 +5,13 @@ baseline. Earlier version strings, Git tags, artifacts, and undocumented APIs
 were internal development markers and are not public compatibility contracts.
 
 This document defines the surfaces covered by semantic versioning. The
-machine-readable baseline under `tests/compatibility/v1_0_0/` is the
-enforcement companion to this policy.
+machine-readable baseline is the enforcement companion to this policy.
+
+**Development after 1.6.0:** VAMOS 2.0 starts a new baseline, under
+`tests/compatibility/v2_0_0/`. The one of 1.0, which every 1.x release kept, is
+in the Git tags of those releases. [Migrating to VAMOS 2.0](migrating-to-2.0.md)
+lists what changes. The run and study artifacts of VAMOS 1.0.0 stay under
+`tests/compatibility/v1_0_0/`, because VAMOS 2.0 reads them too.
 
 ## Stability labels
 
@@ -74,7 +79,7 @@ The stable core consists of:
 The stable built-in algorithm identifiers are `agemoea`, `ibea`, `moead`,
 `nsgaii`, `nsgaiii`, `rvea`, `smpso`, `smsemoa`, and `spea2`. Their public
 configuration fields are frozen in
-`tests/compatibility/v1_0_0/stable_algorithm_configs.json`.
+`tests/compatibility/v2_0_0/stable_algorithm_configs.json`.
 
 **VAMOS 1.2.0:** built-in algorithms may be added during 1.x; the
 compatibility check accepts identifiers added after the frozen ones and still
@@ -267,7 +272,7 @@ The stable command surface is:
 - `vamos study summarize`.
 
 The command tree, documented argument names, JSON output shapes, and exit-code
-semantics are frozen in `tests/compatibility/v1_0_0/`. During 1.x, a stable
+semantics are frozen in `tests/compatibility/v2_0_0/`. During 1.x, a stable
 command may gain an optional argument or a JSON object may gain an additive
 field, but existing valid invocations and fields retain their meaning. JSON
 mode writes exactly one JSON document to stdout; diagnostics and warnings use

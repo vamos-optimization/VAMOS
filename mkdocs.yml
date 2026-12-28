@@ -205,6 +205,7 @@ nav:
     - Stopping & Archive: experiment/stopping_and_archive.md
     - Support & Versions:
       - Stability and Versioning: project/stability-and-versioning.md
+      - Migrating to VAMOS 2.0: project/migrating-to-2.0.md
       - Known Limitations: project/known-limitations.md
       - Documentation Versions: project/documentation-versioning.md
       - Release Notes:

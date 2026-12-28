@@ -151,10 +151,11 @@ directory.
 ## Frozen distributions
 
 The compatibility gate runs all tests under `tests/compatibility/`, including
-the permanent structural snapshots and the 1.0.0 run/study artifact corpus.
+the structural snapshots of VAMOS 2.0 and the 1.0.0 run/study artifact corpus.
 Those checks load, verify, inspect, and summarize the committed canonical bytes
 and compare public study JSON command results without regenerating fixtures.
-Fixture maintenance is documented in `tests/compatibility/v1_0_0/README.md`.
+Maintenance is documented in `tests/compatibility/v2_0_0/README.md` for the
+snapshots and in `tests/compatibility/v1_0_0/README.md` for the artifacts.
 
 The candidate workflow builds one wheel and one sdist exactly once. Every
 downstream platform downloads those same bytes. When validating an existing

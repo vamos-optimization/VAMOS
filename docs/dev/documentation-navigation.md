@@ -178,6 +178,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [project/documentation-versioning.md](../project/documentation-versioning.md) | Reference | Reference → Support & Versions → Documentation Versions | Regroup |
 | [project/hosting.md](../project/hosting.md) | Development | Maintainers overview; Documentation Delivery | Keep; contextual links |
 | [project/known-limitations.md](../project/known-limitations.md) | Reference | Reference → Support & Versions → Known Limitations | Regroup |
+| [project/migrating-to-2.0.md](../project/migrating-to-2.0.md) | Reference | Reference → Support & Versions → Migrating to VAMOS 2.0 | Add |
 | [project/release-notes-1.0.0.md](../project/release-notes-1.0.0.md) | Reference | Reference → Support & Versions → Release Notes → VAMOS 1.0.0 | Regroup |
 | [project/release-notes-1.0.1.md](../project/release-notes-1.0.1.md) | Reference | Reference → Support & Versions → Release Notes → VAMOS 1.0.1 | Regroup |
 | [project/release-notes-1.0.2.md](../project/release-notes-1.0.2.md) | Reference | Reference → Support & Versions → Release Notes → VAMOS 1.0.2 | Regroup |
