@@ -10,6 +10,7 @@ from numpy.typing import NDArray
 if TYPE_CHECKING:
     from .moead_kernels import MOEADSteadyStateKernels
     from .paes_kernels import PAESKernels
+    from .permutation_kernels import PermutationKernels
     from .pesa2_kernels import PESA2Kernels
     from .single_objective_kernels import SingleObjectiveKernels
 
@@ -36,6 +37,7 @@ class VariationKernels(Protocol):
     """
 
     name: str
+    permutations: PermutationKernels
 
     def sbx_crossover_pairs(
         self,

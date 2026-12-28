@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
 import numpy as np
 from numpy.typing import NDArray
 
@@ -10,35 +13,64 @@ from ._permutation_common import (
     PermPop,
     PermVec,
     ensure_distinct_indices,
+    many_cut_points,
     trim_offspring,
     two_cut_points,
     validate_permutation_population,
 )
 
+if TYPE_CHECKING:
+    from vamos.foundation.kernel.permutation_kernels import PermutationKernels
 
-def pmx_crossover(X_parents: PermPop, prob: float, rng: RNG) -> PermPop:
-    return _pairwise_crossover(X_parents, prob, rng, _pmx_children)
-
-
-def cycle_crossover(X_parents: PermPop, prob: float, rng: RNG) -> PermPop:
-    return _pairwise_crossover(X_parents, prob, rng, _cycle_children)
+# Change the active pairs, whose rows come with the number of items, in place.
+CompiledPairs = Callable[[PermPop, NDArray[np.int64], int, RNG], None]
 
 
-def position_based_crossover(X_parents: PermPop, prob: float, rng: RNG) -> PermPop:
-    return _pairwise_crossover(X_parents, prob, rng, _position_based_children)
+def pmx_crossover(X_parents: PermPop, prob: float, rng: RNG, kernels: PermutationKernels | None = None) -> PermPop:
+    if kernels is None:
+        return _pairwise_crossover(X_parents, prob, rng, _pmx_children)
+
+    def compiled(pairs: PermPop, active: NDArray[np.int64], n: int, rng: RNG) -> None:
+        if n >= 2:
+            kernels.partially_mapped_crossover(pairs, active, *many_cut_points(active.size, n, rng))
+
+    return _pairwise_crossover(X_parents, prob, rng, _pmx_children, kernels, compiled)
 
 
-def edge_recombination_crossover(X_parents: PermPop, prob: float, rng: RNG) -> PermPop:
-    return _pairwise_crossover(X_parents, prob, rng, _edge_recombination_children)
+def cycle_crossover(X_parents: PermPop, prob: float, rng: RNG, kernels: PermutationKernels | None = None) -> PermPop:
+    if kernels is None:
+        return _pairwise_crossover(X_parents, prob, rng, _cycle_children)
+
+    def compiled(pairs: PermPop, active: NDArray[np.int64], n: int, rng: RNG) -> None:
+        kernels.cycle_crossover(pairs, active, rng.integers(0, n, size=active.size))
+
+    return _pairwise_crossover(X_parents, prob, rng, _cycle_children, kernels, compiled)
 
 
-def order_crossover(X_parents: PermPop, prob: float, rng: RNG) -> PermPop:
+def position_based_crossover(X_parents: PermPop, prob: float, rng: RNG, kernels: PermutationKernels | None = None) -> PermPop:
+    if kernels is None:
+        return _pairwise_crossover(X_parents, prob, rng, _position_based_children)
+
+    def compiled(pairs: PermPop, active: NDArray[np.int64], n: int, rng: RNG) -> None:
+        kept = np.zeros((active.size, n), dtype=bool)
+        for row in kept:
+            row[_kept_positions(n, rng)] = True
+        kernels.position_crossover(pairs, active, kept)
+
+    return _pairwise_crossover(X_parents, prob, rng, _position_based_children, kernels, compiled)
+
+
+def edge_recombination_crossover(X_parents: PermPop, prob: float, rng: RNG, kernels: PermutationKernels | None = None) -> PermPop:
+    return _pairwise_crossover(X_parents, prob, rng, _edge_recombination_children, kernels)
+
+
+def order_crossover(X_parents: PermPop, prob: float, rng: RNG, kernels: PermutationKernels | None = None) -> PermPop:
     """Order crossover (OX) of consecutive pairs of parents, with two cuts, as Larrañaga et al. (1999) describe it.
 
     Each child keeps a segment of one parent in place, between two distinct positions, both included. After the segment
     and around the end, it takes the other items in the order in which the other parent has them from that same position.
     """
-    X_parents = validate_permutation_population(X_parents, label="X_parents")
+    X_parents = validate_permutation_population(X_parents, label="X_parents", kernels=kernels)
     Np, D = X_parents.shape
     if Np == 0 or D < 2:
         return X_parents.copy()
@@ -60,6 +92,9 @@ def order_crossover(X_parents: PermPop, prob: float, rng: RNG) -> PermPop:
     cut_low = np.minimum(cuts[:, 0], cuts[:, 1])
     cut_high = np.maximum(cuts[:, 0], cuts[:, 1])
 
+    if kernels is not None:
+        kernels.order_crossover(parents, active_idx, cut_low, cut_high)
+        return trim_offspring(parents.reshape(Np, D), n_original)
     for row, pair_idx in enumerate(active_idx):
         first, last = int(cut_low[row]), int(cut_high[row])
         p1, p2 = parents[pair_idx, 0], parents[pair_idx, 1]
@@ -72,8 +107,8 @@ def order_crossover(X_parents: PermPop, prob: float, rng: RNG) -> PermPop:
     return trim_offspring(parents.reshape(Np, D), n_original)
 
 
-def alternating_edges_crossover(X_parents: PermPop, prob: float, rng: RNG) -> PermPop:
-    return _pairwise_crossover(X_parents, prob, rng, _alternating_edges_children)
+def alternating_edges_crossover(X_parents: PermPop, prob: float, rng: RNG, kernels: PermutationKernels | None = None) -> PermPop:
+    return _pairwise_crossover(X_parents, prob, rng, _alternating_edges_children, kernels)
 
 
 def _order_crossover_into(donor: PermVec, filler: PermVec, out: PermVec, first: int, last: int) -> None:
@@ -91,8 +126,10 @@ def _pairwise_crossover(
     prob: float,
     rng: RNG,
     builder: CrossoverBuilder,
+    kernels: PermutationKernels | None = None,
+    compiled: CompiledPairs | None = None,
 ) -> PermPop:
-    X_parents = validate_permutation_population(X_parents, label="X_parents")
+    X_parents = validate_permutation_population(X_parents, label="X_parents", kernels=kernels)
     Np, D = X_parents.shape
     if Np == 0:
         return np.empty_like(X_parents)
@@ -105,7 +142,11 @@ def _pairwise_crossover(
     if prob <= 0.0:
         return trim_offspring(pairs.reshape(Np, D), n_original)
 
-    for pair_idx in np.flatnonzero(rng.random(pairs.shape[0]) <= prob):
+    active = np.flatnonzero(rng.random(pairs.shape[0]) <= prob)
+    if compiled is not None:
+        compiled(pairs, active, D, rng)
+        return trim_offspring(pairs.reshape(Np, D), n_original)
+    for pair_idx in active:
         p1, p2 = pairs[pair_idx, 0], pairs[pair_idx, 1]
         c1, c2 = builder(p1, p2, rng)
         pairs[pair_idx, 0], pairs[pair_idx, 1] = c1, c2
@@ -170,13 +211,16 @@ def _cycle_children(p1: PermVec, p2: PermVec, rng: RNG) -> tuple[PermVec, PermVe
     return c1, c2
 
 
+def _kept_positions(n: int, rng: RNG) -> NDArray[np.int64]:
+    return rng.choice(n, size=rng.integers(1, n + 1), replace=False)
+
+
 def _position_based_children(p1: PermVec, p2: PermVec, rng: RNG) -> tuple[PermVec, PermVec]:
     n = p1.size
     c1 = np.full(n, -1, dtype=p1.dtype)
     c2 = np.full(n, -1, dtype=p2.dtype)
-    positions = rng.choice(n, size=rng.integers(1, n + 1), replace=False)
     pos_mask = np.zeros(n, dtype=bool)
-    pos_mask[positions] = True
+    pos_mask[_kept_positions(n, rng)] = True
     c1[pos_mask] = p1[pos_mask]
     c2[pos_mask] = p2[pos_mask]
     _fill_from_other_parent(c1, p2, pos_mask)

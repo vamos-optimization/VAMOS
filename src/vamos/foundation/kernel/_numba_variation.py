@@ -14,10 +14,12 @@ from typing import TYPE_CHECKING, Any, TypeAlias
 import numpy as np
 from numpy.typing import NDArray
 
+from ._numba_permutation import numba_permutation_kernels
 from .numba_ops import njit
 
 if TYPE_CHECKING:
     from .backend import SingleChildVariation
+    from .permutation_kernels import PermutationKernels
 
 FloatArray: TypeAlias = NDArray[np.float64]
 BoolArray: TypeAlias = NDArray[np.bool_]
@@ -347,6 +349,9 @@ class NumbaVariationKernels:
     """Compiled variation arithmetic exposed through ``KernelBackend.variation_kernels``."""
 
     name = "numba"
+
+    def __init__(self) -> None:
+        self.permutations: PermutationKernels = numba_permutation_kernels()
 
     def sbx_crossover_pairs(
         self,

@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any, TypeAlias
+from typing import TYPE_CHECKING, Any, TypeAlias
 
 import numpy as np
 from numpy.typing import NDArray
 
 from .flags import should_use_numba_variation
+
+if TYPE_CHECKING:
+    from vamos.foundation.kernel.permutation_kernels import PermutationKernels
 
 PermArray: TypeAlias = NDArray[np.integer[Any]]
 PermVec: TypeAlias = PermArray
@@ -58,7 +61,9 @@ def random_permutation_population(pop_size: int, n_var: int, rng: RNG) -> PermPo
     return np.argsort(keys, axis=1).astype(np.int32, copy=False)
 
 
-def validate_permutation_population(X: np.ndarray, *, label: str = "permutation population") -> PermPop:
+def validate_permutation_population(
+    X: np.ndarray, *, label: str = "permutation population", kernels: PermutationKernels | None = None
+) -> PermPop:
     """Validate and coerce a population whose rows must be permutations of 0..n-1."""
     arr = np.asarray(X)
     if arr.ndim != 2:
@@ -75,12 +80,15 @@ def validate_permutation_population(X: np.ndarray, *, label: str = "permutation 
             raise ValueError(f"{label} for permutation encoding must contain integer-valued genes.")
         perm = arr_float.astype(np.int64)
 
-    expected = np.arange(n_var, dtype=np.int64)
-    for row_idx, row in enumerate(perm):
-        if not np.array_equal(np.sort(row), expected):
-            raise ValueError(
-                f"{label} row {row_idx} must be a permutation of 0..{n_var - 1}; duplicate genes or external labels are not supported."
-            )
+    if kernels is not None:
+        wrong = kernels.invalid_row(perm)
+    else:
+        valid = (np.sort(perm, axis=1) == np.arange(n_var, dtype=np.int64)).all(axis=1)
+        wrong = -1 if valid.all() else int(np.argmin(valid))
+    if wrong >= 0:
+        raise ValueError(
+            f"{label} row {wrong} must be a permutation of 0..{n_var - 1}; duplicate genes or external labels are not supported."
+        )
     return perm.astype(np.int32, copy=False)
 
 
@@ -95,6 +103,13 @@ def ensure_distinct_indices(idx: IndexArray, upper: int, rng: RNG) -> None:
 
 def trim_offspring(offspring: PermPop, n_original: int) -> PermPop:
     return offspring[:n_original] if n_original % 2 else offspring
+
+
+def many_cut_points(count: int, length: int, rng: RNG) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
+    """What ``count`` calls to :func:`two_cut_points` give, with the same random numbers."""
+    a, b = rng.integers(0, np.tile([length, length - 1], count)).reshape(count, 2).T
+    b = b + (b >= a)
+    return np.minimum(a, b), np.maximum(a, b)
 
 
 def two_cut_points(length: int, rng: RNG) -> tuple[int, int]:

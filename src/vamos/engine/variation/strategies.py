@@ -201,19 +201,27 @@ class PairwiseEncodingStrategy:
         cross_fn = cast(Any, registry[method])
         check_discrete_options("crossover", method, cross_fn, params)
 
+        compiled = self._compiled()
+
         def crossover(parents: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
-            return cast(NDArray[np.generic], cross_fn(parents, cross_prob, rng))
+            return cast(NDArray[np.generic], cross_fn(parents, cross_prob, rng, **compiled))
 
         return crossover
+
+    def _compiled(self) -> dict[str, Any]:
+        """The compiled operators that the backend offers, for the operators that take them: those of permutations."""
+        kernels = self.ctx.variation_kernels
+        return {"kernels": kernels.permutations} if kernels is not None and self.encoding == "permutation" else {}
 
     def build_mutation(self, method: MutationName, params: dict[str, Any]) -> MutationOperator:
         registry = PERM_MUTATION if self.encoding == "permutation" else BINARY_MUTATION
         mut_prob = float(params.get("prob", 0.0))
         mut_fn = cast(Any, registry[method])
         check_discrete_options("mutation", method, mut_fn, params)
+        compiled = self._compiled()
 
         def mutate(offspring: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
-            mut_fn(offspring, mut_prob, rng)
+            mut_fn(offspring, mut_prob, rng, **compiled)
             return offspring
 
         return mutate
