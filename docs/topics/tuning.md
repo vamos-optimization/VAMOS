@@ -314,7 +314,9 @@ with fewer than 5 instance/seed blocks eliminated nothing.
 Every run starts by evaluating its initial population, so its budget must cover
 it: `--pop-size` evaluations for most algorithms, twice as many for CCMO, one per
 weight vector for C-TAEA, and one for PAES. PESA-II's space tunes the size of its
-initial population, 2 to 50.
+initial population, 2 to 50. MOEA/D, PPS and RVEA with three or more objectives
+run the largest population up to `--pop-size` that has weight vectors, which is
+smaller only above 5000: 5995 for 6000 with three objectives.
 
 **Development after 1.6.0:** `vamos tune` checks this before it writes anything,
 for each stage that it runs: `--budget` or `--fidelity-levels` for the search,

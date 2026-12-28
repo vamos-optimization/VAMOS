@@ -7,10 +7,14 @@ import os
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
+from vamos.engine.tuning import config_from_assignment
 from vamos.exceptions import ConfigurationError
 from vamos.experiment.cli import tune
+from vamos.experiment.cli._tune_args import check_run_budgets
+from vamos.experiment.cli._tune_spaces import BUILDERS
 from vamos.experiment.cli.main import main
 from vamos.foundation.eval.backends import MultiprocessingEvalBackend
 
@@ -149,6 +153,25 @@ def test_a_tuning_budget_that_covers_the_initial_population_runs(
     assert "Traceback" not in output.err + output.out
     summary = json.loads(next((tmp_path / "r").rglob("tuning_summary.json")).read_text(encoding="utf-8"))
     assert summary["failed_evaluations"] == 0 < summary["evaluations"]
+
+
+@pytest.mark.parametrize("n_obj", [3, 5])
+@pytest.mark.parametrize("algorithm", ["moead", "pps", "rvea"])
+def test_a_tuning_budget_covers_the_population_that_has_weight_vectors(algorithm: str, n_obj: int) -> None:
+    """Above 5000 individuals the runs take the largest population with weights, so the budget covers that one."""
+    space = BUILDERS[algorithm]().to_param_space()
+    assignment = {**space.sample(np.random.default_rng(1)), "pop_size": 6000, "n_obj": n_obj}
+    population = config_from_assignment(algorithm, assignment).pop_size
+    assert population < 6000
+
+    def check(budget: int) -> None:
+        options = f"--algorithm {algorithm} --n-obj {n_obj} --pop-size 6000 --budget {budget} --backend random"
+        args = tune._parse_args(options.split())
+        check_run_budgets(args, space, pop_size=6000)
+
+    check(population)
+    with pytest.raises(ConfigurationError, match=f"{population} evaluations with --pop-size 6000"):
+        check(population - 1)
 
 
 def test_tune_still_takes_all_the_cores() -> None:

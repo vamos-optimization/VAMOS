@@ -36,6 +36,8 @@ from ._tune_utils import build_aggregator, parse_csv_strings, parse_ref_point, p
 MODEL_BACKENDS = ("optuna", "bohb_optuna", "smac3", "bohb", "irace")
 NON_MODEL_BACKENDS = ("racing", "random")
 ALL_BACKENDS = NON_MODEL_BACKENDS + MODEL_BACKENDS
+# With three or more objectives they run the largest population, at most --pop-size, that has weight vectors.
+WEIGHTED_POPULATIONS = ("moead", "pps", "rvea")
 _ARCHIVE_TUNING_PARAMS = {"external_archive", "use_external_archive", "archive_unbounded", "archive_prune_policy"}
 # The scoring contracts of persistent Optuna studies: the final population's HV, and SMPSO's leaders archive.
 _OPTUNA_CLI_STUDY_CONTRACT = "__vamos_cli_final_population_hv"
@@ -184,8 +186,7 @@ def make_evaluator(
         try:
             # The parameters that --smoke fixes to one value and leaves out of the search space.
             start_config: dict[str, Any] = {**(fixed_assignment or {}), **dict(config_dict)}
-            # RVEA's population and MOEA/D's and PPS's weight vectors depend on the number of objectives.
-            if canonical_algorithm_name(algorithm_name) in ("moead", "pps", "rvea"):
+            if canonical_algorithm_name(algorithm_name) in WEIGHTED_POPULATIONS:
                 start_config["n_obj"] = n_obj
             # The spaces do not tune the population: every run takes --pop-size (or the smoke profile's).
             if "pop_size" not in start_config:

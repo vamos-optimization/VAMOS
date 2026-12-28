@@ -7,11 +7,13 @@ from pathlib import Path
 from typing import Any
 
 from vamos.engine.algorithm.catalog import initial_evaluations
+from vamos.engine.algorithm.components.weight_vectors import largest_weighted_population
 from vamos.engine.algorithm.variants import canonical_algorithm_name
 from vamos.engine.tuning import ParamSpace, Scenario
 from vamos.foundation.exceptions import ConfigurationError
 
 from ._tune_irace import add_irace_arguments, validate_irace_arguments
+from ._tune_runtime import WEIGHTED_POPULATIONS
 from ._tune_smoke import smallest_population
 
 # Options of racing's statistical race, which multi-fidelity racing does not use.
@@ -252,7 +254,8 @@ def check_run_budgets(args: argparse.Namespace, param_space: ParamSpace, *, pop_
 
     Every run of a stage would fail: the population is below the algorithm's smallest one, or the
     evaluations per run do not cover the initial population. PESA-II's space tunes its initial
-    population, so the smallest one of the space counts.
+    population, so the smallest one of the space counts; MOEA/D, PPS and RVEA run the largest
+    population up to ``pop_size`` that has weight vectors.
     """
     algorithm = canonical_algorithm_name(str(args.algorithm))
     # NSGA-II's configurations fit their tournament in the population, so they run with one individual.
@@ -265,7 +268,7 @@ def check_run_budgets(args: argparse.Namespace, param_space: ParamSpace, *, pop_
     internal = getattr(param_space.params.get("internal_population_size"), "low", None)
     needed = initial_evaluations(
         algorithm,
-        pop_size,
+        largest_weighted_population(pop_size, int(args.n_obj)) if algorithm in WEIGHTED_POPULATIONS else pop_size,
         n_obj=int(args.n_obj),
         internal_population_size=None if internal is None else min(int(internal), pop_size),
     )
