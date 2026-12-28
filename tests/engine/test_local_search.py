@@ -158,6 +158,26 @@ def test_every_way_to_run_a_descent_gives_the_same_search(case: str, engine: str
     assert whole.objective == problem.objectives(whole.x[None])[0, 0]
 
 
+@pytest.mark.parametrize("improvement", ["first", "best"])
+@pytest.mark.parametrize("asked", [1, 5, 60])
+def test_a_descent_that_changes_from_ask_to_run_logs_the_same_improvements(asked: int, improvement: Any) -> None:
+    problem = Knapsack(40)
+    trackers = [IncumbentTracker(), IncumbentTracker()]
+    whole, mixed = (
+        LocalSearch(problem, "bit_flip", improvement=improvement, eval_strategy=TrackingEvalBackend(SerialEvalBackend(), tracker))
+        for tracker in trackers
+    )
+    for search in (whole, mixed):
+        search.start(_start(problem))
+    for _ in range(asked):
+        mixed.tell(mixed.eval_strategy.evaluate(mixed.ask(), problem))
+    for search in (whole, mixed):
+        search.run(10**9)
+
+    assert trackers[1].improvements == trackers[0].improvements
+    np.testing.assert_array_equal(trackers[1].X, trackers[0].X)
+
+
 @pytest.mark.parametrize("engine", ["numpy", "numba"])
 def test_the_budget_is_exact(engine: str) -> None:
     problem = Tour(30)
