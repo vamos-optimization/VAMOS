@@ -162,6 +162,12 @@ major/minor, material NumPy/SciPy/backend evidence, OS/architecture, BLAS, and
 allowlisted thread controls. Missing material evidence does not qualify as
 exact. Verification never installs or contacts anything.
 
+**Development after 1.6.0:** when the environment is not the same,
+`vamos results verify` and the error of `vamos reproduce` name what changed, for
+example `OMP_NUM_THREADS (1 in the run, 4 now)`. In VAMOS 1.6.0 and earlier they
+said only that it did not match; `verification.environment.findings` compares
+every item in Python.
+
 ## Exact built-in replay
 
 ```bash

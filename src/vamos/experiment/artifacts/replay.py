@@ -12,6 +12,7 @@ from vamos.experiment.optimize import _OptimizeConfig, _run_config
 
 from .bundle import snapshot_result_arrays
 from .comparison import compare_array_collections, comparisons_are_exact
+from .compatibility import describe_environment_differences
 from .errors import EnvironmentIncompatibilityError, ReplayExecutionError, ReplayResultMismatchError, sanitized_message
 from .models import LoadLimits, deep_thaw
 from .persistence import load_run, save_failed_replay, save_result
@@ -34,7 +35,7 @@ def reproduce(
             operation="reproduce run",
             field="$.environment",
             path=verification.root,
-            reason="does not satisfy exact replay compatibility",
+            reason=f"does not satisfy exact replay compatibility: {describe_environment_differences(verification.environment)}",
             expected="exact",
             actual=verification.environment.level,
             action="Use the same implementation, Python, dependencies, backend, BLAS, and material thread settings.",

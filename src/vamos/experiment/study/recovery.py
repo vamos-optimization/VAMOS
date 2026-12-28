@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import Literal
 
-from vamos.experiment.artifacts.compatibility import compare_current_environment
+from vamos.experiment.artifacts.compatibility import compare_current_environment, environment_differences
 from vamos.experiment.artifacts.persistence import load_run
 from vamos.experiment.artifacts.reconstruction import reconstruct_resolved_run
+from vamos.experiment.artifacts.reports import CompatibilityReport
 
 from .cancellation import cancel_loaded
 from .coordination import clear_cancellation, pending_cancellation
@@ -18,7 +19,7 @@ from .errors import (
 )
 from .journal_sync import Selection
 from .loading import reload_study
-from .models import Study, TaskRecord
+from .models import AttemptRecord, Study, TaskRecord
 from .reconciliation import reconcile_study
 
 _Operation = Literal["resume", "retry"]
@@ -145,30 +146,42 @@ def _select_tasks(
     return {task.task_id for task in selected}
 
 
-def _verify_resume_environment(study: Study, selected: set[str], operation: _Operation) -> None:
+def first_run_of_another_environment(study: Study) -> tuple[AttemptRecord, CompatibilityReport] | None:
+    """The first run of the study that the current environment would not repeat exactly, if there is one.
+
+    While there is, ``resume`` and ``retry`` refuse the study: its runs would mix two environments.
+    """
     # Every earlier run is compared: its backend, and so its evidence, is its own. load_study has just verified
     # every artifact of every run, so a run is read from its manifest only, and the operation reuses one capture.
     for attempt in study.attempts:
-        if attempt.run_reference is None:
-            continue
-        run_id = attempt.run_reference.get("run_id")
+        run_id = attempt.run_reference.get("run_id") if attempt.run_reference is not None else None
         if not isinstance(run_id, str):
             continue
         stored = load_run(study.root / "runs" / run_id, verify="manifest", limits=study.run_limits)
         report = compare_current_environment(stored.manifest, stored.environment)
         if report.level != "exact":
-            raise ResumeEnvironmentIncompatibilityError(
-                operation=f"{operation} study",
-                reason="RESUME_ENVIRONMENT_INCOMPATIBLE",
-                study_id=study.study_id,
-                task_id=attempt.task_id,
-                current_state=study.status,
-                expected_state="exact prior material environment",
-                path=f"runs/{run_id}/environment.json",
-                expected="exact material compatibility",
-                actual=report.level,
-                action="Use the runtime and dependency build recorded by the prior canonical run.",
-            )
+            return attempt, report
+    return None
+
+
+def _verify_resume_environment(study: Study, selected: set[str], operation: _Operation) -> None:
+    other = first_run_of_another_environment(study)
+    if other is not None:
+        attempt, report = other
+        differences = environment_differences(report)
+        raise ResumeEnvironmentIncompatibilityError(
+            operation=f"{operation} study",
+            reason="RESUME_ENVIRONMENT_INCOMPATIBLE",
+            study_id=study.study_id,
+            task_id=attempt.task_id,
+            current_state=study.status,
+            expected_state="exact prior material environment",
+            path=f"runs/{(attempt.run_reference or {}).get('run_id')}/environment.json",
+            expected={name: then for name, (then, _) in differences.items()},
+            actual={name: now for name, (_, now) in differences.items()},
+            action="All the runs of a study use one environment. Restore the expected one to run the remaining tasks, "
+            "or create a new study for them in the current one; the finished runs stay readable.",
+        )
     for plan_task in study.plan.tasks:
         if plan_task.task_id not in selected:
             continue

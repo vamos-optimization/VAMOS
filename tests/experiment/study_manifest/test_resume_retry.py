@@ -248,7 +248,9 @@ def test_sa_047_environment_drift_refuses_before_claim(tmp_path: Path, monkeypat
     monkeypatch.setattr(execution, "_execute_optimization", fail_second)
     paused = created.run()
     before = _tree(paused.root)
-    monkeypatch.setattr(recovery, "compare_current_environment", lambda _manifest, _environment: SimpleNamespace(level="compatible"))
+    monkeypatch.setattr(
+        recovery, "compare_current_environment", lambda _manifest, _environment: SimpleNamespace(level="compatible", findings=())
+    )
 
     with pytest.raises(ResumeEnvironmentIncompatibilityError, match="RESUME_ENVIRONMENT_INCOMPATIBLE"):
         paused.resume()
