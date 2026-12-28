@@ -1,3 +1,4 @@
+import csv
 import json
 import logging
 import math
@@ -8,6 +9,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
+from vamos.experiment.benchmark import runner
 from vamos.experiment.benchmark.report import BenchmarkReport, BenchmarkReportConfig
 from vamos.experiment.benchmark.runner import load_benchmark_result, run_benchmark_suite
 from vamos.experiment.benchmark.suites import BenchmarkExperiment, BenchmarkSuite, get_benchmark_suite, list_benchmark_suites
@@ -479,6 +482,11 @@ def _bench(argv: list[str]) -> int:
         return int(exc.code or 0)
 
 
+def _metrics_rows(output: Path) -> list[dict[str, str]]:
+    with (output / "summary" / "metrics.csv").open(encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
 def _two_experiment_suite() -> BenchmarkSuite:
     return BenchmarkSuite(
         name="tiny_pair",
@@ -539,6 +547,60 @@ def test_bench_config_applies_budget_and_seeds(tmp_path: Path):
     assert spec.max_evaluations == 12
     assert tuple(spec.seeds) == (7,)
     assert spec.pop_size == 4
+
+
+@pytest.fixture
+def _no_figures(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The plots and the statistics folder take most of the time of a tiny benchmark, and other tests cover them."""
+    for step in ("generate_plots", "generate_lab_outputs"):
+        monkeypatch.setattr(BenchmarkReport, step, lambda self: [])
+
+
+@pytest.mark.usefixtures("_no_figures")
+@pytest.mark.parametrize("suite", list_benchmark_suites())
+def test_bench_smoke_runs_every_suite_with_its_default_algorithms(suite: str, tmp_path: Path):
+    # VAMOS 1.6.0 gave NSGA-II's offspring_size to every algorithm but MOEA/D and SMPSO, and stopped before any run.
+    pytest.importorskip("pandas")
+    assert _bench([suite, "--smoke", "--metrics", "hv", "--output", str(tmp_path / "out")]) == 0
+
+    rows = _metrics_rows(tmp_path / "out")
+    assert sorted(row["algorithm"] for row in rows) == sorted(get_benchmark_suite(suite).default_algorithms)
+    assert {row["state"] for row in rows} == {"succeeded"}
+
+
+def test_bench_smoke_plans_every_algorithm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    # The runs of the whole list take 12 s; the plan already checks the configuration of each algorithm.
+    class _PlannedError(Exception):
+        pass
+
+    def stop(planned: object) -> None:
+        raise _PlannedError(planned)
+
+    pytest.importorskip("pandas")
+    monkeypatch.setattr(runner, "_run_planned_study", stop)
+    algorithms = sorted(ENABLED_ALGORITHMS)
+    with pytest.raises(_PlannedError) as planned:
+        _bench(["ZDT_small", "--smoke", "--metrics", "hv", "--algorithms", *algorithms, "--output", str(tmp_path / "out")])
+
+    assert len(planned.value.args[0].task_ids) == len(algorithms) == 17
+
+
+@pytest.mark.usefixtures("_no_figures")
+def test_bench_offspring_population_size_is_for_nsgaii(tmp_path: Path, caplog: pytest.LogCaptureFixture):
+    from vamos.study_artifacts import load_study
+
+    pytest.importorskip("pandas")
+    config = tmp_path / "overrides.json"
+    config.write_text(json.dumps({"population_size": 8, "offspring_population_size": 4}), encoding="utf-8")
+    base = ["ZDT_small", "--smoke", "--metrics", "hv", "--config", str(config)]
+    with caplog.at_level("WARNING"):
+        assert _bench([*base, "--algorithms", "nsgaii", "--output", str(tmp_path / "alone")]) == 0
+    assert "offspring_population_size" not in caplog.text
+    with caplog.at_level("WARNING"):
+        assert _bench([*base, "--algorithms", "nsgaii", "spea2", "moead", "--output", str(tmp_path / "out")]) == 0
+
+    assert "offspring_population_size applies to NSGA-II only; spea2, moead run without it." in caplog.text
+    assert load_study(tmp_path / "out" / "study-0000").spec.algorithm_configs == {"nsgaii": {"offspring_size": 4}}
 
 
 def test_bench_unknown_suite_exits_with_usage_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]):

@@ -217,7 +217,12 @@ def _algorithm_configs(algorithms: tuple[str, ...], overrides: Mapping[str, Any]
     offspring = _optional_int(overrides.get("offspring_population_size"), field="offspring_population_size")
     if offspring is None:
         return {}
-    return {algorithm: {"offspring_size": offspring} for algorithm in algorithms if algorithm.strip().lower() not in {"moead", "smpso"}}
+    return {algorithm: {"offspring_size": offspring} for algorithm in algorithms if takes_offspring_size(algorithm)}
+
+
+def takes_offspring_size(algorithm: str) -> bool:
+    """Whether ``offspring_population_size`` applies to ``algorithm``: only NSGA-II's configuration has that field."""
+    return algorithm.strip().lower() == "nsgaii"
 
 
 def _write_summary(rows: tuple[dict[str, Any], ...], path: Path) -> None:
@@ -286,6 +291,7 @@ __all__ = [
     "BenchmarkStudy",
     "load_benchmark_result",
     "run_benchmark_suite",
+    "takes_offspring_size",
     "validate_config_overrides",
     "write_benchmark_summary",
 ]

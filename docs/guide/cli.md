@@ -692,6 +692,11 @@ infeasible solutions, so its values for constrained problems are not valid.
   seeds of every experiment of the suite, also with `--smoke`. Any other key,
   or an invalid value, stops the command with exit code 2. VAMOS 1.1.0 ignored
   `max_evaluations`, `seeds` and unknown keys without a warning.
+- **Development after 1.6.0:** `offspring_population_size` applies to NSGA-II,
+  the only algorithm with that setting; the command says which algorithms run
+  without it. `--smoke` works with every algorithm and with every suite. In
+  VAMOS 1.6.0 and earlier, both stopped with `UNRESOLVED_TASK` when the
+  algorithms included one other than `nsgaii`, `moead` and `smpso`.
 - An unknown suite name exits with code 2 and suggests the closest names.
 - Every study of the suite is planned before the first one runs. If a
   `study-NNNN` directory of the suite already exists under `--output`, the

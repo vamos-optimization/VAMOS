@@ -13,6 +13,7 @@ from vamos.experiment.benchmark.report_utils import import_pandas
 from vamos.experiment.benchmark.runner import (
     load_benchmark_result,
     run_benchmark_suite,
+    takes_offspring_size,
     validate_config_overrides,
     write_benchmark_summary,
 )
@@ -99,7 +100,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--config",
         help=(
-            "JSON/YAML mapping of overrides: population_size, offspring_population_size, max_evaluations, seeds, "
+            "JSON/YAML mapping of overrides: population_size, offspring_population_size (NSGA-II only), max_evaluations, seeds, "
             "engine and eval_strategy. Other keys are rejected."
         ),
     )
@@ -151,6 +152,9 @@ def main(argv: list[str] | None = None) -> int:
         import_pandas()
     except ImportError as exc:
         _fail(parser, _USAGE_EXIT, str(exc))
+    others = [algorithm for algorithm in algorithms if not takes_offspring_size(algorithm)]
+    if others and overrides.get("offspring_population_size") is not None:
+        _logger().warning("offspring_population_size applies to NSGA-II only; %s run without it.", ", ".join(others))
     if args.smoke:
         suite, overrides = _apply_smoke_mode(suite, overrides)
         _logger().info(
