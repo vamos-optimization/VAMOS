@@ -12,29 +12,31 @@ description: 'CMA-ES with restarts for one objective of real variables: how the 
 
 ## Run an example
 
-Use the **Rosenbrock** function with 30 variables, whose optimum lies at the end of a narrow curved valley, the default configuration, **60,000 evaluations**, **NumPy** and **seed 42**.
+Use **Schwefel's function 1.2** with 30 variables, a long valley that depends on all of them at once, the default configuration, **20,000 evaluations**, **NumPy** and **seed 42**.
 
 ```python
 from vamos import optimize
 from vamos.algorithms import CMAESConfig
 
 result = optimize(
-    "rosenbrock",
+    "schwefel12",
     algorithm="cmaes",
     algorithm_config=CMAESConfig.default(n_var=30),
-    max_evaluations=60_000,
+    max_evaluations=20_000,
     engine="numpy",
     seed=42,
 )
-print(result.data["evaluations"], result.X.shape)  # 60000 (1, 30)
-print(result.incumbent["evaluations"] < 50_000)  # True
+print(result.data["evaluations"], result.X.shape)  # 20000 (1, 30)
+print(result.incumbent["evaluations"] < 15_000)  # True
 print(result.data["restarts"])  # 1
 print(result.optimum_gap < 1e-12)  # True
 ```
 
-The first start, with 14 solutions per generation, finds the optimum in about 40,000 evaluations, how many exactly depends on how the processor rounds, and ends there; the rest of the budget goes to a second one, with 28. The result is the best solution of the run. `result.data["population"]` has the solutions of the last generation. `optimize("rosenbrock", algorithm="cmaes", max_evaluations=60_000)` runs the same configuration: without `pop_size`, the population comes from the number of variables.
+The first start, with 14 solutions per generation, finds the optimum in about 12,000 evaluations, how many exactly depends on how the processor rounds, and ends there; the rest of the budget goes to a second one, with 28. The result is the best solution of the run. `result.data["population"]` has the solutions of the last generation. `optimize("schwefel12", algorithm="cmaes", max_evaluations=20_000)` runs the same configuration: without `pop_size`, the population comes from the number of variables.
 
 **To stop when the optimum is found**, use a [target](../guide/single-objective.md#stop-at-the-first-of-several-criteria). Otherwise CMA-ES keeps restarting until the budget ends.
+
+This function has one optimum, so every start finds it. On a function with several, a start can end at a worse one: with 30 variables, Rosenbrock's function has a second one, 3.99 above the optimum, where 8 of 40 runs of 60,000 evaluations end. Run several seeds, and leave budget for the restarts.
 
 ## How it works
 

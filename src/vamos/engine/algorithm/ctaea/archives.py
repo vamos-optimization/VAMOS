@@ -3,14 +3,20 @@
 C-TAEA (Li, Chen, Fu and Yao, 2019) keeps a convergence archive (CA) and a diversity archive (DA)
 of N solutions, one per weight vector. These functions transcribe jMetal's port (pull request
 jMetal/jMetal#524, classes ``Subregions``, ``NonDominatedSorting``, ``ConvergenceArchiveUpdate``
-and ``DiversityArchiveUpdate``), except for the ideal point of the Tchebycheff function. The port
-follows PlatEMO's implementation where it differs from the paper, and so do these functions:
+and ``DiversityArchiveUpdate``), except for the ideal point of the Tchebycheff function and two rules
+of the truncation of the CA. The port follows PlatEMO's implementation where it differs from the
+paper; these functions differ from the paper in this:
 
 - a solution is associated with the weight vector of largest cosine similarity on its raw
-  objectives, except in the truncation of the feasible solutions of the CA, where the objectives
-  are first normalized with the ideal and nadir points of the set; the paper normalizes before
-  every association;
+  objectives. The paper normalizes them before every association, with the ideal and nadir points of
+  the set, and the authors' own code does not. The port normalizes in the truncation of the feasible
+  solutions of the CA, as ``normalize=True`` does here;
 - every tie goes to the solution that comes first.
+
+In that truncation, a solution far from the front moves the nadir point, and the normalized
+objectives of the solutions close to the front then share a few subregions. C-TAEA did not cross
+the infeasible barrier of C1-DTLZ3 with it. Two equal solutions are at distance zero, the smallest
+one, as in the paper (its equation 9), so one of them goes first; the port ignores that distance.
 
 The ideal point is the paper's: the minimum of each objective in the set that is associated with
 the subregions (its equation 8). In the truncation of the CA, that set is the fronts admitted,
@@ -117,45 +123,44 @@ def _normalized(F: FloatArray) -> FloatArray:
 
 
 def _closest_rows(F: FloatArray) -> IndexArray:
-    """Rows at the minimum non-zero distance from another row, with repetitions, column by column of the distance matrix.
+    """Rows at the minimum distance from another row, with repetitions, column by column of the distance matrix.
 
-    Zero distances (the diagonal and equal rows) are ignored; when every distance is zero, every
-    pair is taken.
+    Two equal rows are at distance zero. A single row is its own closest one.
     """
     differences = F[:, None, :] - F[None, :, :]
     distance = np.sqrt(_ordered_dot(differences, differences))
-    distance[distance == 0.0] = np.inf
+    np.fill_diagonal(distance, np.inf)
     minimum = distance.min()
     # Column by column: the pairs (i, j) sorted by j, then i.
     _, rows = np.nonzero(np.ascontiguousarray(distance.T) == minimum)
     return np.asarray(rows, dtype=int)
 
 
-def worst_of_the_most_crowded_subregion(F: NDArray[Any], weights: NDArray[Any], ideal: NDArray[Any]) -> int:
+def worst_of_the_most_crowded_subregion(F: NDArray[Any], weights: NDArray[Any], ideal: NDArray[Any], *, normalize: bool = False) -> int:
     """The row that the truncation of a set of feasible solutions removes.
 
-    The rows are associated with the subregions on their normalized objectives; in the most
-    crowded subregion (the first in a tie), the rows at the smallest Euclidean distance from
-    another one (on the raw objectives) are the candidates, and the one with the largest
-    Tchebycheff value, with its own subregion on the raw objectives and the given ideal point, is
-    removed (the first in a tie).
+    The rows are associated with the subregions on their objectives, or with ``normalize`` on their
+    objectives normalized with the ideal and nadir points of the rows; in the most crowded subregion
+    (the first in a tie), the rows at the smallest Euclidean distance from another one (on the raw
+    objectives) are the candidates, and the one with the largest Tchebycheff value, with its own
+    subregion on the raw objectives and the given ideal point, is removed (the first in a tie).
     """
     objectives = np.asarray(F, dtype=float)
     W = np.asarray(weights, dtype=float)
-    regions = associate(_normalized(objectives), W)
+    regions = associate(_normalized(objectives) if normalize else objectives, W)
     most_crowded = int(np.argmax(np.bincount(regions, minlength=W.shape[0])))
     crowded = np.flatnonzero(regions == most_crowded)
     closest = crowded[_closest_rows(objectives[crowded])]
     return int(closest[int(np.argmax(tchebycheff_in_own_subregion(objectives[closest], W, ideal)))])
 
 
-def _select_among_feasible(F: FloatArray, feasible: IndexArray, weights: FloatArray) -> list[int]:
+def _select_among_feasible(F: FloatArray, feasible: IndexArray, weights: FloatArray, normalize: bool) -> list[int]:
     size = weights.shape[0]
     selected: list[int] = []
     _add_fronts_until_full(feasible, front_ranks(F[feasible]), selected, size)
     ideal = np.min(F[selected], axis=0)
     while len(selected) > size:
-        del selected[worst_of_the_most_crowded_subregion(F[selected], weights, ideal)]
+        del selected[worst_of_the_most_crowded_subregion(F[selected], weights, ideal, normalize=normalize)]
     return selected
 
 
@@ -179,13 +184,14 @@ def _complete_with_infeasible(
     return selected
 
 
-def convergence_archive_update(F: NDArray[Any], violation: NDArray[Any], weights: NDArray[Any]) -> IndexArray:
+def convergence_archive_update(F: NDArray[Any], violation: NDArray[Any], weights: NDArray[Any], *, normalize: bool = False) -> IndexArray:
     """Rows of the candidates (the current CA, then the offspring) that form the new CA, in jMetal's order.
 
     - If exactly N candidates are feasible (zero violation), they are the new CA.
     - If more are, the fronts of their non-dominated sorting are added until there are at least
       N, and :func:`worst_of_the_most_crowded_subregion` removes one row at a time until N remain,
-      with the ideal point of the rows added, computed before the first removal.
+      with the ideal point of the rows added, computed before the first removal; ``normalize``
+      is its option.
     - If fewer are, all of them are kept, and the infeasible ones are sorted by non-dominated
       sorting on their violation and their Tchebycheff value (with their own subregion and the
       ideal point of the infeasible rows); the fronts are added until there are at least N, and
@@ -203,7 +209,7 @@ def convergence_archive_update(F: NDArray[Any], violation: NDArray[Any], weights
     if feasible.size == size:
         return np.asarray(feasible, dtype=int)
     if feasible.size > size:
-        return np.asarray(_select_among_feasible(objectives, feasible, W), dtype=int)
+        return np.asarray(_select_among_feasible(objectives, feasible, W, normalize), dtype=int)
     return np.asarray(_complete_with_infeasible(objectives, cv, feasible, infeasible, W), dtype=int)
 
 
