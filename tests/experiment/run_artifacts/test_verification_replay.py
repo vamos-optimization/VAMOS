@@ -29,6 +29,7 @@ from vamos.experiment.artifacts.errors import (
     UnsupportedReplayProviderError,
 )
 from vamos.experiment.artifacts.jsonio import canonical_json_bytes, manifest_self_hash, sha256_bytes, sha256_file, stored_json_bytes
+from vamos.experiment.artifacts.models import deep_thaw
 from vamos.experiment.artifacts.reports import ReplayReport, VerificationReport
 
 
@@ -569,6 +570,44 @@ def test_replay_reconstructs_a_generation_budget(tmp_path: Path) -> None:
 
     assert replay.exact
     assert vamos.load_run(replay.output_root).manifest.resolved_spec["termination"]["config"] == {"value": 3}
+
+
+_HV_BLOCK = {"target_value": 1e9, "reference_point": [11.0, 11.0]}
+
+
+@pytest.mark.parametrize(
+    ("termination", "recorded"),
+    [
+        (("n_gen", 3.0), {"value": 3}),
+        (("n_gen", np.float64(3.0)), {"value": 3}),
+        (("max_evaluations", 24.0), {"max_evaluations": 24, "hard_max_evaluations": 24}),
+        (("hv", {**_HV_BLOCK, "max_evaluations": 24.0}), {**_HV_BLOCK, "max_evaluations": 24}),
+    ],
+)
+def test_a_whole_float_budget_runs_is_recorded_as_an_integer_and_replays(
+    tmp_path: Path, termination: tuple[str, Any], recorded: dict[str, Any]
+) -> None:
+    result = vamos.optimize("zdt1", algorithm="nsgaii", termination=termination, pop_size=8, engine="numpy", seed=3, n_var=6)
+    source = vamos.save_result(result, tmp_path / "source")
+
+    config = source.manifest.resolved_spec["termination"]["config"]
+    assert canonical_json_bytes(deep_thaw(config)) == canonical_json_bytes(recorded)
+    assert result.data["evaluations"] == 24
+    assert vamos.verify_run(source.root).component_reconstructability == "reconstructable"
+    assert vamos.reproduce(source.root, output=tmp_path / "replay").exact
+
+
+def test_a_generation_budget_recorded_as_a_whole_float_replays(tmp_path: Path) -> None:
+    result = vamos.optimize("zdt1", algorithm="nsgaii", termination=("n_gen", 3), pop_size=8, engine="numpy", seed=3, n_var=6)
+    source = vamos.save_result(result, tmp_path / "source")
+    # VAMOS 1.6.0 and earlier recorded ("n_gen", 3.0) as it was given.
+    _rewrite_resolved(source.root, lambda resolved: resolved["termination"]["config"].update({"value": 3.0}))
+
+    assert vamos.verify_run(source.root).component_reconstructability == "reconstructable"
+    assert vamos.reproduce(source.root, output=tmp_path / "replay").exact
+
+    _rewrite_resolved(source.root, lambda resolved: resolved["termination"]["config"].update({"value": 3.5}))
+    assert vamos.verify_run(source.root).component_reconstructability != "reconstructable"
 
 
 def test_unknown_resolved_field_refuses_before_execution(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

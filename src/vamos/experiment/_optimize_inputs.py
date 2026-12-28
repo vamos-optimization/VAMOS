@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import dataclasses
+import numbers
 from collections.abc import Mapping
-from typing import cast
+from typing import Any, cast
 
 from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
 from vamos.engine.algorithm.components.weight_vectors import bind_config_vector_files
@@ -14,6 +15,7 @@ from vamos.engine.algorithm.config.types import AlgorithmConfigProtocol
 from vamos.engine.algorithm.variants import canonical_algorithm_name
 from vamos.engine.archive import ExternalArchiveConfig
 from vamos.engine.archive.factory import resolve_archive_seed
+from vamos.experiment.types import TerminationSpec
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.problem.registry import get_problem_specs
 
@@ -52,17 +54,39 @@ def check_problem_arguments(
     return problem_kwargs
 
 
-def check_budget(max_evaluations: int | None, termination: tuple[str, object] | None) -> None:
-    """Reject a ``max_evaluations`` that ``termination`` would override."""
-    if termination is None or max_evaluations is None:
-        return
+def check_budget(max_evaluations: int | None, termination: TerminationSpec | None) -> TerminationSpec | None:
+    """``termination`` with whole counts as integers; reject a ``max_evaluations`` that it would override."""
+    if termination is None:
+        return None
+    termination = _with_integer_counts(termination)
+    if max_evaluations is None:
+        return termination
     kind, value = termination
     if kind == "max_evaluations" and not isinstance(value, bool) and value == max_evaluations:
-        return
+        return termination
     raise ConfigurationError(
         f"max_evaluations={max_evaluations} conflicts with termination={termination!r}; termination decides when the run stops.",
         suggestion="Pass only termination, or only max_evaluations.",
     )
+
+
+def _with_integer_counts(termination: TerminationSpec) -> TerminationSpec:
+    """``termination`` with a float that is a whole count, such as ``1e4``, as the integer that the run records.
+
+    Other values stay as they are, for the check of their criterion to reject.
+    """
+    kind, value = termination
+    if kind in {"max_evaluations", "n_gen"}:
+        return kind, _whole_as_int(value)
+    if isinstance(value, Mapping) and "max_evaluations" in value:
+        return kind, {**value, "max_evaluations": _whole_as_int(value["max_evaluations"])}
+    return termination
+
+
+def _whole_as_int(value: Any) -> Any:
+    if isinstance(value, numbers.Real) and not isinstance(value, numbers.Integral) and float(value).is_integer():
+        return int(float(value))
+    return value
 
 
 def check_algorithm_config(algorithm: str, algorithm_config: object) -> None:

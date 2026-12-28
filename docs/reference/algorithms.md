@@ -546,6 +546,12 @@ fit in the time depends on the hardware and its load. Its resolved spec records
 `outcome.evaluations` for a run with the same budget. Only `optimize` takes this
 criterion; an algorithm's own `run()` and `initialize()` do not.
 
+**Development after 1.6.0:** `optimize` accepts an integral float, such as
+`1e4`, in the three criteria and in the `max_evaluations` of `max_time`, and
+records the integer. VAMOS 1.6.0 and earlier refused `("max_evaluations",
+1e4)`; they ran `("n_gen", 10.0)`, but recorded `10.0`, so `reproduce` refused
+the run.
+
 **VAMOS 1.2.0:** all nine algorithms implement the same
 step-by-step protocol: `initialize(problem, termination, seed)` evaluates the
 initial population; repeat `ask()`, evaluate the returned decision vectors, and
