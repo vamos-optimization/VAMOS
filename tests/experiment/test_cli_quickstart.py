@@ -123,3 +123,58 @@ def test_quickstart_with_a_taken_explicit_seed_stops_before_writing(tmp_path, ca
     assert excinfo.value.code == 8
     assert "already exists" in out and "--seed 6" in out
     assert len(list(output_root.glob("quickstart_*.json"))) == 1
+
+
+@pytest.mark.parametrize(
+    ("option", "value", "smallest"),
+    [("--budget", 0, 1), ("--budget", -7, 1), ("--pop-size", 0, 1), ("--pop-size", -4, 1), ("--seed", -3, 0)],
+)
+def test_quickstart_refuses_a_value_out_of_range(option: str, value: int, smallest: int, tmp_path, monkeypatch, capsys) -> None:
+    # VAMOS 1.6.0 ran the default value instead, without saying so.
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(SystemExit) as caught:
+        quickstart.run_quickstart(["--yes", "--no-plot", option, str(value)])
+
+    assert caught.value.code == 2
+    assert f"{option} must be >= {smallest}, got {value}." in capsys.readouterr().err
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        (["--problem", "none"], "none"),
+        (["--algorithm", "none"], "none"),
+        (["--engine", "none"], "none"),
+        (["--budget", "50", "--pop-size", "100"], "--max-evaluations"),
+    ],
+)
+def test_quickstart_leaves_no_config_that_cannot_run(options: list[str], message: str, tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(SystemExit) as caught:
+        quickstart.run_quickstart(["--yes", "--no-plot", *options])
+
+    assert caught.value.code == 2
+    assert message in capsys.readouterr().err
+    assert not [path for path in tmp_path.rglob("*") if path.is_file()]
+
+
+def test_quickstart_does_not_delete_a_config_that_was_there(tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "mine.json").write_text("{}", encoding="utf-8")
+
+    with pytest.raises(SystemExit):
+        quickstart.run_quickstart(["--yes", "--no-plot", "--problem", "none", "--config-path", "mine.json"])
+
+    assert (tmp_path / "mine.json").exists()
+
+
+def test_quickstart_takes_the_smallest_values(tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    quickstart.run_quickstart(["--yes", "--no-plot", "--budget", "2", "--pop-size", "2", "--seed", "0"])
+
+    config = json.loads(next(tmp_path.rglob("quickstart_*.json")).read_text(encoding="utf-8"))["defaults"]
+    assert (config["max_evaluations"], config["population_size"], config["seed"]) == (2, 2, 0)

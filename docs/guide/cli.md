@@ -67,6 +67,11 @@ exit code 8 before writing its config. Its closing `Re-run:` line adds a free
 `--seed` to the command. VAMOS 1.1.0 always used seed 42, so a second run, or
 its own `Re-run:` command, optimized and then failed when saving.
 
+**Development after 1.6.0:** a `--budget` or `--pop-size` below 1, or a negative
+`--seed`, stops quickstart with exit code 2. VAMOS 1.6.0 and earlier used the
+default value instead, without a warning. An unknown problem, algorithm or engine
+no longer leaves a config file that cannot be run.
+
 Results helpers
 ---------------
 
