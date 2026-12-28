@@ -174,6 +174,16 @@ example `OMP_NUM_THREADS (1 in the run, 4 now)`. In VAMOS 1.6.0 and earlier they
 said only that it did not match; `verification.environment.findings` compares
 every item in Python.
 
+**Development after 1.6.0:** a saved run also records the processor model, which
+verification does not compare. Check it before comparing the times of runs from
+different machines or cluster nodes:
+
+```python
+from vamos import load_run
+
+print(load_run("runs/zdt1-seed-7").environment["platform"]["cpu_model"])
+```
+
 ## Exact built-in replay
 
 ```bash

@@ -43,15 +43,15 @@ def _hv_contributions(F: NDArray[np.float64], ref: NDArray[np.float64]) -> NDArr
     and points dominated by another point contribute 0, and they do not change
     the contributions of the others, as in ``moocore.hv_contributions``.
     Duplicated points contribute 0. moocore computes the values when it is
-    installed. Otherwise the non-dominated points inside the reference box go
-    to the exact
+    installed and there are two or more objectives. Otherwise the non-dominated
+    points inside the reference box go to the exact
     :func:`vamos.foundation.quality_indicators.hypervolume.hypervolume_contributions`.
     """
     F_arr = np.asarray(F, dtype=float)
     ref_arr = np.asarray(ref, dtype=float)
     if F_arr.shape[0] == 0:
         return np.zeros(0, dtype=float)
-    if _moocore is not None:
+    if _moocore is not None and F_arr.shape[1] > 1:
         return np.asarray(_moocore.hv_contributions(F_arr, ref=ref_arr), dtype=float)
     contributions = np.zeros(F_arr.shape[0], dtype=float)
     inside = np.flatnonzero(np.all(F_arr < ref_arr, axis=1))

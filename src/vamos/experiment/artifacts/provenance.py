@@ -18,6 +18,7 @@ import numpy as np
 
 from vamos.foundation.version import get_version
 
+from .cpu import cpu_model
 from .file_stamps import file_stamps, package_metadata_stamps, reuse_while_unchanged, tree_stamps
 from .git_head import read_git_head
 from .jsonio import normalize_json
@@ -46,6 +47,8 @@ def capture_environment(*, backend: str) -> dict[str, Any]:
             "operating_system": platform.system(),
             "release": platform.release(),
             "architecture": platform.machine(),
+            # Descriptive: neither verification nor replay compares it.
+            "cpu_model": cpu_model(),
         },
         "packages": dict(packages),
         "backend": {
