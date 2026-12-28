@@ -40,8 +40,11 @@ def filter_front(front: FrontRecord, *, feasible_only: bool = False, ranges: Seq
     if any(bound is not None for pair in ranges for bound in pair):
         padded = [*list(ranges)[:n_obj], *[(None, None)] * max(n_obj - len(ranges), 0)]
         keep = np.intersect1d(keep, filter_by_objective_ranges(view, padded))
-    if keep.size == n_points:
-        return front
+    return front if keep.size == n_points else keep_solutions(front, keep)
+
+
+def keep_solutions(front: FrontRecord, keep: NDArray[np.intp]) -> FrontRecord:
+    """The solutions of ``front`` at the indices ``keep``."""
     return replace(
         front,
         points_F=front.points_F[keep],
@@ -62,4 +65,4 @@ def solution_count(fronts: Sequence[FrontRecord]) -> int:
     return sum(int(front.points_F.shape[0]) for front in fronts)
 
 
-__all__ = ["ObjectiveRange", "filter_front", "filter_fronts", "have_constraints", "objective_bounds", "solution_count"]
+__all__ = ["ObjectiveRange", "filter_front", "filter_fronts", "have_constraints", "keep_solutions", "objective_bounds", "solution_count"]

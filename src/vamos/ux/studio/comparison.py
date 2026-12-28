@@ -18,20 +18,21 @@ import numpy as np
 from numpy.typing import NDArray
 
 from vamos.foundation.problem.resolver import resolve_reference_front_path
-from vamos.ux.studio.algorithm_catalog import contender_label
-from vamos.ux.studio.batch import BatchRun, normalized_hypervolumes
-from vamos.ux.studio.comparison_stats import (
+from vamos.foundation.statistics import (
+    Correction,
     a12,
     a12_magnitude,
     adjust,
     average_ranks,
     cd_groups,
-    friedman_p,
+    friedman,
     holm_against_pivot,
     nemenyi_cd,
-    rank_sum_p,
-    verdict,
+    rank_sum_test,
 )
+from vamos.ux.studio.algorithm_catalog import contender_label
+from vamos.ux.studio.batch import BatchRun, normalized_hypervolumes
+from vamos.ux.studio.comparison_stats import verdict
 from vamos.ux.studio.data import RunRecord, load_runs_from_study
 
 HV = "HV"
@@ -149,7 +150,7 @@ def load_comparison_data(root: Path, *, cache: dict[str, RunRecord] | None = Non
     )
 
 
-def compare_with_pivot(data: ComparisonData, indicator: str, pivot: str, *, correction: str, alpha: float) -> list[Comparison]:
+def compare_with_pivot(data: ComparisonData, indicator: str, pivot: str, *, correction: Correction, alpha: float) -> list[Comparison]:
     """Every contender against the pivot on every problem, with corrected p-values."""
     higher = INDICATOR_DIRECTIONS[indicator]
     cells: list[tuple[str, str, NDArray[np.float64], NDArray[np.float64]]] = []
@@ -159,7 +160,7 @@ def compare_with_pivot(data: ComparisonData, indicator: str, pivot: str, *, corr
             sample = data.sample(indicator, problem, contender)
             if contender != pivot and sample.size and reference.size:
                 cells.append((problem, contender, sample, reference))
-    p_values = [rank_sum_p(sample, reference) for _, _, sample, reference in cells]
+    p_values = [rank_sum_test(sample, reference)[1] for _, _, sample, reference in cells]
     adjusted = adjust(p_values, correction)
     comparisons: list[Comparison] = []
     for (problem, contender, sample, reference), p, p_adj in zip(cells, p_values, adjusted, strict=True):
@@ -230,7 +231,8 @@ def rank_algorithms(data: ComparisonData, indicator: str, pivot: str, *, alpha: 
     cd = nemenyi_cd(k, n, alpha) if k >= 2 else None
     groups = tuple(cd_groups(list(ranks), cd)) if cd is not None else ()
     against = tuple(holm_against_pivot(ranks, data.algorithms.index(pivot), n)) if pivot in data.algorithms else ()
-    return Ranking(data.algorithms, tuple(float(r) for r in ranks), n, friedman_p(matrix), cd, groups, against, tuple(warnings), alpha)
+    friedman_result = friedman(matrix) if k >= 3 and n >= 2 else None
+    return Ranking(data.algorithms, tuple(float(r) for r in ranks), n, friedman_result, cd, groups, against, tuple(warnings), alpha)
 
 
 def median_run(data: ComparisonData, indicator: str, problem: str, algorithm: str) -> BatchRun | None:

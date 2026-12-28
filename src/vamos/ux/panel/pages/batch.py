@@ -11,6 +11,8 @@ from typing import Any
 import panel as pn
 import param
 
+from vamos.foundation.core.io_utils import folder_inside
+from vamos.foundation.exceptions import ConfigurationError
 from vamos.ux.panel.components.background import BackgroundWork
 from vamos.ux.panel.pages.experiment import problem_options
 from vamos.ux.studio.algorithm_catalog import algorithm_label, studio_algorithms
@@ -93,7 +95,8 @@ class BatchState(param.Parameterized):
 
     def output_folder(self) -> Path:
         base = Path(self.study_dir).expanduser()
-        return base / self.batch_name.strip() if self.batch_name.strip() else default_batch_folder(base)
+        name = self.batch_name.strip()
+        return folder_inside(base, name, what="Batch folder name") if name else default_batch_folder(base)
 
     def _spec(self) -> Any:
         return batch_spec(
@@ -110,7 +113,12 @@ class BatchState(param.Parameterized):
         if not self.problems or not self.algorithms:
             self.plan_valid, self.plan_text = False, "Choose at least one algorithm and one problem."
             return
-        plan = check_plan(self._spec(), self.output_folder())
+        try:
+            output = self.output_folder()
+        except ConfigurationError as exc:
+            self.plan_valid, self.plan_text = False, str(exc)
+            return
+        plan = check_plan(self._spec(), output)
         self.plan_valid, self.plan_text = plan.valid, plan.text
 
     def launch(self, event: Any = None) -> None:

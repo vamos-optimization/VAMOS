@@ -13,7 +13,6 @@ from functools import cache, lru_cache
 from typing import Any
 
 import numpy as np
-from scipy.interpolate import RegularGridInterpolator  # type: ignore[import-untyped]
 
 from .airfoils import AIRFOILS, ANGLE_OF_ATTACK, LIFT_SLOPE, PROFILE_DRAG, REYNOLDS, THICKNESS, ZERO_LIFT_ANGLE
 
@@ -80,6 +79,9 @@ class AirfoilModels:
 
 @lru_cache(maxsize=1)
 def airfoil_models() -> AirfoilModels:
+    # Imported on first use: SciPy is slow to import, and the problem registry loads this module.
+    from scipy.interpolate import RegularGridInterpolator  # type: ignore[import-untyped]
+
     index = np.arange(len(AIRFOILS))
     reynolds = np.asarray(REYNOLDS, dtype=float)
     angles = np.asarray(ANGLE_OF_ATTACK, dtype=float)

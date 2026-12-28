@@ -20,6 +20,8 @@ from vamos.experiment.benchmark.report_utils import (
     min_rank_sum_p_value,
 )
 from vamos.experiment.benchmark.runner import BenchmarkResult
+from vamos.foundation.statistics import rank_sum_test
+from vamos.ux.analysis.latex import latex_escape
 from vamos.ux.analysis.stats import friedman_test, pairwise_wilcoxon
 
 
@@ -153,8 +155,6 @@ class BenchmarkReport:
         for some algorithm, the exact test (no ties) cannot reach ``alpha`` with these run
         counts.
         """
-        from scipy import stats as spstats  # type: ignore[import-untyped]
-
         markers: dict[str, str] = {}
         subset = dfm[dfm["problem"] == problem]
         samples = {alg: group["value"].to_numpy(dtype=float) for alg, group in subset.groupby("algorithm")}
@@ -167,9 +167,9 @@ class BenchmarkReport:
             if alg == best_alg or other.size == 0:
                 continue
             # The same test as lab/: SciPy's default picks the exact distribution only without ties.
-            result = spstats.mannwhitneyu(other, best, alternative="two-sided")
-            if result.pvalue <= self.config.alpha:
-                other_larger = result.statistic > other.size * best.size / 2
+            u_other, p_value = rank_sum_test(other, best)
+            if p_value <= self.config.alpha:
+                other_larger = u_other > other.size * best.size / 2
                 markers[alg] = "+" if other_larger == higher else "-"
                 continue
             # The floor bounds only the exact test; with ties the asymptotic p-value can fall below it.
@@ -198,7 +198,7 @@ class BenchmarkReport:
             algorithms = mean_table.columns.tolist()
             unattainable: dict[str, float] = {}
             for problem in problems:
-                row_cells = {"Problem": problem}
+                row_cells = {"Problem": latex_escape(str(problem))}
                 markers, floor = self._per_problem_markers(dfm, problem, best_map[problem], metric)
                 if floor is not None:
                     unattainable[str(problem)] = floor
@@ -207,11 +207,11 @@ class BenchmarkReport:
                     std = std_table.loc[problem, alg]
                     is_best = alg == best_map[problem]
                     marker = markers.get(alg, "")
-                    row_cells[alg] = format_cell(self.config.latex_float_format, mean, std, is_best, marker)
+                    row_cells[latex_escape(str(alg))] = format_cell(self.config.latex_float_format, mean, std, is_best, marker)
                 rows.append(row_cells)
             table_df = pd.DataFrame(rows)
             latex_path = tables_dir / f"{self.result.suite.name}_{metric}.tex"
-            caption = f"{self.config.table_caption_prefix}{metric} results for {self.result.suite.name}"
+            caption = f"{metric} results for {self.result.suite.name}"
             if unattainable:
                 note = self._unattainable_note(metric, unattainable)
                 _logger().warning("%s", note)
@@ -221,7 +221,8 @@ class BenchmarkReport:
                 latex_path,
                 index=False,
                 escape=False,
-                caption=caption,
+                # The prefix comes from the configuration, which may hold LaTeX commands.
+                caption=f"{self.config.table_caption_prefix}{latex_escape(caption)}",
                 label=label,
             )
             created[metric] = latex_path

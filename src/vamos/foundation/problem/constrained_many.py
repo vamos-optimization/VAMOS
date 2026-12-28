@@ -154,9 +154,11 @@ class CDTLZProblem(Problem):
 
         if key == "c1dtlz3":
             if r is None:
+                # Jain and Deb (2014): 9, 12.5, 12.5, 15 and 15 with 3, 5, 8, 10 and 15 objectives. A number between two of
+                # them takes the radius of the lower one. VAMOS 1.6.0 and earlier used 12.5 up to 12 objectives.
                 if self.n_obj < 5:
                     r = 9.0
-                elif self.n_obj <= 12:
+                elif self.n_obj < 10:
                     r = 12.5
                 else:
                     r = 15.0

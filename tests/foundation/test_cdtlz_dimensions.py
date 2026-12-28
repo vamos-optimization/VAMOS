@@ -16,6 +16,7 @@ import pytest
 
 from vamos.foundation.eval.population import evaluate_population_with_constraints
 from vamos.foundation.problem.constrained_many import CDTLZProblem
+from vamos.foundation.problem.registry import make_problem_selection
 
 _FIXTURE: dict[str, Any] = json.loads((Path(__file__).parent / "data" / "cdtlz_jmetal_values.json").read_text(encoding="utf-8"))
 
@@ -50,6 +51,25 @@ def test_c2_dtlz2_default_radius_is_jain_and_debs(n_obj: int, radius: float) -> 
 
     assert G is not None and explicit is not None
     np.testing.assert_array_equal(G, explicit)
+
+
+@pytest.mark.parametrize(
+    ("n_obj", "radius"),
+    [(2, 9.0), (3, 9.0), (4, 9.0), (5, 12.5), (8, 12.5), (9, 12.5), (10, 15.0), (11, 15.0), (12, 15.0), (13, 15.0), (15, 15.0)],
+)
+def test_c1_dtlz3_default_radius_is_jain_and_debs(n_obj: int, radius: float) -> None:
+    # Jain and Deb (2014): 9, 12.5, 12.5, 15 and 15 with 3, 5, 8, 10 and 15 objectives. The designs lie on both sides of
+    # each radius: with a single distance variable, g moves the norm of the objectives, 1 + g, without touching the rest.
+    X = np.full((8000, n_obj + 9), 0.5)
+    X[:, -1] = np.linspace(0.5, 1.0, 8000)
+    problem = make_problem_selection("c1dtlz3", n_var=n_obj + 9, n_obj=n_obj).instantiate()
+    F, G = evaluate_population_with_constraints(problem, X)
+
+    norm = np.linalg.norm(F, axis=1)
+    assert norm.min() == pytest.approx(1.0) and norm.max() > 20.0
+    assert np.count_nonzero((norm > 12.5) & (norm < 15.0)) >= 5
+    assert G is not None
+    np.testing.assert_array_equal(G[:, 0] <= 0.0, (norm <= 4.0) | (norm >= radius))
 
 
 def test_c2_dtlz2_with_two_objectives_is_feasible_on_the_whole_quarter_circle() -> None:

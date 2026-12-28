@@ -35,6 +35,10 @@ def _defaults() -> dict[str, object]:
     }
 
 
+def _nsgaii():
+    return NSGAIIConfig.builder().pop_size(20).crossover("sbx", prob=0.9).mutation("pm", prob=0.1).selection("tournament")
+
+
 def _final_front(algorithm: str, config: object) -> np.ndarray:
     result = vamos.optimize("zdt1", algorithm=algorithm, algorithm_config=config, max_evaluations=400, seed=3, engine="numpy", n_var=N_VAR)
     return np.asarray(result.F)
@@ -127,6 +131,11 @@ def test_mutation_prob_factor_changes_the_run(algorithm: str) -> None:
             lambda: NSGAIIIConfig.from_dict({**NSGAIIIConfig.default(pop_size=20, n_obj=2).to_dict(), "enforce_ref_dirs": False}),
             "enforce_ref_dirs",
         ),
+        (lambda: _nsgaii().replacement_size(5).build(), "replacement_size"),
+        (lambda: _nsgaii().replacement_size(1).build(), "replacement_size"),
+        (lambda: _nsgaii().offspring_size(1).replacement_size(5).build(), "replacement_size"),
+        (lambda: dataclasses.replace(_nsgaii().build(), replacement_size=5), "replacement_size"),
+        (lambda: NSGAIIConfig.from_dict({**_nsgaii().build().to_dict(), "replacement_size": 5}), "replacement_size"),
     ],
 )
 def test_fields_without_effect_warn_once_when_the_user_sets_them(build, field: str) -> None:
@@ -145,6 +154,13 @@ def test_defaults_and_their_round_trips_do_not_warn() -> None:
             "tournament", size=2
         ).build()
         NSGAIIIConfig.default(pop_size=100)
+        # Both spellings of steady-state NSGA-II, which replaces one solution at a time.
+        for builder in (
+            _nsgaii().steady_state(),
+            _nsgaii().steady_state().replacement_size(1),
+            _nsgaii().offspring_size(1).replacement_size(1),
+        ):
+            NSGAIIConfig.from_dict(builder.build().to_dict())
 
 
 def test_nsgaiii_default_population_keeps_its_size_without_warning() -> None:

@@ -114,6 +114,17 @@ it is, and the opt-in serial fallback does not evaluate the population again.
 VAMOS 1.1.0 reported it as a failed Dask evaluation and, with the serial
 fallback enabled, evaluated the same population a second time.
 
+## Workers and Chunks
+
+Each evaluation of a population is split into one chunk per worker of the
+cluster, at most one per solution, so a population smaller than the cluster
+leaves workers idle.
+
+**Development after 1.6.0:** every worker counts with every supported Dask
+version. Some of them, such as 2026.1, report only five workers unless asked for
+all, so in VAMOS 1.6.0 and earlier a larger cluster received five chunks and the
+other workers stayed idle. The results were correct.
+
 ## Kubernetes Deployment
 
 The following is a conceptual resource fragment, **not a complete deployment

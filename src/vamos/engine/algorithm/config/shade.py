@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from numbers import Integral
 from typing import Any, Literal, Self, get_args
 
+from vamos.foundation.checks import did_you_mean
 from vamos.foundation.exceptions import ConfigurationError
 
 from .base import (
@@ -24,7 +25,6 @@ from .base import (
     _validate_operators,
 )
 from .types import RepairConfigValue
-from .validation import did_you_mean
 
 #: What a success puts in the archive: the target vector it replaces, or the trial vector that replaces it.
 ArchivedVector = Literal["target", "trial"]

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, cast
 
-from vamos.engine.algorithm._builder_common import finalize_algorithm
+from vamos.engine.algorithm._builder_common import finalize_algorithm, resolve_problem_encoding
+from vamos.engine.algorithm.catalog import check_encoding
 from vamos.engine.algorithm.config import AlgorithmConfigProtocol, CMAESConfig
 from vamos.foundation.kernel.backend import KernelBackend
 from vamos.foundation.problem.types import ProblemProtocol
@@ -21,6 +22,7 @@ def build_cmaes_algorithm(
     cmaes_variation: dict[str, Any] | None,
 ) -> tuple[CMAES, AlgorithmConfigProtocol]:
     """CMA-ES with a population of ``pop_size``, and the defaults of :class:`CMAESConfig` for what its block does not set."""
+    check_encoding("cmaes", resolve_problem_encoding(problem))
     built = finalize_algorithm(
         algorithm_name="cmaes", builder=CMAESConfig.builder().pop_size(pop_size), kernel=kernel, block=cmaes_variation or {}
     )

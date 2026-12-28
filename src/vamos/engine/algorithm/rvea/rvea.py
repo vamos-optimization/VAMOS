@@ -460,7 +460,7 @@ class RVEA:
         st.G = G_combined[survivors] if G_combined is not None else None
         st.n_eval += X_off.shape[0]
         if st.archive_manager is not None:
-            record_archive_rows(st, st.X, st.F, st.G)
+            record_archive_rows(st, X_off, F_off, G_off)
 
         # Periodic reference-vector adaptation
         if st.adapt_interval is not None and st.generation % st.adapt_interval == 0:

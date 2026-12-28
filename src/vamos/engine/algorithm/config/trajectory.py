@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from typing import Literal
 
+from vamos.foundation.checks import did_you_mean
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.kernel.local_moves import neighborhoods
-
-from .validation import did_you_mean
 
 #: How a descent chooses its next move.
 Improvement = Literal["first", "best"]

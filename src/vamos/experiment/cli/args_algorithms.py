@@ -9,11 +9,18 @@ from .types import SpecDefaults
 
 
 def _as_block(value: object) -> SpecBlock:
-    """A config block as a mapping; an operator in list form (``[name, {params}]``) becomes ``{method: name, **params}``."""
+    """A config block as a mapping; an operator given as a name or as ``[name, {params}]`` becomes ``{method: name, **params}``.
+
+    A value that is neither, such as a list without parameters, gives an empty block: the check of the
+    config file, which runs once the options are known, reports it.
+    """
     if isinstance(value, dict):
         return value
-    if isinstance(value, (list, tuple)):
-        operator = normalize_operator_tuple(value)
+    if isinstance(value, (str, list, tuple)):
+        try:
+            operator = normalize_operator_tuple(value)
+        except ValueError:
+            return {}
         if operator is not None:
             name, params = operator
             return {"method": name, **params}
@@ -28,6 +35,11 @@ def _as_float(value: object) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     return float(value)
+
+
+def _as_probability(value: object) -> float | str | None:
+    """A probability as a number or as an expression such as ``1/n``."""
+    return value if isinstance(value, str) else _as_float(value)
 
 
 def _as_int(value: object) -> int | None:
@@ -98,7 +110,7 @@ def _add_nsga_family_arguments(parser: argparse.ArgumentParser, *, spec_defaults
     parser.add_argument(
         "--nsgaii-mutation-prob",
         type=str,
-        default=_as_str(nsgaii_mutation.get("prob")),
+        default=_as_probability(nsgaii_mutation.get("prob")),
         help="Mutation probability for NSGA-II operators (allow expressions like 1/n; uses n_var).",
     )
     parser.add_argument(
@@ -138,7 +150,7 @@ def _add_nsga_family_arguments(parser: argparse.ArgumentParser, *, spec_defaults
     )
     parser.add_argument(
         "--moead-mutation-prob",
-        default=_as_str(moead_mutation.get("prob")),
+        default=_as_probability(moead_mutation.get("prob")),
         help="Mutation probability for MOEA/D (allow expressions like 1/n; uses n_var).",
     )
     parser.add_argument(
@@ -182,7 +194,7 @@ def _add_nsga_family_arguments(parser: argparse.ArgumentParser, *, spec_defaults
     )
     parser.add_argument(
         "--smsemoa-mutation-prob",
-        default=_as_str(smsemoa_mutation.get("prob")),
+        default=_as_probability(smsemoa_mutation.get("prob")),
         help="Mutation probability for SMS-EMOA (allow expressions like 1/n; uses n_var).",
     )
     parser.add_argument(
@@ -228,7 +240,7 @@ def _add_nsga_family_arguments(parser: argparse.ArgumentParser, *, spec_defaults
     parser.add_argument(
         "--nsga3-mutation-prob",
         dest="nsgaiii_mutation_prob",
-        default=_as_str(nsgaiii_mutation.get("prob")),
+        default=_as_probability(nsgaiii_mutation.get("prob")),
         help="Mutation probability for NSGA-III (allow expressions like 1/n; uses n_var).",
     )
     parser.add_argument(
@@ -273,7 +285,7 @@ def _add_agemoea_arguments(parser: argparse.ArgumentParser, *, spec_defaults: Sp
     parser.add_argument(
         "--agemoea-mutation-prob",
         type=str,
-        default=_as_str(agemoea_mutation.get("prob")),
+        default=_as_probability(agemoea_mutation.get("prob")),
         help="Mutation probability for AGE-MOEA (allow expressions like 1/n).",
     )
     parser.add_argument(
@@ -305,7 +317,7 @@ def _add_rvea_arguments(parser: argparse.ArgumentParser, *, spec_defaults: SpecD
     parser.add_argument(
         "--rvea-mutation-prob",
         type=str,
-        default=_as_str(rvea_mutation.get("prob")),
+        default=_as_probability(rvea_mutation.get("prob")),
         help="Mutation probability for RVEA (allow expressions like 1/n).",
     )
     parser.add_argument(

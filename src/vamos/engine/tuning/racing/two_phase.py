@@ -38,7 +38,7 @@ from typing import Any
 import numpy as np
 from joblib import Parallel, delayed  # type: ignore[import-untyped]
 
-from .core import RacingTuner
+from .core import RacingTuner, _eval_worker
 from .eval_types import EvalFn
 from .random_search_tuner import TrialResult
 from .sampler import Sampler, UniformSampler
@@ -49,27 +49,6 @@ from .tuning_task import EvalContext, TuningTask
 
 def _logger() -> logging.Logger:
     return logging.getLogger(__name__)
-
-
-def _failure_score(maximize: bool) -> float:
-    return -1e30 if maximize else 1e30
-
-
-def _screening_worker(
-    eval_fn: EvalFn,
-    config: dict[str, Any],
-    ctx: EvalContext,
-    maximize: bool,
-) -> float:
-    """Worker for parallel phase-1 evaluation; returns a scalar score."""
-    try:
-        result = eval_fn(config, ctx)
-        if isinstance(result, tuple):
-            return float(result[0])
-        return float(result)
-    except Exception:
-        _logger().warning("[two-phase] eval_fn failed in screening worker; assigning failure score.", exc_info=True)
-        return _failure_score(maximize)
 
 
 # ---------------------------------------------------------------------------
@@ -116,13 +95,17 @@ class TwoPhaseScenario:
     """Minimum configurations that survive the final race."""
 
     phase2_use_statistical_tests: bool = True
-    """Use Friedman + paired t-tests for elimination (irace-style)."""
+    """Use F-race tests for elimination: Friedman and Conover's post-hoc, or a paired Wilcoxon test with two alive."""
 
     phase2_alpha: float = 0.05
     """Significance level for the statistical tests."""
 
     phase2_min_blocks_before_elimination: int = 3
-    """Minimum (instance × seed) blocks before first elimination attempt."""
+    """Minimum (instance × seed) blocks before the first elimination attempt."""
+
+    phase2_first_test: int = 5
+    """Blocks before the first statistical test, as irace's ``firstTest``. With ``phase2_use_statistical_tests``,
+    a race waits for the larger of this and ``phase2_min_blocks_before_elimination``."""
 
     phase2_use_elitist_restarts: bool = False
     """Refill population with local neighbours of elites after elimination."""
@@ -152,6 +135,10 @@ class TwoPhaseScenario:
             raise ValueError("phase2_min_survivors must be >= 1")
         if not (0.0 < self.phase2_alpha < 1.0):
             raise ValueError("phase2_alpha must be in (0, 1)")
+        if self.phase2_min_blocks_before_elimination < 1:
+            raise ValueError("phase2_min_blocks_before_elimination must be >= 1")
+        if self.phase2_first_test < 1:
+            raise ValueError("phase2_first_test must be >= 1")
 
 
 # ---------------------------------------------------------------------------
@@ -348,31 +335,15 @@ class TwoPhaseTuner:
         if not tasks:
             return
 
+        # As in the race, an exception or a non-finite score is a failure and scores the task's failure score.
+        failure_score = self.task.failure_value()
         if self.scenario.n_jobs == 1:
-            for i, (cfg, ctx) in enumerate(tasks):
-                try:
-                    result = eval_fn(cfg, ctx)
-                    score = float(result[0]) if isinstance(result, tuple) else float(result)
-                except Exception:
-                    _logger().warning(
-                        "[two-phase] eval_fn failed in screening for config_id=%s; assigning failure score.",
-                        configs[task_indices[i]].config_id,
-                        exc_info=True,
-                    )
-                    score = _failure_score(self.task.maximize)
-                configs[task_indices[i]].fidelity_scores.setdefault(
-                    level_idx,
-                    [],
-                ).append(score)
+            results = [_eval_worker(eval_fn, cfg, ctx, failure_score) for cfg, ctx in tasks]
         else:
-            results = Parallel(n_jobs=self.scenario.n_jobs)(
-                delayed(_screening_worker)(eval_fn, cfg, ctx, self.task.maximize) for cfg, ctx in tasks
-            )
-            for i, score in enumerate(results):
-                configs[task_indices[i]].fidelity_scores.setdefault(
-                    level_idx,
-                    [],
-                ).append(float(score))
+            results = Parallel(n_jobs=self.scenario.n_jobs)(delayed(_eval_worker)(eval_fn, cfg, ctx, failure_score) for cfg, ctx in tasks)
+        for idx, (score, failed) in zip(task_indices, results, strict=True):
+            configs[idx].fidelity_scores.setdefault(level_idx, []).append(score)
+            configs[idx].failures += int(failed)
 
     def _promote(
         self,
@@ -417,10 +388,7 @@ class TwoPhaseTuner:
                 len(survivors_set),
             )
 
-    @staticmethod
-    def _build_phase1_history(
-        configs: list[ConfigState],
-    ) -> list[TrialResult]:
+    def _build_phase1_history(self, configs: list[ConfigState]) -> list[TrialResult]:
         history: list[TrialResult] = []
         for state in configs:
             if state.fidelity_scores:
@@ -428,13 +396,13 @@ class TwoPhaseTuner:
                 scores = state.fidelity_scores[last_level]
             else:
                 scores = []
-            agg = float(np.mean(scores)) if scores else float("nan")
+            agg = float(self.task.aggregator(scores)) if scores else float("nan")
             history.append(
                 TrialResult(
                     trial_id=state.config_id,
                     config=state.config,
                     score=agg,
-                    details={"phase": "screening", "alive": state.alive},
+                    details={"phase": "screening", "alive": state.alive, "failed_evaluations": state.failures},
                 )
             )
         return history
@@ -455,8 +423,8 @@ class TwoPhaseTuner:
 
         # Use a near-zero elimination_fraction so that rank-based elimination
         # is effectively disabled.  This prevents noisy early blocks from
-        # killing configs before the Friedman + paired t-tests have enough
-        # data (min_blocks_before_elimination).  Once statistical tests
+        # killing configs before the F-race tests have enough data
+        # (first_test, min_blocks_before_elimination).  Once statistical tests
         # activate, THEY drive elimination — which is the whole point of
         # irace-style racing.
         racing_scenario = Scenario(
@@ -466,6 +434,7 @@ class TwoPhaseTuner:
             alpha=sc.phase2_alpha,
             min_survivors=sc.phase2_min_survivors,
             min_blocks_before_elimination=sc.phase2_min_blocks_before_elimination,
+            first_test=sc.phase2_first_test,
             elimination_fraction=0.01,  # defer to statistical tests
             use_elitist_restarts=sc.phase2_use_elitist_restarts,
             n_jobs=sc.n_jobs,

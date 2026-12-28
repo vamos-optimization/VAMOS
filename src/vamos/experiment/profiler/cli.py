@@ -8,12 +8,20 @@ import argparse
 import logging
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 
 def _positive_int(text: str) -> int:
     value = int(text)
     if value < 1:
         raise argparse.ArgumentTypeError(f"must be a positive integer, got {value}")
+    return value
+
+
+def _seed(text: str) -> int:
+    value = int(text)
+    if value < 0:
+        raise argparse.ArgumentTypeError(f"must be a non-negative integer, got {value}")
     return value
 
 
@@ -34,7 +42,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--problem", "-p", default="zdt1", help="Problem to benchmark (default: zdt1)")
     parser.add_argument("--engines", "-e", default="numpy", help="Comma-separated list of engines (default: numpy)")
     parser.add_argument("--budget", "-b", type=_positive_int, default=2000, help="Evaluation budget (default: 2000)")
-    parser.add_argument("--seed", "-s", type=int, default=42, help="Random seed (default: 42)")
+    parser.add_argument("--seed", "-s", type=_seed, default=42, help="Random seed (default: 42)")
     parser.add_argument(
         "--repeats",
         "-r",
@@ -62,6 +70,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error(f"--engines: {exc}")
     if args.problem not in available_problem_names():
         parser.error(f"--problem: unknown problem '{args.problem}'.")
+    if args.output and (Path(args.output).is_dir() or not Path(args.output).parent.is_dir()):
+        # Before measuring: the times would be lost.
+        parser.error(f"--output: cannot write '{args.output}'; it is a folder, or its folder does not exist.")
 
     try:
         report = run_profile(

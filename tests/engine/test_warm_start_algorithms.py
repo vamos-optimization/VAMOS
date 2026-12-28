@@ -216,3 +216,36 @@ def test_resume_with_budget_below_checkpoint_fails(algorithm: str) -> None:
 
     resumed = vamos.optimize("zdt1", algorithm=algorithm, engine="numpy", seed=3, max_evaluations=300, checkpoint=checkpoint)
     assert resumed.data["evaluations"] == 300
+
+
+def _arrays(value: Any, path: str = "") -> dict[str, np.ndarray[Any, Any]]:
+    """Every array in the nested mappings of a result, by its path."""
+    if isinstance(value, dict):
+        return {name: array for key, item in value.items() for name, array in _arrays(item, f"{path}.{key}").items()}
+    return {path: value} if isinstance(value, np.ndarray) else {}
+
+
+@pytest.mark.parametrize("problem", ["zdt4", "mw1"])
+@pytest.mark.parametrize("engine", ["numpy", "numba"])
+@pytest.mark.parametrize("algorithm", ["moead", "nsgaii"])
+def test_a_resumed_run_leaves_the_result_it_continues_as_it_was(algorithm: str, engine: str, problem: str) -> None:
+    """The checkpoint holds the arrays of the first run's result: the resumed run works in its own."""
+    if engine == "numba":
+        pytest.importorskip("numba")
+    run: dict[str, Any] = {"algorithm": algorithm, "engine": engine, "seed": 3, "pop_size": 20}
+    stage = vamos.optimize(problem, max_evaluations=200, **run)
+    before = {name: array.copy() for name, array in _arrays(stage.data).items()}
+    assert {".checkpoint.X", ".checkpoint.F", ".population.X", ".population.F"} <= set(before)
+
+    first = vamos.optimize(problem, max_evaluations=600, checkpoint=stage.data["checkpoint"], **run)
+    population = {name: array.copy() for name, array in _arrays(first.data["population"]).items()}
+    after = _arrays(stage.data)
+    assert set(after) == set(before)
+    for name, array in before.items():
+        np.testing.assert_array_equal(after[name], array, err_msg=name)
+
+    # So the same checkpoint resumes again, to the same result, and leaves the first one alone too.
+    second = vamos.optimize(problem, max_evaluations=600, checkpoint=stage.data["checkpoint"], **run)
+    for result in (first, second):
+        for name, array in _arrays(result.data["population"]).items():
+            np.testing.assert_array_equal(array, population[name], err_msg=name)

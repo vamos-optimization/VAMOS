@@ -30,6 +30,7 @@ from .base import (
     _TrackGenealogyBuilder,
     _validate_operators,
 )
+from .selection import parent_selection
 from .types import RepairConfigValue
 
 
@@ -50,6 +51,10 @@ class IBEAConfig(_SerializableConfig):
     external_archive: ExternalArchiveConfig | None = None
     # Fields added after 1.0 go last, so that the constructor keeps the positions of its parameters.
     live_callback_mode: LiveCallbackMode = "population"
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        parent_selection(self.selection, "IBEA")
 
     @classmethod
     def default(

@@ -185,7 +185,7 @@ class LiveVizAdapter:
     def __init__(self, observer: CompositeObserver):
         self._observer = observer
 
-    def on_start(self, ctx: RunContext) -> None:
+    def on_start(self, ctx: RunContext | None = None) -> None:
         return None
 
     def on_generation(

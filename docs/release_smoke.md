@@ -29,7 +29,9 @@ publication date before freezing.
 Run full local and hosted release validation. The candidate workflow accepts
 `release/final-1.6.0` pull requests and manual dispatch. After merging, dispatch
 `release.yml` on the final `main` commit and wait for all source and installed
-wheel gates, including the frozen-evidence job, to succeed. The pre-release tag
+wheel gates, including the frozen-evidence job, to succeed. Dispatch
+`macos-tests.yml` on the same commit too, and wait for it to succeed: the merge
+queue does not test macOS, and `release.yml` runs only a smoke there. The pre-release tag
 check requires the new tag to be absent and all previous public annotated tags
 to match their remote objects and remain ancestors of the candidate.
 
