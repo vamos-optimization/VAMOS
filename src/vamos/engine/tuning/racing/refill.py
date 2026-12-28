@@ -93,7 +93,7 @@ def refill_population(
     scenario: Scenario,
     param_space: ParamSpace,
     sampler: Sampler,
-    elite_archive: list[EliteEntry],
+    elites: list[EliteEntry],
     target_population_size: int,
     rng: np.random.Generator,
     next_config_id: int,
@@ -119,7 +119,7 @@ def refill_population(
     n_neighbors = max(0, min(n_neighbors, n_to_spawn))
     n_fresh = n_to_spawn - n_neighbors
 
-    elite_configs: list[dict[str, Any]] = [e.config for e in elite_archive]
+    elite_configs: list[dict[str, Any]] = [e.config for e in elites]
     if not elite_configs:
         elite_configs = [c.config for c in alive_states]
 

@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 from joblib import Parallel, delayed  # type: ignore[import-untyped]
 
-from .elimination import eliminate_configs, update_elite_archive
+from .elimination import eliminate_configs, select_elites
 from .eval_types import EvalFn
 from .multi_fidelity import _run_multi_fidelity
 from .param_space import ParamSpace
@@ -115,7 +115,6 @@ class RacingTuner:
         self.rng = np.random.default_rng(seed)
         self.max_initial_configs = max_initial_configs
         self._stage_index: int = 0
-        self._elite_archive: list[EliteEntry] = []
         self._next_config_id: int = 0  # Re-indexed below
         self._best_score_history: list[float] = []  # For convergence detection
 
@@ -254,29 +253,22 @@ class RacingTuner:
                 # Before the refill, which draws from the model: it learns from the survivors, all of them evaluated.
                 self.sampler.update([c.config for c in configs if c.alive])
 
-            if eliminated_any:
-                self._elite_archive = update_elite_archive(
+            if eliminated_any and self.scenario.use_elitist_restarts:
+                played = self._played_blocks(configs)
+                n_before = len(configs)
+                self._next_config_id = refill_population(
                     configs,
-                    task=self.task,
                     scenario=self.scenario,
-                    elite_archive=self._elite_archive,
+                    param_space=self.param_space,
+                    sampler=self.sampler,
+                    elites=select_elites(configs, task=self.task, scenario=self.scenario),
+                    target_population_size=self.scenario.target_population_size or self.max_initial_configs,
+                    rng=self.rng,
+                    next_config_id=self._next_config_id,
+                    # Only as many as can be evaluated on the blocks already played.
+                    max_new=(self.scenario.max_experiments - num_experiments) // max(1, len(played)),
                 )
-                if self.scenario.use_elitist_restarts:
-                    played = self._played_blocks(configs)
-                    n_before = len(configs)
-                    self._next_config_id = refill_population(
-                        configs,
-                        scenario=self.scenario,
-                        param_space=self.param_space,
-                        sampler=self.sampler,
-                        elite_archive=self._elite_archive,
-                        target_population_size=self.scenario.target_population_size or self.max_initial_configs,
-                        rng=self.rng,
-                        next_config_id=self._next_config_id,
-                        # Only as many as can be evaluated on the blocks already played.
-                        max_new=(self.scenario.max_experiments - num_experiments) // max(1, len(played)),
-                    )
-                    num_experiments += self._catch_up(configs, set(range(n_before, len(configs))), played, eval_fn)
+                num_experiments += self._catch_up(configs, set(range(n_before, len(configs))), played, eval_fn)
             # Track best score for convergence detection
             current_best = self._get_current_best_score(configs)
             if current_best is not None:
