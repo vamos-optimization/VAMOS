@@ -1,6 +1,28 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Collection, Mapping
+
+from vamos.engine.config.spec import ProblemOverrides, SpecBlock
+from vamos.engine.config.variation import merge_variation_overrides
+
+from .args_algorithms import _as_block
+
+# Other names of the operators that the options offer; a config file may use any of them.
+_OPERATOR_SYNONYMS = {
+    "pm": "polynomial",
+    "bit_flip": "bitflip",
+    "random_reset": "reset",
+    "order": "ox",
+    "oxd": "ox",
+    "cx": "cycle",
+    "position_based": "position",
+    "pos": "position",
+    "edge_recombination": "edge",
+    "erx": "edge",
+    "clamp": "clip",
+    "resample": "random",
+}
 
 
 def _compact_mapping(raw: dict[str, object | None]) -> dict[str, object] | None:
@@ -157,6 +179,109 @@ def _collect_moead_variation(args: argparse.Namespace) -> dict[str, object] | No
     return base
 
 
+def _same_operator(first: object, second: object) -> bool:
+    names = [str(name).strip().lower() for name in (first, second)]
+    return _OPERATOR_SYNONYMS.get(names[0], names[0]) == _OPERATOR_SYNONYMS.get(names[1], names[1])
+
+
+def _operator_with_options(written: object, collected: Mapping[str, object], given: Collection[str]) -> dict[str, object]:
+    """The operator ``written`` in the config file with the command-line options on top.
+
+    ``collected`` holds the values of the operator's options, which take the config's as their
+    defaults, and ``given`` the names of those present on the command line. The parameters without
+    an option come from ``written``. An option that names another operator starts it afresh: only
+    the parameters given with it apply.
+    """
+    operator = dict(_as_block(written))
+    name = operator.pop("name", None)
+    if not operator.get("method") and name:
+        operator["method"] = name
+    if "method" in given and operator.get("method") and not _same_operator(collected["method"], operator["method"]):
+        return {key: value for key, value in collected.items() if key in given}
+    return {**operator, **collected}
+
+
+def _given_fields(name: str, operator: str, given: Collection[str]) -> set[str]:
+    """The fields of an operator of algorithm ``name`` that the command line sets, ``method`` for its name."""
+    prefix = f"{name}_{operator}"
+    return {"method" if dest == prefix else dest[len(prefix) + 1 :] for dest in given if dest.startswith(prefix)}
+
+
+def _without_mutation_factor(block: Mapping[str, object]) -> dict[str, object]:
+    """``block`` without the factors of its mutation probability, which take the place of ``prob`` when the run starts."""
+    kept = {key: value for key, value in block.items() if key != "mutation_prob_factor"}
+    mutation = _as_block(kept.get("mutation"))
+    if mutation:
+        kept["mutation"] = {key: value for key, value in mutation.items() if key not in ("prob_factor", "mutation_prob_factor")}
+    return kept
+
+
+def with_defaults_block(
+    collected: dict[str, object] | None, defaults: Mapping[str, object], name: str, given: Collection[str]
+) -> dict[str, object] | None:
+    """The config's ``defaults.<name>`` block with the command-line options of the algorithm on top.
+
+    ``collected`` holds the values of those options and ``given`` the destinations of the ones
+    present on the command line (``moead_crossover_prob``).
+    """
+    block = defaults.get(name)
+    if not isinstance(block, dict) or not block:
+        return collected
+    if f"{name}_mutation_prob" in given:
+        block = _without_mutation_factor(block)
+    options = dict(collected or {})
+    for operator in ("crossover", "mutation"):
+        values = options.get(operator)
+        if block.get(operator) is not None and isinstance(values, dict):
+            options[operator] = _operator_with_options(block[operator], values, _given_fields(name, operator, given))
+    for operator in ("repair", "aggregation"):
+        # Their only option is the name: the same one keeps the parameters that the block gives it.
+        written = _as_block(block.get(operator))
+        if operator in options and written and _same_operator(options[operator], written.get("method") or written.get("name")):
+            del options[operator]
+    return dict(merge_variation_overrides(block, options))
+
+
+def _under_options(block: SpecBlock, collected: Mapping[str, object], name: str, given: Collection[str]) -> SpecBlock:
+    """The block of algorithm ``name`` in ``problems.<problem>`` with the options present on the command line on top.
+
+    An operator that an option replaces is left out: the run then takes it from the defaults and the options.
+    """
+    kept = _without_mutation_factor(block) if f"{name}_mutation_prob" in given else dict(block)
+    for operator in ("crossover", "mutation", "repair", "aggregation"):
+        fields = _given_fields(name, operator, given)
+        if kept.get(operator) is None or not fields:
+            continue
+        written, option = _as_block(kept[operator]), _as_block(collected.get(operator))
+        if "method" in fields and not _same_operator(option["method"], written.get("method") or written.get("name")):
+            del kept[operator]
+        elif fields != {"method"}:
+            kept[operator] = {**written, **{field: option[field] for field in fields - {"method"}}}
+    return kept
+
+
+def problem_blocks_under_options(
+    problem_overrides: ProblemOverrides, collected: Mapping[str, Mapping[str, object] | None], given: Collection[str]
+) -> ProblemOverrides:
+    """The ``problems.<name>`` blocks without the settings that the command line gives, which win over the file.
+
+    ``collected`` maps each algorithm with operator options to their values, and ``given`` holds the
+    destinations of the options present on the command line.
+    """
+    blocks: ProblemOverrides = {}
+    for problem, block in problem_overrides.items():
+        if not isinstance(block, dict):
+            blocks[problem] = block
+            continue
+        kept = {key: value for key, value in block.items() if key not in given}
+        for name, values in collected.items():
+            own = kept.get(name)
+            if isinstance(own, dict):
+                kept[name] = _under_options(own, values or {}, name, given)
+        blocks[problem] = kept
+    return blocks
+
+
 __all__ = [
     "_parse_probability_arg",
     "_parse_positive_float",
@@ -164,4 +289,6 @@ __all__ = [
     "collect_nsgaii_variation_args",
     "_collect_generic_variation",
     "_collect_moead_variation",
+    "problem_blocks_under_options",
+    "with_defaults_block",
 ]

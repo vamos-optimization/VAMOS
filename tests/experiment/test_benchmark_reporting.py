@@ -1,3 +1,4 @@
+import csv
 import json
 import logging
 import math
@@ -8,6 +9,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, runs_on
+from vamos.experiment.benchmark import runner
 from vamos.experiment.benchmark.report import BenchmarkReport, BenchmarkReportConfig
 from vamos.experiment.benchmark.runner import load_benchmark_result, run_benchmark_suite
 from vamos.experiment.benchmark.suites import BenchmarkExperiment, BenchmarkSuite, get_benchmark_suite, list_benchmark_suites
@@ -323,21 +326,11 @@ def test_report_with_many_runs_per_algorithm_marks_differences(tmp_path: Path):
     assert other.endswith("$^{-}$")
 
 
-def test_holm_adjustment_is_step_down_and_monotone():
-    from vamos.experiment.benchmark.report_utils import holm_adjust
-
-    assert holm_adjust([0.01, 0.04, 0.03]) == pytest.approx([0.03, 0.06, 0.06])
-    assert holm_adjust([0.5, 0.01]) == pytest.approx([0.5, 0.02])
-    adjusted = holm_adjust([0.02, math.nan, 0.6])
-    assert adjusted[0] == pytest.approx(0.04) and math.isnan(adjusted[1]) and adjusted[2] == pytest.approx(0.6)
-    assert holm_adjust([]) == []
-
-
 @pytest.mark.parametrize("algorithms", [("a1", "a2", "a3"), ("a1", "a2")])
 def test_statistics_json_records_holm_adjusted_pairwise_tests(tmp_path: Path, algorithms: tuple[str, ...]):
     pytest.importorskip("pandas")
     pytest.importorskip("scipy")
-    from vamos.experiment.benchmark.report_utils import holm_adjust
+    from vamos.foundation.statistics import holm
 
     values = {
         (f"p{problem}", algorithm): [0.1 * (index + 1) + 0.013 * problem * (index % 2) + 0.001 * seed for seed in range(2)]
@@ -352,7 +345,7 @@ def test_statistics_json_records_holm_adjusted_pairwise_tests(tmp_path: Path, al
     pairs = [(a, b) for i, a in enumerate(algorithms) for b in algorithms[i + 1 :]]
     assert [(entry["algorithm_a"], entry["algorithm_b"]) for entry in pairwise] == pairs
     raw = [entry["p_value"] for entry in pairwise]
-    assert [entry["p_value_holm"] for entry in pairwise] == pytest.approx(holm_adjust(raw))
+    assert [entry["p_value_holm"] for entry in pairwise] == pytest.approx(holm(raw))
     assert all(entry["p_value_holm"] >= entry["p_value"] for entry in pairwise)
     assert [entry["significant"] for entry in pairwise] == [entry["p_value_holm"] <= 0.05 for entry in pairwise]
 
@@ -392,6 +385,32 @@ def test_latex_cell_with_an_infeasible_run_shows_inf_without_nan(tmp_path: Path)
 
     assert "inf" in with_inf
     assert "nan" not in with_inf
+
+
+def test_latex_tables_escape_the_names_and_nothing_else(tmp_path: Path):
+    pytest.importorskip("pandas")
+    pytest.importorskip("scipy")
+    # Three runs per algorithm cannot reach alpha, so the caption also names the problems.
+    values = {
+        (problem, algorithm): [level + 0.01 * seed for seed in range(3)]
+        for problem in ("cec2009_uf1", "R&D 50%")
+        for level, algorithm in ((0.1, "nsgaii_de"), (0.5, "moead"))
+    }
+    report = _metric_report(tmp_path, "igd_plus", values)
+    report.config.table_caption_prefix = r"\emph{Study 1}: "
+
+    path = report.generate_latex_tables()["igd_plus"]
+    table = path.read_text(encoding="utf-8")
+
+    assert r"\caption{\emph{Study 1}: igd\_plus results for ZDT\_small. igd\_plus: too few runs" in table
+    assert r"on R\&D 50\%, cec2009\_uf1; the smallest" in table
+    assert r"Problem & moead & nsgaii\_de \\" in table
+    assert r"cec2009\_uf1 & 0.510 +/- 0.010 & \textbf{0.110 +/- 0.010} \\" in table
+    assert r"R\&D 50\% & 0.510 +/- 0.010 & \textbf{0.110 +/- 0.010} \\" in table
+    # A label is not typeset: there the names stay as they are.
+    label = r"\label{ZDT_small_igd_plus}"
+    assert label in table
+    assert not re.search(r"(?<!\\)[_%#]", table.replace(label, ""))
 
 
 def test_run_benchmark_suite_returns_traceable_canonical_studies(tmp_path: Path):
@@ -463,6 +482,11 @@ def _bench(argv: list[str]) -> int:
         return int(exc.code or 0)
 
 
+def _metrics_rows(output: Path) -> list[dict[str, str]]:
+    with (output / "summary" / "metrics.csv").open(encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
 def _two_experiment_suite() -> BenchmarkSuite:
     return BenchmarkSuite(
         name="tiny_pair",
@@ -523,6 +547,60 @@ def test_bench_config_applies_budget_and_seeds(tmp_path: Path):
     assert spec.max_evaluations == 12
     assert tuple(spec.seeds) == (7,)
     assert spec.pop_size == 4
+
+
+@pytest.fixture
+def _no_figures(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The plots and the statistics folder take most of the time of a tiny benchmark, and other tests cover them."""
+    for step in ("generate_plots", "generate_lab_outputs"):
+        monkeypatch.setattr(BenchmarkReport, step, lambda self: [])
+
+
+@pytest.mark.usefixtures("_no_figures")
+@pytest.mark.parametrize("suite", list_benchmark_suites())
+def test_bench_smoke_runs_every_suite_with_its_default_algorithms(suite: str, tmp_path: Path):
+    # VAMOS 1.6.0 gave NSGA-II's offspring_size to every algorithm but MOEA/D and SMPSO, and stopped before any run.
+    pytest.importorskip("pandas")
+    assert _bench([suite, "--smoke", "--metrics", "hv", "--output", str(tmp_path / "out")]) == 0
+
+    rows = _metrics_rows(tmp_path / "out")
+    assert sorted(row["algorithm"] for row in rows) == sorted(get_benchmark_suite(suite).default_algorithms)
+    assert {row["state"] for row in rows} == {"succeeded"}
+
+
+def test_bench_smoke_plans_every_algorithm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    # The runs of the whole list take 12 s; the plan already checks the configuration of each algorithm.
+    class _PlannedError(Exception):
+        pass
+
+    def stop(planned: object) -> None:
+        raise _PlannedError(planned)
+
+    pytest.importorskip("pandas")
+    monkeypatch.setattr(runner, "_run_planned_study", stop)
+    algorithms = sorted(name for name in ENABLED_ALGORITHMS if runs_on(name, n_obj=2, encoding="real"))
+    with pytest.raises(_PlannedError) as planned:
+        _bench(["ZDT_small", "--smoke", "--metrics", "hv", "--algorithms", *algorithms, "--output", str(tmp_path / "out")])
+
+    assert len(planned.value.args[0].task_ids) == len(algorithms) == 17
+
+
+@pytest.mark.usefixtures("_no_figures")
+def test_bench_offspring_population_size_is_for_nsgaii(tmp_path: Path, caplog: pytest.LogCaptureFixture):
+    from vamos.study_artifacts import load_study
+
+    pytest.importorskip("pandas")
+    config = tmp_path / "overrides.json"
+    config.write_text(json.dumps({"population_size": 8, "offspring_population_size": 4}), encoding="utf-8")
+    base = ["ZDT_small", "--smoke", "--metrics", "hv", "--config", str(config)]
+    with caplog.at_level("WARNING"):
+        assert _bench([*base, "--algorithms", "nsgaii", "--output", str(tmp_path / "alone")]) == 0
+    assert "offspring_population_size" not in caplog.text
+    with caplog.at_level("WARNING"):
+        assert _bench([*base, "--algorithms", "nsgaii", "spea2", "moead", "--output", str(tmp_path / "out")]) == 0
+
+    assert "offspring_population_size applies to NSGA-II only; spea2, moead run without it." in caplog.text
+    assert load_study(tmp_path / "out" / "study-0000").spec.algorithm_configs == {"nsgaii": {"offspring_size": 4}}
 
 
 def test_bench_unknown_suite_exits_with_usage_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
@@ -593,3 +671,55 @@ def test_bench_report_keeps_matplotlib_backend(tmp_path: Path):
 
 def test_wfg_suite_description_does_not_claim_pymoo():
     assert "pymoo" not in get_benchmark_suite("WFG_heavy").description
+
+
+# The samples of the larger and of the smaller algorithm of a significant rank-sum test, whose medians do not tell which is which.
+MISLEADING_MEDIANS = {
+    # Six of ten runs, or all, share the value of a run without feasible solutions.
+    "igd_plus-tied": ("igd_plus", [math.inf] * 10, [math.inf] * 6 + [0.1, 0.2, 0.3, 0.4]),
+    "hv-tied": ("hv", [0.0] * 6 + [0.1, 0.2, 0.3, 0.4], [0.0] * 10),
+    # The larger sample has the smaller median, 0.1 against 0.2.
+    "igd_plus-opposite": ("igd_plus", [0.1] * 11 + [0.9] * 9, [0.0] * 9 + [0.2] * 11),
+    "hv-opposite": ("hv", [0.1] * 11 + [0.9] * 9, [0.0] * 9 + [0.2] * 11),
+}
+
+
+@pytest.mark.parametrize("case", MISLEADING_MEDIANS)
+def test_lab_tables_take_the_direction_from_the_rank_sum_test(case: str, tmp_path: Path):
+    pd = pytest.importorskip("pandas")
+    pytest.importorskip("scipy")
+    metric, larger, smaller = MISLEADING_MEDIANS[case]
+    assert np.median(larger) == np.median(smaller) if case.endswith("tied") else np.median(larger) < np.median(smaller)
+    better, worse = (larger, smaller) if metric == "hv" else (smaller, larger)
+    overlapping = [value + 0.05 for value in np.linspace(0.0, 1.0, 10)]
+
+    def cell(row: list[float], column: list[float]) -> str:
+        report = _metric_report(tmp_path, metric, {("p1", "a1"): row, ("p1", "a2"): column})
+        report.config.emit_lab_outputs = True
+        (path,) = report.generate_lab_outputs()["wilcoxon"].glob("Wilcoxon-*.csv")
+        return str(pd.read_csv(path, sep="\t", index_col=0).loc["a1", "a2"])
+
+    assert (cell(better, worse), cell(worse, better)) == ("+", "o")
+    assert cell(list(np.linspace(0.0, 1.0, 10)), overlapping) == "-"
+
+
+def test_lab_tables_mark_a_problem_without_results(tmp_path: Path):
+    pd = pytest.importorskip("pandas")
+    pytest.importorskip("scipy")
+    low, high = [0.1 + 0.01 * seed for seed in range(5)], [0.9 + 0.01 * seed for seed in range(5)]
+    # a1 is better on p1 and worse on p3; a2 has no result on p2, and a3 none that could be measured on p4.
+    values = {
+        **{("p1", "a1"): low, ("p1", "a2"): high, ("p1", "a3"): high},
+        **{("p2", "a1"): low, ("p2", "a3"): low},
+        **{("p3", "a1"): high, ("p3", "a2"): low, ("p3", "a3"): low},
+        **{("p4", "a1"): low, ("p4", "a2"): low, ("p4", "a3"): [math.nan] * 5},
+    }
+    report = _metric_report(tmp_path, "igd_plus", values)
+    report.config.emit_lab_outputs = True
+
+    paths = report.generate_lab_outputs()
+
+    table = pd.read_csv(paths["wilcoxon"] / "Wilcoxon-IGD+.csv", sep="\t", index_col=0)
+    assert table.loc["a1"].tolist() == ["+?o-", "+-o?"]
+    assert table.loc["a2", "a3"] == "-?-?"
+    assert pd.read_csv(paths["summary"])["Problem"].unique().tolist() == ["p1", "p2", "p3", "p4"]

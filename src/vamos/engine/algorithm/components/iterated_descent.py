@@ -50,7 +50,8 @@ class IteratedDescent(TrajectoryAlgorithm[StateT]):
 
     def _first_descent(self, problem: ProblemProtocol, rng: np.random.Generator, budget: int) -> dict[str, Any]:
         """The fields of the state of a run that is about to descend from its first solution."""
-        self.cfg = self._config.for_problem(problem).to_dict()
+        config: dict[str, Any] = self._config.for_problem(problem).to_dict()
+        self.cfg = config
         search = LocalSearch(
             problem,
             self.cfg["neighborhood"],

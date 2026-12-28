@@ -81,7 +81,7 @@ def plot_pareto_front(
     ax.set_xlabel("Objective 1")
     ax.set_ylabel("Objective 2")
 
-    cmap = plt.cm.get_cmap("tab10", len(plot_entries))
+    cmap = plt.get_cmap("tab10", len(plot_entries))
     for idx, (label, values) in enumerate(plot_entries):
         coords = values[:, :dims]
         color = cmap(idx)

@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Literal, Self, get_args
 
+from vamos.foundation.checks import did_you_mean
 from vamos.foundation.exceptions import ConfigurationError
 
 from .base import (
@@ -19,7 +20,6 @@ from .base import (
     _SerializableConfig,
     _validate_operators,
 )
-from .validation import did_you_mean
 
 #: The particles that a particle learns from: its two neighbours in a ring (lbest) or the whole swarm (gbest).
 SwarmTopology = Literal["ring", "global"]

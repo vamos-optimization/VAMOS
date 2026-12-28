@@ -86,6 +86,9 @@ def build_paes_variation(
     normalized = normalize_encoding(encoding)
     mutation = config.get("mutation") or default_mutation(normalized)
     m_name, m_params = ensure_operator_tuple(mutation, key="mutation")
+    if normalized == "permutation" and m_params.get("prob") is None:
+        # As the default swap: PAES has no crossover to change the solutions that a mutation leaves as they are.
+        m_params = {**m_params, "prob": 1.0}
     validate_operator_support(normalized, None, cast(MutationName, m_name))
     repair_cfg: RepairConfigValue = "auto"
     raw_repair = config.get("repair", "auto")

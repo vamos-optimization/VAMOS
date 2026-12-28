@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import numpy as np
+import pytest
+
 from vamos.engine.hooks import HVConvergenceConfig, HVConvergenceMonitor
 
 
@@ -65,8 +68,6 @@ def test_hv_monitor_does_not_stop_while_improving():
 
 
 def test_auto_reference_point_is_frozen_at_the_first_sample():
-    import numpy as np
-
     from vamos.engine.archive import ExternalArchiveConfig
     from vamos.engine.hooks import HookManager, HookManagerConfig
 
@@ -91,8 +92,6 @@ def test_auto_reference_point_is_frozen_at_the_first_sample():
 
 
 def test_hv_convergence_config_rejects_invalid_values():
-    import pytest
-
     # Before VAMOS validated these values, a misspelled statistic ran as the median, an unknown
     # epsilon mode as "rel" and a confidence of 95 was clipped to 1.
     for kwargs, field in (
@@ -108,8 +107,6 @@ def test_hv_convergence_config_rejects_invalid_values():
 
 
 def test_hook_manager_rejects_reference_point_of_wrong_length():
-    import pytest
-
     from vamos.engine.archive import ExternalArchiveConfig
     from vamos.engine.hooks import HookManager, HookManagerConfig
 
@@ -128,8 +125,6 @@ def test_hook_manager_rejects_reference_point_of_wrong_length():
 
 
 def test_hv_monitor_bootstrap_uses_numpy_generator():
-    import numpy as np
-
     def upper_bound(cfg, run_seed):
         monitor = HVConvergenceMonitor(cfg, run_seed=run_seed)
         for index, value in enumerate([0.1, 0.2, 0.25, 0.27, 0.28, 0.285, 0.287, 0.288, 0.2885, 0.2887, 0.2888, 0.2889]):
@@ -145,6 +140,20 @@ def test_hv_monitor_bootstrap_uses_numpy_generator():
     assert upper_bound(fixed, 3) == upper_bound(fixed, 4)
 
 
+def test_confidence_needs_a_window_that_its_bootstrap_can_resample():
+    import pytest
+
+    # Each of these used to run without ever having an interval, so the plateau never stopped the run.
+    for window in (2, 3, 4):
+        with pytest.raises(ValueError, match="window must be at least 5 with confidence"):
+            HVConvergenceMonitor(HVConvergenceConfig(window=window, confidence=0.95))
+        HVConvergenceMonitor(HVConvergenceConfig(window=window))
+
+    # The shortest window that is accepted does stop.
+    monitor = HVConvergenceMonitor(HVConvergenceConfig(window=5, confidence=0.95, patience=2, min_points=7))
+    assert any(monitor.add_sample(evals=100 * i, hv=0.5).stop for i in range(1, 30))
+
+
 def test_hv_monitor_accepts_a_negative_rng_seed():
     # Configuration validation accepts any integer seed, and VAMOS 1.2.1's random.Random took negative ones.
     # The NumPy generator needs a nonnegative seed, so a negative one is reduced as the run seed is (mod 2**64).
@@ -155,3 +164,57 @@ def test_hv_monitor_accepts_a_negative_rng_seed():
     assert draws(-1) == draws(-1)
     assert draws(-1) == draws(2**64 - 1)
     assert draws(-1) != draws(1)
+
+
+def _decisions(cfg: HVConvergenceConfig, hv: list[float]) -> list[tuple[bool, str]]:
+    monitor = HVConvergenceMonitor(cfg)
+    decisions = [monitor.add_sample(evals=100 * (i + 1), hv=value) for i, value in enumerate(hv)]
+    return [(decision.stop, decision.reason) for decision in decisions]
+
+
+@pytest.mark.parametrize("confidence", [None, 0.95])
+@pytest.mark.parametrize("statistic", ["mean", "median", "min"])
+@pytest.mark.parametrize("epsilon_mode", ["abs", "rel"])
+@pytest.mark.parametrize(("min_points", "rising"), [(12, [0.1, 0.2, 0.3, 0.35, 0.37]), (7, [])])
+def test_samples_before_the_first_positive_hypervolume_do_not_count(min_points, rising, epsilon_mode, statistic, confidence):
+    # A front outside the reference point has hypervolume 0, sample after sample: the run has not converged.
+    cfg = HVConvergenceConfig(
+        window=5,
+        patience=3,
+        min_points=min_points,
+        epsilon=1e-6,
+        epsilon_mode=epsilon_mode,
+        statistic=statistic,
+        confidence=confidence,
+        rng_seed=0,
+    )
+    inside = [*rising, *[0.371] * 25]
+    expected = _decisions(cfg, inside)
+    assert expected[-1][0]
+    for n_outside in (1, 11, 40):
+        decisions = _decisions(cfg, [0.0] * n_outside + inside)
+        assert decisions[:n_outside] == [(False, "outside_reference_point")] * n_outside
+        assert decisions[n_outside:] == expected
+
+
+def test_a_run_far_from_the_reference_point_goes_on_until_it_dominates_it():
+    from vamos.engine.archive import ExternalArchiveConfig
+    from vamos.engine.hooks import HookManager, HookManagerConfig
+
+    manager = HookManager(
+        HookManagerConfig(
+            stopping_enabled=True,
+            stop_cfg=HVConvergenceConfig(every_k=1, window=2, patience=1, min_points=4),
+            archive_enabled=False,
+            archive_cfg=ExternalArchiveConfig(capacity=None),
+            hv_ref_point=[2.0, 2.0],
+        )
+    )
+    stops = []
+    for evals, distance in enumerate([9.0] * 20 + [1.0] * 6, start=1):
+        manager.on_checkpoint(evals=evals, F=np.array([[distance, distance]]))
+        stops.append(manager.should_stop())
+    # Four samples inside the reference point are the shortest series that can show a plateau.
+    assert stops.index(True) == 23
+    trace = manager.metadata_payload()["stopping"]["trace"]
+    assert {entry["reason"] for entry in trace[:20]} == {"outside_reference_point"}

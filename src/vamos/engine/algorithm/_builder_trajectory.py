@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, cast
 
 from vamos.engine.algorithm._builder_common import finalize_algorithm, resolve_problem_encoding
+from vamos.engine.algorithm.catalog import check_encoding
 from vamos.engine.algorithm.config import AlgorithmConfigProtocol
 from vamos.engine.algorithm.config.defaults import build_default_algorithm_config
 from vamos.engine.config.variation import ensure_operator_tuple
@@ -32,11 +33,12 @@ def build_trajectory_algorithm(
     algorithm: str, *, kernel: KernelBackend, problem: ProblemProtocol, variation: dict[str, Any] | None
 ) -> tuple[TrajectoryAlgorithm[Any], AlgorithmConfigProtocol]:
     """``algorithm`` with the default configuration of the problem's encoding for what its block does not set."""
+    encoding = resolve_problem_encoding(problem)
+    check_encoding(algorithm, encoding)
     block = dict(variation or {})
     for key in _OPERATORS:
         if block.get(key) is not None:
             block[key] = ensure_operator_tuple(block[key], key=key)
-    encoding = resolve_problem_encoding(problem)
     default = build_default_algorithm_config(
         algorithm, pop_size=None, n_var=None, n_obj=1, encoding=encoding if encoding == "binary" else "permutation"
     )

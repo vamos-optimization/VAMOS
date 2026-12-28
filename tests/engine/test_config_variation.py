@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import dataclasses
 from types import MappingProxyType
 from typing import Any
 
+import numpy as np
 import pytest
 
+import vamos
+from vamos import algorithms
 from vamos.engine.algorithm.factory import build_algorithm
 from vamos.engine.config.variation import (
     merge_variation_overrides,
@@ -141,3 +145,58 @@ def test_resolve_default_variation_config_merges_parameters_of_the_default_opera
     assert cfg["mutation"] == ("pm", {"prob": "1/n", "eta": 20.0})
     cfg = resolve_default_variation_config("real", {"crossover": {"method": "blx_alpha", "alpha": 0.3}})
     assert cfg["crossover"] == ("blx_alpha", {"alpha": 0.3})
+
+
+# One crossover of each encoding, with the parameters that the algorithms' fallbacks do not agree on.
+_CROSSOVERS: dict[str, tuple[str, str, dict[str, float]]] = {
+    "real": ("zdt4", "sbx", {"eta": 20.0}),
+    "binary": ("bin_knapsack", "uniform", {}),
+    "integer": ("int_alloc", "uniform", {}),
+    "permutation": ("kroa100", "ox", {}),
+    "mixed": ("mixed_design", "mixed", {}),
+}
+_CROSSOVER_ALGORITHMS = {
+    "nsgaii": algorithms.NSGAIIConfig,
+    "nsgaiii": algorithms.NSGAIIIConfig,
+    "moead": algorithms.MOEADConfig,
+    "smsemoa": algorithms.SMSEMOAConfig,
+    "spea2": algorithms.SPEA2Config,
+    "ibea": algorithms.IBEAConfig,
+    "agemoea": algorithms.AGEMOEAConfig,
+    "rvea": algorithms.RVEAConfig,
+    "pesa2": algorithms.PESA2Config,
+    "ccmo": algorithms.CCMOConfig,
+    "ctaea": algorithms.CTAEAConfig,
+    "cmoeams": algorithms.CMOEAMSConfig,
+}
+
+
+def _decisions(algorithm: str, encoding: str, crossover: tuple[str, dict[str, float]] | None = None) -> bytes:
+    """The decision variables of a short run of the default configuration, with another crossover if one is given."""
+    name = _CROSSOVERS[encoding][0]
+    config = _CROSSOVER_ALGORITHMS[algorithm].default(
+        pop_size=20, n_var=make_problem_selection(name).instantiate().n_var, encoding=encoding
+    )
+    if crossover is not None:
+        config = dataclasses.replace(config, crossover=crossover)
+    result = vamos.optimize(name, algorithm=algorithm, algorithm_config=config, max_evaluations=300, seed=2, engine="numpy")
+    return np.asarray(result.data["population"]["X"]).tobytes()
+
+
+@pytest.mark.parametrize("encoding", _CROSSOVERS)
+@pytest.mark.parametrize("algorithm", _CROSSOVER_ALGORITHMS)
+def test_an_omitted_crossover_probability_is_the_same_everywhere(algorithm: str, encoding: str) -> None:
+    _, method, params = _CROSSOVERS[encoding]
+    omitted = _decisions(algorithm, encoding, (method, params))
+    assert omitted == _decisions(algorithm, encoding, (method, {**params, "prob": 0.9}))
+    # A stated probability still counts.
+    assert omitted != _decisions(algorithm, encoding, (method, {**params, "prob": 1.0}))
+
+
+@pytest.mark.parametrize("algorithm", [name for name in _CROSSOVER_ALGORITHMS if name != "pesa2"])
+def test_the_default_permutation_setup_crosses_with_the_same_probability(algorithm: str) -> None:
+    assert _decisions(algorithm, "permutation") == _decisions(algorithm, "permutation", ("ox", {"prob": 0.9}))
+
+
+def test_pesa2_keeps_the_probability_of_its_papers() -> None:
+    assert _decisions("pesa2", "permutation") == _decisions("pesa2", "permutation", ("ox", {"prob": 0.7}))

@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import json
+import sys
+from pathlib import Path
+
 import pytest
 
 import vamos
 from vamos.algorithms import ObjectiveRange, objective_range
 from vamos.engine.algorithm import catalog
 from vamos.exceptions import ConfigurationError, InvalidAlgorithmError
+from vamos.experiment.cli.main import main
 from vamos.experiment.study.errors import UnresolvedStudyTaskError
 
 
@@ -48,6 +53,51 @@ def test_a_maximum_is_checked_before_the_run() -> None:
     with pytest.raises(UnresolvedStudyTaskError, match="UNSUPPORTED_OBJECTIVE_COUNT") as planned:
         vamos.plan_study(spec)
     assert "n_obj <= 1" in str(planned.value)
+
+
+def _command(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, spec: dict[str, object], *options: str) -> object:
+    """Exit code of ``vamos --config`` with this configuration; ``None`` when the command returns."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "config.json").write_text(json.dumps({"version": "1", **spec}), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["vamos", "--config", "config.json", "--output-root", "r", *options])
+    try:
+        main()
+    except SystemExit as stopped:
+        return stopped.code
+    return None
+
+
+@pytest.mark.parametrize("options", [[], ["--validate-config"]], ids=["run", "validate-config"])
+@pytest.mark.parametrize(
+    "spec",
+    [
+        {"defaults": {"problem": "zdt1", "algorithm": "de", "max_evaluations": 200}},
+        {"defaults": {"problem": "dtlz2", "algorithm": "de"}, "problems": {"dtlz2": {"n_obj": 3}}},
+    ],
+    ids=["zdt1", "problem-block"],
+)
+def test_the_command_line_checks_a_maximum_before_the_run(
+    spec: dict[str, object], options: list[str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    assert _command(monkeypatch, tmp_path, spec, *options) == 2
+    captured = capsys.readouterr()
+    assert "DE takes at most 1 objective; the problem has" in captured.err and "nsgaii, moead or spea2" in captured.err
+    assert "Max evaluations" not in captured.out and [path.name for path in tmp_path.iterdir()] == ["config.json"]
+
+
+def test_the_command_line_counts_the_objectives_of_the_problem_block(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    defaults = {"problem": "dtlz2", "algorithm": "de", "population_size": 6, "max_evaluations": 12, "engine": "numpy"}
+    assert _command(monkeypatch, tmp_path, {"defaults": defaults, "problems": {"dtlz2": {"n_obj": 1, "n_var": 5}}}) is None
+    assert len(list(tmp_path.rglob("manifest.json"))) == 1
+
+
+def test_a_set_of_problems_leaves_out_those_above_the_maximum(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from vamos.foundation.problem import resolver
+
+    monkeypatch.setitem(resolver.PROBLEM_SET_PRESETS, "some", ("zdt1", "sphere"))
+    defaults = {"problem_set": "some", "algorithm": "de", "population_size": 6, "max_evaluations": 12, "engine": "numpy"}
+    assert _command(monkeypatch, tmp_path, {"defaults": defaults}) not in (None, 0)
+    assert [path.parents[3].name for path in tmp_path.rglob("manifest.json")] == ["SPHERE"]
 
 
 def test_what_the_catalogue_knows_about_a_problem() -> None:

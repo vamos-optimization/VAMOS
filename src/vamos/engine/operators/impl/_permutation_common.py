@@ -26,12 +26,11 @@ def _use_numba_variation() -> bool:
 
 def get_swap_rows_jit() -> Callable[[np.ndarray, np.ndarray, np.ndarray, np.ndarray], None] | None:
     global _SWAP_ROWS_JIT, _SWAP_ROWS_JIT_DISABLED
-    if _SWAP_ROWS_JIT_DISABLED:
+    # The choice is read on every call: a kernel compiled for one run must not serve a later run without it.
+    if _SWAP_ROWS_JIT_DISABLED or not _use_numba_variation():
         return None
     if _SWAP_ROWS_JIT is not None:
         return _SWAP_ROWS_JIT
-    if not _use_numba_variation():
-        return None
     try:
         from numba import njit
     except ImportError:
@@ -94,16 +93,6 @@ def ensure_distinct_indices(idx: IndexArray, upper: int, rng: RNG) -> None:
         same = idx[:, 0] == idx[:, 1]
 
 
-def ensure_valid_segment(length: int, lo: int, hi: int) -> tuple[int, int]:
-    if length < 2:
-        return 0, 0
-    if hi <= lo:
-        hi = lo + 1
-    if hi > length:
-        hi = length
-    return lo, hi
-
-
 def trim_offspring(offspring: PermPop, n_original: int) -> PermPop:
     return offspring[:n_original] if n_original % 2 else offspring
 
@@ -128,7 +117,6 @@ __all__ = [
     "PermVec",
     "RNG",
     "ensure_distinct_indices",
-    "ensure_valid_segment",
     "get_swap_rows_jit",
     "random_permutation_population",
     "validate_permutation_population",

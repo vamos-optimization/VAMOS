@@ -102,6 +102,17 @@ def test_foundation_import_does_not_load_experiment() -> None:
     assert loaded == []
 
 
+def test_optimize_does_not_load_scipy() -> None:
+    """SciPy takes longer to import than the rest of VAMOS, so only the features that need it load it."""
+    cmd = [
+        sys.executable,
+        "-c",
+        "import json, sys; from vamos import optimize; print(json.dumps([name for name in sys.modules if name.startswith('scipy')]))",
+    ]
+    result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+    assert json.loads(result.stdout.splitlines()[-1]) == []
+
+
 def test_lazy_facades_resolve_every_public_name() -> None:
     """Every name of ``__all__`` resolves, ``dir()`` lists it, and ``from vamos import *`` works."""
     import vamos

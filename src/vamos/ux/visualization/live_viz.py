@@ -143,6 +143,9 @@ class LiveParetoPlot:
         if self.plt is None or F is None or generation - self.last_update < self.update_interval:
             return
         self.last_update = generation
+        self._draw(F, stats)
+
+    def _draw(self, F: NDArray[Any], stats: dict[str, Any] | None) -> None:
         data = self._maybe_subsample(np.asarray(F, dtype=float))
         if data.ndim != 2 or data.shape[0] == 0:
             return
@@ -171,7 +174,13 @@ class LiveParetoPlot:
     ) -> None:
         if self.plt is None:
             return
-        self.on_generation(self.last_update + 1, final_F, stats=final_stats)
+        # The last frame is always the final population, whatever the interval. The command line ends a run with the
+        # solutions of its result, and keeps the population in the payload.
+        population = ((final_stats or {}).get("payload") or {}).get("population") or {}
+        F = population.get("F", final_F)
+        if F is not None:
+            self.last_update += 1
+            self._draw(F, final_stats)
         if self.save_final_path:
             path = os.fspath(self.save_final_path)
             dir_name = os.path.dirname(path) or "."

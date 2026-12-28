@@ -95,6 +95,14 @@ the `actual` field of its `ATOMIC_PUBLICATION_FAILED` error, which now also
 carries the original message. In VAMOS 1.1.0 the error named only the missing
 path, and a study reported only `FileNotFoundError`.
 
+**Development after 1.6.0:** a run or a study that was moved or copied to a long
+path says so too. Reading it names the length of the path that Windows rejects,
+and `run`, `resume` and `retry` stop with `STUDY_PATH_TOO_LONG` before changing
+the study when its folder is too long for the files that they write (138
+characters or more). VAMOS 1.6.0 and earlier called such a study incomplete, and
+such a run a pre-1.0 format; running the study could leave it `failed` for good.
+The ways out are the same:
+
 - Enable long paths: set `LongPathsEnabled` to `1` under
   `HKLM\SYSTEM\CurrentControlSet\Control\FileSystem` (administrator rights
   needed). The "Disable path length limit" option of the Python installer sets

@@ -291,6 +291,13 @@ def _condition_parents(expr: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(_parent_name(node) for node in reads_cfg))
 
 
+def _categories(spec: ParamType) -> Sequence[Any] | None:
+    """The values of a parameter without an order, categorical or boolean, or ``None``."""
+    if isinstance(spec, Boolean):
+        return (False, True)
+    return spec.choices if isinstance(spec, Categorical) else None
+
+
 def _dependency_order(param_space: ParamSpace) -> tuple[str, ...]:
     """Parameter names with every parent before the parameters it conditions.
 

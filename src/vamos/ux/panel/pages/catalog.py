@@ -103,14 +103,17 @@ class CatalogState(param.Parameterized):
         summary = pn.pane.Markdown(
             f"### {algorithm_label(self.algorithm)} on {self.algorithm_encoding} problems\n\n"
             f"Defaults shown for **{entry.label}**: {entry.n_var} variables, {entry.n_obj} objectives. "
-            f"{population_rule(self.algorithm, entry.n_obj)} Run Experiment offers these "
-            "parameters under **Customize**; `vamos tune` searches the same space.",
+            f"{population_rule(self.algorithm, entry.n_obj)}"
+            + (" Run Experiment offers these parameters under **Customize**; `vamos tune` searches the same space." if rows else ""),
             sizing_mode="stretch_width",
         )
         table: Any = (
             pn.widgets.Tabulator(pd.DataFrame(rows), show_index=False, theme="fast", disabled=True, sizing_mode="stretch_width")
             if rows
-            else pn.pane.Markdown("*This algorithm has no configurable parameters for this encoding.*")
+            else pn.pane.Markdown(
+                f"*VAMOS has no tuning space for {algorithm_label(self.algorithm)} on {self.algorithm_encoding} problems, "
+                "so Run Experiment runs its default configuration.*"
+            )
         )
         return pn.Column(summary, table, sizing_mode="stretch_width")
 

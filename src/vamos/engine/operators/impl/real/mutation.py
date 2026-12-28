@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 import numpy as np
 from numpy.typing import NDArray
 
+from vamos.foundation.checks import check_finite
 from vamos.foundation.kernel.operator_primitives import polynomial_mutation_population
 from vamos.foundation.rng import require_generator
 
@@ -124,13 +125,11 @@ class GaussianMutation(Mutation):
         workspace: VariationWorkspace | None = None,
     ) -> None:
         self.prob = float(prob_mutation)
-        sigma_arr = np.asarray(sigma, dtype=float)
-        if sigma_arr.ndim == 0:
-            self.sigma = sigma_arr
-        elif sigma_arr.ndim == 1:
-            self.sigma = sigma_arr
-        else:
+        if np.ndim(sigma) > 1:
             raise ValueError("sigma must be scalar or 1-D array.")
+        for value in np.atleast_1d(sigma).tolist():
+            check_finite("GaussianMutation sigma", value, minimum=0.0)
+        self.sigma = np.asarray(sigma, dtype=float)
         if lower is None or upper is None:
             self.lower = self.upper = None
         else:
@@ -198,7 +197,7 @@ class NonUniformMutation(Mutation):
         workspace: VariationWorkspace | None = None,
     ) -> None:
         self.prob = float(np.clip(prob_mutation, 0.0, 1.0))
-        self.perturbation = max(float(perturbation), 1e-8)
+        self.perturbation = check_finite("NonUniformMutation perturbation", perturbation, minimum=0.0)
         self.progress = 0.0
         self.lower, self.upper = _ensure_bounds(lower, upper)
         self.workspace = workspace
@@ -261,7 +260,7 @@ class UniformMutation(Mutation):
         workspace: VariationWorkspace | None = None,
     ) -> None:
         self.prob = float(prob_mutation)
-        self.perturb = float(np.clip(perturb, 0.0, 1.0))
+        self.perturb = check_finite("UniformMutation perturb", perturb, minimum=0.0, maximum=1.0)
         self.lower, self.upper = _ensure_bounds(lower, upper)
         self.range = self.upper - self.lower
         self.rng = rng
@@ -356,7 +355,7 @@ class CauchyMutation(Mutation):
         workspace: VariationWorkspace | None = None,
     ) -> None:
         self.prob = float(prob_mutation)
-        self.gamma = float(gamma)
+        self.gamma = check_finite("CauchyMutation gamma", gamma, minimum=0.0)
         self.lower, self.upper = _ensure_bounds(lower, upper)
 
     def __call__(self, offspring: ArrayLike, rng: np.random.Generator) -> ArrayLike:
@@ -412,8 +411,8 @@ class LevyFlightMutation(Mutation):
         workspace: VariationWorkspace | None = None,
     ) -> None:
         self.prob = float(prob_mutation)
-        self.beta = float(beta)
-        self.scale = float(scale)
+        self.beta = check_finite("LevyFlightMutation beta", beta, minimum=0.0, maximum=2.0, strict=True)
+        self.scale = check_finite("LevyFlightMutation scale", scale, minimum=0.0)
         self.lower, self.upper = _ensure_bounds(lower, upper)
         self.span = self.upper - self.lower
         # Precompute sigma_u for Mantegna's algorithm
@@ -479,9 +478,7 @@ class PowerLawMutation(Mutation):
         workspace: VariationWorkspace | None = None,
     ) -> None:
         self.prob = float(prob_mutation)
-        self.index = float(index)
-        if not self.index > 0.0:
-            raise ValueError("PowerLawMutation index must be positive.")
+        self.index = check_finite("PowerLawMutation index", index, minimum=0.0, strict=True)
         self.lower, self.upper = _ensure_bounds(lower, upper)
         self.span = self.upper - self.lower
         self._span_safe = np.where(self.span > 0.0, self.span, 1.0)

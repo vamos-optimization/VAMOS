@@ -143,7 +143,7 @@ def run_self_check(verbose: bool = False) -> list[CheckResult]:
 
 def main(argv: list[str] | None = None) -> int:
     """Entry-point for `python -m vamos.experiment.diagnostics.self_check`."""
-    parser = argparse.ArgumentParser(description="Run VAMOS installation and backend smoke checks.")
+    parser = argparse.ArgumentParser(prog="vamos check", description="Run VAMOS installation and backend smoke checks.")
     parser.add_argument("--quiet", action="store_true", help="Only use the exit code; suppress informational output.")
     args = parser.parse_args(argv)
     _configure_cli_logging()

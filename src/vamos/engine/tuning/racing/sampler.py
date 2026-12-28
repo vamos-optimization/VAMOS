@@ -7,7 +7,7 @@ from typing import Any, Protocol
 
 import numpy as np
 
-from .param_space import Categorical, Int, ParamSpace, Real, _active_assignment
+from .param_space import Int, ParamSpace, Real, _active_assignment, _categories
 
 
 class Sampler(Protocol):
@@ -56,7 +56,7 @@ class ModelBasedSampler:
     Model-based sampler with two exploitation modes:
 
     1) Marginal model (independent per parameter):
-       - Categorical: empirical frequencies
+       - Categorical and Boolean: empirical frequencies
        - Real/Int: Gaussian in linear/log space
 
     2) Joint local model (interaction-preserving):
@@ -129,7 +129,8 @@ class ModelBasedSampler:
             if not values:
                 continue
 
-            if isinstance(spec, Categorical):
+            categories = _categories(spec)
+            if categories is not None:
                 counts: dict[Any, int] = {}
                 for v in values:
                     counts[v] = counts.get(v, 0) + 1
@@ -140,7 +141,7 @@ class ModelBasedSampler:
 
                 choices: list[Any] = []
                 probs: list[float] = []
-                for choice in spec.choices:
+                for choice in categories:
                     c = counts.get(choice, 0)
                     if c > 0:
                         choices.append(choice)
@@ -224,7 +225,7 @@ class ModelBasedSampler:
         cfg: dict[str, Any] = {}
 
         for name, spec in self.param_space.params.items():
-            if isinstance(spec, Categorical) and name in self._cat_models:
+            if name in self._cat_models:
                 model = self._cat_models[name]
                 choices = model["choices"]
                 probs = model["probs"]
@@ -274,7 +275,8 @@ class ModelBasedSampler:
             if not self.param_space.is_active(name, cfg):
                 continue
 
-            if isinstance(spec, Categorical):
+            categories = _categories(spec)
+            if categories is not None:
                 model = self._cat_models.get(name)
                 # Keep anchor category most of the time to preserve interactions.
                 if model is not None and rng.random() < self.neighbor_noise_scale:
@@ -283,8 +285,8 @@ class ModelBasedSampler:
                     idx = int(rng.choice(len(choices), p=probs))
                     cfg[name] = choices[idx]
                 elif name not in cfg:
-                    idx = int(rng.integers(0, len(spec.choices)))
-                    cfg[name] = spec.choices[idx]
+                    idx = int(rng.integers(0, len(categories)))
+                    cfg[name] = categories[idx]
                 continue
 
             if isinstance(spec, Real):

@@ -13,6 +13,7 @@ import numpy as np
 import pytest
 
 import vamos
+from vamos.experiment.cli.study import study_main
 from vamos.experiment.cli.study_command import StudyCommandRequest, execute_study_command, map_exit_code
 from vamos.experiment.optimization_result import OptimizationResult
 from vamos.experiment.study.errors import (
@@ -289,6 +290,72 @@ def test_cancel_of_a_running_study_records_a_request_that_the_running_command_ho
     assert [(attempt.status, attempt.run_reference) for attempt in study.attempts] == [("cancelled", None)]
     assert study.events[-1].reason is not None and study.events[-1].reason["code"] == "USER_CANCELLATION"
     assert not (root / "coordination" / "cancel.json").exists()
+
+
+class _ProcessEnded(BaseException):
+    """Stops a run as a killed process does: nothing records that it ended."""
+
+
+def test_inspect_names_resume_when_the_process_of_a_running_study_ended(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import vamos.experiment.study.execution as execution
+
+    root = tmp_path / "study"
+    study = vamos.create_study(
+        vamos.StudySpec(problems=["zdt1"], algorithms=["nsgaii"], seeds=[0, 1], max_evaluations=8, pop_size=4),
+        output=root,
+    )
+
+    def killed(_reconstructed: Any, *, root: Path) -> OptimizationResult:
+        raise _ProcessEnded
+
+    with monkeypatch.context() as patch:
+        patch.setattr(execution, "_execute_optimization", killed)
+        with pytest.raises(_ProcessEnded):
+            study.run()
+
+    study_main(["inspect", str(root)])
+    (step,) = [line for line in capsys.readouterr().out.splitlines() if line.startswith("Next: ")]
+    # A process that still runs the study looks the same, so the command names both cases.
+    assert step == "Next: wait for the process that runs the study; if it has ended, run vamos study resume STUDY_DIR"
+
+    inspected = execute_study_command(StudyCommandRequest(operation="inspect", study_dir=root, json_output=True))
+    assert inspected.payload["report"]["next_actions"] == ("wait_for_current_owner_or_resume_after_interruption",)
+
+    study_main(["resume", str(root)])
+    assert vamos.load_study(root).status == "completed"
+
+
+def test_inspect_does_not_name_a_resume_that_the_environment_would_refuse(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import vamos.experiment.study.execution as execution
+
+    study = vamos.create_study(
+        vamos.StudySpec(problems=["zdt1"], algorithms=["nsgaii"], seeds=[0, 1], max_evaluations=8, pop_size=4),
+        output=tmp_path / "study",
+    )
+    run_task, tasks = execution._execute_optimization, []
+
+    def killed_in_the_second_task(reconstructed: Any, *, root: Path) -> OptimizationResult:
+        tasks.append(reconstructed)
+        if len(tasks) == 2:
+            raise _ProcessEnded
+        return run_task(reconstructed, root=root)
+
+    monkeypatch.setenv("OMP_NUM_THREADS", "1")
+    monkeypatch.setattr(execution, "_execute_optimization", killed_in_the_second_task)
+    with pytest.raises(_ProcessEnded):
+        study.run()
+
+    monkeypatch.setenv("OMP_NUM_THREADS", "4")
+    result = execute_study_command(StudyCommandRequest(operation="inspect", study_dir=study.root))
+
+    assert result.status == "running"
+    assert result.next_actions == ("wait for the process that runs the study; if it has ended, run vamos study resume STUDY_DIR",)
+    assert result.text_next_actions is not None
+    (step,) = result.text_next_actions
+    assert step.startswith("wait for the process that runs the study; if it has ended, restore the environment of the earlier runs")
+    assert "OMP_NUM_THREADS (1 in the run, 4 now)" in result.text_warnings[0]
 
 
 def test_a_second_owner_is_refused_with_exit_five_and_no_canonical_write(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

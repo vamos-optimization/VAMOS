@@ -116,10 +116,19 @@ def _inversion_row_mutation(row: PermVec, rng: RNG) -> None:
 
 
 def _displacement_row_mutation(row: PermVec, rng: RNG) -> None:
-    lo, hi = two_cut_points(row.size, rng)
+    """Move the genes between two random cuts to another random place.
+
+    The ``n + 1`` cuts include both ends of the row, so every gene can be in the segment.
+    """
+    n = row.size
+    lo, hi = two_cut_points(n + 1, rng)
+    while hi - lo == n:  # The whole row has no other place.
+        lo, hi = two_cut_points(n + 1, rng)
     segment = row[lo:hi].copy()
     remaining = np.concatenate([row[:lo], row[hi:]])
-    insert_pos = rng.integers(0, remaining.size + 1)
+    insert_pos = int(rng.integers(0, remaining.size))
+    if insert_pos >= lo:  # lo is where the segment was.
+        insert_pos += 1
     row[:] = np.concatenate([remaining[:insert_pos], segment, remaining[insert_pos:]])
 
 

@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
+
+from vamos.foundation.checks import check_finite
 
 from ._crossover_base import Crossover
 from .utils import ArrayLike, VariationWorkspace, _ensure_bounds
@@ -27,8 +31,8 @@ class LaplaceCrossover(Crossover):
         workspace: VariationWorkspace | None = None,
         allow_inplace: bool = False,
     ) -> None:
-        self.a = float(a)
-        self.b = float(b)
+        self.a = check_finite("LaplaceCrossover a", a, minimum=-math.inf)
+        self.b = check_finite("LaplaceCrossover b", b, minimum=0.0)
         self.prob = float(prob_crossover)
         self.lower, self.upper = _ensure_bounds(lower, upper)
         self.workspace = workspace
@@ -77,7 +81,7 @@ class FuzzyCrossover(Crossover):
         workspace: VariationWorkspace | None = None,
         allow_inplace: bool = False,
     ) -> None:
-        self.d = float(d)
+        self.d = check_finite("FuzzyCrossover d", d, minimum=0.0)
         self.prob = float(prob_crossover)
         self.lower, self.upper = _ensure_bounds(lower, upper)
         self.workspace = workspace
