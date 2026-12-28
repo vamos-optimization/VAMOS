@@ -9,7 +9,9 @@ import sys
 import pytest
 
 from vamos.engine.config.spec import EXPERIMENT_SPEC_VERSION
+from vamos.exceptions import ConfigurationError
 from vamos.experiment.cli import quickstart, quickstart_output
+from vamos.experiment.cli.main import main
 
 
 def test_quickstart_template_demo_exists() -> None:
@@ -161,12 +163,33 @@ def test_quickstart_leaves_no_config_that_cannot_run(options: list[str], message
     assert not [path for path in tmp_path.rglob("*") if path.is_file()]
 
 
-def test_quickstart_does_not_delete_a_config_that_was_there(tmp_path, monkeypatch) -> None:
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        ("--pop-size 1", "selection_pressure (2) cannot exceed population_size (1) for problem 'zdt1'."),
+        ("--algorithm smpso --problem zdt5", "the problem's encoding is 'binary'."),
+    ],
+)
+def test_quickstart_refuses_what_validate_config_refuses(options: str, message: str, tmp_path, monkeypatch, capsys) -> None:
+    # VAMOS 1.6.0 left the config file and ended with exit code 1.
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["vamos", "quickstart", "--yes", "--no-plot", *options.split()])
+
+    with pytest.raises(SystemExit) as caught:
+        main()
+
+    assert caught.value.code == 2
+    assert message in capsys.readouterr().err
+    assert not [path for path in tmp_path.rglob("*") if path.is_file()]
+
+
+@pytest.mark.parametrize("options", [["--problem", "none"], ["--pop-size", "1"]])
+def test_quickstart_does_not_delete_a_config_that_was_there(options: list[str], tmp_path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
     (tmp_path / "mine.json").write_text("{}", encoding="utf-8")
 
-    with pytest.raises(SystemExit):
-        quickstart.run_quickstart(["--yes", "--no-plot", "--problem", "none", "--config-path", "mine.json"])
+    with pytest.raises((SystemExit, ConfigurationError)):
+        quickstart.run_quickstart(["--yes", "--no-plot", *options, "--config-path", "mine.json"])
 
     assert (tmp_path / "mine.json").exists()
 

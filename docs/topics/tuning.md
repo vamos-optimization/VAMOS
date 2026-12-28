@@ -309,6 +309,24 @@ earlier it could not be changed, so a `phase2_min_blocks_before_elimination`
 below 5, such as its default 3, had no effect with statistical tests, and a task
 with fewer than 5 instance/seed blocks eliminated nothing.
 
+### Budgets that do not cover the population
+
+Every run starts by evaluating its initial population, so its budget must cover
+it: `--pop-size` evaluations for most algorithms, twice as many for CCMO, one per
+weight vector for C-TAEA, and one for PAES. PESA-II's space tunes the size of its
+initial population, 2 to 50. MOEA/D, PPS and RVEA with three or more objectives
+run the largest population up to `--pop-size` that has weight vectors, which is
+smaller only above 5000: 5995 for 6000 with three objectives.
+
+**Development after 1.6.0:** `vamos tune` checks this before it writes anything,
+for each stage that it runs: `--budget` or `--fidelity-levels` for the search,
+`--finisher-budget`, `--validation-budget` and `--test-budget`. It also checks
+that `--pop-size` is not below the algorithm's smallest population. When no
+configuration could run, it stops with exit code 2 and names the option. In
+VAMOS 1.6.0 and earlier every run failed with a traceback. With a short
+`--budget` the command ended with exit code 1; with a short budget of another
+stage it ended with exit code 0, and that stage had no results.
+
 ### Model-based backends run one fidelity unless given levels
 
 **VAMOS 1.2.0:** without `--fidelity-levels` (`budget_levels=None`

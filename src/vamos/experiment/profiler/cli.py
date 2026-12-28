@@ -18,6 +18,13 @@ def _positive_int(text: str) -> int:
     return value
 
 
+def _seed(text: str) -> int:
+    value = int(text)
+    if value < 0:
+        raise argparse.ArgumentTypeError(f"must be a non-negative integer, got {value}")
+    return value
+
+
 def _float_list(text: str) -> list[float]:
     try:
         return [float(item) for item in text.split(",")]
@@ -35,7 +42,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--problem", "-p", default="zdt1", help="Problem to benchmark (default: zdt1)")
     parser.add_argument("--engines", "-e", default="numpy", help="Comma-separated list of engines (default: numpy)")
     parser.add_argument("--budget", "-b", type=_positive_int, default=2000, help="Evaluation budget (default: 2000)")
-    parser.add_argument("--seed", "-s", type=int, default=42, help="Random seed (default: 42)")
+    parser.add_argument("--seed", "-s", type=_seed, default=42, help="Random seed (default: 42)")
     parser.add_argument(
         "--repeats",
         "-r",

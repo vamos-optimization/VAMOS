@@ -69,8 +69,10 @@ its own `Re-run:` command, optimized and then failed when saving.
 
 **Development after 1.6.0:** a `--budget` or `--pop-size` below 1, or a negative
 `--seed`, stops quickstart with exit code 2. VAMOS 1.6.0 and earlier used the
-default value instead, without a warning. An unknown problem, algorithm or engine
-no longer leaves a config file that cannot be run.
+default value instead, without a warning. A config that `--validate-config`
+refuses, for example with an unknown problem, a population of 1 or
+`--algorithm smpso --problem zdt5`, also stops it with exit code 2, and no longer
+leaves a file that cannot be run.
 
 Results helpers
 ---------------
@@ -640,9 +642,11 @@ that it cannot read or write, ends any command with a message and exit code 2. A
 `--traceback` to see where the error was raised. In VAMOS 1.6.0 and earlier many of
 these errors were a traceback with exit code 1, for example `--n-var 1` with ZDT1,
 an `--output-root` that is a file, a mistake in the config of `vamos ablation`, or
-an unknown engine in `vamos zoo run`. `vamos profile` checks the folder of
-`--output` before it measures, and `vamos tune` checks `--seed` and `--n-jobs`
-before it writes anything.
+an unknown engine in `vamos zoo run`. `vamos profile` checks `--seed` and the folder
+of `--output` before it measures, and `vamos tune` checks `--seed` and `--n-jobs`
+before it writes anything. `vamos tune` also checks that the evaluations per run of every
+stage it runs cover the initial population
+([Budgets that do not cover the population](../topics/tuning.md#budgets-that-do-not-cover-the-population)).
 
 **VAMOS 1.2.0:** `vamos profile` runs each engine once untimed, to
 pay one-time costs such as Numba compilation, then `--repeats` timed runs

@@ -6,7 +6,15 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from vamos.engine.algorithm.catalog import initial_evaluations
+from vamos.engine.algorithm.components.weight_vectors import largest_weighted_population
+from vamos.engine.algorithm.variants import canonical_algorithm_name
+from vamos.engine.tuning import ParamSpace, Scenario
+from vamos.foundation.exceptions import ConfigurationError
+
 from ._tune_irace import add_irace_arguments, validate_irace_arguments
+from ._tune_runtime import WEIGHTED_POPULATIONS
+from ._tune_smoke import smallest_population
 
 # Options of racing's statistical race, which multi-fidelity racing does not use.
 _RACE_OPTION_DEFAULTS: dict[str, Any] = {
@@ -218,6 +226,59 @@ def prepare_racing(args: argparse.Namespace, *, n_blocks: int, logger: logging.L
             f"{int(args.tune_budget)}. Raise --tune-budget, lower --initial-configs, or drop --multi-fidelity "
             "for the statistical race."
         )
+
+
+def _run_budgets(args: argparse.Namespace) -> list[tuple[str, int]]:
+    """The option and the evaluations per run of every stage that the command runs, after :func:`prepare_racing`."""
+    budget = int(args.budget)
+    levels = [int(level) for level in args.fidelity_levels or ()]
+    multi_fidelity = bool(args.multi_fidelity)
+    if str(args.backend) == "racing":
+        levels = (levels or list(Scenario.fidelity_levels)) if multi_fidelity else []
+    elif str(args.backend) == "random":
+        # Random search has one fidelity: the largest level.
+        levels = [max(levels)] if levels and multi_fidelity else []
+    budgets = [("--fidelity-levels", min(levels))] if levels else [("--budget", budget)]
+    for option, runs, own in (
+        ("--finisher-budget", args.run_statistical_finisher, int(args.finisher_budget)),
+        ("--validation-budget", args.run_validation, int(args.validation_budget)),
+        ("--test-budget", args.run_test, int(args.test_budget)),
+    ):
+        if runs:
+            budgets.append((option, own) if own > 0 else ("--budget", budget))
+    return budgets
+
+
+def check_run_budgets(args: argparse.Namespace, param_space: ParamSpace, *, pop_size: int) -> None:
+    """Refuse a population or a budget that no configuration can run with, before any run starts.
+
+    Every run of a stage would fail: the population is below the algorithm's smallest one, or the
+    evaluations per run do not cover the initial population. PESA-II's space tunes its initial
+    population, so the smallest one of the space counts; MOEA/D, PPS and RVEA run the largest
+    population up to ``pop_size`` that has weight vectors.
+    """
+    algorithm = canonical_algorithm_name(str(args.algorithm))
+    # NSGA-II's configurations fit their tournament in the population, so they run with one individual.
+    smallest = 1 if algorithm == "nsgaii" else smallest_population(algorithm, int(args.n_obj))
+    if pop_size < smallest:
+        raise ConfigurationError(
+            f"--pop-size {pop_size} is below the smallest population of {algorithm} with {int(args.n_obj)} objectives, {smallest}.",
+            suggestion="Raise --pop-size.",
+        )
+    internal = getattr(param_space.params.get("internal_population_size"), "low", None)
+    needed = initial_evaluations(
+        algorithm,
+        largest_weighted_population(pop_size, int(args.n_obj)) if algorithm in WEIGHTED_POPULATIONS else pop_size,
+        n_obj=int(args.n_obj),
+        internal_population_size=None if internal is None else min(int(internal), pop_size),
+    )
+    for option, budget in _run_budgets(args):
+        if budget < needed:
+            raise ConfigurationError(
+                f"{option} {budget} does not cover the initial population of {algorithm}, "
+                f"{needed} evaluations with --pop-size {pop_size}, so every run with it would fail.",
+                suggestion=f"Raise {option} or lower --pop-size.",
+            )
 
 
 def parse_args(
