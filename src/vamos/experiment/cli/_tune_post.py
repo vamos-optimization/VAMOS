@@ -28,6 +28,8 @@ from vamos.engine.tuning.racing.eval_types import EvalFn
 from vamos.engine.tuning.racing.stats import select_configs_by_paired_test
 from vamos.foundation.statistics import friedman
 
+from ._tune_utils import parse_csv_strings
+
 
 def _logger() -> logging.Logger:
     return logging.getLogger(__name__)
@@ -308,7 +310,7 @@ def persist_artifacts(
         "schema_version": "vamos_tuning_v1",
         "timestamp_utc": datetime.now(UTC).isoformat(),
         "backend": str(args.backend),
-        "problem": str(args.problem),
+        "problem": ",".join(parse_csv_strings(getattr(args, "instances", ""))) or str(args.problem),
         "algorithm": str(args.algorithm),
         "n_var": int(args.n_var),
         "n_obj": int(args.n_obj),

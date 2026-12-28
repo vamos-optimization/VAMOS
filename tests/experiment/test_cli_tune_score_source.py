@@ -7,6 +7,8 @@ import pytest
 
 import vamos.experiment.cli._tune_runtime as tune_runtime
 from vamos.algorithms import NSGAIIConfig
+from vamos.engine.tuning import Instance
+from vamos.experiment.cli import tune
 from vamos.experiment.cli._tune_scoring import (
     _ensure_constrained_tuning_supported,
     _force_population_result_mode,
@@ -114,31 +116,33 @@ def _grammar_task(algorithm: str, *, without: set[str] | None = None) -> SimpleN
     from vamos.engine.tuning.grammar.view import to_param_space
 
     space = builtin_parameter_space(algorithm)
-    return SimpleNamespace(name=f"tune_zdt1_{algorithm}_optuna", param_space=to_param_space(space.without(without or set())))
+    return SimpleNamespace(
+        param_space=to_param_space(space.without(without or set())), instances=[Instance("zdt1", 30)], seeds=[7], budget_per_run=5000
+    )
 
 
 def test_persistent_optuna_study_name_carries_the_space_hash() -> None:
     # The hash of the searched space replaces the hand-bumped _v1 ... _v3 suffix: a changed space is a new study.
-    args = SimpleNamespace(optuna_study_name="legacy-study", backend="optuna", seed=7, algorithm="nsgaii")
+    args = tune._parse_args(["--optuna-study-name", "legacy-study", "--algorithm", "nsgaii"])
     task = _grammar_task("nsgaii")
     sha = task.param_space.grammar.identity.sha256
 
     actual = tune_runtime._versioned_optuna_study_name(args, task)
 
-    assert actual == f"legacy-study__vamos_cli_final_population_hv_{sha[:16]}"
+    assert actual.startswith(f"legacy-study__vamos_cli_final_population_hv_{sha[:16]}_")
     other = tune_runtime._versioned_optuna_study_name(args, _grammar_task("nsgaii", without={"external_archive"}))
     assert other != actual and other.startswith("legacy-study__vamos_cli_final_population_hv_")
     assert not any(actual.endswith(f"_v{version}") for version in range(1, 10))
 
 
 def test_default_persistent_optuna_study_name_also_carries_the_space_hash() -> None:
-    args = SimpleNamespace(optuna_study_name="", backend="optuna", seed=7, algorithm="nsgaii")
+    args = tune._parse_args(["--algorithm", "nsgaii", "--backend", "optuna", "--seed", "7"])
     task = _grammar_task("nsgaii")
     sha = task.param_space.grammar.identity.sha256
 
     actual = tune_runtime._versioned_optuna_study_name(args, task)
 
-    assert actual == f"tune_zdt1_nsgaii_optuna_optuna_7__vamos_cli_final_population_hv_{sha[:16]}"
+    assert actual.startswith(f"tune_zdt1_nsgaii_optuna_7__vamos_cli_final_population_hv_{sha[:16]}_")
 
 
 def test_smpso_tuning_keeps_its_leaders_result_mode() -> None:
@@ -151,11 +155,11 @@ def test_smpso_tuning_keeps_its_leaders_result_mode() -> None:
 
 
 def test_persistent_optuna_study_name_separates_smpso_leader_scoring() -> None:
-    args = SimpleNamespace(optuna_study_name="study", backend="optuna", seed=7, algorithm="smpso")
+    args = tune._parse_args(["--optuna-study-name", "study", "--algorithm", "smpso"])
     task = _grammar_task("smpso")
     sha = task.param_space.grammar.identity.sha256
 
-    assert tune_runtime._versioned_optuna_study_name(args, task) == f"study__vamos_cli_leaders_hv_{sha[:16]}"
+    assert tune_runtime._versioned_optuna_study_name(args, task).startswith(f"study__vamos_cli_leaders_hv_{sha[:16]}_")
 
 
 @pytest.mark.parametrize(("algorithm_name", "n_constraints", "expected"), [("smpso", 0, True), ("smpso", 2, False), ("nsgaii", 0, False)])

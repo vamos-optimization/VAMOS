@@ -1187,6 +1187,28 @@ for SMPSO. A changed space is therefore a new study, without a hand-bumped
 suffix, and a study stored by VAMOS 1.3.0 or earlier, whose names end in `_v1`
 to `_v3`, is not resumed.
 
+**Development after 1.6.0:** the name also ends in 16 hexadecimal digits of the
+evaluation protocol, so a study holds only trials whose scores can be compared:
+
+- **A new study starts** when you change the training instances or seeds,
+  `--n-var`, `--n-obj`, `--budget`, `--pop-size`, `--ref-point`,
+  `--aggregate-mode`, `--runtime-penalty`, `--failure-score` or a fidelity
+  option, with or without `--optuna-study-name`.
+- **The same study goes on** when you change only `--tune-budget`, `--n-jobs`,
+  `--timeout-seconds`, or the validation, test and finisher options.
+- **Studies stored by VAMOS 1.6.0 or earlier** are not resumed. They stay in the
+  storage under their old names.
+
+In VAMOS 1.6.0 and earlier none of those settings entered the name. A second
+tuning in the same storage, for other `--instances` for example, could find its
+`--tune-budget` spent, evaluate nothing and return the best configuration and
+score of the first one, or mix the trials of both. If you tuned more than one
+set of problems or budgets in one storage, look at `evaluations` in
+`tuning_summary.json`: a 0 means that the result comes from stored trials only.
+Without `--optuna-study-name`, the name now begins with the tuned instances. It
+began with the default of `--problem`, `zdt1`, even when `--instances` was given,
+and so did the `problem` of `tuning_summary.json`.
+
 ## Split-based tuning
 
 For a larger campaign, use explicit instance splitting and post-tuning stages:
