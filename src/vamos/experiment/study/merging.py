@@ -7,6 +7,7 @@ and outcomes; their runs are copied as they are. It is verified completely befor
 
 from __future__ import annotations
 
+import logging
 import shutil
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
@@ -14,7 +15,7 @@ from dataclasses import dataclass, fields, replace
 from pathlib import Path
 from typing import Any, NoReturn, cast
 
-from vamos.experiment.artifacts.compatibility import backend_name, compare_recorded_environments, environment_differences
+from vamos.experiment.artifacts.compatibility import recorded_environment_differences
 from vamos.experiment.artifacts.models import LoadLimits, StoredRun, deep_freeze, deep_thaw
 from vamos.experiment.artifacts.paths import windows_extended_path
 from vamos.experiment.artifacts.persistence import load_run
@@ -167,27 +168,36 @@ def _whole_study(parts: Sequence[_Part]) -> tuple[StudySpec, ResolvedStudyPlan]:
 
 
 def _require_one_environment(parts: Sequence[_Part]) -> None:
-    """Every run of a study is of one environment, which resuming or retrying a study also requires."""
-    first: dict[str, tuple[_Part, StoredRun]] = {}
+    """Every run of a study is of one environment, which resuming or retrying a study also requires.
+
+    The jobs of an array often land on different processors. That is not another environment, but it changes the times.
+    """
+    first: tuple[_Part, StoredRun] | None = None
+    first_of_backend: dict[str, tuple[_Part, StoredRun]] = {}
+    processors: dict[str, set[int]] = {}
     for part in parts:
         for attempt in part.study.attempts:
             if attempt.run_reference is None:
                 continue
             run = load_run(part.study.root / "runs" / str(attempt.run_reference["run_id"]), verify="manifest", limits=part.study.run_limits)
-            other, reference = first.setdefault(backend_name(run.manifest.resolved_spec), (part, run))
-            report = compare_recorded_environments(reference.manifest, reference.environment, run.manifest, run.environment)
-            if report.level != "exact":
-                differences = environment_differences(report)
-                raise ResumeEnvironmentIncompatibilityError(
-                    operation="merge study parts",
-                    reason="PARTS_OF_ANOTHER_ENVIRONMENT",
-                    task_id=attempt.task_id,
-                    expected={name: value for name, (value, _) in differences.items()},
-                    actual={name: value for name, (_, value) in differences.items()},
-                    action=f"All the runs of a study use one environment, and those of {part.study.root.name} are of another than those of "
-                    f"{other.study.root.name}. Split the study again and run that part in the environment of the others; "
-                    "no study was published.",
-                )
+            processors.setdefault(str(run.environment["platform"].get("cpu_model", "unknown")), set()).add(part.record.part)
+            first = first or (part, run)
+            for other, reference in (first, first_of_backend.setdefault(str(run.environment["backend"]["name"]), (part, run))):
+                differences = recorded_environment_differences(reference, run)
+                if differences:
+                    raise ResumeEnvironmentIncompatibilityError(
+                        operation="merge study parts",
+                        reason="PARTS_OF_ANOTHER_ENVIRONMENT",
+                        task_id=attempt.task_id,
+                        expected={name: value for name, (value, _) in differences.items()},
+                        actual={name: value for name, (_, value) in differences.items()},
+                        action=f"All the runs of a study use one environment, and those of {part.study.root.name} are of another than "
+                        f"those of {other.study.root.name}. Split the study again and run that part in the environment of the others; "
+                        "no study was published.",
+                    )
+    if len(processors) > 1:
+        ran = "; ".join(f"{model} ({_part_list(sorted(numbers))})" for model, numbers in sorted(processors.items()))
+        logging.getLogger(__name__).warning("The parts ran on different processors, so do not compare the times of their runs: %s.", ran)
 
 
 def _original_spec(part: _Part) -> StudySpec:

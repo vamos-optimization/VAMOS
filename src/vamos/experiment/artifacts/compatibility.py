@@ -9,7 +9,7 @@ from typing import Any
 
 from vamos.foundation.problem.registry import get_problem_specs
 
-from .models import RunManifest, deep_freeze
+from .models import RunManifest, StoredRun, deep_freeze
 from .provenance import capture_runtime_evidence
 from .reports import CompatibilityFinding, CompatibilityLevel, CompatibilityReport
 
@@ -58,23 +58,25 @@ def reuse_current_environment() -> Iterator[None]:
 
 def compare_current_environment(manifest: RunManifest, stored_environment: Mapping[str, Any]) -> CompatibilityReport:
     """Compare scientifically material evidence without shell, network, or mutation."""
-    backend = backend_name(manifest.resolved_spec)
+    backend = _backend_name(manifest.resolved_spec)
     current_evidence, current_environment = _current_evidence(backend)
     pairs = _material_pairs(manifest, stored_environment, current_evidence, current_environment)
     findings = tuple(_finding(field, stored, current, explanation) for field, stored, current, explanation in pairs)
     return CompatibilityReport(level=_overall_level(findings), findings=findings)
 
 
-def compare_recorded_environments(
-    manifest: RunManifest, environment: Mapping[str, Any], other: RunManifest, other_environment: Mapping[str, Any]
-) -> CompatibilityReport:
-    """Compare the environments that two saved runs recorded, as ``compare_current_environment`` does with this process's.
+def recorded_environment_differences(run: StoredRun, other: StoredRun) -> dict[str, tuple[str, str]]:
+    """What is not the same in the environments that two saved runs recorded: by name, its value in each.
 
-    The ``current`` side of the report is the other run. Runs on two backends differ in it.
+    It compares what ``compare_current_environment`` compares, and the backend only when both runs use the same one.
+    The model of the processor is not part of it.
     """
-    pairs = _material_pairs(manifest, environment, _mapping(other.get("provenance")), other_environment)
-    findings = tuple(_finding(field, stored, current, explanation) for field, stored, current, explanation in pairs)
-    return CompatibilityReport(level=_overall_level(findings), findings=findings)
+    skipped = ["$.resolved_spec"]
+    if _backend_name(run.manifest.resolved_spec) != _backend_name(other.manifest.resolved_spec):
+        skipped.append("$.environment.backend")
+    pairs = _material_pairs(run.manifest, run.environment, _mapping(other.manifest.get("provenance")), other.environment)
+    findings = tuple(_finding(*pair) for pair in pairs if pair[1] != pair[2] and not pair[0].startswith(tuple(skipped)))
+    return environment_differences(CompatibilityReport(level=_overall_level(findings), findings=findings))
 
 
 def environment_differences(report: CompatibilityReport) -> dict[str, tuple[str, str]]:
@@ -282,8 +284,7 @@ def _overall_level(findings: tuple[CompatibilityFinding, ...]) -> CompatibilityL
     return "exact"
 
 
-def backend_name(resolved: Mapping[str, Any]) -> str:
-    """The backend that a resolved run spec names, whose package is part of the run's environment."""
+def _backend_name(resolved: Mapping[str, Any]) -> str:
     backend = _mapping(resolved.get("backend"))
     kernel = _mapping(backend.get("kernel"))
     resolution = _mapping(kernel.get("resolution"))
@@ -351,10 +352,9 @@ def _mapping(value: object) -> Mapping[str, Any]:
 
 
 __all__ = [
-    "backend_name",
     "compare_current_environment",
-    "compare_recorded_environments",
     "describe_environment_differences",
     "environment_differences",
+    "recorded_environment_differences",
     "reuse_current_environment",
 ]

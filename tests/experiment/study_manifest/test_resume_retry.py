@@ -325,7 +325,7 @@ def test_resume_refuses_drift_in_the_backend_of_any_earlier_run(tmp_path: Path, 
     second_run = vamos.load_run(paused.root / "runs" / str(referenced[1].run_reference["run_id"]))
     second_seed = second_run.manifest.resolved_spec["seed"]
     # One execution, two backends: the second run used another backend, whose package changed since.
-    real_backend_name = compatibility.backend_name
+    real_backend_name = compatibility._backend_name
     real_capture = compatibility.capture_runtime_evidence
 
     def backend_name(resolved: Any) -> str:
@@ -337,7 +337,7 @@ def test_resume_refuses_drift_in_the_backend_of_any_earlier_run(tmp_path: Path, 
             environment["backend"]["package"] = {**environment["backend"]["package"], "version": "0.0"}
         return evidence, environment
 
-    monkeypatch.setattr(compatibility, "backend_name", backend_name)
+    monkeypatch.setattr(compatibility, "_backend_name", backend_name)
     monkeypatch.setattr(compatibility, "capture_runtime_evidence", capture)
     before = _tree(paused.root)
 

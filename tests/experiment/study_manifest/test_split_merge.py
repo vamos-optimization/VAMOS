@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import platform
 from collections.abc import Collection
 from pathlib import Path
 from typing import Any
@@ -188,17 +190,78 @@ def test_the_parts_that_do_not_make_a_study_are_named(tmp_path: Path, monkeypatc
     assert "split the study again at another output and run its part-2" in cancelled.action
 
 
-def test_parts_of_two_environments_are_not_merged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("what", ["OMP_NUM_THREADS", "numpy"])
+def test_parts_of_two_environments_are_not_merged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, what: str) -> None:
     _mock(monkeypatch)
     one, two = split_study(_small(), parts=2, output=tmp_path / "parts")
     monkeypatch.setenv("OMP_NUM_THREADS", "1")
     one.run()
-    monkeypatch.setenv("OMP_NUM_THREADS", "4")
+    # The second part runs on another processor too, which is not what the refusal names.
+    _another_node(monkeypatch, "Intel Xeon Gold 6230R", "node-b", 52)
+    if what == "numpy":
+        _another_numpy(monkeypatch, "9.9")
+    else:
+        monkeypatch.setenv("OMP_NUM_THREADS", "4")
     two.run()
     with pytest.raises(ResumeEnvironmentIncompatibilityError, match="those of part-2 are of another than those of part-1") as caught:
         merge_study(tmp_path / "parts", output=tmp_path / "merged")
-    assert caught.value.reason == "PARTS_OF_ANOTHER_ENVIRONMENT"
-    assert (dict(caught.value.expected), dict(caught.value.actual)) == ({"OMP_NUM_THREADS": "1"}, {"OMP_NUM_THREADS": "4"})
+    assert caught.value.reason == "PARTS_OF_ANOTHER_ENVIRONMENT" and not (tmp_path / "merged").exists()
+    values = ("1", "4") if what == "OMP_NUM_THREADS" else (np.__version__, "9.9")
+    assert (dict(caught.value.expected), dict(caught.value.actual)) == ({what: values[0]}, {what: values[1]})
+
+
+def _another_numpy(monkeypatch: pytest.MonkeyPatch, version: str) -> None:
+    """Runs from now on record another version of NumPy, which is also the package of their backend."""
+    import vamos.experiment.artifacts.provenance as provenance
+
+    capture = provenance.capture_environment
+
+    def changed(*, backend: str) -> Any:
+        environment = capture(backend=backend)
+        environment["packages"]["numpy"] = environment["backend"]["package"]["version"] = version
+        return environment
+
+    monkeypatch.setattr(provenance, "capture_environment", changed)
+
+
+def _another_node(monkeypatch: pytest.MonkeyPatch, processor: str, name: str, cores: int) -> None:
+    """Runs from now on record another node of the cluster, with the same software."""
+    import vamos.experiment.artifacts.provenance as provenance
+
+    monkeypatch.setattr(provenance, "cpu_model", lambda: processor)
+    monkeypatch.setattr(platform, "node", lambda: name)
+    monkeypatch.setattr(platform, "release", lambda: f"5.15 of {name}")
+    monkeypatch.setattr(os, "cpu_count", lambda: cores)
+
+
+def test_parts_of_different_nodes_are_merged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+    _mock(monkeypatch)
+    one, two = split_study(_small(), parts=2, output=tmp_path / "parts")
+    _another_node(monkeypatch, "AMD EPYC 7H12", "node-a", 128)
+    one.run()
+    _another_node(monkeypatch, "Intel Xeon Gold 6230R", "node-b", 52)
+    two.run()
+
+    merged = merge_study(tmp_path / "parts", output=tmp_path / "merged")
+
+    assert merged.status == "completed"
+    assert "do not compare the times of their runs: AMD EPYC 7H12 (part-1); Intel Xeon Gold 6230R (part-2)." in caplog.text
+    recorded = {vamos.load_run(path).environment["platform"]["cpu_model"] for path in (merged.root / "runs").iterdir()}
+    assert recorded == {"AMD EPYC 7H12", "Intel Xeon Gold 6230R"}
+
+
+@pytest.mark.parametrize("operation", ["resume", "retry"])
+def test_a_study_goes_on_in_another_node(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, operation: str) -> None:
+    _mock(monkeypatch, failing=(1,))
+    _another_node(monkeypatch, "AMD EPYC 7H12", "node-a", 128)
+    paused = split_study(_small(), parts=1, output=tmp_path / "parts")[0].run()
+    before = paused.manifest.counts.succeeded
+    assert paused.status == "paused" and before > 0
+
+    _mock(monkeypatch)
+    _another_node(monkeypatch, "Intel Xeon Gold 6230R", "node-b", 52)
+
+    assert getattr(paused, operation)().manifest.counts.succeeded > before
 
 
 def test_the_commands_split_run_and_merge_a_study(

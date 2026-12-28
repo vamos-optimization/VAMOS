@@ -592,9 +592,13 @@ All the runs of a study use [one environment](#resume-and-retry), also when they
 come from several parts. `merge` refuses parts whose runs differ in it
 (`PARTS_OF_ANOTHER_ENVIRONMENT`, exit code 7) and names the difference, such as
 another `OMP_NUM_THREADS` in one job. Use one Python environment for every part and
-set the thread variables in the script that runs them, as below. The model of the
-processor is not compared: when you compare running times, ask the scheduler for one
-type of node.
+set the thread variables in the script that runs them, as below.
+
+The jobs of an array often land on nodes with different processors. That is the same
+environment: `merge` accepts those parts, and `resume` and `retry` continue a part on
+another node. The times of the runs are not comparable then, so `merge` logs a
+warning with the processor of each part. When you compare running times, ask the
+scheduler for one type of node.
 
 ### Example: an array of Slurm jobs
 
