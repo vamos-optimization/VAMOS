@@ -264,11 +264,15 @@ def _after_steps(objective: Any, steps: int, **settings: Any) -> Any:
 def test_a_reef_that_does_not_improve_and_is_alike_starts_again_with_its_best_coral() -> None:
     problem = _problem(lambda X: 100.0 + X[:, 0] * 1e-4)
     algorithm = _start(problem, local_search_interval=None, restart_steps=3)
+    for search in algorithm.state.searches:
+        search.step = 1e-9
     sizes = _batches(problem, algorithm, 3)
     # The third step ends with 20 random corals, which join the best one.
     assert [len(step) for step in sizes] == [1, 1, 2] and sizes[2][1] == 20
     st = algorithm.state
     assert st.X.shape[0] == 21 and not st.restarting
+    # The local searches start with their first step too.
+    assert {search.step for search in st.searches} == {0.1}
     assert [len(step) for step in _batches(problem, algorithm, 3)] == [1, 1, 2]
 
 
@@ -350,9 +354,11 @@ def test_a_run_spends_its_exact_budget_and_returns_its_best_solution() -> None:
         assert result["F"].tolist() == [[values.min()]] == [[result["population"]["F"].min()]]
 
 
-def test_the_result_in_the_middle_of_a_step_is_the_best_solution_so_far() -> None:
+@pytest.mark.parametrize("spawning", [0.97, 0.2])
+def test_the_result_in_the_middle_of_a_step_is_the_best_solution_so_far(spawning: float) -> None:
+    """Also when it is a larva that waits: with few corals that spawn, the best one often comes from a mutation, which starts no search."""
     problem = _problem()
-    algorithm = _start(problem, 1500, local_search_interval=1)
+    algorithm = _start(problem, 1500, local_search_interval=1, spawning_fraction=spawning)
     best = float(algorithm.state.F.min())
     while not algorithm.should_terminate():
         evaluated = SerialEvalBackend().evaluate(algorithm.ask(), problem)

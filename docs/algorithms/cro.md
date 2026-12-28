@@ -144,7 +144,7 @@ This is the median distance to the optimum of 25 runs with 100,000 evaluations a
 | --- | ---: | ---: | ---: |
 | `sphere` | **3e-15** | 0.0047 | 4e-8 |
 | `schwefel12` | 111 | 244 | **24** |
-| `rosenbrock` | 27 | 74 | 22 |
+| `rosenbrock` | 26 | 74 | 22 |
 | `rastrigin` | 0.0030 | 0.0029 | 186 |
 | `ackley` | **2e-7** | 0.016 | 5e-5 |
 | `griewank` | 0.017 | 0.013 | 1e-7 |
