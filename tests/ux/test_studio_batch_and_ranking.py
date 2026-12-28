@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -122,6 +124,22 @@ def test_a_method_that_cannot_rank_a_front_reports_it() -> None:
 
     assert ranking.rows == []
     assert "cannot rank" in ranking.warnings[0]
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+@pytest.mark.parametrize("method", ["weighted_sum", "tchebycheff", "knee", "topsis"])
+def test_solutions_with_values_that_are_not_finite_are_left_out_of_the_ranking(method: str) -> None:
+    lost = _front("B", [[np.nan, 0.0]])
+    front = replace(_front("A", [[0.0, np.inf], [1.0, 2.0], [1.1, 1.1], [2.0, 1.0]]), constraints=np.zeros((4, 1)))
+
+    ranking = rank_fronts([lost, front], method=method, top_k=5)
+
+    assert [row["f1"] for row in ranking.rows][0] == 1.1
+    assert sorted(row["f1"] for row in ranking.rows) == [1.0, 1.1, 2.0]
+    assert np.isfinite([row["Score"] for row in ranking.rows]).all()
+    assert ranking.warnings == [
+        f"{name}: left out 1 of {size} solutions, with NaN or infinite objectives." for name, size in (("B", 1), ("A", 4))
+    ]
 
 
 def test_ranking_reports_a_front_without_knee() -> None:
