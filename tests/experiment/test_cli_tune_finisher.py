@@ -197,8 +197,13 @@ def test_cli_validation_reports_failed_runs():
 
 
 @pytest.mark.parametrize("backend", ["random", "racing"])
-def test_cli_tune_exits_nonzero_when_every_evaluation_fails(tmp_path: Path, backend: str):
-    # A budget of 10 evaluations cannot run any population the NSGA-II space samples.
+def test_cli_tune_exits_nonzero_when_every_evaluation_fails(tmp_path: Path, backend: str, monkeypatch):
+    from vamos.experiment.cli import _tune_runtime
+
+    def failing_run(*_args, **_kwargs):
+        raise RuntimeError("the simulator is not available")
+
+    monkeypatch.setattr(_tune_runtime, "optimize", failing_run)
     argv = [
         "--instances",
         "zdt1",
@@ -207,7 +212,7 @@ def test_cli_tune_exits_nonzero_when_every_evaluation_fails(tmp_path: Path, back
         "--backend",
         backend,
         "--budget",
-        "10",
+        "100",
         "--tune-budget",
         "4",
         "--n-seeds",

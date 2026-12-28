@@ -635,7 +635,9 @@ these errors were a traceback with exit code 1, for example `--n-var 1` with ZDT
 an `--output-root` that is a file, a mistake in the config of `vamos ablation`, or
 an unknown engine in `vamos zoo run`. `vamos profile` checks the folder of
 `--output` before it measures, and `vamos tune` checks `--seed` and `--n-jobs`
-before it writes anything.
+before it writes anything. It also checks that the evaluations per run of every
+stage it runs cover the initial population
+([Budgets that do not cover the population](../topics/tuning.md#budgets-that-do-not-cover-the-population)).
 
 **VAMOS 1.2.0:** `vamos profile` runs each engine once untimed, to
 pay one-time costs such as Numba compilation, then `--repeats` timed runs

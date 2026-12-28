@@ -75,6 +75,80 @@ def test_a_wrong_input_is_a_message(
     assert [path.name for path in tmp_path.rglob("*") if path.is_file()] == ["taken"]
 
 
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        ("--budget 10", "--budget 10 does not cover the initial population of nsgaii, 20 evaluations with --pop-size 20,"),
+        ("--budget 39 --algorithm ccmo", "--budget 39 does not cover the initial population of ccmo, 40 evaluations"),
+        ("--budget 14 --algorithm ctaea --n-obj 3 --problem dtlz2", "--budget 14 does not cover the initial population of ctaea, 15 eval"),
+        ("--budget 1 --algorithm pesa2", "--budget 1 does not cover the initial population of pesa2, 2 evaluations"),
+        ("--budget 10 --algorithm nsgaii_permutation --problem tsp6 --n-var 6", "initial population of nsgaii, 20 evaluations"),
+        ("--fidelity-levels 5,10", "--fidelity-levels 10 does not cover"),
+        ("--backend racing --multi-fidelity --initial-configs 1 --fidelity-levels 30,10,40", "--fidelity-levels 10 does not cover"),
+        ("--backend racing --multi-fidelity --initial-configs 1 --pop-size 1001", "--fidelity-levels 1000 does not cover"),
+        ("--validation-budget 10", "--validation-budget 10 does not cover"),
+        ("--run-test --test-budget 10", "--test-budget 10 does not cover"),
+        ("--finisher-budget 10", "--finisher-budget 10 does not cover"),
+        ("--budget 10 --fidelity-levels 20,40", "--budget 10 does not cover"),
+    ],
+)
+def test_a_tuning_budget_below_the_initial_population_is_a_message(
+    options: str, message: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    error = _error(f"{TUNE} {options}", monkeypatch, capsys)
+
+    assert message in error and "Traceback" not in error
+    assert "or lower --pop-size." in error
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        ("--pop-size 1", "--pop-size 1 is below the smallest population of nsgaii with 2 objectives, 2."),
+        ("--pop-size 3 --algorithm gde3", "--pop-size 3 is below the smallest population of gde3 with 2 objectives, 4."),
+        ("--pop-size 2 --algorithm rvea --n-obj 3 --problem dtlz2", "of rvea with 3 objectives, 3."),
+    ],
+)
+def test_a_tuning_population_below_the_smallest_is_a_message(
+    options: str, message: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    error = _error(f"{TUNE} {options}", monkeypatch, capsys)
+
+    assert message in error and "Traceback" not in error
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        "--budget 20",
+        "--budget 40 --pop-size 4 --algorithm gde3",
+        "--smoke --algorithm nsgaiii --n-obj 3 --problem dtlz2 --pop-size 1",
+        "--budget 40 --algorithm ccmo",
+        "--budget 15 --algorithm ctaea --n-obj 3 --problem dtlz2",
+        "--budget 20 --algorithm pesa2",
+        "--budget 2 --algorithm paes",
+        "--fidelity-levels 10,20",
+        "--no-run-validation --validation-budget 10",
+        "--test-budget 10",
+        "--no-run-statistical-finisher --finisher-budget 10",
+        "--backend racing --fidelity-levels 10,20",
+        "--backend racing --multi-fidelity --initial-configs 1 --fidelity-levels 20,30",
+    ],
+)
+def test_a_tuning_budget_that_covers_the_initial_population_runs(
+    options: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["vamos", *f"{TUNE} --n-var 8 {options} --output-dir r".split()])
+    main()
+
+    output = capsys.readouterr()
+    assert "Traceback" not in output.err + output.out
+    summary = json.loads(next((tmp_path / "r").rglob("tuning_summary.json")).read_text(encoding="utf-8"))
+    assert summary["failed_evaluations"] == 0 < summary["evaluations"]
+
+
 def test_tune_still_takes_all_the_cores() -> None:
     assert tune._parse_args(["--n-jobs", "-1"]).n_jobs == -1
 
