@@ -106,7 +106,7 @@ def test_a_tuning_budget_below_the_initial_population_is_a_message(
 @pytest.mark.parametrize(
     ("options", "message"),
     [
-        ("--pop-size 1", "--pop-size 1 is below the smallest population of nsgaii with 2 objectives, 2."),
+        ("--pop-size 1 --algorithm ibea", "--pop-size 1 is below the smallest population of ibea with 2 objectives, 2."),
         ("--pop-size 3 --algorithm gde3", "--pop-size 3 is below the smallest population of gde3 with 2 objectives, 4."),
         ("--pop-size 2 --algorithm rvea --n-obj 3 --problem dtlz2", "of rvea with 3 objectives, 3."),
     ],
@@ -124,6 +124,7 @@ def test_a_tuning_population_below_the_smallest_is_a_message(
     "options",
     [
         "--budget 20",
+        "--pop-size 1",
         "--budget 40 --pop-size 4 --algorithm gde3",
         "--smoke --algorithm nsgaiii --n-obj 3 --problem dtlz2 --pop-size 1",
         "--budget 40 --algorithm ccmo",

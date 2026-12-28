@@ -255,7 +255,8 @@ def check_run_budgets(args: argparse.Namespace, param_space: ParamSpace, *, pop_
     population, so the smallest one of the space counts.
     """
     algorithm = canonical_algorithm_name(str(args.algorithm))
-    smallest = smallest_population(algorithm, int(args.n_obj))
+    # NSGA-II's configurations fit their tournament in the population, so they run with one individual.
+    smallest = 1 if algorithm == "nsgaii" else smallest_population(algorithm, int(args.n_obj))
     if pop_size < smallest:
         raise ConfigurationError(
             f"--pop-size {pop_size} is below the smallest population of {algorithm} with {int(args.n_obj)} objectives, {smallest}.",
