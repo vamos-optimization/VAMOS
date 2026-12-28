@@ -80,7 +80,8 @@ vamos summarize --results results
 ```
 
 **Development after 1.6.0:** `evals_per_sec` also has a value for the runs of a study and
-of `save_result`, from their evaluations and time.
+of `save_result`, from their evaluations and time. Without runs, `--format json` prints
+`[]`, and the sentence that says so goes to standard error.
 
 Show only the latest run:
 

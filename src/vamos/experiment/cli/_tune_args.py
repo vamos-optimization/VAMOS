@@ -22,7 +22,7 @@ def build_parser(
     builders: Mapping[str, Any],
     all_backends: Sequence[str],
 ) -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="VAMOS tuning CLI (unified backends)")
+    parser = argparse.ArgumentParser(prog="vamos tune", description="VAMOS tuning CLI (unified backends)")
     parser.add_argument("--problem", type=str, default="zdt1", help="Problem ID (e.g., zdt1).")
     parser.add_argument("--instances", type=str, default="", help="Optional comma-separated problem IDs. Overrides --problem.")
     parser.add_argument("--algorithm", type=str, default="nsgaii", choices=sorted(builders), help="Algorithm family to tune.")

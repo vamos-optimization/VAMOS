@@ -21,7 +21,7 @@ def _logger() -> logging.Logger:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Run ablation plans from a YAML/JSON config.")
+    parser = argparse.ArgumentParser(prog="vamos ablation", description="Run ablation plans from a YAML/JSON config.")
     parser.add_argument(
         "--config",
         required=True,

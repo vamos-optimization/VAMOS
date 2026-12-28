@@ -123,7 +123,10 @@ def run_summarize(argv: Sequence[str] | None = None) -> None:
 
     records = _load_records(args.results, problem=args.problem, algorithm=args.algorithm, engine=args.engine)
     if not records:
-        print(f"No runs found under {args.results}.")
+        # With --format json, the output is a JSON list whatever is found.
+        print(f"No runs found under {args.results}.", file=sys.stderr if args.format == "json" else sys.stdout)
+        if args.format == "json":
+            print("[]")
         return
     if args.latest:
         records = records[:1]
