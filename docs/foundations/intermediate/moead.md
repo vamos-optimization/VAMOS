@@ -228,39 +228,40 @@ table compares it with every candidate in the drawn order. Try:
 The figure above places one offspring. This one runs a whole generation, one
 step per subproblem, on six subproblems of a problem with two variables whose
 Pareto front is ZDT1's, f₂ = 1 − √f₁. It uses VAMOS's defaults: DE with
-F = 0.5 and CR = 1.0, polynomial mutation, δ = 0.9, n_r = 2 and PBI with
-θ = 5. Only T differs: 3 instead of 20, which VAMOS would cap at N = 6 and
+F = 0.5 and CR = 1.0, polynomial mutation, δ = 0.9, n_r = 2 and Tchebycheff.
+Only T differs: 3 instead of 20, which VAMOS would cap at N = 6 and
 which would make every neighbourhood the whole population. The left panel
-shows the decision vectors and the DE step, the right one the weight vectors
-drawn from z\*; each point carries the numbers of the subproblems it solves.
+shows the decision vectors and the DE step, the right one the ray of each
+subproblem from z\*, along (1/w₁, 1/w₂); each point carries the numbers of the
+subproblems it solves.
 
-<div class="vf-widget" data-vf-widget="moead-steps"><p class="vf-fallback">Interactive figure: one MOEA/D generation on six subproblems, one subproblem per step: the mating pool, the parents, differential evolution and polynomial mutation, the ideal point, and the neighbours that the offspring replaces under PBI with the limit n_r. It needs JavaScript.</p></div>
+<div class="vf-widget" data-vf-widget="moead-steps"><p class="vf-fallback">Interactive figure: one MOEA/D generation on six subproblems, one subproblem per step: the mating pool, the parents, differential evolution and polynomial mutation, the ideal point, and the neighbours that the offspring replaces under Tchebycheff with the limit n_r. It needs JavaScript.</p></div>
 
 Things to try:
 
-1. Step 2: the draw 0.996 is above δ = 0.9, so the whole population is the
-   mating pool. The offspring y₃ replaces x³ (g 1.81 < 2.59) and x⁴
-   (0.76 < 1.99), and n_r = 2 ends the visit before subproblem 5, which y₃
-   would also improve.
-2. Step 3: the parents x⁵ and x³ include x⁵ itself, since 5 belongs to B(5).
+1. Step 3: the parents x⁵ and x³ include x⁵ itself, since 5 belongs to B(5).
    Their offspring y₅ improves none of its neighbours and is discarded, but it
-   still moves z\* from (0.23, 0.08) to (0.12, 0.08).
-3. Step 4: y₂ replaces x¹ (1.15 < 3.38) but not the solution of its own
-   subproblem 2 (2.11 ≥ 0.81).
-4. Step 8: y₄ holds subproblems 3 and 4. Press **New population** for another
+   still moves z\* from (0.10, 0.19) to (0.10, 0.08).
+2. Step 4: the draw 0.970 is above δ = 0.9, so the whole population is the
+   mating pool. The offspring y₂ replaces x⁰ (g 0.90 < 1.38) and x⁵
+   (0.23 < 0.61), and n_r = 2 ends the visit before subproblem 4, which y₂
+   would also improve.
+3. Step 6: y₃ replaces x⁴ (0.24 < 0.62) but not the solution of its own
+   subproblem 3 (0.47 ≥ 0.32).
+4. Step 8: y₁ holds subproblems 0 and 1. Press **New population** for another
    generation.
 
 ## In VAMOS
 
-`MOEADConfig.default(...)` gives VAMOS's default configuration; `variant="de"`
-gives MOEA/D-DE as jMetal configures it, with the Tchebycheff function, and
-`variant="sbx"` jMetal's MOEA/D with SBX and PBI. The default factory also
-chooses the population from the lattice:
+`MOEADConfig.default(...)` gives VAMOS's default configuration, MOEA/D-DE with
+the Tchebycheff function, as jMetal configures it; `variant="sbx"` gives jMetal's
+MOEA/D with SBX and PBI. The default factory also chooses the population from the
+lattice:
 
 ```python
 from vamos.algorithms import MOEADConfig
 
-config = MOEADConfig.default(pop_size=100, n_var=30, n_obj=2, variant="de")
+config = MOEADConfig.default(pop_size=100, n_var=30, n_obj=2)
 print("neighbourhood T:", config.neighbor_size)
 print("delta:", config.delta, " n_r:", config.replace_limit)
 print("crossover:", config.crossover)
@@ -288,9 +289,9 @@ variant 'sbx': ('sbx', {'prob': 0.9, 'eta': 20.0}) ('pbi', {'theta': 5.0})
 5 objectives: pop_size 100, weight vectors {'path': None, 'divisions': None, 'method': 'riesz_energy', 'seed': 0}
 ```
 
-Without `variant`, VAMOS pairs MOEA/D-DE's operators with PBI, its own choice;
-the [MOEA/D lesson](../../algorithms/moead.md#what-the-configuration-means)
-records this and the planned change of default.
+**VAMOS 2.0.0:** the default is MOEA/D-DE with Tchebycheff. VAMOS 1.6.0 and
+earlier paired its operators with PBI (θ = 5) and gave this configuration for
+`variant="de"`, which still works.
 
 With three or more objectives, every population from the number of
 objectives to 5000 has weight vectors: the lattice when one has that size, and
@@ -400,8 +401,8 @@ directions for many objectives.
   subproblem**, and at most n_r solutions per offspring.
 - Tchebycheff, weighted sum and PBI define different subproblems for the same
   weight vector; the weighted sum cannot reach non-convex parts of a front.
-- VAMOS's default uses DE and polynomial mutation, T = 20, δ = 0.9, n_r = 2
-  and PBI; `variant="de"` gives MOEA/D-DE with Tchebycheff.
+- VAMOS's default is MOEA/D-DE: DE and polynomial mutation, T = 20, δ = 0.9,
+  n_r = 2 and Tchebycheff.
 
 **Next:** [SMS-EMOA: selection by hypervolume contribution](smsemoa.md).
 

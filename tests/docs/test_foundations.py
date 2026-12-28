@@ -1383,14 +1383,14 @@ def test_ibea_generation_figure_agrees_with_vamos() -> None:
 @pytest.mark.skipif(shutil.which("node") is None, reason="the figures' script runs under Node.js")
 def test_moead_generation_figure_agrees_with_vamos() -> None:
     from vamos.engine.algorithm.components.weight_vectors import load_or_generate_weight_vectors
-    from vamos.engine.algorithm.moead.aggregation import pbi
+    from vamos.engine.algorithm.moead.aggregation import tchebycheff
     from vamos.engine.algorithm.moead.neighborhood import compute_neighbors
     from vamos.engine.algorithm.moead.neighborhood_kernels import dummy_buffers, update_neighborhood_python
     from vamos.engine.operators.policies.moead import DifferentialCrossoverStep
     from vamos.engine.operators.policies.real_repair import resolve_policy_repair
-    from vamos.foundation.kernel.moead_kernels import AGG_PBI
+    from vamos.foundation.kernel.moead_kernels import AGG_TCHEBYCHEFF
 
-    seeds = [7548, 1, 2, 3, 97, 12367]  # 7548 is the lesson's example
+    seeds = [46279, 1, 2, 3, 97, 12367]  # 46279 is the lesson's example
     generations = _run_figure_program("data.map((seed) => V.moeadGeneration(seed, 6, 3))", seeds)
     weights = load_or_generate_weight_vectors(6, 2, mode="jmetalpy")
     weights_safe = np.where(weights == 0, 1e-4, weights)
@@ -1433,8 +1433,8 @@ def test_moead_generation_figure_agrees_with_vamos() -> None:
             for row in step["rows"]:
                 if row["visited"]:
                     j = row["j"]
-                    assert row["gx"] == pytest.approx(float(pbi(F[[j]], weights[[j]], ideal)[0]), rel=1e-12)
-                    assert row["gy"] == pytest.approx(float(pbi(fy[None, :], weights[[j]], ideal)[0]), rel=1e-12)
+                    assert row["gx"] == pytest.approx(float(tchebycheff(F[[j]], weights[[j]], ideal)[0]), rel=1e-12)
+                    assert row["gy"] == pytest.approx(float(tchebycheff(fy[None, :], weights[[j]], ideal)[0]), rel=1e-12)
             # VAMOS's replacement, in the figure's order of the pool, replaces the same solutions.
             order = np.array(step["candidates"], dtype=np.int64)
             replaced = update_neighborhood_python(
@@ -1453,8 +1453,8 @@ def test_moead_generation_figure_agrees_with_vamos() -> None:
                 order,
                 order.size,
                 2,
-                AGG_PBI,
-                5.0,
+                AGG_TCHEBYCHEFF,
+                0.0,
                 0.0,
                 0,
                 ideal,
@@ -1468,15 +1468,15 @@ def test_moead_generation_figure_agrees_with_vamos() -> None:
     # The numbers that the lesson quotes for its example.
     steps = generations[0]["steps"]
     rows = [{row["j"]: row for row in step["rows"]} for step in steps]
-    assert [step["k"] for step in steps] == [3, 5, 2, 0, 1, 4]
-    assert not steps[0]["neighbourhood"] and round(steps[0]["u"], 3) == 0.996 and steps[0]["replaced"] == [3, 4]
-    assert [round(rows[0][j][key], 2) for j in (3, 4) for key in ("gy", "gx")] == [1.81, 2.59, 0.76, 1.99]
-    assert not rows[0][5]["visited"] and rows[0][5]["better"]
+    assert [step["k"] for step in steps] == [4, 5, 2, 1, 3, 0]
     assert (steps[1]["r1"], steps[1]["r2"]) == (5, 3) and 5 in steps[1]["pool"]
-    assert steps[1]["replaced"] == [] and [round(v, 2) for v in steps[1]["zBefore"] + steps[1]["z"]] == [0.23, 0.08, 0.12, 0.08]
-    assert steps[2]["replaced"] == [1] and [round(rows[2][1]["gy"], 2), round(rows[2][1]["gx"], 2)] == [1.15, 3.38]
-    assert [round(rows[2][2]["gy"], 2), round(rows[2][2]["gx"], 2)] == [2.11, 0.81]
-    assert [member["id"] for member in generations[0]["final"]][3:5] == [12, 12] and steps[5]["k"] == 4
+    assert steps[1]["replaced"] == [] and [round(v, 2) for v in steps[1]["zBefore"] + steps[1]["z"]] == [0.10, 0.19, 0.10, 0.08]
+    assert not steps[2]["neighbourhood"] and round(steps[2]["u"], 3) == 0.970 and steps[2]["replaced"] == [0, 5]
+    assert [round(rows[2][j][key], 2) for j in (0, 5) for key in ("gy", "gx")] == [0.90, 1.38, 0.23, 0.61]
+    assert not rows[2][4]["visited"] and rows[2][4]["better"]
+    assert steps[4]["replaced"] == [4] and [round(rows[4][4]["gy"], 2), round(rows[4][4]["gx"], 2)] == [0.24, 0.62]
+    assert [round(rows[4][3]["gy"], 2), round(rows[4][3]["gx"], 2)] == [0.47, 0.32]
+    assert [member["id"] for member in generations[0]["final"]][:2] == [10, 10] and steps[3]["k"] == 1
 
 
 class _ReplayShuffles:

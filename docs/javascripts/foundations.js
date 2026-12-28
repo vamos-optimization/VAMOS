@@ -916,14 +916,13 @@
       two distinct parents r₁ and r₂ come from it; DE rand/1/bin from the current solution (F = 0.5, CR = 1.0)
       and polynomial mutation (probability 1/2, η = 20), each clipped to the bounds, create the offspring; the
       ideal point takes its objectives into account; and the offspring replaces, visiting the pool in a random
-      order, the solutions whose PBI value (θ = 5) it improves, until n_r = 2 are replaced. The rows of a step
+      order, the solutions whose Tchebycheff value it improves, until n_r = 2 are replaced. The rows of a step
       after the n_r-th replacement are not visited. */
   function moeadGeneration(seed, popSize, T) {
     const rand = mulberry32(seed);
     const N = popSize;
     const delta = 0.9;
     const nr = 2;
-    const theta = 5;
     const W = moeadWeights(N);
     const B = moeadNeighbours(W, T);
     const shuffle = (a) => {
@@ -962,8 +961,8 @@
         child.f,
         candidates,
         nr,
-        "pbi",
-        theta,
+        "tch",
+        undefined,
         z
       );
       let count = 0;
@@ -979,7 +978,7 @@
       z = res.z;
       return step;
     });
-    return { popSize: N, T, delta, nr, theta, W, B, pop, z0, order, steps, final: holder.slice() };
+    return { popSize: N, T, delta, nr, W, B, pop, z0, order, steps, final: holder.slice() };
   }
 
   /** NSGA-III association: the direction of largest cosine and the perpendicular distance to it. */
@@ -6870,7 +6869,7 @@
     render();
   };
 
-  /* MOEA/D at a glance: one generation, one subproblem per step, with VAMOS' default operators and PBI. */
+  /* MOEA/D at a glance: one generation, one subproblem per step, with VAMOS' default operators and aggregation. */
   widgets["moead-steps"] = function (node) {
     const N = 6;
     const T = 3;
@@ -6878,7 +6877,7 @@
     const SUB = "₀₁₂₃₄₅₆₇₈₉";
     const xk = (k) => "x" + SUP[k];
     const yk = (k) => "y" + SUB[k];
-    const state = { seed: Number(node.dataset.seed || 7548), step: 0 };
+    const state = { seed: Number(node.dataset.seed || 46279), step: 0 };
     let g = null;
     let titles = [];
     const interesting = (c) =>
@@ -6900,7 +6899,7 @@
     });
     const body = h("div", { class: "vf-body vf-body--two" }, node);
     const xPlot = createPlot(body, { title: "Decision space", x: [0, 1], y: [0, 1], xLabel: "x₁", yLabel: "x₂", label: "Decision vectors of the subproblems' solutions, the parents and the offspring" });
-    const fPlot = createPlot(body, { title: "Objective space", x: [0, 1], y: [0, 2.1], xLabel: "f₁ (minimize)", yLabel: "f₂ (minimize)", label: "Weight vectors drawn from the ideal point, the subproblems' solutions and the offspring", margin: { t: 22, r: 28 } });
+    const fPlot = createPlot(body, { title: "Objective space", x: [0, 1], y: [0, 2.1], xLabel: "f₁ (minimize)", yLabel: "f₂ (minimize)", label: "Rays of the subproblems from the ideal point, their solutions and the offspring", margin: { t: 22, r: 28 } });
     for (const plot of [xPlot, fPlot]) {
       plot.svg.setAttribute("tabindex", "0");
       plot.svg.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight");
@@ -6914,8 +6913,8 @@
       { label: "Offspring of this generation", shape: "triangle", cls: "vf-pt vf-pt-1" },
       { label: "Offspring y of the step", shape: "triangle", cls: "vf-pt vf-pt-2" },
       { label: "Parent, offspring that replaces", shape: "circle", cls: "vf-ring" },
-      { label: "Weight vector of the subproblem; DE step 0.5·(x^r₁ − x^r₂) from xᵏ", shape: "line", cls: "vf-line-2" },
-      { label: "Weight vectors of the mating pool; x^r₁ − x^r₂", shape: "line", cls: "vf-line-1" },
+      { label: "Ray of the subproblem, along (1/w₁, 1/w₂); DE step 0.5·(x^r₁ − x^r₂) from xᵏ", shape: "line", cls: "vf-line-2" },
+      { label: "Rays of the mating pool; x^r₁ − x^r₂", shape: "line", cls: "vf-line-1" },
       { label: "Ideal point z*", shape: "cross", cls: "vf-line-ink" },
     ]);
     node.addEventListener("keydown", (e) => {
@@ -6937,7 +6936,7 @@
     const name = (p) => (p.id <= N ? "initial" : yk(p.subproblem));
     const vec = (v, d) => pair(v, d === undefined ? 2 : d);
     const set = (list) => "{" + list.slice().sort((a, b) => a - b).join(", ") + "}";
-    const pbi = (f, j, z) => moeadAggregate("pbi", f, g.W[j], z, g.theta);
+    const tch = (f, j, z) => moeadAggregate("tch", f, g.W[j], z);
     function holders(list) {
       const map = new Map();
       list.forEach((p, k) => {
@@ -6955,8 +6954,10 @@
     }
     function rays(z, k, pool) {
       g.W.forEach((w, j) => {
-        const len = Math.hypot(w[0], w[1]);
-        const d = [w[0] / len, w[1] / len];
+        // The optimum of a Tchebycheff subproblem lies on this ray, where w₁(f₁ − z*₁) = w₂(f₂ − z*₂).
+        const inverse = w.map((v) => 1 / (v === 0 ? 1e-4 : v));
+        const len = Math.hypot(inverse[0], inverse[1]);
+        const d = [inverse[0] / len, inverse[1] / len];
         const cls = j === k ? "vf-line-2" : pool && pool.includes(j) ? "vf-line-1" : "vf-line-thin";
         fPlot.line(fPlot.layers.mid, [z, [z[0] + 3 * d[0], z[1] + 3 * d[1]]], cls);
         const toRight = d[0] > 1e-9 ? (fPlot.xd[1] - z[0]) / d[0] : Infinity;
@@ -7012,7 +7013,7 @@
         ideal(z, false);
         population(list, null);
         headers = ["Subproblem", "w", step === 0 ? "B(k)" : "Solution", "x₁", "x₂", "f₁", "f₂", "g(xᵏ)"];
-        rows = list.map((p, k) => [String(k), vec(g.W[k], 1), step === 0 ? set(g.B[k]) : name(p), fmt(p.x[0], 2), fmt(p.x[1], 2), fmt(p.f[0], 2), fmt(p.f[1], 2), fmt(pbi(p.f, k, z), 3)]);
+        rows = list.map((p, k) => [String(k), vec(g.W[k], 1), step === 0 ? set(g.B[k]) : name(p), fmt(p.x[0], 2), fmt(p.x[1], 2), fmt(p.f[0], 2), fmt(p.f[1], 2), fmt(tch(p.f, k, z), 3)]);
         numeric = [true, false, false, true, true, true, true, true];
       } else {
         const st = g.steps[step - 1];
@@ -7051,7 +7052,7 @@
     }
     function describe(step) {
       if (step === 0) {
-        return `Six subproblems, one per weight vector wᵏ = (k/5, 1 − k/5), each holding one random solution of the loop figure's problem (f₁ = x₁, f₂ = g·(1 − √(x₁/g)), g = 1 + x₂). The table lists the neighbourhoods B(k) of T = 3 vectors. The ideal point z* = ${vec(g.z0)} is the minimum of the population, and PBI (θ = 5), VAMOS' default aggregation, measures each solution along the ray of its weight vector from z*. The generation visits the subproblems in the random order ${g.order.join(", ")}.`;
+        return `Six subproblems, one per weight vector wᵏ = (k/5, 1 − k/5), each holding one random solution of the loop figure's problem (f₁ = x₁, f₂ = g·(1 − √(x₁/g)), g = 1 + x₂). The table lists the neighbourhoods B(k) of T = 3 vectors. The ideal point z* = ${vec(g.z0)} is the minimum of the population, and Tchebycheff, VAMOS' default aggregation, takes the larger of the two weighted distances to z*: the solution wanted by subproblem k lies on its ray, along (1/w₁, 1/w₂). The generation visits the subproblems in the random order ${g.order.join(", ")}.`;
       }
       if (step === titles.length - 1) {
         const groups = [...holders(g.final)].filter(([p]) => p.id > N);
