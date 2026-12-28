@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from .moead_kernels import MOEADSteadyStateKernels
     from .paes_kernels import PAESKernels
     from .pesa2_kernels import PESA2Kernels
-    from .settlement import SingleObjectiveKernels
+    from .single_objective_kernels import SingleObjectiveKernels
 
 FloatArray: TypeAlias = NDArray[np.float64]
 RealArray: TypeAlias = NDArray[np.floating[Any]]
