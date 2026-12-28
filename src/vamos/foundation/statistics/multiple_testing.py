@@ -45,7 +45,7 @@ def benjamini_hochberg(p_values: ArrayLike) -> NDArray[np.float64]:
     return result
 
 
-def adjust(p_values: ArrayLike, correction: Correction) -> NDArray[np.float64]:
+def adjust_p_values(p_values: ArrayLike, correction: Correction) -> NDArray[np.float64]:
     """Adjust ``p_values`` with ``"holm"``, ``"bh"`` (Benjamini-Hochberg) or ``"none"``."""
     if correction == "holm":
         return holm(p_values)
@@ -63,4 +63,4 @@ def _ordered(p_values: ArrayLike) -> tuple[NDArray[np.float64], NDArray[np.intp]
     return p, valid[np.argsort(p[valid], kind="stable")]
 
 
-__all__ = ["Correction", "adjust", "benjamini_hochberg", "holm"]
+__all__ = ["Correction", "adjust_p_values", "benjamini_hochberg", "holm"]

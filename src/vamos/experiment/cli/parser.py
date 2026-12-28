@@ -5,11 +5,12 @@ CLI argument parsing and validation helpers.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 from collections.abc import Mapping, Sequence
 from typing import Any, cast
 
 from vamos.engine.config.spec import ProblemOverrides, allowed_override_keys, validate_experiment_spec
-from vamos.foundation.core.experiment_config import ExperimentConfig
+from vamos.experiment.experiment_config import ExperimentConfig
 
 from .args import build_parser, build_pre_parser
 from .args_algorithms import _as_block
@@ -21,6 +22,11 @@ from .validation import finalize_args
 # Algorithms whose ``defaults.<name>`` block sets command-line options, and their operator sub-blocks.
 _OPTION_BLOCKS = ("nsgaii", "moead", "smsemoa", "nsgaiii", "agemoea", "rvea")
 _OPERATOR_BLOCKS = ("crossover", "mutation")
+
+
+def config_file_keys(parser: argparse.ArgumentParser) -> set[str]:
+    """The keys that a config file accepts in ``defaults`` and in a problem block."""
+    return allowed_override_keys(parser_spec_keys(parser) | {field.name for field in dataclasses.fields(ExperimentConfig)})
 
 
 def _config_key_path(dest: str, spec_keys: set[str]) -> tuple[str, ...] | None:
@@ -174,9 +180,7 @@ def parse_args(default_config: ExperimentConfig, argv: Sequence[str] | None = No
     )
     if pre_args.config:
         try:
-            spec_keys = parser_spec_keys(parser)
-            allowed_keys = allowed_override_keys(spec_keys)
-            validate_experiment_spec(spec_defaults.spec, allowed_overrides=allowed_keys)
+            validate_experiment_spec(spec_defaults.spec, allowed_overrides=config_file_keys(parser))
         except Exception as exc:
             pre_parser.error(str(exc))
     args = parser.parse_args(remaining)
@@ -189,9 +193,8 @@ def parse_args(default_config: ExperimentConfig, argv: Sequence[str] | None = No
         parser,
         args,
         spec_defaults=spec_defaults,
-        config_path=getattr(pre_args, "config", None),
         given=_given_options(parser, remaining),
     )
 
 
-__all__ = ["parse_args", "collect_nsgaii_variation_args", "_collect_generic_variation"]
+__all__ = ["config_file_keys", "parse_args", "collect_nsgaii_variation_args", "_collect_generic_variation"]

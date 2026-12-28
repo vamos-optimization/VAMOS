@@ -194,6 +194,15 @@ payload, and the command that ran the study then exits 8; cancelling a study
 that nothing runs exits 8 at once. See
 [Worker processes and cancellation](studies.md#worker-processes-and-cancellation).
 
+**Development after 1.6.0:** `vamos study split CONFIG --parts N --output DIR
+[--json]` makes a study in N parts that run apart, such as the jobs of a cluster
+array, and `vamos study merge PART_DIR... --output STUDY_DIR [--json]` joins the
+finished parts in one study. Both are experimental. `merge` publishes nothing and
+exits 4 when a part belongs to another study or a task is repeated, missing or
+unfinished, and exits 7 when the parts ran in different environments. See
+[Split a study into parts](studies.md#split-a-study-into-parts), with an example for
+Slurm.
+
 **VAMOS 1.3.0:** a Ctrl+C that arrives while the study writes a
 journal event and the checkpoints that record it takes effect once those writes
 finish, so the cancelled study always loads. Before, a Ctrl+C right after

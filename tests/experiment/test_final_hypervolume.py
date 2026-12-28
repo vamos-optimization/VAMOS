@@ -55,7 +55,7 @@ def _stored_fronts(tmp_path) -> dict[str, np.ndarray]:
 
 
 def _approximation(front: np.ndarray, fronts: list[np.ndarray]) -> float:
-    from vamos.foundation.core.hv_stop import compute_hv_reference
+    from vamos.foundation.quality_indicators.reference_points import compute_hv_reference
     from vamos.indicators import HVApproxIndicator
 
     return HVApproxIndicator(reference_point=compute_hv_reference(fronts)).compute(front, samples=100_000).value
@@ -93,8 +93,8 @@ def test_a_table_never_mixes_exact_and_approximate_values(monkeypatch, caplog, t
 @pytest.mark.parametrize("algorithm", ["nsgaii", "spea2", "moead"])
 def test_the_hypervolume_counts_the_feasible_front_of_a_population(monkeypatch, caplog, tmp_path, algorithm):
     """The runs return their population, whose infeasible rows would inflate the value and its reference point."""
-    from vamos.foundation.core.hv_stop import compute_hv_reference
     from vamos.foundation.quality_indicators.hypervolume import hypervolume
+    from vamos.foundation.quality_indicators.reference_points import compute_hv_reference
 
     argv = ["vamos", "--problem", "srinivas", "--algorithm", algorithm, "--engine", "numpy", "--seed", "1", "--population-size", "20"]
     monkeypatch.setattr("sys.argv", [*argv, "--max-evaluations", "40", "--output-root", str(tmp_path / "results")])

@@ -16,9 +16,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from vamos.foundation.core.hv_stop import build_hv_stop_config, near_nadir_reference
+from vamos.experiment.hv_stop import build_hv_stop_config
 from vamos.foundation.problem.resolver import resolve_reference_front_path
 from vamos.foundation.quality_indicators.hypervolume import hypervolume
+from vamos.foundation.quality_indicators.reference_points import near_nadir_reference
 
 # The problems and objective counts with a jMetal front, and the jMetal file of each.
 JMETAL = {

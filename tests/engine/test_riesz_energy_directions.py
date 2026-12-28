@@ -291,13 +291,13 @@ def test_runs_with_riesz_vectors_verify_and_replay_exactly(algorithm: str, tmp_p
 
 
 def test_the_command_line_builders_read_the_method() -> None:
-    from vamos.engine.algorithm.factory import build_algorithm
-    from vamos.foundation.core.experiment_config import ExperimentConfig
+    from vamos.experiment.experiment_config import ExperimentConfig
+    from vamos.experiment.run_configuration import run_configuration
 
     problem = DTLZ2Problem(n_var=12, n_obj=3)
     config = ExperimentConfig(population_size=100)
     for algorithm, field in (("moead", "weight_vectors"), ("nsgaiii", "reference_directions"), ("rvea", "reference_vectors")):
-        _, resolved = build_algorithm(algorithm, "numpy", problem, config, variations={algorithm: {field: dict(ENERGY)}})
+        resolved = run_configuration(algorithm, problem, config, block={field: dict(ENERGY)})
         assert getattr(resolved, field)["method"] == "riesz_energy" and getattr(resolved, field)["seed"] == 1
 
 

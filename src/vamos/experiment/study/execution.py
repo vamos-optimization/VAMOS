@@ -10,13 +10,14 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, cast
 
+from vamos.experiment.algorithm_run import RunRequest
 from vamos.experiment.artifacts.models import LoadLimits, deep_freeze
 from vamos.experiment.artifacts.reconstruction import (
     ReconstructedRun,
     instantiate_reconstructed_problem,
     reconstruct_resolved_run,
 )
-from vamos.experiment.optimize import _OptimizeConfig, _run_config
+from vamos.experiment.optimize import _run_config
 
 from .cancellation import cancel_snapshot
 from .commits import (
@@ -380,7 +381,7 @@ def _execute_and_commit(
 def _execute_optimization(reconstructed: ReconstructedRun, *, root: Path) -> Any:
     problem = instantiate_reconstructed_problem(reconstructed, root=root)
     return _run_config(
-        _OptimizeConfig(
+        RunRequest(
             problem=problem,
             algorithm=reconstructed.algorithm,
             algorithm_config=reconstructed.algorithm_config,

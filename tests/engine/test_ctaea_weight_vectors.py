@@ -473,15 +473,16 @@ def test_a_study_rejects_invalid_weight_vectors_when_it_is_planned() -> None:
 
 
 def test_the_command_line_builder_reads_and_binds_the_option() -> None:
-    from vamos.engine.algorithm.factory import build_algorithm
-    from vamos.foundation.core.experiment_config import ExperimentConfig
+    from vamos.experiment.algorithm_run import RunRequest, prepare_run
+    from vamos.experiment.experiment_config import ExperimentConfig
+    from vamos.experiment.run_configuration import run_configuration
 
     problem = _LinearC1DTLZ1(3, 7)
     file = str(weight_path("W3D_100.dat"))
-    variations = {"ctaea": {"weight_vectors": {"path": str(weight_path("W3D_100.dat").parent)}}}
+    block = {"weight_vectors": {"path": str(weight_path("W3D_100.dat").parent)}}
 
-    algorithm, resolved = build_algorithm("ctaea", "numpy", problem, ExperimentConfig(population_size=100), variations=variations)
-    result = algorithm.run(problem, termination=("max_evaluations", 200), seed=1)
+    resolved = run_configuration("ctaea", problem, ExperimentConfig(population_size=100), block=block)
+    result = prepare_run(RunRequest(problem, "ctaea", resolved, ("max_evaluations", 200), seed=1)).execute().payload
 
     assert isinstance(resolved, CTAEAConfig)
     assert resolved.weight_vectors == {"path": file, "sha256": vector_digest(read_weight_vectors(file, 3))}

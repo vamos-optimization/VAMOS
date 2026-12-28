@@ -173,7 +173,7 @@ def test_the_default_configuration_is_unchanged_by_the_explicit_defaults(engine:
     explicit = dict(plain)
     explicit["subproblem_order"] = "random_permutation"
     explicit["crossover"] = ("de", {**plain["crossover"][1], "scheme": "rand_1_bin"})  # type: ignore[index]
-    explicit["aggregation"] = ("pbi", {"theta": 5.0, "normalize": False})
+    explicit["aggregation"] = ("tchebycheff", {"normalize": False})
     problem = ZDT1Problem(n_var=8)
     expected = MOEAD(plain, kernel=kernel).run(problem, termination=("max_evaluations", 1203), seed=3)
     actual = MOEAD(explicit, kernel=kernel).run(problem, termination=("max_evaluations", 1203), seed=3)

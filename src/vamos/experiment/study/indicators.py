@@ -12,7 +12,7 @@ The policy, recorded in the plan:
   name, SHA-256 and number of points. A problem without one, or whose options (``problem_kwargs``) may
   change its front, gets no indicator, with the reason ``NO_REFERENCE_FRONT`` or ``PROBLEM_OPTIONS``.
 - **Hypervolume reference point.** The nadir of the reference front plus 10% of its range in each
-  objective (:func:`~vamos.foundation.core.hv_stop.near_nadir_reference`), the point that the command
+  objective (:func:`~vamos.foundation.quality_indicators.reference_points.near_nadir_reference`), the point that the command
   line's hypervolume termination (``--hv-threshold``, which sets ``hv_reached``) and ``vamos profile``
   derive from the reference front. Solutions that do not dominate it add no volume, and a run without
   feasible solutions has hypervolume 0.
@@ -106,8 +106,8 @@ def resolve_indicator_policy(spec: StudySpec, tasks: Sequence[PlanTask]) -> Mapp
 
 
 def _problem_policy(problem: str, resolved: Mapping[str, Any], source: str) -> dict[str, Any]:
-    from vamos.foundation.core.hv_stop import near_nadir_reference
     from vamos.foundation.problem.resolver import resolve_reference_front_path
+    from vamos.foundation.quality_indicators.reference_points import near_nadir_reference
 
     component = cast(Mapping[str, Any], resolved["problem"])
     config = cast(Mapping[str, Any], component["config"])

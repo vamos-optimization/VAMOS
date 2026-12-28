@@ -12,7 +12,7 @@ from vamos.experiment.study.loading import load_study_projection
 from vamos.experiment.study.projection import project_study
 from vamos.experiment.study.recovery import first_run_of_another_environment
 from vamos.experiment.study.report_models import StudyReport
-from vamos.study_artifacts import create_study, load_study, plan_study
+from vamos.study_artifacts import create_study, load_study, merge_study, plan_study
 
 from .study_command_result import (
     COMMAND_DOCUMENT_TYPE,
@@ -22,6 +22,7 @@ from .study_command_result import (
     map_exit_code,
 )
 from .study_spec_io import load_study_spec
+from .study_split_command import split_result
 from .study_summary_output import SummaryFormat, write_summary
 
 SINGLE_OWNER_WARNING = "One process owns a study at a time: run, resume, and retry from another process are refused while it runs."
@@ -38,6 +39,8 @@ class StudyCommandRequest:
     failed_only: bool = True
     summary_format: SummaryFormat = "json"
     workers: int | None = None
+    parts: int = 1
+    part_dirs: tuple[Path, ...] = ()
 
 
 def execute_study_command(request: StudyCommandRequest) -> StudyCommandResult:
@@ -89,6 +92,15 @@ def _create(request: StudyCommandRequest) -> StudyCommandResult:
     study = create_study(load_study_spec(config), output=output)
     report = replace(study.inspect(), changed=True)
     return _report_result("create", report, execution_began=False, root=study.root, warnings=(SINGLE_OWNER_WARNING,))
+
+
+def _split(request: StudyCommandRequest) -> StudyCommandResult:
+    return split_result(_required(request.config, "config"), _required(request.output, "output"), request.parts)
+
+
+def _merge(request: StudyCommandRequest) -> StudyCommandResult:
+    study = merge_study(request.part_dirs, output=_required(request.output, "output"))
+    return _report_result("merge", replace(study.inspect(), changed=True), execution_began=False, root=study.root)
 
 
 def _run(request: StudyCommandRequest) -> StudyCommandResult:
@@ -241,7 +253,7 @@ def _error_result(operation: Operation, error: StudyError) -> StudyCommandResult
 def _interrupted_result(operation: Operation) -> StudyCommandResult:
     # A cancellation that execution confirms comes back as a cancelled report, never here, so this result
     # does not know whether the study changed: it points to the journal instead of claiming an outcome.
-    mutating = operation in {"create", "run", "resume", "retry", "cancel"}
+    mutating = operation in {"create", "run", "resume", "retry", "cancel", "split", "merge"}
     action = (
         "The command was interrupted before it reported an outcome. Inspect the study: its journal holds the current state."
         if mutating
@@ -313,6 +325,8 @@ _COMMANDS = {
     "retry": _retry,
     "cancel": _cancel,
     "summarize": _summarize,
+    "split": _split,
+    "merge": _merge,
 }
 
 

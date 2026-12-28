@@ -41,7 +41,6 @@ from vamos.engine.algorithm.config import (
 from vamos.engine.algorithm.config.base import _SerializableConfig
 from vamos.engine.hooks.config_parse import check_hook_archive_field, check_hook_reference_point
 from vamos.engine.hooks.hv_convergence import HVConvergenceConfig, check_hv_convergence_field, coerce_hv_convergence_field
-from vamos.foundation.core.experiment_config import ExperimentConfig
 from vamos.foundation.problem.registry import available_problem_names
 
 SpecBlock = dict[str, object]
@@ -116,10 +115,9 @@ def allowed_override_keys(extra_keys: Iterable[str] | None = None) -> set[str]:
     """
     Build the allowed override keys for defaults/problem blocks.
 
-    Pass CLI-derived keys (argument spec keys) via `extra_keys`.
+    `extra_keys` are those of the command line: its options and the fields of its run configuration.
     """
     keys = set(extra_keys or [])
-    keys.update(_dataclass_field_names(ExperimentConfig))
     keys.update(_ALGORITHM_BLOCKS.keys())
     keys.update({"stopping", "archive"})
     return keys

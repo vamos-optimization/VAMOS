@@ -313,6 +313,9 @@ heartbeat, worker, or cross-process cancellation, and there is no migration.
 **VAMOS 1.6.0:** Goal 6 adds the study lock, task leases, heartbeats,
 fencing, worker processes, and cross-process cancellation; see §15.1 and §27
 of the [StudyManifest v1 contract](study_manifest_contract.md).
+**Development after 1.6.0:** `split_study` (`splitting.py`) divides a plan into
+studies that run apart, and `merge_study` (`merging.py`) joins them, without
+changing the format, the execution service or the single owner; see §28.
 The CLI can write an explicit derived JSON/CSV summary atomically, but summary
 files never become canonical state and existing destinations always collide.
 Calling `run()` on `running`, `paused`, `completed`,
@@ -353,6 +356,8 @@ path: src/vamos/experiment/study/projection.py
 path: src/vamos/experiment/study/report_models.py
 path: src/vamos/experiment/study/execution.py
 path: src/vamos/experiment/study/failure_policy.py
+path: src/vamos/experiment/study/splitting.py
+path: src/vamos/experiment/study/merging.py
 path: src/vamos/experiment/study/cancellation.py
 path: src/vamos/experiment/study/journal.py
 path: src/vamos/experiment/study/journal_loading.py
@@ -367,12 +372,16 @@ symbol: vamos.study_artifacts:StudySpec
 symbol: vamos.study_artifacts:create_study
 symbol: vamos.study_artifacts:load_study
 symbol: vamos.study_artifacts:plan_study
+symbol: vamos.study_artifacts:split_study
+symbol: vamos.study_artifacts:merge_study
 cli: vamos study plan --help
 cli: vamos study create --help
 cli: vamos study run --help
 cli: vamos study inspect --help
 cli: vamos study resume --help
 cli: vamos study retry --help
+cli: vamos study split --help
+cli: vamos study merge --help
 cli: vamos study summarize --help
 symbol: vamos.experiment.study.models:Study.run
 symbol: vamos.experiment.study.models:Study.inspect

@@ -16,10 +16,10 @@ import numpy as np
 from vamos.experiment.runtime.catalog import EXPERIMENT_BACKENDS
 from vamos.experiment.unified import optimize
 from vamos.foundation.constraints.utils import is_feasible
-from vamos.foundation.core.hv_stop import near_nadir_reference
 from vamos.foundation.problem.registry import make_problem_selection
 from vamos.foundation.problem.resolver import resolve_reference_front_path
 from vamos.foundation.quality_indicators.hypervolume import hypervolume
+from vamos.foundation.quality_indicators.reference_points import near_nadir_reference
 
 # Engines ``vamos profile`` accepts: the kernel backends and the automatic choice, as in ``vamos --engine``.
 PROFILE_ENGINES = (*EXPERIMENT_BACKENDS, "auto")

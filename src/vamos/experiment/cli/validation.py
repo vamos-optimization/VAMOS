@@ -123,7 +123,6 @@ def finalize_args(
     args: argparse.Namespace,
     *,
     spec_defaults: SpecDefaults,
-    config_path: str | None,
     given: Collection[str] = (),
 ) -> argparse.Namespace:
     """Normalize and validate parsed CLI arguments.
@@ -131,7 +130,6 @@ def finalize_args(
     ``given`` holds the destinations of the options present on the command line; the others took
     their value from the config file or from their default.
     """
-    args.config_path = config_path
     args.config_spec = spec_defaults.spec
     args.problem_overrides = spec_defaults.problem_overrides
     args.experiment_defaults = spec_defaults.experiment_defaults

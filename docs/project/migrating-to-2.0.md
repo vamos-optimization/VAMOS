@@ -8,6 +8,13 @@ Runs and studies saved by any 1.x release keep loading. `load_run`, `verify_run`
 `vamos results inspect`, `vamos results verify` and `vamos study inspect` read them as before. Repeating a run
 exactly, or resuming a study, still needs the VAMOS version that made it.
 
+Check these two first, because they reach what other people run:
+
+- **VAMOS 1.x cannot open a run with one objective that the command line of VAMOS 2.0 saved.** Such a run holds its best
+  solution too ([The command line](#the-command-line)). Whoever reads those runs needs VAMOS 2.0.
+- **An algorithm plugin whose builder rejects unknown keys stops working with `optimize`** when the caller gives no
+  configuration: the builder receives two more, `offspring_size` and `encoding` ([Algorithm plugins](#algorithm-plugins)).
+
 ## Configuration fields without effect
 
 These fields never changed a run, and VAMOS 1.3.0 to 1.6.0 warned about them. Delete them: the runs stay the
@@ -78,6 +85,11 @@ command line and `optimize` now share [one table](../reference/algorithms.md#the
 
   For binary variables, write `crossover: {method: hux, prob: 0.9}`. An operator of a config file that names the
   default one keeps the default parameters it leaves out, so `mutation: polynomial` on integers has `min_step` 1.
+- **MOEA/D** is MOEA/D-DE as jMetal configures it: its aggregation is Tchebycheff, and no longer PBI with `theta=5`, for
+  every encoding. For the earlier search, keep that aggregation:
+  `dataclasses.replace(MOEADConfig.default(...), aggregation=("pbi", {"theta": 5.0}))`, `--moead-aggregation pbi`, or
+  `aggregation: {method: pbi, theta: 5.0}` in the `moead` block of a config file. `variant=None` is an error: leave the
+  argument out. The default of the MOEA/D tuning spaces is `tchebycheff` too.
 - An algorithm class of AGE-MOEA, CCMO, CMOEA-MS, C-TAEA, PAES or RVEA built from a mapping without operators, such as
   `{"pop_size": 100}`, takes them from the same table. It ran those of the command line.
 
@@ -92,3 +104,18 @@ command line and `optimize` now share [one table](../reference/algorithms.md#the
   population, infeasible solutions included.
 - **One objective:** AGE-MOEA, C-TAEA, NSGA-III, RVEA and SMS-EMOA stop with an error, as with `optimize`. Use an
   algorithm for one objective, such as `de`, `cmaes` or `ga`, or one that takes any number, such as `nsgaii`.
+- **One objective, the best solution:** a run saves the best solution that it evaluated, its `incumbent`, as `optimize`
+  does. VAMOS 1.x cannot load the results of such a run.
+- **An external archive with `ref_dirs` pruning:** the artifact records the seed of its reference directions, which VAMOS
+  derives from the seed of the run. The archive is the same.
+- **Permutations:** an algorithm of an installed plugin runs permutation problems, as with `optimize`. The command line
+  rejected it.
+
+## Algorithm plugins
+
+`optimize` and the command line run an algorithm along one path, so the builder of a plugin receives the same mapping
+from both when the caller gives no configuration: `pop_size`, `offspring_size`, `n_var`, `n_obj` and `encoding`.
+`optimize` left out `offspring_size` and `encoding`. A builder that rejects unknown keys must accept these two.
+
+A problem whose `encoding` is `mixed` stops with a `ConfigurationError` when its `mixed_spec` is missing or incomplete,
+before the run starts. `optimize` stopped with the `ValueError` or the `KeyError` of an operator.

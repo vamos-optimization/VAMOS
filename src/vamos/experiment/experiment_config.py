@@ -3,8 +3,6 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 
-HV_REFERENCE_OFFSET = 0.1
-
 
 @dataclass
 class ExperimentConfig:

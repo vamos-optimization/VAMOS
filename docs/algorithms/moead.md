@@ -40,7 +40,7 @@ python examples/journeys/moead_zdt1.py
 
 ![MOEA/D returned objective vectors on ZDT1, with the analytical Pareto front shown as a dashed curve. Both objectives are minimized.](../assets/algorithms/moead-zdt1.svg)
 
-*Actual run: VAMOS 1.0.0, NumPy, seed 42, 100 subproblems, 10,000 evaluations. The dashed curve is analytical, not another run.*
+*Actual run: the development version after VAMOS 1.6.0, NumPy, seed 42, 100 subproblems, 10,000 evaluations. The dashed curve is analytical, not another run.*
 
 Each row of `X` is a decision vector and the corresponding row of `F` gives its objectives. The default result mode selects non-dominated solutions from the final population, so the number returned need not equal 100. Inspect `result.data["population"]` for the whole final population. The visible gap to the dashed curve shows that this default configuration has not converged at the chosen budget: a non-dominated result can still be far from the true front. The figure intentionally shows that residual error instead of treating budget completion as a quality guarantee.
 
@@ -57,7 +57,9 @@ Existing files are refused. For a fast execution check, use `--pop-size 20 --max
 
 ## What the configuration means
 
-The default real-coded configuration uses differential evolution (`cr=1.0`, `f=0.5`), polynomial mutation (`eta=20`, probability `1/n_var`), PBI aggregation (`theta=5`), neighbour size 20, neighbourhood selection probability 0.9 and replacement limit 2. These are VAMOS configuration choices, not a claim that every MOEA/D variant uses them.
+The default real-coded configuration is MOEA/D-DE [2] as jMetal configures it: differential evolution (`cr=1.0`, `f=0.5`), polynomial mutation (`eta=20`, probability `1/n_var`), Tchebycheff aggregation, neighbour size 20, neighbourhood selection probability 0.9 and replacement limit 2. Not every MOEA/D variant uses them.
+
+**Development after 1.6.0:** MOEA/D-DE is the default, with `optimize`, on the command line and in the tuning spaces. VAMOS 1.x combined the same operators with PBI aggregation (`theta=5`), its own choice, for every encoding. To repeat those runs, keep that aggregation: `dataclasses.replace(MOEADConfig.default(...), aggregation=("pbi", {"theta": 5.0}))`, `--moead-aggregation pbi` on the command line, or `aggregation: {method: pbi, theta: 5.0}` in the algorithm's block of a configuration file.
 
 **VAMOS 1.3.0:** `MOEADConfig.default(variant=...)` gives jMetal's two default configurations, which are also Evolver's:
 
@@ -66,7 +68,7 @@ The default real-coded configuration uses differential evolution (`cr=1.0`, `f=0
 | `"de"`, MOEA/D-DE [2] | `MOEADDEBuilder` | `MOEADDEDefault` | DE rand/1/bin, `cr=1.0`, `f=0.5` | Tchebycheff |
 | `"sbx"` | `MOEADBuilder` | `MOEADDoubleDefault` | SBX, `prob=0.9`, `eta=20` | PBI, `theta=5` |
 
-Both add polynomial mutation with probability `1/n_var` (Evolver's factor 1.0) and `eta=20`, and use the same neighbourhood and replacement settings as the default above. With a discrete or mixed `encoding`, the crossover and mutation come from the encoding's defaults and the aggregation from the variant. Without `variant`, the default above stays: it differs from MOEA/D-DE only in its PBI aggregation. VAMOS 2.0 will make `"de"` the default.
+Both add polynomial mutation with probability `1/n_var` (Evolver's factor 1.0) and `eta=20`, and use the neighbourhood and replacement settings above. With a discrete or mixed `encoding`, the crossover and mutation come from the encoding's defaults and the aggregation from the variant. Without `variant`, the configuration is that of `"de"`.
 
 | Decision | Consequence |
 | --- | --- |
@@ -82,7 +84,7 @@ For two objectives, `MOEADConfig.default(pop_size=100, n_obj=2, ...)` requests 9
 **VAMOS 1.2.0:**
 - **Replacement order:** a new solution tries its neighbours in random order, as MOEA/D-DE and jMetal do; VAMOS 1.1.0 always tried them from the nearest weight vector, the subproblem itself first. The results of every MOEA/D run change. Equidistant weight vectors join a neighbourhood in index order, so runs with the same seed give the same results on every platform; the order used to depend on NumPy's platform-specific sort.
 - **Packaged weights:** with three or more objectives and a `pop_size` that no complete lattice matches, `MOEADConfig.default(pop_size=...)` and `optimize` use the weight file VAMOS packages for that size, as jMetal does (for example `W3D_100.dat`, so 100 individuals with three objectives work). In VAMOS 1.1.0 this failed with a lattice-size error.
-- **Defaults:** the default DE crossover with PBI aggregation is a VAMOS choice; `aggregation("tchebycheff")` with the other defaults reproduces jMetal's MOEA/D-DE.
+- **Defaults:** the default DE crossover with PBI aggregation was a choice of VAMOS 1.x; `aggregation("tchebycheff")` with the other defaults reproduces jMetal's MOEA/D-DE.
 
 **VAMOS 1.5.0:** four objectives and 100 individuals run the packaged `W4D_100.dat`, which held its vectors twice and was skipped, so VAMOS 1.4.0 ran 84 individuals for any population from 100 to 119. Every packaged weight file now loads, also from the command line, and weight files may separate their components by whitespace or commas; see the [configuration reference](../reference/api/algorithms/moead.md).
 

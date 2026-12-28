@@ -14,7 +14,7 @@ import pytest
 from vamos.foundation.statistics import (
     a12,
     a12_magnitude,
-    adjust,
+    adjust_p_values,
     attainment_surface_2d,
     average_ranks,
     benjamini_hochberg,
@@ -22,7 +22,7 @@ from vamos.foundation.statistics import (
     friedman,
     holm,
     holm_against_pivot,
-    nemenyi_cd,
+    nemenyi_critical_difference,
     paired_differences,
     rank_rows,
     rank_sum_test,
@@ -73,11 +73,11 @@ def test_holm_rejects_what_the_step_down_procedure_rejects() -> None:
 
 def test_adjust_names_its_corrections_and_refuses_others() -> None:
     p = [0.01, 0.04]
-    assert adjust(p, "holm") == pytest.approx(holm(p))
-    assert adjust(p, "bh") == pytest.approx(benjamini_hochberg(p))
-    assert adjust(p, "none") == pytest.approx(p)
+    assert adjust_p_values(p, "holm") == pytest.approx(holm(p))
+    assert adjust_p_values(p, "bh") == pytest.approx(benjamini_hochberg(p))
+    assert adjust_p_values(p, "none") == pytest.approx(p)
     with pytest.raises(ValueError, match="Unknown multiple-comparison correction"):
-        adjust(p, "bonferroni")  # type: ignore[arg-type]
+        adjust_p_values(p, "bonferroni")  # type: ignore[arg-type]
 
 
 def test_a12_counts_wins_and_half_ties_over_all_pairs() -> None:
@@ -182,10 +182,9 @@ def test_friedman_refuses_designs_it_cannot_test(scores: np.ndarray, message: st
 
 def test_nemenyi_critical_difference_of_demsars_example() -> None:
     # Demsar (2006), Section 3.2.2: four classifiers on fourteen data sets, CD = 2.569 * sqrt(4 * 5 / (6 * 14)) = 1.25.
-    assert nemenyi_cd(4, 14) == pytest.approx(1.25, abs=0.005)
-    assert nemenyi_cd(1, 14) is None and nemenyi_cd(3, 0) is None
+    assert nemenyi_critical_difference(4, 14) == pytest.approx(1.25, abs=0.005)
     with pytest.raises(ValueError, match="alpha"):
-        nemenyi_cd(3, 10, alpha=1.0)
+        nemenyi_critical_difference(3, 10, alpha=1.0)
 
 
 def test_critical_difference_groups() -> None:

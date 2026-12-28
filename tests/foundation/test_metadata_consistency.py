@@ -1,8 +1,8 @@
 from pathlib import Path
 
 import vamos
+from vamos.experiment.experiment_config import ExperimentConfig
 from vamos.experiment.runner import run_single
-from vamos.foundation.core.experiment_config import ExperimentConfig
 from vamos.foundation.problem.registry import make_problem_selection
 
 

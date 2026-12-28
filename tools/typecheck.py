@@ -80,6 +80,7 @@ STABLE_API_PATHS = (
     "src/vamos/parameter_spaces.py",
     "src/vamos/problems.py",
     "src/vamos/run_artifacts.py",
+    "src/vamos/statistics.py",
     "src/vamos/study_artifacts.py",
 )
 STABLE_MYPY_ARGS = (

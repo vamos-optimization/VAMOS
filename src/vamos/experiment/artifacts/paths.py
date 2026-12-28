@@ -88,6 +88,13 @@ def windows_rejects_length(directory: str | Path, length: int) -> bool:
     return False
 
 
+def windows_extended_path(path: Path) -> Path:
+    r"""On Windows, the absolute ``path`` with the ``\\?\`` prefix, for a private directory whose files have longer paths
+    than the published ones; elsewhere, ``path``."""
+    text = os.path.abspath(path)
+    return Path(_extended_length_path(text)) if _WINDOWS and not text.startswith("\\\\?\\") else path
+
+
 def _readable(text: str) -> bool:
     """Whether ``text`` exists and, for a directory, can be listed, which takes two characters more."""
     try:
@@ -233,6 +240,7 @@ __all__ = [
     "WINDOWS_LONG_PATH_ACTION",
     "confined_artifact_path",
     "validate_relative_artifact_path",
+    "windows_extended_path",
     "windows_hidden_path",
     "windows_path_length_error",
     "windows_rejects_length",

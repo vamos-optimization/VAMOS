@@ -61,6 +61,9 @@ are stable facades too, and `vamos`, `vamos.api`, `vamos.algorithms` and
 `vamos.problems` gain stable names; see
 [Indicators, vectors, live callbacks and parameter spaces](#indicators-vectors-live-callbacks-and-parameter-spaces).
 
+**Development after 1.6.0:** `vamos.statistics` is a stable facade too; see
+[Statistics](#statistics).
+
 ### Core optimization
 
 The stable core consists of:
@@ -175,6 +178,12 @@ files, the lock and lease timings, and the point at which a running task is
 cancelled) are experimental, so a minor release may change them; calls without
 `workers` keep the stable sequential behavior.
 
+**Development after 1.6.0:** `split_study` and `merge_study` in
+`vamos.study_artifacts`, the `vamos study split` and `vamos study merge`
+commands, and the `vamos.study_split` entry that they keep in the `metadata` of a
+part are experimental. The parts and the merged study are studies written in the
+stable 1.0.0 documents.
+
 ### Indicators, vectors, live callbacks and parameter spaces
 
 **VAMOS 1.6.0:** tools built on VAMOS, such as VAMOS-Studio,
@@ -229,6 +238,19 @@ used internal or experimental modules for these surfaces. They are stable now:
   `config_from_values` reject a configuration of another content.
   `config_from_values` reads only the space's own parameter names; the
   experimental tuning bridges also read earlier ones.
+
+### Statistics
+
+**Development after 1.6.0:** `vamos.statistics` has the functions that Studio,
+`vamos bench` and `vamos tune` use to compare algorithms: the tests
+`rank_sum_test`, `signed_rank_test` and `friedman`, the corrections `holm`,
+`benjamini_hochberg` and `adjust_p_values`, the effect size `a12` and its label
+`a12_magnitude`, the ranking functions `average_ranks` and
+`nemenyi_critical_difference`, and `attainment_surface_2d`. The stable contract
+is each function's arguments, what it returns and the method that
+[Statistical methods](../reference/statistics.md) gives for it. The rank tests
+compute with SciPy, so another SciPy version may change the last digits of a
+p-value. The tools that report these numbers stay experimental.
 
 ### Exceptions
 
@@ -341,7 +363,9 @@ The following remain experimental in VAMOS 1.6.0:
 cross-process cancellation are implemented and experimental, as described under
 [Canonical single-owner study lifecycle](#canonical-single-owner-study-lifecycle);
 several processes still cannot share one execution, and distributed study
-execution remains unsupported.
+execution remains unsupported. **Development after 1.6.0:**
+`vamos study split` divides a study into parts that run apart, each with one
+owner, instead of sharing one.
 
 **VAMOS 1.4.0:** the experimental `vamos.assist` package with the
 `vamos assist` command, Studio's Problem Builder, and the `openai`,

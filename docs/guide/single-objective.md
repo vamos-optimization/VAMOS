@@ -98,7 +98,7 @@ print(trace.evaluations_to(1.0))
 
 ## Limits
 
-- The incumbent comes from `vamos.optimize`. Driving an algorithm yourself with `ask` and `tell`, or running it from the command line, does not record it.
+- The incumbent comes from `vamos.optimize` and from the command line, which has neither the trace nor the criteria of this page. Driving an algorithm yourself with `ask` and `tell` does not record it.
 - Studies stop at an evaluation budget and do not keep traces.
 - The algorithms for one objective have no tuning space, so `vamos tune` does not take them, and Studio, which compares fronts, offers neither them nor problems with one objective.
 - VAMOS 1.6.0 and earlier cannot load the results of a saved single-objective run that has an incumbent. Runs with several objectives do not change.

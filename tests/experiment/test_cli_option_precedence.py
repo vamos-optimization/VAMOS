@@ -11,7 +11,7 @@ import pytest
 from vamos.experiment.cli.main import _build_runtime_config, _run_standard_cli
 from vamos.experiment.cli.orchestration import _effective_run
 from vamos.experiment.cli.parser import parse_args
-from vamos.foundation.core.experiment_config import ExperimentConfig
+from vamos.experiment.experiment_config import ExperimentConfig
 from vamos.foundation.problem.resolver import resolve_problem_selections
 
 SBX = {"method": "sbx", "prob": 0.7, "eta": 11.0}

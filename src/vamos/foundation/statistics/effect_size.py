@@ -36,6 +36,8 @@ def a12_magnitude(value: float) -> str:
 
     A12 at least 0.56 is small, 0.64 medium and 0.71 large, and the same below 0.5: 0.29 is large.
     """
+    if not 0.0 <= value <= 1.0:
+        raise ValueError(f"A12 is a probability, between 0 and 1; got {value}.")
     # Rounded so that a value on a threshold gets the same label on both sides: in floating point
     # 0.71 - 0.5 falls just short of 0.21 while 0.5 - 0.29 does not.
     distance = round(abs(value - 0.5), 12)

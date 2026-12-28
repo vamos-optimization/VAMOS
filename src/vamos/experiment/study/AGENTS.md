@@ -10,6 +10,7 @@ Inherits all repository-wide rules from `/AGENTS.md`. This file contains local d
 - `operations.py` owns one process's ownership of `run`, `resume`, or `retry`, in-process or with worker processes; `execution.py` owns durable task claims and executions for one participant, which claims ascending `task_id`; `plan_index` is presentation metadata. `scheduler.py` owns one participant's claims, heartbeats, and fenced commits; `workers.py` and `worker.py` own the worker pool and its processes; `coordination.py` and `leases.py` own the study lock, worker liveness, cancellation requests, and task leases. `failure_policy.py` owns persisted fail-fast/continue study outcomes, while `cancellation.py` owns durable cancellation, from this process or another one.
 - `journal.py` validates and replays immutable events; `checkpoint_projection.py` validates lagging checkpoints and builds the effective immutable view without writes.
 - `commits.py`, `run_publication.py`, and `writing.py` own event/checkpoint commits, verified RunManifest linkage, task-failure publication, and atomic file primitives. `reconciliation.py` owns evidence-driven recovery writes; `recovery.py` owns resume/retry selection and operation orchestration.
+- `splitting.py` divides one resolved plan into studies that run apart, and `merging.py` joins finished parts in the study of that plan (contract §28). Parts and merged studies use the canonical documents; do not add a second format or let two processes share a part.
 - A study summary may reference or aggregate verified RunManifest metadata but must not load or create a second copy of canonical per-run arrays or specifications. `Study.summarize()` is in-memory only; later output renderers must consume this same projection.
 - RunManifest remains the sole authority for resolved per-run truth, environment, provenance, arrays, replayability, and outcome. Study attempts retain only bounded root-relative manifest references.
 - Resume and explicit bounded retry reconcile before claims and preserve every terminal attempt. Failure policy is fixed in the published spec. One process owns a study at a time through the study lock; its worker processes claim tasks under leases, and cancellation is a durable request that the owner and its workers honor cooperatively.
@@ -46,6 +47,8 @@ path: src/vamos/experiment/study/checkpoint_projection.py
 path: src/vamos/experiment/study/run_publication.py
 path: src/vamos/experiment/study/reconciliation.py
 path: src/vamos/experiment/study/recovery.py
+path: src/vamos/experiment/study/splitting.py
+path: src/vamos/experiment/study/merging.py
 path: tests/experiment/study_manifest
 path: tests/experiment/test_ablation_study_api.py
 path: tests/experiment/test_cli_ablation.py

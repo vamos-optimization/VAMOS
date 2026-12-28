@@ -327,11 +327,11 @@ published results or with another framework.
 - **SMS-EMOA contributions** are exact, with no Monte Carlo or HypE
   approximation, so each step's cost grows exponentially with the number of
   objectives. See [SMS-EMOA](../algorithms/smsemoa.md#interpret-the-result-and-its-limits).
-- **MOEA/D** defaults to differential evolution with PBI aggregation;
-  `aggregation("tchebycheff")` reproduces jMetal's MOEA/D-DE.
-  **VAMOS 1.3.0:** `MOEADConfig.default(variant="de")` gives MOEA/D-DE and
-  `variant="sbx"` jMetal's MOEA/D with SBX and PBI; VAMOS 2.0 will make
-  `"de"` the default. See [MOEA/D](../algorithms/moead.md#what-the-configuration-means).
+- **MOEA/D** defaults to MOEA/D-DE as jMetal configures it, differential
+  evolution with Tchebycheff aggregation, and
+  `MOEADConfig.default(variant="sbx")` gives jMetal's MOEA/D with SBX and PBI.
+  **Development after 1.6.0:** VAMOS 1.x paired MOEA/D-DE's operators with PBI
+  when no variant was named. See [MOEA/D](../algorithms/moead.md#what-the-configuration-means).
 - **RVEA's survival** follows pymoo: with two objectives the angle penalty
   uses M = 1, half of the published `M (t / t_max)^alpha theta / gamma`, the
   objectives are translated by the ideal point accumulated across

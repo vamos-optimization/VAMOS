@@ -18,6 +18,7 @@ from .ctaea import CTAEAConfig
 from .de import DEConfig
 from .ga import GAConfig
 from .gde3 import GDE3Config
+from .generic import GenericAlgorithmConfig
 from .ibea import IBEAConfig
 from .ils import ILSConfig
 from .moead import MOEADConfig
@@ -102,6 +103,10 @@ _CONFIG_ALGORITHMS: dict[type, str] = {
 }
 
 
+#: The built-in algorithms that record the parents of each offspring: those whose configuration has the option.
+GENEALOGY_ALGORITHMS = ("nsgaii", "moead", "smsemoa", "nsgaiii", "spea2", "ibea", "smpso")
+
+
 def config_algorithm(config: object) -> str | None:
     """The built-in algorithm that ``config``'s class configures, or ``None`` for another class."""
     return _CONFIG_ALGORITHMS.get(type(config))
@@ -153,6 +158,23 @@ def _with_result_mode(config: AlgorithmConfigProtocol, result_mode: str) -> Algo
     return cast(AlgorithmConfigProtocol, replace(cast(Any, config), result_mode=result_mode))
 
 
+def plugin_algorithm_config(
+    *, pop_size: int | None, n_var: int | None, n_obj: int | None, encoding: str | None, offspring_size: int | None = None
+) -> GenericAlgorithmConfig:
+    """The configuration of an algorithm that is not built in, for a caller that gives none: the sizes of the run.
+
+    ``offspring_size`` is the population size unless given. A value that is ``None`` is left out.
+    """
+    sizes = {
+        "pop_size": pop_size,
+        "offspring_size": pop_size if offspring_size is None else offspring_size,
+        "n_var": n_var,
+        "n_obj": n_obj,
+        "encoding": encoding,
+    }
+    return GenericAlgorithmConfig({name: value for name, value in sizes.items() if value is not None})
+
+
 def build_algorithm_config(
     algorithm: str,
     *,
@@ -167,7 +189,7 @@ def build_algorithm_config(
     A built-in algorithm gets its ``default()`` configuration for the problem (see
     :func:`build_default_algorithm_config`) with ``result_mode``, by default that of
     :func:`default_result_mode`; another registered algorithm
-    gets a ``GenericAlgorithmConfig`` with the sizes that are given. An unknown name raises
+    gets the sizes that are given (:func:`plugin_algorithm_config`). An unknown name raises
     ``InvalidAlgorithmError``.
 
     VAMOS 1.6.0: with ``n_obj``, MOEA/D's and PPS's weight vectors are bound as a run binds them
@@ -178,8 +200,6 @@ def build_algorithm_config(
     from vamos.engine.algorithm.registry import get_algorithms_registry
     from vamos.foundation.exceptions import InvalidAlgorithmError
 
-    from .generic import GenericAlgorithmConfig
-
     algorithm = algorithm.lower()
     default_config = build_default_algorithm_config(algorithm, pop_size=pop_size, n_var=n_var, n_obj=n_obj, encoding=encoding)
     if default_config is not None:
@@ -188,15 +208,16 @@ def build_algorithm_config(
 
     registry = get_algorithms_registry()
     if algorithm in registry:
-        sizes = {"pop_size": pop_size, "n_var": n_var, "n_obj": n_obj}
-        return GenericAlgorithmConfig({name: value for name, value in sizes.items() if value is not None})
+        return plugin_algorithm_config(pop_size=pop_size, n_var=n_var, n_obj=n_obj, encoding=encoding)
     raise InvalidAlgorithmError(algorithm, available=sorted(registry.keys()))
 
 
 __all__ = [
+    "GENEALOGY_ALGORITHMS",
     "DefaultConfigBuilder",
     "build_algorithm_config",
     "build_default_algorithm_config",
     "config_algorithm",
     "default_result_mode",
+    "plugin_algorithm_config",
 ]

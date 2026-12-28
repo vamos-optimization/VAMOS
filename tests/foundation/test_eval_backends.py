@@ -373,7 +373,7 @@ class _ClosingSpyBackend(SerialEvalBackend):
 
 def test_optimize_closes_only_the_backends_it_builds(monkeypatch):
     import vamos
-    import vamos.experiment.optimize as optimize_module
+    import vamos.experiment.algorithm_run as run_module
 
     built = []
 
@@ -381,7 +381,7 @@ def test_optimize_closes_only_the_backends_it_builds(monkeypatch):
         built.append(_ClosingSpyBackend())
         return built[-1]
 
-    monkeypatch.setattr(optimize_module, "resolve_eval_strategy", _resolve)
+    monkeypatch.setattr(run_module, "resolve_eval_strategy", _resolve)
 
     vamos.optimize("zdt1", algorithm="nsgaii", pop_size=10, max_evaluations=20, eval_strategy="multiprocessing", seed=1)
     # A pool built from a name lives as long as the run, so optimize closes it.

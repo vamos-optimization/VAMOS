@@ -36,11 +36,10 @@ Algorithms
 
 Usage
 -----
-Algorithms are typically accessed through the registry or factory:
+Algorithms are typically accessed through the registry:
 
     from vamos.engine.algorithm import NSGAII, MOEAD, SPEA2, AGEMOEA, RVEA
-    from vamos.engine.algorithm.registry import get_algorithm
-    from vamos.engine.algorithm.factory import create_algorithm
+    from vamos.engine.algorithm.registry import resolve_algorithm
 
 For configuration builders:
 

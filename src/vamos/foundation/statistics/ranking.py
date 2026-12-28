@@ -61,18 +61,19 @@ def friedman(scores: ArrayLike) -> tuple[float, float]:
     return float(result.statistic), float(result.pvalue)
 
 
-def nemenyi_cd(k: int, n: int, alpha: float = 0.05) -> float | None:
-    """Nemenyi critical difference of average ranks for ``k`` algorithms on ``n`` problems.
+def nemenyi_critical_difference(n_algorithms: int, n_problems: int, alpha: float = 0.05) -> float:
+    """Nemenyi's critical difference: two algorithms whose average ranks differ by at least this much differ at level ``alpha``.
 
-    ``q_alpha * sqrt(k (k + 1) / (6 n))``, where ``q_alpha`` is the two-tailed critical value for
-    ``k`` algorithms: Demsar (2006), Table 5, for alpha 0.05 and 0.10 with k <= 10, and otherwise
-    the studentized range quantile with infinite degrees of freedom divided by sqrt(2). ``None``
-    with fewer than two algorithms or no problem.
+    With ``k`` algorithms on ``n`` problems it is ``q_alpha * sqrt(k (k + 1) / (6 n))``, where ``q_alpha`` is
+    the two-tailed critical value for ``k`` algorithms: Demsar (2006), Table 5, for alpha 0.05 and 0.10 with
+    k <= 10, and otherwise the studentized range quantile with infinite degrees of freedom divided by sqrt(2).
+    It needs at least 2 algorithms and 1 problem.
     """
+    k, n = n_algorithms, n_problems
     if not 0.0 < alpha < 1.0:
         raise ValueError(f"alpha must lie strictly between 0 and 1; got {alpha}.")
     if k < 2 or n < 1:
-        return None
+        raise ValueError(f"The critical difference needs at least 2 algorithms and 1 problem; got {k} and {n}.")
     table = _NEMENYI_Q.get(alpha)
     if table is not None and k - 2 < len(table):
         q = table[k - 2]
@@ -124,4 +125,4 @@ def _matrix(scores: ArrayLike) -> NDArray[np.float64]:
     return data
 
 
-__all__ = ["average_ranks", "cd_groups", "friedman", "holm_against_pivot", "nemenyi_cd", "rank_rows"]
+__all__ = ["average_ranks", "cd_groups", "friedman", "holm_against_pivot", "nemenyi_critical_difference", "rank_rows"]

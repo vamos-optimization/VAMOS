@@ -1,7 +1,7 @@
 import pytest
 
+from vamos.experiment.experiment_config import ExperimentConfig
 from vamos.experiment.runner import run_experiment
-from vamos.foundation.core.experiment_config import ExperimentConfig
 from vamos.ux.analysis.results import aggregate_results, discover_runs, load_run_data
 
 

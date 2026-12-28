@@ -12,8 +12,8 @@ import pytest
 
 from vamos.experiment import study_analysis
 from vamos.experiment.study_analysis import SummarySource, derive_summary_rows
-from vamos.foundation.core.hv_stop import compute_hv_reference
 from vamos.foundation.quality_indicators.hypervolume import hypervolume
+from vamos.foundation.quality_indicators.reference_points import compute_hv_reference
 from vamos.run_artifacts import load_result
 from vamos.study_artifacts import StudySpec, create_study
 

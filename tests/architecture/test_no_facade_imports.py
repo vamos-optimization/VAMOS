@@ -17,6 +17,7 @@ FACADES = {
     "vamos.exceptions",
     "vamos.selection",
     "vamos.indicators",
+    "vamos.statistics",
     "vamos.parameter_spaces",
 }
 

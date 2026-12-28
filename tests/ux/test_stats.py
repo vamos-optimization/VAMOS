@@ -12,7 +12,7 @@ from matplotlib.axes import Axes
 from matplotlib.collections import LineCollection
 from scipy.stats import studentized_range
 
-from vamos.foundation.statistics import nemenyi_cd
+from vamos.foundation.statistics import nemenyi_critical_difference
 from vamos.ux.analysis.stats import (
     FriedmanResult,
     compute_ranks,
@@ -189,15 +189,16 @@ def test_plot_critical_distance_uses_studentized_range_beyond_the_table(k: int) 
 @pytest.mark.parametrize("alpha", [0.0, 1.0, -0.05, 1.5, float("nan")])
 def test_critical_difference_rejects_alpha_outside_the_unit_interval(alpha: float) -> None:
     with pytest.raises(ValueError, match="alpha"):
-        nemenyi_cd(4, 10, alpha)
+        nemenyi_critical_difference(4, 10, alpha)
     with pytest.raises(ValueError, match="alpha"):
         plot_critical_distance(np.array([1.0, 2.0]), ["A", "B"], alpha=alpha, n_problems=10, show=False)
 
 
-def test_nemenyi_cd_needs_two_algorithms_and_a_problem() -> None:
-    assert nemenyi_cd(1, 10) is None
-    assert nemenyi_cd(3, 0) is None
-    assert nemenyi_cd(3, 10) == pytest.approx(2.343 * math.sqrt(12 / 60))
+def test_the_plot_draws_no_critical_difference_without_a_pair_or_a_problem() -> None:
+    for ranks, names, problems in (([1.0], ["A"], 10), ([1.0, 2.0], ["A", "B"], 0), ([1.0, 2.0], ["A", "B"], None)):
+        ax = plot_critical_distance(np.array(ranks), names, n_problems=problems)
+        assert not ax.collections[1:]  # the points alone
+        plt.close(ax.figure)
 
 
 def test_pairwise_wilcoxon_reports_holm_adjusted_p_values() -> None:

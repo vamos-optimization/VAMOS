@@ -500,12 +500,12 @@ def test_studio_passes_its_population_to_moead_pps_and_rvea() -> None:
 
 @pytest.mark.parametrize(("algorithm", "field"), [("moead", "weight_vectors"), ("rvea", "reference_vectors")])
 def test_the_command_line_takes_the_vectors_of_optimize(algorithm: str, field: str) -> None:
-    from vamos.engine.algorithm.factory import build_algorithm
-    from vamos.foundation.core.experiment_config import ExperimentConfig
+    from vamos.experiment.experiment_config import ExperimentConfig
+    from vamos.experiment.run_configuration import run_configuration
     from vamos.foundation.problem.dtlz import DTLZ2Problem
 
     for pop_size, expected in ((100, RIESZ), (105, None)):
-        _, resolved = build_algorithm(algorithm, "numpy", DTLZ2Problem(n_var=12, n_obj=3), ExperimentConfig(population_size=pop_size))
+        resolved = run_configuration(algorithm, DTLZ2Problem(n_var=12, n_obj=3), ExperimentConfig(population_size=pop_size))
         vectors = resolved.to_dict().get(field)
         if expected is None:
             assert vectors is None or vectors == {"path": None, "divisions": 13}

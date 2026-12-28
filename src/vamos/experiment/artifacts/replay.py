@@ -8,7 +8,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from vamos.experiment.optimize import _OptimizeConfig, _run_config
+from vamos.experiment.algorithm_run import RunRequest
+from vamos.experiment.optimize import _run_config
 
 from .bundle import snapshot_result_arrays
 from .comparison import compare_array_collections, comparisons_are_exact
@@ -51,7 +52,7 @@ def reproduce(
     started_monotonic = time.perf_counter()
     try:
         result = _run_config(
-            _OptimizeConfig(
+            RunRequest(
                 problem=problem,
                 algorithm=plan.algorithm,
                 algorithm_config=plan.algorithm_config,

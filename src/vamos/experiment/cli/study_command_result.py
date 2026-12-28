@@ -28,7 +28,7 @@ from vamos.experiment.study.report_models import StudyReport
 
 COMMAND_DOCUMENT_TYPE = "vamos.study-command-result"
 COMMAND_SCHEMA_VERSION = "1.0.0"
-Operation = Literal["plan", "create", "run", "inspect", "resume", "retry", "cancel", "summarize"]
+Operation = Literal["plan", "create", "run", "inspect", "resume", "retry", "cancel", "summarize", "split", "merge"]
 
 
 @dataclass(frozen=True, slots=True)

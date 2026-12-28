@@ -11,9 +11,9 @@ from vamos.engine.archive import ExternalArchiveConfig
 from vamos.engine.archive.factory import ArchiveManager, resolve_archive_seed, setup_result_archive
 from vamos.engine.hooks.config_parse import HOOK_ARCHIVE_DEDUPLICATE_IN, check_hook_reference_point
 from vamos.engine.hooks.hv_convergence import HVConvergenceConfig, HVConvergenceMonitor, HVDecision
-from vamos.foundation.core.hv_stop import near_nadir_reference
 from vamos.foundation.observer import RunContext
 from vamos.foundation.quality_indicators.hypervolume import compute_hypervolume
+from vamos.foundation.quality_indicators.reference_points import near_nadir_reference
 
 _TRACE_LIMIT = 10_000
 

@@ -175,11 +175,12 @@ strict = true
 
 [[tool.mypy.overrides]]
 module = [
+  "vamos.experiment.algorithm_run",
   "vamos.experiment.optimize",
   "vamos.experiment.optimization_result",
+  "vamos.experiment.run_configuration",
   "vamos.experiment.unified",
   "vamos.experiment.cli.*",
-  "vamos.experiment.services.*",
   "vamos.ux.analysis.*",
   "vamos.ux.studio.*",
   "vamos.ux.results",

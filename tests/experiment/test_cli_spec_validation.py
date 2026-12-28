@@ -1,10 +1,10 @@
 import pytest
 
-from vamos.engine.config.spec import allowed_override_keys, validate_experiment_spec
+from vamos.engine.config.spec import validate_experiment_spec
 from vamos.experiment.cli.args import build_parser, build_pre_parser
 from vamos.experiment.cli.loaders import load_spec_defaults
-from vamos.experiment.cli.spec_args import parser_spec_keys
-from vamos.foundation.core.experiment_config import ExperimentConfig
+from vamos.experiment.cli.parser import config_file_keys
+from vamos.experiment.experiment_config import ExperimentConfig
 
 
 def _build_parser() -> object:
@@ -19,8 +19,7 @@ def _build_parser() -> object:
 
 
 def _allowed_override_keys() -> set[str]:
-    parser = _build_parser()
-    return allowed_override_keys(parser_spec_keys(parser))
+    return config_file_keys(_build_parser())
 
 
 def test_validate_experiment_spec_accepts_minimal_spec() -> None:

@@ -60,6 +60,21 @@ def pause_after_task_failure(state: FailureExecutionState, task: TaskRecord) -> 
     return reload_study(state)
 
 
+def completion(tasks: tuple[TaskRecord, ...]) -> tuple[StudyState, str, Mapping[str, Any] | None, Mapping[str, Any] | None]:
+    """The final state of a study whose tasks all ended, and the type, the reason and the payload of its event."""
+    failed_task_ids = sorted(task.task_id for task in tasks if task.state == "failed")
+    if not failed_task_ids:
+        return "completed", "study_completed", None, None
+    reason = {
+        "category": "partial_completion",
+        "code": "TASK_FAILURES_RETAINED",
+        "message": "Study reached the end with durable task failures.",
+        "retryable": False,
+        "safe_action": "Inspect failed tasks and their verified failed runs.",
+    }
+    return "completed_with_failures", "study_completed_with_failures", reason, {"failed_task_ids": failed_task_ids}
+
+
 def complete_running(
     state: FailureExecutionState,
     phase: Callable[[str], None],
@@ -69,20 +84,7 @@ def complete_running(
     unfinished = [task for task in state.tasks if task.state in {"pending", "interrupted"}]
     if unfinished:
         return pause_with_runnable_work(state)
-    failed_task_ids = [task.task_id for task in state.tasks if task.state == "failed"]
-    completed_state: StudyState = "completed_with_failures" if failed_task_ids else "completed"
-    event_type = "study_completed_with_failures" if failed_task_ids else "study_completed"
-    reason = None
-    payload = None
-    if failed_task_ids:
-        reason = {
-            "category": "partial_completion",
-            "code": "TASK_FAILURES_RETAINED",
-            "message": "Study reached the end with durable task failures.",
-            "retryable": False,
-            "safe_action": "Inspect failed tasks and their verified failed runs.",
-        }
-        payload = {"failed_task_ids": failed_task_ids}
+    completed_state, event_type, reason, payload = completion(tuple(state.tasks))
     try:
         phase("before_final_completed_event")
         with commit_section():
@@ -246,6 +248,7 @@ def _task_failure_fallback() -> Mapping[str, Any]:
 __all__ = [
     "FailureExecutionState",
     "complete_running",
+    "completion",
     "pause_after_task_failure",
     "pause_with_runnable_work",
     "record_infrastructure_failure",

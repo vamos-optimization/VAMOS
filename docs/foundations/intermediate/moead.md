@@ -253,19 +253,21 @@ Things to try:
 ## In VAMOS
 
 `MOEADConfig.default(...)` gives VAMOS's default configuration; `variant="de"`
-gives MOEA/D-DE as jMetal configures it, with the Tchebycheff function. The
-default factory also chooses the population from the lattice:
+gives MOEA/D-DE as jMetal configures it, with the Tchebycheff function, and
+`variant="sbx"` jMetal's MOEA/D with SBX and PBI. The default factory also
+chooses the population from the lattice:
 
 ```python
 from vamos.algorithms import MOEADConfig
 
-config = MOEADConfig.default(pop_size=100, n_var=30, n_obj=2)
+config = MOEADConfig.default(pop_size=100, n_var=30, n_obj=2, variant="de")
 print("neighbourhood T:", config.neighbor_size)
 print("delta:", config.delta, " n_r:", config.replace_limit)
 print("crossover:", config.crossover)
 print("mutation:", config.mutation[0], "eta", config.mutation[1]["eta"])
 print("aggregation:", config.aggregation)
-print("variant 'de':", MOEADConfig.default(pop_size=100, n_var=30, n_obj=2, variant="de").aggregation)
+sbx = MOEADConfig.default(pop_size=100, n_var=30, n_obj=2, variant="sbx")
+print("variant 'sbx':", sbx.crossover, sbx.aggregation)
 
 for n_obj in (2, 3, 5):
     default = MOEADConfig.default(n_var=12, n_obj=n_obj)
@@ -279,8 +281,8 @@ neighbourhood T: 20
 delta: 0.9  n_r: 2
 crossover: ('de', {'cr': 1.0, 'f': 0.5})
 mutation: pm eta 20.0
-aggregation: ('pbi', {'theta': 5.0})
-variant 'de': ('tchebycheff', {})
+aggregation: ('tchebycheff', {})
+variant 'sbx': ('sbx', {'prob': 0.9, 'eta': 20.0}) ('pbi', {'theta': 5.0})
 2 objectives: pop_size 100, weight vectors {'path': None, 'divisions': 99}
 3 objectives: pop_size 91, weight vectors {'path': None, 'divisions': 12}
 5 objectives: pop_size 100, weight vectors {'path': None, 'divisions': None, 'method': 'riesz_energy', 'seed': 0}

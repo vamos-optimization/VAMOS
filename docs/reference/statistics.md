@@ -7,10 +7,14 @@ use it, so the same data give the same p-values, effect sizes and ranks
 everywhere. This page states the conventions and the methods; the guides of
 those tools say what they report.
 
+**Development after 1.6.0:** [`vamos.statistics`](api/statistics.md) is a stable
+facade of these functions, to compare your own results with them.
+
 !!! warning "Experimental surface"
     The tools that report these statistics are experimental, as the
     [stability policy](../project/stability-and-versioning.md) lists, and their
-    output may change in a minor release.
+    output may change in a minor release. The functions of `vamos.statistics` are
+    stable.
 
 ## Conventions
 
@@ -35,17 +39,17 @@ those tools say what they report.
 
 ## Methods
 
-| Method | What it computes | Used by | Reference |
-| --- | --- | --- | --- |
-| Mann-Whitney rank-sum test | Two-sided test of two independent samples, such as the runs of two algorithms on one problem: SciPy's exact distribution for small samples without ties, otherwise the normal approximation with tie and continuity corrections | Studio verdicts; the `+`/`-` marks of `vamos bench` tables | Mann and Whitney (1947) |
-| Wilcoxon signed-rank test | Two-sided test of paired differences, one per problem; zero differences count in the ranking and not in the statistic (Pratt's method) | `pairwise_wilcoxon`; `statistics.json` of `vamos bench` | Wilcoxon (1945); Pratt (1959) |
-| Friedman test | Chi-square statistic of the algorithms' ranks over problems, with SciPy's tie correction; needs 3 algorithms, 2 problems and no NaN | `friedman_test`; `statistics.json`; Studio's Ranking; the finisher's `--finisher-use-friedman` pre-check | Friedman (1937); Demšar (2006) |
-| Nemenyi critical difference | `CD = q_alpha * sqrt(k (k + 1) / (6 N))` for `k` algorithms on `N` problems, with Demšar's Table 5 for alpha 0.05 and 0.10 up to ten algorithms and the studentized range quantile otherwise | `plot_critical_distance`; Studio's Ranking; `cd_<metric>.pdf` of `vamos bench` | Nemenyi (1963); Demšar (2006) |
-| Holm's correction | Step-down adjusted p-values: the `i`-th smallest of `m` times `m - i + 1`, never smaller than the one before | `p_adjusted` of `pairwise_wilcoxon`; Studio's comparisons | Holm (1979) |
-| Benjamini-Hochberg correction | False-discovery-rate adjusted p-values: the `i`-th smallest of `m` times `m / i`, never larger than the ones after | Studio's comparisons | Benjamini and Hochberg (1995) |
-| Post-hoc test against a pivot | `z = (R_i - R_pivot) / sqrt(k (k + 1) / (6 N))` on average ranks, two-sided normal p-values, Holm's correction over the `k - 1` comparisons | Studio's Ranking | Demšar (2006), Section 3.2.2 |
-| Vargha-Delaney A12 | `P(a > b) + P(a = b) / 2` over all pairs of runs, oriented so that above 0.5 favours the first algorithm; negligible below 0.56, small from 0.56, medium from 0.64, large from 0.71, and symmetrically below 0.5 | Studio's comparisons; `vargha_delaney_a12` and `a12_magnitude` of the tuning API | Vargha and Delaney (2000) |
-| Attainment surfaces | For two minimized objectives, the staircase of the points attained by at least `level` of the runs | Studio's Attainment tab | Fonseca and Fleming (1996); Grunert da Fonseca et al. (2001) |
+| Method | What it computes | In `vamos.statistics` | Used by | Reference |
+| --- | --- | --- | --- | --- |
+| Mann-Whitney rank-sum test | Two-sided test of two independent samples, such as the runs of two algorithms on one problem: SciPy's exact distribution for small samples without ties, otherwise the normal approximation with tie and continuity corrections | `rank_sum_test` | Studio verdicts; the `+`/`-` marks of `vamos bench` tables | Mann and Whitney (1947) |
+| Wilcoxon signed-rank test | Two-sided test of paired differences, one per problem; zero differences count in the ranking and not in the statistic (Pratt's method) | `signed_rank_test` | `pairwise_wilcoxon`; `statistics.json` of `vamos bench` | Wilcoxon (1945); Pratt (1959) |
+| Friedman test | Chi-square statistic of the algorithms' ranks over problems, with SciPy's tie correction; needs 3 algorithms, 2 problems and no NaN | `friedman`; the ranks, `average_ranks` | `friedman_test`; `statistics.json`; Studio's Ranking; the finisher's `--finisher-use-friedman` pre-check | Friedman (1937); Demšar (2006) |
+| Nemenyi critical difference | `CD = q_alpha * sqrt(k (k + 1) / (6 N))` for `k` algorithms on `N` problems, with Demšar's Table 5 for alpha 0.05 and 0.10 up to ten algorithms and the studentized range quantile otherwise | `nemenyi_critical_difference` | `plot_critical_distance`; Studio's Ranking; `cd_<metric>.pdf` of `vamos bench` | Nemenyi (1963); Demšar (2006) |
+| Holm's correction | Step-down adjusted p-values: the `i`-th smallest of `m` times `m - i + 1`, never smaller than the one before | `holm` | `p_adjusted` of `pairwise_wilcoxon`; Studio's comparisons | Holm (1979) |
+| Benjamini-Hochberg correction | False-discovery-rate adjusted p-values: the `i`-th smallest of `m` times `m / i`, never larger than the ones after | `benjamini_hochberg` | Studio's comparisons | Benjamini and Hochberg (1995) |
+| Post-hoc test against a pivot | `z = (R_i - R_pivot) / sqrt(k (k + 1) / (6 N))` on average ranks, two-sided normal p-values, Holm's correction over the `k - 1` comparisons | No | Studio's Ranking | Demšar (2006), Section 3.2.2 |
+| Vargha-Delaney A12 | `P(a > b) + P(a = b) / 2` over all pairs of runs, oriented so that above 0.5 favours the first algorithm; negligible below 0.56, small from 0.56, medium from 0.64, large from 0.71, and symmetrically below 0.5 | `a12`, `a12_magnitude` | Studio's comparisons; `vargha_delaney_a12` and `a12_magnitude` of the tuning API | Vargha and Delaney (2000) |
+| Attainment surfaces | For two minimized objectives, the staircase of the points attained by at least `level` of the runs | `attainment_surface_2d` | Studio's Attainment tab | Fonseca and Fleming (1996); Grunert da Fonseca et al. (2001) |
 
 The racing tuner of `vamos tune` keeps its own elimination procedures, because
 they reproduce irace's: the F-race (Friedman test with Conover's post-hoc

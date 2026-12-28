@@ -4,10 +4,9 @@ from collections.abc import Callable
 from typing import Any
 
 from vamos.engine.hooks import LiveVisualization
-from vamos.experiment.execution import execute_problem_suite
+from vamos.experiment.execution import execute_problem_suite, run_single
+from vamos.experiment.experiment_config import ExperimentConfig
 from vamos.experiment.runtime.catalog import resolve_engine
-from vamos.experiment.services.orchestrator import run_single
-from vamos.foundation.core.experiment_config import ExperimentConfig
 from vamos.foundation.problem.registry import make_problem_selection
 
 

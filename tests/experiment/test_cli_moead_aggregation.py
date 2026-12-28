@@ -16,7 +16,7 @@ from vamos.engine.algorithm.config.types import AggregationName
 from vamos.experiment.cli.args import build_parser, build_pre_parser
 from vamos.experiment.cli.common import _collect_moead_variation
 from vamos.experiment.cli.loaders import load_spec_defaults
-from vamos.foundation.core.experiment_config import ExperimentConfig
+from vamos.experiment.experiment_config import ExperimentConfig
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.problem.zdt1 import ZDT1Problem
 

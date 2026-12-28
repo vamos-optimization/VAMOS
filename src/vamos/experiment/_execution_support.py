@@ -74,66 +74,12 @@ class VariationConfigs:
 
     @classmethod
     def from_namespace(cls, args: Namespace) -> VariationConfigs:
-        return cls(
-            nsgaii=getattr(args, "nsgaii_variation", None),
-            moead=getattr(args, "moead_variation", None),
-            smsemoa=getattr(args, "smsemoa_variation", None),
-            nsgaiii=getattr(args, "nsgaiii_variation", None),
-            spea2=getattr(args, "spea2_variation", None),
-            ibea=getattr(args, "ibea_variation", None),
-            smpso=getattr(args, "smpso_variation", None),
-            agemoea=getattr(args, "agemoea_variation", None),
-            rvea=getattr(args, "rvea_variation", None),
-            ccmo=getattr(args, "ccmo_variation", None),
-            ctaea=getattr(args, "ctaea_variation", None),
-            top=getattr(args, "top_variation", None),
-            cmoeams=getattr(args, "cmoeams_variation", None),
-            pps=getattr(args, "pps_variation", None),
-            paes=getattr(args, "paes_variation", None),
-            gde3=getattr(args, "gde3_variation", None),
-            pesa2=getattr(args, "pesa2_variation", None),
-            de=getattr(args, "de_variation", None),
-            shade=getattr(args, "shade_variation", None),
-            lshade=getattr(args, "lshade_variation", None),
-            ils=getattr(args, "ils_variation", None),
-            sa=getattr(args, "sa_variation", None),
-            vns=getattr(args, "vns_variation", None),
-            tabu=getattr(args, "tabu_variation", None),
-            cmaes=getattr(args, "cmaes_variation", None),
-            pso=getattr(args, "pso_variation", None),
-            ga=getattr(args, "ga_variation", None),
-        )
+        return cls(**{name: getattr(args, f"{name}_variation", None) for name in _VARIATION_FIELDS})
 
-    def as_storage_dict(self) -> dict[str, VariationConfig | None]:
-        return {
-            "nsgaii_variation": self.nsgaii,
-            "moead_variation": self.moead,
-            "smsemoa_variation": self.smsemoa,
-            "nsgaiii_variation": self.nsgaiii,
-            "spea2_variation": self.spea2,
-            "ibea_variation": self.ibea,
-            "smpso_variation": self.smpso,
-            "agemoea_variation": self.agemoea,
-            "rvea_variation": self.rvea,
-            "ccmo_variation": self.ccmo,
-            "ctaea_variation": self.ctaea,
-            "top_variation": self.top,
-            "cmoeams_variation": self.cmoeams,
-            "pps_variation": self.pps,
-            "paes_variation": self.paes,
-            "gde3_variation": self.gde3,
-            "pesa2_variation": self.pesa2,
-            "de_variation": self.de,
-            "shade_variation": self.shade,
-            "lshade_variation": self.lshade,
-            "ils_variation": self.ils,
-            "sa_variation": self.sa,
-            "vns_variation": self.vns,
-            "tabu_variation": self.tabu,
-            "cmaes_variation": self.cmaes,
-            "pso_variation": self.pso,
-            "ga_variation": self.ga,
-        }
+    def block(self, algorithm: str) -> VariationConfig | None:
+        """The block of ``algorithm``, ``None`` when it has none."""
+        key = algorithm.strip().lower()
+        return getattr(self, key) if key in _VARIATION_FIELDS else None
 
     def has_any(self) -> bool:
         return any(getattr(self, field_name) is not None for field_name in _VARIATION_FIELDS)

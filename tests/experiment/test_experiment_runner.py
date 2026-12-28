@@ -3,8 +3,8 @@ from pathlib import Path
 import pytest
 
 import vamos
+from vamos.experiment.experiment_config import ExperimentConfig
 from vamos.experiment.runner import run_experiment
-from vamos.foundation.core.experiment_config import ExperimentConfig
 
 
 @pytest.mark.smoke
