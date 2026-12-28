@@ -188,7 +188,7 @@ importing the backends.
 The **Problems** tab lists every registered problem with its encoding, its
 default numbers of variables and objectives, whether you can choose the number
 of objectives, whether VAMOS ships its reference front for that number of
-objectives, and the algorithms that have operators for its encoding. Filter by
+objectives, and the algorithms that run its encoding. Filter by
 encoding or search by key, name or description, and select a problem to read
 its description.
 
@@ -198,6 +198,14 @@ the same tuning configuration space that Customize offers and `vamos tune`
 explores. Defaults are shown for the selected problem when its encoding
 matches, and otherwise for the first registered problem of that encoding,
 because some defaults depend on the problem's dimensions.
+
+**Development after 1.6.0:** Studio offers CCMO, C-TAEA and
+CMOEA-MS for binary, integer, permutation and mixed problems too. VAMOS runs
+them there with its default operators, but has a tuning space for their real
+variables only, so for the other encodings these pages have nothing to
+customize and say so. VAMOS 1.6.0 and earlier listed an algorithm only where it
+has a tuning space, and **Run again** opened a run of these three on such a
+problem with NSGA-II.
 
 **Open in Run Experiment** opens the selected problem, or the algorithm with
 that problem, in Run Experiment.
@@ -218,6 +226,9 @@ Experiment, which says what it could not carry over:
   run exactly.
 - Run Experiment always uses the NumPy engine and an evaluation budget of at
   least 100 evaluations.
+- NSGA-III takes its population from its reference directions, so a run with
+  another population runs again with that one. **Development after 1.6.0:** the
+  page says so.
 
 The seed is the run's own. For a NumPy run with the default configuration and
 a budget of at least 100 evaluations, made with the same VAMOS version, Run
