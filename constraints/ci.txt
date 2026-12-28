@@ -34,7 +34,7 @@ ipywidgets==8.1.9
 nbformat==5.11.1
 nbconvert==7.17.2
 panel==1.9.5
-param==2.4.2
+param==2.5.0
 bokeh==3.9.2
 # Not declared: mkdocs-material installs PyMdown, whose Markdown extensions mkdocs.yml configures.
 pymdown-extensions==13.1.2
