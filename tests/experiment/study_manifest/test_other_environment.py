@@ -173,6 +173,7 @@ def test_inspect_still_reports_a_study_whose_run_is_damaged(tmp_path: Path, monk
 
     assert result.status == "paused"
     assert "restore the exact referenced run evidence, then inspect again" in result.next_actions
+    assert (result.text_next_actions, result.text_warnings) == (None, ())
 
 
 def test_verify_and_reproduce_name_what_changed(
