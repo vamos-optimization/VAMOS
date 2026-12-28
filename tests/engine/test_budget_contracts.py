@@ -341,6 +341,40 @@ def test_non_integer_budget_is_rejected(
 
 
 @pytest.mark.parametrize(
+    "termination",
+    [
+        ("max_evaluations", 24.5),
+        ("max_evaluations", True),
+        ("max_evaluations", float("inf")),
+        ("max_evaluations", 0.0),
+        ("n_gen", 2.5),
+        ("n_gen", True),
+        ("n_gen", float("nan")),
+        ("n_gen", 0.0),
+        ("hv", {"target_value": 0.5, "reference_point": [11.0, 11.0], "max_evaluations": 24.5}),
+        ("max_time", {"seconds": 60, "max_evaluations": 24.5}),
+    ],
+)
+def test_optimize_rejects_a_budget_that_is_not_a_whole_number(termination: tuple[str, Any]) -> None:
+    from vamos import optimize
+
+    with pytest.raises(ValueError, match=r"max_evaluations|n_gen"):
+        optimize("zdt1", algorithm="nsgaii", termination=termination, pop_size=8, n_var=6, seed=1)
+
+
+def test_optimize_takes_the_whole_float_of_a_budget_as_its_integer() -> None:
+    from vamos import optimize
+
+    # The guide promises 1e4 for every criterion; the caller's mapping must not change.
+    cap = {"seconds": 600, "max_evaluations": 24.0}
+    limited = optimize("zdt1", algorithm="nsgaii", termination=("max_time", cap), pop_size=8, n_var=6, seed=1)
+    explicit = optimize("zdt1", algorithm="nsgaii", termination=("max_evaluations", 24.0), max_evaluations=24, pop_size=8, n_var=6, seed=1)
+
+    assert limited.data["evaluations"] == explicit.data["evaluations"] == 24
+    assert cap == {"seconds": 600, "max_evaluations": 24.0} and isinstance(cap["max_evaluations"], float)
+
+
+@pytest.mark.parametrize(
     ("algorithm_name", "factory"),
     [(name, factory) for name, factory in ALGORITHM_FACTORIES if name in {"nsgaiii", "smsemoa", "ibea"}],
     ids=["nsgaiii", "smsemoa", "ibea"],

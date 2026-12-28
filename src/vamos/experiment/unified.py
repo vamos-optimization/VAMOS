@@ -303,7 +303,7 @@ def _run_single(
         max_evaluations = _coerce_int("max_evaluations", max_evaluations, min_value=1)
     if termination is not None and (not isinstance(termination, tuple) or len(termination) != 2):
         raise ConfigurationError("termination must be a pair such as ('max_evaluations', 10000).")
-    check_budget(max_evaluations, termination)
+    termination = check_budget(max_evaluations, termination)
     problem_kwargs = check_problem_arguments(problem, n_var=n_var, n_obj=n_obj, problem_kwargs=problem_kwargs)
     requested_seed = seed
     if seed is None:

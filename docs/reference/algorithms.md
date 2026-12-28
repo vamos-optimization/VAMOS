@@ -469,6 +469,11 @@ SMS-EMOA and IBEA keep `hv_converged` as an alias until VAMOS 2.0. In VAMOS
 SMS-EMOA and IBEA reported only `hv_converged`, so the CLI never recorded that
 their HV target was reached.
 
+**Development after 1.6.0:** `optimize` accepts an integral float too, in the
+three criteria and in the `max_evaluations` of `max_time`, and records the
+integer. VAMOS 1.6.0 and earlier refused `("max_evaluations", 1e4)`; they ran
+`("n_gen", 10.0)`, but recorded `10.0`, so `reproduce` refused the run.
+
 **VAMOS 1.3.0:** `optimize(termination=("max_time", seconds))`
 stops a run of any built-in algorithm once `seconds` of wall-clock time have
 passed since it started, checked after each generation (MOEA/D after each
