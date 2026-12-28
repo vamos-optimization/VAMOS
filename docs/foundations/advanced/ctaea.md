@@ -1,5 +1,5 @@
 ---
-description: 'C-TAEA in depth: weight vectors and subregions, the convergence archive and its three update cases, the diversity archive that ignores the constraints, restricted mating selection, and where VAMOS follows PlatEMO and jMetal instead of the paper, with two interactive figures and VAMOS code.'
+description: 'C-TAEA in depth: weight vectors and subregions, the convergence archive and its three update cases, the diversity archive that ignores the constraints, restricted mating selection, and where VAMOS differs from the paper and from jMetal, with two interactive figures and VAMOS code.'
 search:
   boost: 0.5
 ---
@@ -34,7 +34,7 @@ In this lesson you will learn:
 - how the DA fills the subregions that the CA neglects, without looking at the
   constraints;
 - how the restricted mating selection chooses each parent's archive, and where
-  VAMOS follows PlatEMO and jMetal instead of the paper.
+  VAMOS differs from the paper and from jMetal.
 
 ## Why two archives
 
@@ -61,7 +61,13 @@ and inside a subregion solutions are compared by a Tchebycheff function with
 the subregion's own vector:
 
 <div class="vf-formula">subregion(x) = argmax_k  cos( f(x), wᵏ )                    (the largest cosine similarity)
-g(x | w, z) = max_i  | f_i(x) − z_i | / w_i                 (z: the ideal point of the set compared)</div>
+g(x | w, z) = max_i  | f_i(x) − z_i | / w_i                 (z: the ideal point of the update's candidates)</div>
+
+The ideal point z is the minimum of each objective over the solutions that an
+archive update associates with the subregions, defined for each update below.
+**VAMOS 2.0.0:** VAMOS 1.6.0 and earlier, as jMetal, took the minimum of the few
+solutions compared each time, often two, so g said little about how close each
+one was to its weight vector.
 
 VAMOS takes the requested population size as the requested number of vectors:
 the lattice with the most divisions that gives at most that many, with an inner
@@ -81,8 +87,8 @@ candidates:
 
 <div class="vf-formula">exactly N feasible:   they are the new CA
 more than N:          add the fronts of the feasible candidates (non-dominated sorting) until ≥ N,
+                      z = the ideal point of those fronts,
                       then, while more than N:
-                         normalize with the ideal and nadir points of the selection,
                          take the most crowded subregion,
                          among its members at the smallest distance from another one,
                          remove the one with the largest Tchebycheff value
@@ -90,7 +96,8 @@ fewer than N:         keep every feasible candidate, then rank the infeasible on
                       non-dominated sorting on ( CV, Tchebycheff value ),
                       add fronts until ≥ N and drop the largest violations of the last front</div>
 
-The second case is where C-TAEA differs most from NSGA-II. Removal is driven by
+Two equal solutions are at distance zero, so one of them goes first. The second
+case is where C-TAEA differs most from NSGA-II. Removal is driven by
 crowding in subregions, not by rank: a dominated solution alone in its
 subregion can survive, and a non-dominated solution in a crowded subregion can
 go. The CA may therefore hold dominated solutions. In the third case the
@@ -109,7 +116,7 @@ for itr = 1, 2, 3, ...:
     for each subregion k in order:
         add up to  itr − c_k  candidates of k, one at a time, each time the one that is
         non-dominated among the remaining candidates of k and has the smallest Tchebycheff value
-stop when the DA has N members or no candidate is left</div>
+stop when the DA has N members or no candidate is left                  (z: the ideal point of all the candidates)</div>
 
 In the first iteration, every subregion without a CA member receives one
 candidate; in the second, every subregion with fewer than two CA members
@@ -126,12 +133,13 @@ Each offspring has two parents, and each parent is chosen from one archive:
 
 <div class="vf-formula">ρ_c, ρ_d = numbers of non-dominated solutions of CA ∪ DA that lie in the CA, in the DA, divided by |CA ∪ DA|
 first parent:   from the CA if ρ_c > ρ_d, otherwise from the DA        (the same for the whole generation)
-second parent:  from the CA with probability P_C = share of non-dominated solutions in the CA alone,
-                otherwise from the DA</div>
+second parent:  from the CA with probability P_C = ρ_c / (ρ_c + ρ_d), otherwise from the DA</div>
 
 While the CA is behind (few of its solutions are non-dominated when compared
 with the DA), mating draws on the DA; as the CA catches up, it supplies more
-parents. Within an archive each parent wins a binary tournament: a feasible
+parents. **VAMOS 2.0.0:** in VAMOS 1.6.0 and earlier P_C was the share of
+non-dominated solutions in the CA alone, which is often 1, and then the DA gave no
+second parent. Within an archive each parent wins a binary tournament: a feasible
 solution beats an infeasible one; of two feasible ones, the first wins unless
 the second dominates it; of two infeasible ones, a third solution drawn at
 random wins. The offspring is the first child of SBX [4], mutated: one
@@ -155,20 +163,20 @@ probability 1 and η = 20 and polynomial mutation with probability 1/2 and
 
 Things to try:
 
-1. Step 2: no member of the CA is non-dominated in CA ∪ DA, against three
-   members of the DA, so every first parent comes from the DA. Five of the six
-   CA members are non-dominated in the CA alone, so P_C = 5/6.
-2. Steps 3 and 4: four of the first parents' tournaments are between two
-   infeasible members and go to the third draw. In 7 vs 4, both feasible, 4
+1. Step 2: two members of the CA and three of the DA are non-dominated in
+   CA ∪ DA, so every first parent comes from the DA, and a second parent comes
+   from the CA with probability P_C = 2/5.
+2. Steps 3 and 4: four of the first parents' tournaments are between
+   infeasible members and go to the third draw. In 7 vs 11, both feasible, 11
    dominates 7 and wins.
-3. Steps 7 and 8: eight candidates are feasible, and the fronts
-   {4, 5, 8, 9, 12} and {15, 18} hold seven of them. After normalization,
-   subregion 0 is the most crowded; of its closest pair, child 15 has the
-   larger Tchebycheff value, 0.315 against 0.105 for 5, and is removed.
-4. Steps 9 to 11: subregion 2 has no CA member. It receives 16 in the first
-   iteration, and 3 and 6 in the second. Every member of the new DA is
-   infeasible, and every member of the new CA feasible. Press
-   **New population** for another run.
+3. Steps 7 and 8: nine candidates are feasible, and the first front,
+   {4, 10, 11, 13, 16, 17, 18}, holds seven of them. Subregion 2 is the most
+   crowded; of its closest pair, child 18 has the larger Tchebycheff value,
+   1.633 against 1.578 for 10, and is removed, although nothing dominates it.
+4. Steps 9 and 10: subregions 1, 3 and 4 have no CA member. They receive 9, 1 and
+   15 in the first iteration; in the second, subregion 1 receives 12, and
+   subregion 4 receives 3 and 8. Every member of the new DA is infeasible, and
+   every member of the new CA feasible. Press **New population** for another run.
 
 ## Try it: the two updates on the same candidates
 
@@ -182,17 +190,17 @@ each archive covers.
 <div class="vf-widget" data-vf-widget="constrained-selection" data-rule="ctaea"><p class="vf-fallback">Interactive figure: sixteen candidate solutions of CTP2, the eight weight vectors of C-TAEA, and the eight solutions kept by the convergence archive update and by the diversity archive update. It needs JavaScript.</p></div>
 
 Nine candidates are feasible, one more than the CA holds, so the second case
-applies. The first two fronts of the feasible candidates hold all nine; after
-normalization, subregions 2 and 4 hold two each, and the first, subregion 2,
-loses O2, whose Tchebycheff value (0.379) is worse than that of P3 (0.070). P2
-and P6, both dominated, stay because their subregions are not crowded. The DA
-then starts where the CA has nothing: subregion 6 receives O7 in the first
-iteration; subregions 2, 4 and 6 receive O3, O5 and P8 in the second; and the
-third iteration adds O1, P3, P4 and O4. Six of its eight members are infeasible.
+applies. The first two fronts of the feasible candidates hold all nine.
+Subregion 1 is the most crowded, with P2, O1 and O2, and loses O2, whose
+Tchebycheff value (1.540) is worse than that of P2 (1.108), the other solution of
+its closest pair. P2 and P6, both dominated, stay. The DA then starts where the CA
+has nothing: subregion 6 receives O7 in the first iteration; subregions 2, 4 and 6
+receive O3, O4 and P8 in the second; and the third iteration adds P1, P3, P4 and
+O5. Seven of its eight members are infeasible.
 
 ## In VAMOS
 
-C-TAEA on CTP2 [5] with 50 requested weight vectors and 10,000 evaluations.
+C-TAEA on CTP2 [5] with 50 requested weight vectors and 20,000 evaluations.
 The script counts, for each archive, the feasible members and the subregions
 they occupy, using the weight vectors that the result stores:
 
@@ -205,7 +213,7 @@ from vamos.problems import CTP
 
 problem = CTP(2)
 config = CTAEAConfig.default(pop_size=50, n_var=problem.n_var)
-result = optimize(problem, algorithm="ctaea", algorithm_config=config, max_evaluations=10_000, engine="numpy", seed=1)
+result = optimize(problem, algorithm="ctaea", algorithm_config=config, max_evaluations=20_000, engine="numpy", seed=2)
 W = result.data["weights"]
 print("weight vectors:", W.shape)
 print("non-dominated feasible solutions of the CA:", result.F.shape[0])
@@ -221,39 +229,42 @@ Output:
 
 ```text
 weight vectors: (50, 2)
-non-dominated feasible solutions of the CA: 25
-population: 50 of 50 feasible, 11 subregions, mean f1 + f2 = 1.801
-diversity_archive: 3 of 50 feasible, 34 subregions, mean f1 + f2 = 1.054
+non-dominated feasible solutions of the CA: 31
+population: 50 of 50 feasible, 33 subregions, mean f1 + f2 = 1.399
+diversity_archive: 3 of 50 feasible, 35 subregions, mean f1 + f2 = 1.085
 ```
 
 `result.data["population"]` is the whole CA, the result of PlatEMO's
 implementation and of jMetal; `result.F` keeps its feasible non-dominated
-members, here 25 of 50: the CA holds dominated solutions, as described above.
+members, here 31 of 50: the CA holds dominated solutions, as described above.
 On CTP2 the sum f₁ + f₂ is the distance function g(x), equal to 1 on the
-unconstrained front. After this short run the CA is feasible but concentrated
-in 11 subregions, while the DA, almost entirely infeasible, lies close to the
-unconstrained front and covers 34.
+unconstrained front. After this short run the CA is feasible and covers 33 of the
+50 subregions, while the DA, almost entirely infeasible, lies closer to the
+unconstrained front and covers 35.
 
 ## Where VAMOS differs from the paper
 
-VAMOS follows jMetal's port, which follows PlatEMO's implementation where it
-differs from the paper; the [C-TAEA lesson](../../algorithms/ctaea.md#where-vamos-departs-from-jmetals-port)
+The code of VAMOS started from jMetal's port, which follows PlatEMO's
+implementation where it differs from the paper; the [C-TAEA lesson](../../algorithms/ctaea.md#where-vamos-departs-from-jmetals-port)
 lists the checks against jMetal's classes. Relative to the paper:
 
-- the second parent comes from the CA with the share of non-dominated
-  solutions of the CA alone, P_C, not with the share that chooses the first
-  parent's archive;
-- solutions are associated with subregions on their raw objectives, except in
-  the truncation of the CA's feasible solutions, while the paper normalizes
-  before every association;
-- the ideal point of each Tchebycheff function is that of the set it is
-  applied to;
+- solutions are associated with subregions on their raw objectives, while the
+  paper normalizes before every association. `normalize=True` normalizes them in
+  the truncation of the CA's feasible solutions, as jMetal does; without it, a few
+  solutions far from the front do not crowd the good ones into a few subregions,
+  and C-TAEA crosses the infeasible band of C1-DTLZ3;
 - ties go to the solution that comes first instead of a random one, and a
   tournament between two infeasible solutions picks a third one at random,
   which gives the winner the same distribution.
 
-Relative to jMetal's port:
+Relative to jMetal's port (the first three points are new in **VAMOS 2.0.0**):
 
+- **Ideal point:** the paper's, that of all the solutions associated with the
+  subregions, and not that of the few compared each time.
+- **Second parent:** from the CA with the paper's probability, ρ_c / (ρ_c + ρ_d);
+  jMetal takes the share of non-dominated solutions in the CA alone.
+- **Truncation of the CA:** without the normalization above, and with equal
+  solutions at distance zero, which jMetal ignores.
 - **Budget:** exact; the last generation evaluates only the first offspring,
   in the order of the weight vectors, while jMetal can exceed the budget by up
   to N − 1 evaluations.
@@ -309,9 +320,9 @@ Limits:
   members first.
 - The first parent's archive is the one with the larger share of non-dominated
   solutions of CA ∪ DA; the second parent comes from the CA with probability
-  equal to the CA's own non-dominated share.
-- VAMOS follows PlatEMO's implementation through jMetal's port, with an exact
-  budget.
+  equal to the CA's part of those solutions.
+- VAMOS follows the paper's ideal point and mating, does not normalize the
+  objectives unless you ask for it, and spends an exact budget.
 
 **Next:** [ToP: two phases](top.md).
 

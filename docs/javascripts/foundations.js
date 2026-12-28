@@ -1710,8 +1710,9 @@
     return best;
   }
 
-  function ctaeaTchebycheff(rows, W) {
-    const z = [0, 1].map((j) => Math.min(...rows.map((f) => f[j])));
+  const ctaeaIdeal = (rows) => [0, 1].map((j) => Math.min(...rows.map((f) => f[j])));
+
+  function ctaeaTchebycheff(rows, W, z) {
     return rows.map((f) => {
       const w = W[ctaeaAssociate(f, W)];
       return Math.max(...f.map((v, j) => Math.abs(v - z[j]) / w[j]));
@@ -1720,12 +1721,13 @@
 
   /** C-TAEA's convergence archive update (ctaea/archives.py) of the candidates F with violations cv: the rows of the
       new CA in VAMOS' order, the feasible rows, and a record of the case that applied (the fronts and each removal
-      with more feasible candidates than weight vectors, the ranking of the infeasible ones with fewer). */
+      with more feasible candidates than weight vectors, the ranking of the infeasible ones with fewer). The ideal
+      point of the removals is that of the fronts added, computed once. */
   function ctaeaUpdateCA(F, cv, W) {
     const n = W.length;
     const idx = F.map((_, i) => i);
     const feasible = idx.filter((i) => cv[i] <= 0);
-    const ca = { removals: [], fronts: null, normalized: null, infeasible: null };
+    const ca = { removals: [], fronts: null, infeasible: null };
     let CA;
     if (feasible.length === n) CA = feasible.slice();
     else if (feasible.length > n) {
@@ -1736,36 +1738,33 @@
         if (CA.length >= n) break;
         CA.push(...front);
       }
+      const ideal = ctaeaIdeal(CA.map((i) => F[i]));
       while (CA.length > n) {
-        const rows = CA.map((i) => F[i]);
-        const lo = [0, 1].map((j) => Math.min(...rows.map((f) => f[j])));
-        const hi = [0, 1].map((j) => Math.max(...rows.map((f) => f[j])));
-        const norm = rows.map((f) => f.map((v, j) => (hi[j] > lo[j] ? (v - lo[j]) / (hi[j] - lo[j]) : 0)));
-        const region = norm.map((f) => ctaeaAssociate(f, W));
+        const region = CA.map((i) => ctaeaAssociate(F[i], W));
         const counts = W.map((_, k) => region.filter((r) => r === k).length);
         const crowded = counts.indexOf(Math.max(...counts));
         const members = CA.filter((_, a) => region[a] === crowded);
         let dmin = Infinity;
-        members.forEach((i) => members.forEach((j) => i !== j && euclidean(F[i], F[j]) > 0 && (dmin = Math.min(dmin, euclidean(F[i], F[j])))));
-        // Equal points are at no distance; when every member is the same point, every member is a candidate.
-        const closest = dmin === Infinity ? members.slice() : members.filter((i) => members.some((j) => j !== i && Math.abs(euclidean(F[i], F[j]) - dmin) < 1e-15));
+        members.forEach((i) => members.forEach((j) => i !== j && (dmin = Math.min(dmin, euclidean(F[i], F[j])))));
+        const closest = members.filter((i) => members.some((j) => j !== i && Math.abs(euclidean(F[i], F[j]) - dmin) < 1e-15));
         const tch = ctaeaTchebycheff(
           closest.map((i) => F[i]),
-          W
+          W,
+          ideal
         );
         let worst = 0;
         tch.forEach((v, a) => {
           if (v > tch[worst]) worst = a;
         });
-        ca.normalized = ca.normalized || CA.map((i, a) => ({ i, f: norm[a], region: region[a] }));
-        ca.removals.push({ counts, crowded, closest, tch, removed: closest[worst], ideal: [0, 1].map((j) => Math.min(...closest.map((i) => F[i][j]))), rows: CA.slice(), region, lo, hi });
+        ca.removals.push({ counts, crowded, closest, tch, removed: closest[worst], ideal, rows: CA.slice(), region });
         CA.splice(CA.indexOf(closest[worst]), 1);
       }
     } else {
       const infeasible = idx.filter((i) => cv[i] > 0);
       const tch = ctaeaTchebycheff(
         infeasible.map((i) => F[i]),
-        W
+        W,
+        ctaeaIdeal(infeasible.map((i) => F[i]))
       );
       const fronts = nonDominatedSort(infeasible.map((i, a) => [cv[i], tch[a]])).fronts.map((f) => f.map((r) => infeasible[r]));
       CA = feasible.slice();
@@ -1789,10 +1788,11 @@
 
   /** C-TAEA's diversity archive update (ctaea/archives.py) of the candidates F, the constraints ignored, with the
       objective vectors caF of the new CA: the rows of the new DA in selection order, the CA's count in each
-      subregion, the subregion of each candidate and a trace of the picks. */
+      subregion, the subregion of each candidate, the ideal point of the candidates and a trace of the picks. */
   function ctaeaUpdateDA(F, caF, W) {
     const n = W.length;
     const idx = F.map((_, i) => i);
+    const ideal = ctaeaIdeal(F);
     const regions = F.map((f) => ctaeaAssociate(f, W));
     const caRegions = caF.map((f) => ctaeaAssociate(f, W));
     const caCounts = W.map((_, k) => caRegions.filter((r) => r === k).length);
@@ -1810,7 +1810,8 @@
           const nd = cands.filter((i) => !cands.some((j) => j !== i && dominates(F[j], F[i])));
           const tch = ctaeaTchebycheff(
             nd.map((i) => F[i]),
-            W
+            W,
+            ideal
           );
           let best = 0;
           tch.forEach((v, a) => {
@@ -1826,7 +1827,7 @@
       }
       iteration += 1;
     }
-    return { DA, caCounts, regions, trace };
+    return { DA, caCounts, regions, ideal, trace };
   }
 
   /** C-TAEA's convergence archive and diversity archive updates of the same candidates, with n weight vectors. */
@@ -1845,7 +1846,7 @@
       vectors, recorded generation by generation for the C-TAEA lesson. As in VAMOS, the N random solutions of the
       initial population (ids 1 to N) are the candidates of the first update of both archives, and each generation
       creates one offspring per weight vector. A generation records the CA and the DA; the shares of non-dominated
-      solutions of CA ∪ DA in each half and of the CA alone, which choose the parents' archives; the binary
+      solutions of CA ∪ DA in each half, which choose the parents' archives; the binary
       tournaments (three members drawn with replacement: if only one of the first two is feasible it wins, if both
       are the first wins unless the second dominates it, if neither is the third wins); the first child of SBX
       (probability 1, η = 20) on the second parent and the first, mutated by polynomial mutation
@@ -1900,13 +1901,14 @@
         candidates: caCands.map((sol) => sol.id),
         feasible: idsOf(ca.feasible, caCands),
         fronts: rec.fronts && rec.fronts.map((front) => idsOf(front, caCands)),
-        removals: rec.removals.map((r) => ({ rows: idsOf(r.rows, caCands), region: r.region, lo: r.lo, hi: r.hi, counts: r.counts, crowded: r.crowded, closest: idsOf(r.closest, caCands), tch: r.tch, ideal: r.ideal, removed: caCands[r.removed].id })),
+        removals: rec.removals.map((r) => ({ rows: idsOf(r.rows, caCands), region: r.region, counts: r.counts, crowded: r.crowded, closest: idsOf(r.closest, caCands), tch: r.tch, ideal: r.ideal, removed: caCands[r.removed].id })),
         infeasible: rec.infeasible && { rows: idsOf(rec.infeasible.rows, caCands), tch: rec.infeasible.tch, fronts: rec.infeasible.fronts.map((front) => idsOf(front, caCands)), removed: idsOf(rec.infeasible.removed, caCands) },
         kept: newCA.map((sol) => sol.id),
       };
       const daUpdate = {
         candidates: daCands.map((sol) => sol.id),
         caCounts: da.caCounts,
+        ideal: da.ideal,
         trace: da.trace.map((t) => ({ iteration: t.iteration, region: t.region, ca: t.ca, cands: idsOf(t.cands, daCands), nd: idsOf(t.nd, daCands), tch: t.tch, chosen: daCands[t.chosen].id })),
         kept: da.DA.map((i) => daCands[i].id),
       };
@@ -1923,18 +1925,15 @@
       const union = CA.concat(DA);
       const nd = nonDominated(objectives(union));
       const half = Math.floor((union.length + 1) / 2);
-      const ndCA = nonDominated(objectives(CA));
       const shares = {
         nd,
         inFirst: nd.slice(0, half).filter(Boolean).length,
         inSecond: nd.slice(half).filter(Boolean).length,
         size: union.length,
-        ndCA,
-        inCA: ndCA.filter(Boolean).length,
       };
       shares.rhoC = shares.inFirst / union.length;
       shares.rhoD = shares.inSecond / union.length;
-      shares.PC = shares.inCA / CA.length;
+      shares.PC = shares.rhoC / (shares.rhoC + shares.rhoD);
       const firstFrom = shares.rhoC > shares.rhoD ? "CA" : "DA";
       const first = [];
       for (let i = 0; i < N; i++) first.push(tournament(firstFrom === "CA" ? CA : DA));
@@ -8041,14 +8040,13 @@
           kept = ctaea.CA;
           const step = ctaea.ca.removals[0];
           h("p", {}, readout, `${ctaea.feasible.length} of 16 candidates are feasible, ${ctaea.feasible.length - N} more than the archive holds. Fronts of the feasible candidates: ${ctaea.ca.fronts.map((f, k) => `front ${k + 1} = ${list(f)}`).join("; ")}.`);
-          if (step) h("p", { class: "vf-step-text" }, readout, `Most crowded subregion (after normalizing the selected candidates): ${step.crowded}, with ${step.counts[step.crowded]} members. Its closest pair is ${list(step.closest)}; Tchebycheff values with ideal ${pair(step.ideal, 3)}: ${step.closest.map((i, a) => `${labels[i]} ${fmt(step.tch[a])}`).join(", ")} → ${labels[step.removed]} is removed.`);
+          if (step) h("p", { class: "vf-step-text" }, readout, `Most crowded subregion: ${step.crowded}, with ${step.counts[step.crowded]} members. Its closest pair is ${list(step.closest)}; Tchebycheff values with the ideal point of the fronts added, ${pair(step.ideal, 3)}: ${step.closest.map((i, a) => `${labels[i]} ${fmt(step.tch[a])}`).join(", ")} → ${labels[step.removed]} is removed.`);
           table(
             readout,
-            ["Label", "CV", "Front", "Normalized subregion", "Kept"],
+            ["Label", "CV", "Front", "Subregion", "Kept"],
             F.map((_, i) => {
               const fr = ctaea.ca.fronts.findIndex((f) => f.includes(i));
-              const nrm = ctaea.ca.normalized.find((x) => x.i === i);
-              return [labels[i], fmt(cv[i], 4), fr >= 0 ? String(fr + 1) : "infeasible", nrm ? String(nrm.region) : "–", kept.includes(i) ? "✓" : ""];
+              return [labels[i], fmt(cv[i], 4), fr >= 0 ? String(fr + 1) : "infeasible", String(ctaea.regions[i]), kept.includes(i) ? "✓" : ""];
             }),
             [false, true, false, true, false]
           );
@@ -8518,7 +8516,7 @@
     const N = 6;
     const GENERATION = 2;
     const COLOURS = { CA: "vf-pt-1", DA: "vf-pt-2", both: "vf-pt-ink", child: "vf-pt-muted" };
-    const state = { seed: Number(node.dataset.seed || 196524), step: 0 };
+    const state = { seed: Number(node.dataset.seed || 346644), step: 0 };
     let run = null;
     let g = null;
     let steps = [];
@@ -8563,7 +8561,7 @@
       { label: "Infeasible (hollow)", shape: "circle", cls: "vf-pt vf-pt-open vf-pt-muted" },
       { label: "Non-dominated, tournament winner, selected", shape: "circle", cls: "vf-ring" },
       { label: "Weight vector, numbered by subregion", shape: "line", cls: "vf-line-thin" },
-      { label: "Normalization box of a removal", shape: "region", cls: "vf-cuboid" },
+      { label: "Ideal point z of the update", shape: "cross", cls: "vf-line-ink" },
       { label: "Infeasible region", shape: "region", cls: "vf-region-2" },
       { label: "Constrained Pareto set and front", shape: "line", cls: "vf-line-1" },
       { label: "Unconstrained Pareto set and front", shape: "line", cls: "vf-front" },
@@ -8684,17 +8682,11 @@
       if (kind === "vary") {
         for (const id of g.children) for (const p of sol(id).parents) xPlot.line(lines[0], [sol(p).x, sol(id).x], "vf-line-thin vf-dashed");
       }
-      let subregionHeader = "Subregion";
+      const ideal = kind === "removal" ? st.removal.ideal : kind === "da" ? g.daUpdate.ideal : null;
+      if (ideal) marker(fPlot.layers.marks, "cross", fPlot.x(ideal[0]), fPlot.y(ideal[1]), 4.5, "vf-line-ink");
       if (kind === "removal") {
         const r = st.removal;
-        subregionHeader = "Subregion (normalized)";
-        fPlot.rect(lines[1], r.lo[0], r.lo[1], r.hi[0], r.hi[1], "vf-cuboid");
-        drawRays(
-          lines[1],
-          r.lo,
-          run.W.map((w) => [w[0] * (r.hi[0] - r.lo[0]), w[1] * (r.hi[1] - r.lo[1])]),
-          r.crowded
-        );
+        drawRays(lines[1], [0, 0], run.W, r.crowded);
         if (r.closest.length === 2) fPlot.line(lines[1], [sol(r.closest[0]).f, sol(r.closest[1]).f], "vf-line-ink");
       }
       const rows = [];
@@ -8708,8 +8700,9 @@
         let ring = false;
         let faded = false;
         let label = String(id);
+        let value = ""; // shown in the objective space only
         let status = "–";
-        let region = evaluated(id) ? String(s2.region) : "?";
+        const region = evaluated(id) ? String(s2.region) : "?";
         if (kind === "archives" || kind === "shares") {
           visible = !isChild;
           if (kind === "shares" && !isChild) {
@@ -8757,11 +8750,10 @@
           const at = r.rows.indexOf(id);
           visible = at >= 0;
           colour = COLOURS.CA;
-          region = at >= 0 ? String(r.region[at]) : "–";
           if (at < 0) status = ca.candidates.includes(id) ? "out" : "not a candidate";
           else {
             const pair = r.closest.indexOf(id);
-            if (pair >= 0) label += " · " + fmt(r.tch[pair]);
+            if (pair >= 0) value = " · " + fmt(r.tch[pair]);
             if (id === r.removed) {
               faded = true;
               label += " ✕";
@@ -8787,7 +8779,7 @@
         if (visible) {
           const cls = solutionClass(s2, colour, faded);
           draw(xPlot, s2.x, shape, cls, label, ring);
-          if (evaluated(id)) draw(fPlot, s2.f, shape, cls, label, ring);
+          if (evaluated(id)) draw(fPlot, s2.f, shape, cls, label + value, ring);
         }
         if (isChild && ["archives", "shares", "first", "second"].includes(kind)) continue;
         rows.push([String(id), roleOf(id), evaluated(id) ? fmt(s2.f[0], 2) : "?", evaluated(id) ? fmt(s2.f[1], 2) : "?", evaluated(id) ? fmt(s2.cv) : "?", region, status]);
@@ -8796,7 +8788,7 @@
       placeLabels(fPlot, labels[1]);
       stepText.textContent = `Step ${state.step + 1} of ${steps.length}: ${st.title}. ${describe(st)}`;
       clear(tableBox);
-      table(tableBox, ["Id", "Role", "f₁", "f₂", "CV", subregionHeader, "Status"], rows, [false, false, true, true, true, true, false]);
+      table(tableBox, ["Id", "Role", "f₁", "f₂", "CV", "Subregion", "Status"], rows, [false, false, true, true, true, true, false]);
     }
     function describe(st) {
       const ca = g.caUpdate;
@@ -8814,8 +8806,7 @@
       }
       if (st.kind === "shares") {
         const sh = g.shares;
-        const ndCA = g.CA.filter((_, i) => sh.ndCA[i]);
-        return `Mating starts by comparing the archives. CA ∪ DA has ${sh.size} rows, a solution in both archives counting twice; the ringed ones are non-dominated: ${sh.inFirst} in the CA and ${sh.inSecond} in the DA, so ρ_c = ${sh.inFirst}/${sh.size} and ρ_d = ${sh.inSecond}/${sh.size}. ${sh.rhoC > sh.rhoD ? "ρ_c > ρ_d, so every first parent of this generation comes from the CA." : "ρ_c > ρ_d is false, so every first parent of this generation comes from the DA."} In the CA alone ${ndCA.length} of ${g.CA.length} members are non-dominated (${idList(ascending(ndCA))}): P_C = ${ndCA.length}/${g.CA.length} = ${fmt(sh.PC, 2)} is the probability that a second parent comes from the CA.`;
+        return `Mating starts by comparing the archives. CA ∪ DA has ${sh.size} rows, a solution in both archives counting twice; the ringed ones are non-dominated: ${sh.inFirst} in the CA and ${sh.inSecond} in the DA, so ρ_c = ${sh.inFirst}/${sh.size} and ρ_d = ${sh.inSecond}/${sh.size}. ${sh.rhoC > sh.rhoD ? "ρ_c > ρ_d, so every first parent of this generation comes from the CA." : "ρ_c > ρ_d is false, so every first parent of this generation comes from the DA."} The probability that a second parent comes from the CA is its part of the ringed ones, P_C = ${sh.inFirst}/${sh.inFirst + sh.inSecond} = ${fmt(sh.PC, 2)}.`;
       }
       if (st.kind === "first") {
         return `${N} binary tournaments in the ${g.firstFrom} choose the first parents. Each draws three members with replacement: if only one of the first two is feasible it wins, if both are the first wins unless the second dominates it, and if neither is the third wins. ${g.first.map(game).join("; ")}. Ringed members won at least once.`;
@@ -8867,9 +8858,9 @@
             : `subregion ${r.crowded} is the most crowded, with ${idList(ascending(members))}.`;
         const pairText =
           r.closest.length === 2
-            ? `Its closest pair is ${a} and ${b}, ${fmt(euclidean(sol(a).f, sol(b).f), 2)} apart; with the ideal point of the pair, ${pair(r.ideal, 2)}, and the weight vector of each one's subregion before normalization, their Tchebycheff values are ${a} ${fmt(r.tch[0])} and ${b} ${fmt(r.tch[1])}, so ${r.removed} goes and ${kept[0]} stays.`
+            ? `Its closest pair is ${a} and ${b}, ${fmt(euclidean(sol(a).f, sol(b).f), 2)} apart; with the ideal point of the fronts added, ${pair(r.ideal, 2)} (the cross), and the subregion's weight vector, their Tchebycheff values are ${a} ${fmt(r.tch[0])} and ${b} ${fmt(r.tch[1])}, so ${r.removed} goes and ${kept[0]} stays.`
             : `Its closest members are ${idList(r.closest)}; the one with the largest Tchebycheff value, ${r.removed}, goes.`;
-        return `The ${r.rows.length} selected solutions are normalized with their ideal point ${pair(r.lo, 2)} and nadir point ${pair(r.hi, 2)} (the box), and associated with the weight vectors drawn from the ideal point. Members per subregion: ${r.counts.join(", ")}; ${crowdedText} ${pairText}${hugeNote(r.tch)}${note}`;
+        return `The CA has ${r.rows.length} selected solutions for ${N} places. Members per subregion: ${r.counts.join(", ")}; ${crowdedText} ${pairText}${hugeNote(r.tch)}${note}`;
       }
       if (st.kind === "da") {
         const t = st.iteration;
@@ -8889,7 +8880,7 @@
         if (!pickText.length) pickText.push(`every subregion has at least ${t} CA member${t === 1 ? "" : "s"}, so none receives a candidate`);
         const intro =
           t === 1
-            ? `The DA update takes the DA and the children, ${da.candidates.length} candidates, and ignores the constraints. It counts the new CA's members in each subregion, c = (${da.caCounts.join(", ")}), and in iteration itr gives subregion k up to itr − c_k candidates, each time the non-dominated candidate of k with the smallest Tchebycheff value. `
+            ? `The DA update takes the DA and the children, ${da.candidates.length} candidates, and ignores the constraints. It counts the new CA's members in each subregion, c = (${da.caCounts.join(", ")}), and in iteration itr gives subregion k up to itr − c_k candidates, each time the non-dominated candidate of k with the smallest Tchebycheff value, measured from the ideal point of all the candidates, ${pair(da.ideal, 2)} (the cross). `
             : "";
         return `${intro}Iteration ${t}: ${pickText.join("; ")}. The DA has ${total} of ${N} members.${hugeNote(picks.flatMap((x) => x.tch))}`;
       }
@@ -12079,7 +12070,6 @@
       if (state.op === "pmx") {
         if (state.step === 0) return head + `Positions ${state.a} to ${state.b} form the matching section of P1 = ${list(P1)} and P2 = ${list(P2)}.`;
         const pairs = [];
-        if (hi - lo === n) return head + "The segment covers every position, so each child equals its parent.";
         for (let i = state.a; i <= state.b; i++) pairs.push(`${P2[i]}↔${P1[i]}`);
         if (state.step === 1) return head + `C1 receives P2's section and C2 receives P1's. The section defines the mapping ${pairs.join(", ")}.`;
         return head + `Every other position of C1 copies P1; a gene already in the section is replaced through the mapping, repeatedly, until it is new. C1 = ${list(c1)}, C2 = ${list(c2)}.`;
@@ -12089,6 +12079,7 @@
         const hi = state.b + 1;
         if (state.step === 0) return head + `The segment covers positions ${lo} to ${hi - 1} of P1 = ${list(P1)} and P2 = ${list(P2)}.`;
         if (state.step === 1) return head + `C1 copies P1's segment and C2 copies P2's, in place.`;
+        if (hi - lo === n) return head + "The segment covers every position, so each child equals its parent.";
         const used = new Set(P1.slice(lo, hi));
         const rest = P2.slice(hi).concat(P2.slice(0, hi)).filter((g) => !used.has(g));
         return head + `P2 is read from position ${hi % n}, the one after the segment, wrapping around; its genes that C1 lacks, ${list(rest)}, fill C1 from that same position. C1 = ${list(c1)}, C2 = ${list(c2)}.`;
