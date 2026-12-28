@@ -6,9 +6,11 @@ from typing import cast
 from vamos.engine.algorithm.builders import (
     build_agemoea_algorithm,
     build_ccmo_algorithm,
+    build_cmaes_algorithm,
     build_cmoeams_algorithm,
     build_ctaea_algorithm,
     build_de_algorithm,
+    build_ga_algorithm,
     build_gde3_algorithm,
     build_ibea_algorithm,
     build_lshade_algorithm,
@@ -18,6 +20,7 @@ from vamos.engine.algorithm.builders import (
     build_paes_algorithm,
     build_pesa2_algorithm,
     build_pps_algorithm,
+    build_pso_algorithm,
     build_rvea_algorithm,
     build_shade_algorithm,
     build_smpso_algorithm,
@@ -43,7 +46,7 @@ from vamos.foundation.problem.types import ProblemProtocol
 GENEALOGY_ALGORITHMS = ("nsgaii", "moead", "smsemoa", "nsgaiii", "spea2", "ibea", "smpso")
 _ALGORITHMS_WITHOUT_GENEALOGY = (
     *("agemoea", "rvea", "ccmo", "ctaea", "top", "cmoeams", "pps", "paes", "gde3", "pesa2"),
-    *("de", "shade", "lshade"),
+    *("de", "shade", "lshade", "cmaes", "pso", "ga"),
     *POPULATION_FREE_ALGORITHMS,
 )
 
@@ -229,6 +232,25 @@ def build_algorithm(
             problem=problem,
             pop_size=pop_size,
             lshade_variation=variations.get("lshade"),
+        ),
+        "cmaes": lambda: build_cmaes_algorithm(
+            kernel=kernel,
+            problem=problem,
+            pop_size=pop_size,
+            cmaes_variation=variations.get("cmaes"),
+        ),
+        "pso": lambda: build_pso_algorithm(
+            kernel=kernel,
+            problem=problem,
+            pop_size=pop_size,
+            pso_variation=variations.get("pso"),
+        ),
+        "ga": lambda: build_ga_algorithm(
+            kernel=kernel,
+            problem=problem,
+            pop_size=pop_size,
+            selection_pressure=selection_pressure,
+            ga_variation=variations.get("ga"),
         ),
     }
 

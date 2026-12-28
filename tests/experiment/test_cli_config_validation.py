@@ -286,7 +286,8 @@ def test_selection_pressure_is_checked_against_each_problems_own_population(monk
     assert list((tmp_path / "results").rglob("manifest.json"))
 
 
-def test_selection_pressure_above_a_problems_population_stops_before_any_run(monkeypatch, tmp_path, capsys):
+@pytest.mark.parametrize(("algorithm", "problem"), [("nsgaii", "zdt1"), ("ga", "sphere")])
+def test_selection_pressure_above_a_problems_population_stops_before_any_run(algorithm, problem, monkeypatch, tmp_path, capsys):
     from vamos.experiment.cli.main import main
 
     output_root = tmp_path / "results"
@@ -296,7 +297,9 @@ def test_selection_pressure_above_a_problems_population_stops_before_any_run(mon
         [
             "prog",
             "--problem",
-            "zdt1",
+            problem,
+            "--algorithm",
+            algorithm,
             "--population-size",
             "20",
             "--max-evaluations",

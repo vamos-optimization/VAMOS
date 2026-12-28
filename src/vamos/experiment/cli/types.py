@@ -34,3 +34,6 @@ class SpecDefaults:
     sa_defaults: SpecBlock
     vns_defaults: SpecBlock
     tabu_defaults: SpecBlock
+    cmaes_defaults: SpecBlock
+    pso_defaults: SpecBlock
+    ga_defaults: SpecBlock

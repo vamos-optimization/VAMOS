@@ -464,7 +464,7 @@ before.
 
 ## Problems with one objective
 
-**Development after 1.6.0.** These problems have one objective, no constraints and a known optimum or best known value, which gives a run its `optimum_gap`. They suit [DE](../algorithms/de.md), [SHADE](../algorithms/shade.md), [L-SHADE](../algorithms/lshade.md), [ILS](../algorithms/ils.md), [SA](../algorithms/sa.md), [VNS](../algorithms/vns.md), [tabu search](../algorithms/tabu.md) and the multi-objective algorithms that [accept one objective](../guide/single-objective.md).
+**Development after 1.6.0.** These problems have one objective, no constraints and a known optimum or best known value, which gives a run its `optimum_gap`. They suit [DE](../algorithms/de.md), [SHADE](../algorithms/shade.md), [L-SHADE](../algorithms/lshade.md), [CMA-ES](../algorithms/cmaes.md), [PSO](../algorithms/pso.md), [GA](../algorithms/ga.md), [ILS](../algorithms/ils.md), [SA](../algorithms/sa.md), [VNS](../algorithms/vns.md), [tabu search](../algorithms/tabu.md) and the multi-objective algorithms that [accept one objective](../guide/single-objective.md).
 
 ### Functions of one objective
 

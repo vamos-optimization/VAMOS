@@ -28,6 +28,11 @@ Algorithms
 - LSHADE: SHADE with linear population size reduction (L-SHADE), for one objective
 - ILS: Iterated local search, for one objective
 - SA: Simulated annealing, for one objective
+- VNS: Variable neighbourhood search, for one objective
+- Tabu: Tabu search, for one objective
+- CMAES: Evolution strategy with covariance matrix adaptation (CMA-ES), for one objective
+- PSO: Particle swarm optimization, for one objective
+- GA: Genetic algorithm, for one objective
 
 Usage
 -----
@@ -57,9 +62,11 @@ from vamos.engine.algorithm.components.protocol import (
 if TYPE_CHECKING:
     from vamos.engine.algorithm.agemoea import AGEMOEA
     from vamos.engine.algorithm.ccmo import CCMO
+    from vamos.engine.algorithm.cmaes import CMAES
     from vamos.engine.algorithm.cmoeams import CMOEAMS
     from vamos.engine.algorithm.ctaea import CTAEA
     from vamos.engine.algorithm.de import DE
+    from vamos.engine.algorithm.ga import GA
     from vamos.engine.algorithm.gde3 import GDE3
     from vamos.engine.algorithm.ibea import IBEA
     from vamos.engine.algorithm.ils import ILS
@@ -69,6 +76,7 @@ if TYPE_CHECKING:
     from vamos.engine.algorithm.paes import PAES
     from vamos.engine.algorithm.pesa2 import PESA2
     from vamos.engine.algorithm.pps import PPS
+    from vamos.engine.algorithm.pso import PSO
     from vamos.engine.algorithm.rvea import RVEA
     from vamos.engine.algorithm.sa import SA
     from vamos.engine.algorithm.shade import LSHADE, SHADE
@@ -104,6 +112,9 @@ _ALGORITHM_EXPORTS = {
     "SA": ("vamos.engine.algorithm.sa", "SA"),
     "VNS": ("vamos.engine.algorithm.vns", "VNS"),
     "Tabu": ("vamos.engine.algorithm.tabu", "Tabu"),
+    "CMAES": ("vamos.engine.algorithm.cmaes", "CMAES"),
+    "PSO": ("vamos.engine.algorithm.pso", "PSO"),
+    "GA": ("vamos.engine.algorithm.ga", "GA"),
 }
 
 __all__ = [
@@ -132,6 +143,9 @@ __all__ = [
     "SA",
     "VNS",
     "Tabu",
+    "CMAES",
+    "PSO",
+    "GA",
     # Protocols and enums
     "AlgorithmProtocol",
     "InteractiveAlgorithmProtocol",

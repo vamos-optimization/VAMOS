@@ -9,9 +9,11 @@ from typing import Any, cast
 
 from .agemoea import AGEMOEAConfig
 from .ccmo import CCMOConfig
+from .cmaes import CMAESConfig
 from .cmoeams import CMOEAMSConfig
 from .ctaea import CTAEAConfig
 from .de import DEConfig
+from .ga import GAConfig
 from .gde3 import GDE3Config
 from .ibea import IBEAConfig
 from .ils import ILSConfig
@@ -21,6 +23,7 @@ from .nsgaiii import NSGAIIIConfig
 from .paes import PAESConfig
 from .pesa2 import PESA2Config
 from .pps import PPSConfig
+from .pso import PSOConfig
 from .rvea import RVEAConfig
 from .sa import SAConfig
 from .shade import LSHADEConfig, SHADEConfig
@@ -59,6 +62,9 @@ _DEFAULT_FACTORIES: dict[str, Callable[..., AlgorithmConfigProtocol]] = {
     "sa": SAConfig.default,
     "vns": VNSConfig.default,
     "tabu": TabuConfig.default,
+    "cmaes": CMAESConfig.default,
+    "pso": PSOConfig.default,
+    "ga": GAConfig.default,
 }
 
 # The built-in algorithm each configuration class configures.
@@ -87,6 +93,9 @@ _CONFIG_ALGORITHMS: dict[type, str] = {
     SAConfig: "sa",
     VNSConfig: "vns",
     TabuConfig: "tabu",
+    CMAESConfig: "cmaes",
+    PSOConfig: "pso",
+    GAConfig: "ga",
 }
 
 

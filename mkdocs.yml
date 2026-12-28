@@ -115,6 +115,9 @@ nav:
       - DE (one objective): algorithms/de.md
       - SHADE (one objective): algorithms/shade.md
       - L-SHADE (one objective): algorithms/lshade.md
+      - CMA-ES (one objective): algorithms/cmaes.md
+      - PSO (one objective): algorithms/pso.md
+      - GA (one objective): algorithms/ga.md
       - ILS (one objective): algorithms/ils.md
       - SA (one objective): algorithms/sa.md
       - VNS (one objective): algorithms/vns.md
@@ -177,6 +180,9 @@ nav:
         - DE: reference/api/algorithms/de.md
         - SHADE: reference/api/algorithms/shade.md
         - L-SHADE: reference/api/algorithms/lshade.md
+        - CMA-ES: reference/api/algorithms/cmaes.md
+        - PSO: reference/api/algorithms/pso.md
+        - GA: reference/api/algorithms/ga.md
         - ILS: reference/api/algorithms/ils.md
         - SA: reference/api/algorithms/sa.md
         - VNS: reference/api/algorithms/vns.md

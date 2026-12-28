@@ -51,13 +51,16 @@ and reachable through the named parent pages even when absent from the menu.
 | --- | --- | --- | --- |
 | [algorithms/agemoea.md](../algorithms/agemoea.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/ccmo.md](../algorithms/ccmo.md) | Tutorial | Tutorials → Algorithms | Add |
+| [algorithms/cmaes.md](../algorithms/cmaes.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/cmoeams.md](../algorithms/cmoeams.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/ctaea.md](../algorithms/ctaea.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/de.md](../algorithms/de.md) | Tutorial | Tutorials → Algorithms | Add |
+| [algorithms/ga.md](../algorithms/ga.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/gde3.md](../algorithms/gde3.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/ibea.md](../algorithms/ibea.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/ils.md](../algorithms/ils.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/lshade.md](../algorithms/lshade.md) | Tutorial | Tutorials → Algorithms | Add |
+| [algorithms/pso.md](../algorithms/pso.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/shade.md](../algorithms/shade.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/paes.md](../algorithms/paes.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/pesa2.md](../algorithms/pesa2.md) | Tutorial | Tutorials → Algorithms | Add |
@@ -193,13 +196,16 @@ and reachable through the named parent pages even when absent from the menu.
 | [reference/algorithms.md](../reference/algorithms.md) | Reference | Reference → Algorithms & Backends | Regroup |
 | [reference/api/algorithms/agemoea.md](../reference/api/algorithms/agemoea.md) | Reference | Reference → API Reference → Algorithm configuration → AGE-MOEA | Keep |
 | [reference/api/algorithms/ccmo.md](../reference/api/algorithms/ccmo.md) | Reference | Reference → API Reference → Algorithm configuration → CCMO | Add |
+| [reference/api/algorithms/cmaes.md](../reference/api/algorithms/cmaes.md) | Reference | Reference → API Reference → Algorithm configuration → CMA-ES | Add |
 | [reference/api/algorithms/cmoeams.md](../reference/api/algorithms/cmoeams.md) | Reference | Reference → API Reference → Algorithm configuration → CMOEA-MS | Add |
 | [reference/api/algorithms/ctaea.md](../reference/api/algorithms/ctaea.md) | Reference | Reference → API Reference → Algorithm configuration → C-TAEA | Add |
 | [reference/api/algorithms/de.md](../reference/api/algorithms/de.md) | Reference | Reference → API Reference → Algorithm configuration → DE | Add |
+| [reference/api/algorithms/ga.md](../reference/api/algorithms/ga.md) | Reference | Reference → API Reference → Algorithm configuration → GA | Add |
 | [reference/api/algorithms/gde3.md](../reference/api/algorithms/gde3.md) | Reference | Reference → API Reference → Algorithm configuration → GDE3 | Add |
 | [reference/api/algorithms/ibea.md](../reference/api/algorithms/ibea.md) | Reference | Reference → API Reference → Algorithm configuration → IBEA | Keep |
 | [reference/api/algorithms/ils.md](../reference/api/algorithms/ils.md) | Reference | Reference → API Reference → Algorithm configuration → ILS | Add |
 | [reference/api/algorithms/lshade.md](../reference/api/algorithms/lshade.md) | Reference | Reference → API Reference → Algorithm configuration → L-SHADE | Add |
+| [reference/api/algorithms/pso.md](../reference/api/algorithms/pso.md) | Reference | Reference → API Reference → Algorithm configuration → PSO | Add |
 | [reference/api/algorithms/shade.md](../reference/api/algorithms/shade.md) | Reference | Reference → API Reference → Algorithm configuration → SHADE | Add |
 | [reference/api/algorithms/paes.md](../reference/api/algorithms/paes.md) | Reference | Reference → API Reference → Algorithm configuration → PAES | Add |
 | [reference/api/algorithms/pesa2.md](../reference/api/algorithms/pesa2.md) | Reference | Reference → API Reference → Algorithm configuration → PESA-II | Add |

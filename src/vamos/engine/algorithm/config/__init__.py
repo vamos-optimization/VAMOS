@@ -15,9 +15,11 @@ Examples:
 
 from .agemoea import AGEMOEAConfig
 from .ccmo import CCMOConfig
+from .cmaes import CMAESConfig
 from .cmoeams import CMOEAMSConfig
 from .ctaea import CTAEAConfig
 from .de import DEConfig
+from .ga import GAConfig
 from .gde3 import GDE3Config
 from .generic import GenericAlgorithmConfig
 from .ibea import IBEAConfig
@@ -28,6 +30,7 @@ from .nsgaiii import NSGAIIIConfig
 from .paes import PAESConfig
 from .pesa2 import PESA2Config
 from .pps import PPSConfig
+from .pso import PSOConfig
 from .rvea import RVEAConfig
 from .sa import SAConfig
 from .shade import LSHADEConfig, SHADEConfig
@@ -92,6 +95,12 @@ __all__ = [
     "VNSConfig",
     # Tabu search
     "TabuConfig",
+    # CMA-ES
+    "CMAESConfig",
+    # PSO
+    "PSOConfig",
+    # GA
+    "GAConfig",
     # Plugin/custom
     "GenericAlgorithmConfig",
     # Typing helpers

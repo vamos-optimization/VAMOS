@@ -80,6 +80,9 @@ Each guide includes runnable code, an actual result, and its limits.
 - [DE](../algorithms/de.md): differential evolution for one objective of real variables, its strategies and its agreement with the published results.
 - [SHADE](../algorithms/shade.md): adaptive differential evolution for one objective, its memory of successful parameters, its archive and its agreement with the published results.
 - [L-SHADE](../algorithms/lshade.md): SHADE with a population that shrinks with the budget, its parameters and its agreement with the results of the CEC 2014 competition.
+- [CMA-ES](../algorithms/cmaes.md): a normal distribution that learns the shape of the objective, with restarts, for one objective of real variables, and its agreement with the results of Auger and Hansen (2005).
+- [PSO](../algorithms/pso.md): the standard particle swarm for one objective of real variables, its topologies and its agreement with the results of Bratton and Kennedy (2007).
+- [GA](../algorithms/ga.md): a genetic algorithm for one objective and every encoding, its replacements and its agreement with the results of Deb (2000).
 - [ILS](../algorithms/ils.md): iterated local search for one objective over permutations and binary variables, how it counts evaluations, and its distance to the optima of TSPLIB.
 - [SA](../algorithms/sa.md): simulated annealing for one objective over the same variables, how to fit its schedule to a budget, and its agreement with the numbers of Johnson et al. (1989).
 - [VNS](../algorithms/vns.md): variable neighbourhood search for one objective, which changes a local optimum more and more until it improves, and its agreement with the results of Hansen and Mladenović (2001).

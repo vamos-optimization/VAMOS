@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .catalog import ENABLED_ALGORITHMS, SUPPORTED_ENCODINGS
+
 ALGORITHM_VARIANT_GROUPS: dict[str, set[str]] = {
     "nsgaii": {"nsgaii", "nsgaii_permutation", "nsgaii_mixed", "nsgaii_binary", "nsgaii_integer", "nsgaii_constrained"},
     "moead": {"moead", "moead_permutation", "moead_mixed", "moead_binary", "moead_integer", "moead_constrained"},
@@ -25,6 +27,9 @@ ALGORITHM_VARIANT_GROUPS: dict[str, set[str]] = {
     "sa": {"sa"},
     "vns": {"vns"},
     "tabu": {"tabu"},
+    "cmaes": {"cmaes"},
+    "pso": {"pso"},
+    "ga": {"ga"},
 }
 
 
@@ -101,27 +106,15 @@ VARIANT_TO_CANONICAL: dict[str, str] = {
     "sa": "sa",
     "vns": "vns",
     "tabu": "tabu",
+    "cmaes": "cmaes",
+    "pso": "pso",
+    "ga": "ga",
 }
 
 
+# From the catalogue, so that every algorithm that ``--algorithm both`` chooses for a permutation problem can run it.
 PERMUTATION_COMPATIBLE_ALGORITHMS: set[str] = {
-    "nsgaii",
-    "moead",
-    "nsgaiii",
-    "smsemoa",
-    "spea2",
-    "ibea",
-    "agemoea",
-    "rvea",
-    "ccmo",
-    "ctaea",
-    "cmoeams",
-    "paes",
-    "pesa2",
-    "ils",
-    "sa",
-    "vns",
-    "tabu",
+    name for name in ENABLED_ALGORITHMS if name not in SUPPORTED_ENCODINGS or "permutation" in SUPPORTED_ENCODINGS[name]
 }
 
 

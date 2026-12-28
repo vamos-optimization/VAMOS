@@ -248,10 +248,11 @@ def _algorithm_component(inputs: RunSpecInputs, config: Mapping[str, object], po
 # The option that names the reference vectors of NSGA-III and RVEA, and the weight vectors of C-TAEA.
 _VECTOR_FIELDS = {"ctaea": "weight_vectors", "nsgaiii": "reference_directions", "rvea": "reference_vectors"}
 # Algorithms without a parent selection operator, whose spec records none (GDE3, VAMOS 1.5.3,
-# DE, SHADE and L-SHADE draw their vectors by themselves; the others follow one solution).
-_WITHOUT_SELECTION = ("gde3", "de", "shade", "lshade", *POPULATION_FREE_ALGORITHMS)
-# Algorithms whose auto repair is a rule of their own, not an operator: halfway between the violated bound and the target vector.
-_WITH_OWN_REPAIR = ("de", "shade", "lshade")
+# DE, SHADE and L-SHADE draw their vectors by themselves, CMA-ES samples a distribution and PSO moves a swarm; the others follow one solution).
+_WITHOUT_SELECTION = ("gde3", "de", "shade", "lshade", "cmaes", "pso", *POPULATION_FREE_ALGORITHMS)
+# Algorithms whose auto repair is a rule of their own, not an operator: halfway between the violated bound and the target
+# vector or, in CMA-ES, the closest solution inside the bounds, with a penalty; PSO does not evaluate a particle outside them.
+_WITH_OWN_REPAIR = ("de", "shade", "lshade", "cmaes", "pso")
 
 
 def _operators(config: Mapping[str, object], *, encoding: str, n_var: int, algorithm: str) -> dict[str, Any]:

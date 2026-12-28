@@ -8,6 +8,7 @@ from copy import deepcopy
 from types import SimpleNamespace
 from typing import TypeVar, cast
 
+from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
 from vamos.engine.algorithm.config.base import normalize_constraint_mode
 from vamos.engine.algorithm.config.validation import validate_config_fields
 from vamos.engine.algorithm.factory import GENEALOGY_ALGORITHMS
@@ -28,7 +29,7 @@ from vamos.foundation.problem.resolver import resolve_problem_selections
 
 # Algorithms whose tournament reads the selection pressure ("both" runs them too). VAMOS
 # 1.5.0: NSGA-III is not one of them; it selects its parents at random unless its block sets a tournament.
-_TOURNAMENT_ALGORITHMS = ("nsgaii", "spea2", "ibea", "both")
+_TOURNAMENT_ALGORITHMS = ("nsgaii", "spea2", "ibea", "ga", "both")
 # Algorithms that --external-archive-size (external_archive_size in a config) gives an external archive.
 _EXTERNAL_ARCHIVE_ALGORITHMS = ("nsgaii", "smpso", "spea2")
 # Algorithms with CLI variation options, and their flag spelling when it differs from the name.
@@ -280,42 +281,9 @@ def _effective_run(
     effective_args.live_viz_interval = override.get("live_viz_interval", args.live_viz_interval)
     effective_args.live_viz_max_points = override.get("live_viz_max_points", args.live_viz_max_points)
     effective_args.track_genealogy = _override_value(override, "track_genealogy", cast(bool, getattr(args, "track_genealogy", False)))
-    effective_args.nsgaii_variation = merge_variation_overrides(
-        getattr(args, "nsgaii_variation", None), _override_mapping(override, "nsgaii")
-    )
-    effective_args.moead_variation = merge_variation_overrides(getattr(args, "moead_variation", None), _override_mapping(override, "moead"))
-    effective_args.smsemoa_variation = merge_variation_overrides(
-        getattr(args, "smsemoa_variation", None), _override_mapping(override, "smsemoa")
-    )
-    effective_args.nsgaiii_variation = merge_variation_overrides(
-        getattr(args, "nsgaiii_variation", None), _override_mapping(override, "nsgaiii")
-    )
-    effective_args.spea2_variation = merge_variation_overrides(getattr(args, "spea2_variation", None), _override_mapping(override, "spea2"))
-    effective_args.ibea_variation = merge_variation_overrides(getattr(args, "ibea_variation", None), _override_mapping(override, "ibea"))
-    effective_args.smpso_variation = merge_variation_overrides(getattr(args, "smpso_variation", None), _override_mapping(override, "smpso"))
-    effective_args.agemoea_variation = merge_variation_overrides(
-        getattr(args, "agemoea_variation", None), _override_mapping(override, "agemoea")
-    )
-    effective_args.rvea_variation = merge_variation_overrides(getattr(args, "rvea_variation", None), _override_mapping(override, "rvea"))
-    effective_args.ccmo_variation = merge_variation_overrides(getattr(args, "ccmo_variation", None), _override_mapping(override, "ccmo"))
-    effective_args.ctaea_variation = merge_variation_overrides(getattr(args, "ctaea_variation", None), _override_mapping(override, "ctaea"))
-    effective_args.top_variation = merge_variation_overrides(getattr(args, "top_variation", None), _override_mapping(override, "top"))
-    effective_args.cmoeams_variation = merge_variation_overrides(
-        getattr(args, "cmoeams_variation", None), _override_mapping(override, "cmoeams")
-    )
-    effective_args.pps_variation = merge_variation_overrides(getattr(args, "pps_variation", None), _override_mapping(override, "pps"))
-    effective_args.paes_variation = merge_variation_overrides(getattr(args, "paes_variation", None), _override_mapping(override, "paes"))
-    effective_args.gde3_variation = merge_variation_overrides(getattr(args, "gde3_variation", None), _override_mapping(override, "gde3"))
-    effective_args.pesa2_variation = merge_variation_overrides(getattr(args, "pesa2_variation", None), _override_mapping(override, "pesa2"))
-    effective_args.de_variation = merge_variation_overrides(getattr(args, "de_variation", None), _override_mapping(override, "de"))
-    effective_args.shade_variation = merge_variation_overrides(getattr(args, "shade_variation", None), _override_mapping(override, "shade"))
-    effective_args.lshade_variation = merge_variation_overrides(
-        getattr(args, "lshade_variation", None), _override_mapping(override, "lshade")
-    )
-    effective_args.ils_variation = merge_variation_overrides(getattr(args, "ils_variation", None), _override_mapping(override, "ils"))
-    effective_args.sa_variation = merge_variation_overrides(getattr(args, "sa_variation", None), _override_mapping(override, "sa"))
-    effective_args.vns_variation = merge_variation_overrides(getattr(args, "vns_variation", None), _override_mapping(override, "vns"))
-    effective_args.tabu_variation = merge_variation_overrides(getattr(args, "tabu_variation", None), _override_mapping(override, "tabu"))
+    for name in ENABLED_ALGORITHMS:
+        variation = merge_variation_overrides(getattr(args, f"{name}_variation", None), _override_mapping(override, name))
+        setattr(effective_args, f"{name}_variation", variation)
     effective_args.effective_problem_override = override
     return effective_selection, effective_config, effective_args, override
 
