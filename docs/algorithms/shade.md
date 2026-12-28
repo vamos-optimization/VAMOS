@@ -29,10 +29,10 @@ result = optimize(
 print(result.data["evaluations"])  # 100000
 print(result.data["generation"])  # 999
 print(result.F.shape)  # (1, 1)
-print(f"{result.optimum_gap:.1e}")  # 7.5e-15
+print(result.optimum_gap < 1e-12)  # True
 ```
 
-The best vector is 7.5e-15 above the optimum, 0. [DE](de.md#run-an-example) with its default parameters ends the same run at 4.7e-05. `result.data["population"]` is the final population. For the whole population in `result.X` and `result.F`, build the configuration with `.result_mode("population")`.
+The best vector is less than 1e-12 above the optimum, 0; how much less depends on how the processor rounds. [DE](de.md#run-an-example) with its default parameters ends the same run at 4.7e-05. `result.data["population"]` is the final population. For the whole population in `result.X` and `result.F`, build the configuration with `.result_mode("population")`.
 
 ## How it works
 

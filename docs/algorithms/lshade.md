@@ -29,10 +29,10 @@ result = optimize(
 print(result.data["evaluations"])  # 300000
 print(result.data["generation"])  # 2745
 print(result.data["population"]["F"].shape)  # (4, 1)
-print(f"{result.optimum_gap:.1e}")  # 0.0e+00
+print(result.optimum_gap < 1e-12)  # True
 ```
 
-The population starts with 540 vectors, 18 per variable, and ends with 4. The best one is the optimum, 0. `optimize("rastrigin", algorithm="lshade", max_evaluations=300_000)` runs the same configuration: without `pop_size`, the population comes from the number of variables.
+The population starts with 540 vectors, 18 per variable, and ends with 4. The best one is the optimum, 0, up to the rounding of the processor. `optimize("rastrigin", algorithm="lshade", max_evaluations=300_000)` runs the same configuration: without `pop_size`, the population comes from the number of variables.
 
 **Give L-SHADE the budget you will really use.** The size of the population depends on the fraction of the budget already spent, so a run stopped early, or limited only by time, stays with many vectors that have not converged, and a run of 100,000 evaluations is not the first third of one of 300,000.
 
