@@ -358,7 +358,57 @@ def test_results_explains_a_study_without_completed_runs(tmp_path: Path) -> None
 
     assert state.status_kind == "warning"
     assert "1 failed" in state.status
-    assert "vamos study resume" in state.status
+    assert "vamos study inspect" in state.status
+    assert "vamos study resume" not in state.status  # It would do nothing: no task is pending.
+
+
+_RESUME, _RETRY = "continue it with `vamos study resume`", "retry its failed tasks with `vamos study retry --failed`"
+_WAIT = f"wait for the process that runs it or, if that process has ended, {_RESUME}"
+
+
+@pytest.mark.parametrize(
+    ("outcome", "on_error", "steps"),
+    [
+        ("not run", "fail_fast", "Inspect it with `vamos study inspect` and start it with `vamos study run`."),
+        ("cancelled", "fail_fast", "Inspect it with `vamos study inspect`."),
+        ("killed", "continue", f"Inspect it with `vamos study inspect` and {_WAIT}."),
+        ("interrupted", "continue", f"Inspect it with `vamos study inspect` and {_RESUME}."),
+        ("transient", "continue", f"Inspect it with `vamos study inspect` and {_RETRY}."),
+        ("transient", "fail_fast", f"Inspect it with `vamos study inspect`, {_RESUME} and {_RETRY}."),
+        ("deterministic", "continue", "Inspect it with `vamos study inspect`."),
+        ("deterministic", "fail_fast", f"Inspect it with `vamos study inspect` and {_RESUME}."),
+    ],
+)
+def test_results_advises_the_commands_that_the_state_of_a_study_allows(
+    outcome: str, on_error: Any, steps: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import vamos.experiment.study.execution as execution
+    from vamos.exceptions import ConfigurationError
+
+    errors = {"transient": RuntimeError("transient"), "deterministic": ConfigurationError("not valid")}
+
+    def fail(*_args: Any, **_kwargs: Any) -> Any:
+        raise errors.get(outcome, SystemExit(9))
+
+    monkeypatch.setattr(execution, "_execute_optimization", fail)
+    spec = vamos.StudySpec(problems=["zdt1"], algorithms=["nsgaii"], seeds=[0, 1], pop_size=4, max_evaluations=8, on_error=on_error)
+    study = vamos.create_study(spec, output=tmp_path / "study")
+    if outcome == "cancelled":
+        study.cancel()
+    elif outcome in errors:
+        study.run()
+    elif outcome != "not run":
+        with pytest.raises(SystemExit):
+            study.run()
+        if outcome == "interrupted":
+            vamos.load_study(study.root).retry()  # Without failed tasks, it only records the interruption.
+    state = results.ResultsState(study_dir=str(tmp_path / "study"))
+
+    state.load_data()
+
+    assert state.status_kind == "warning"
+    assert state.status.endswith(f"pending. {steps}")
+    assert ("1 interrupted, 1 pending" in state.status) == ("interrupted" in state.status) == (outcome == "interrupted")
 
 
 def test_compare_page_analyzes_a_study(tmp_path: Path) -> None:
