@@ -356,7 +356,7 @@ def _termination(resolved: Mapping[str, Any], root: Path) -> TerminationSpec:
         if set(config) != {"value"}:
             raise _component_error(root, "$.resolved_spec.termination.config", config)
         return (name, cast(float, generations))
-    if name == "hv":
+    if name in {"hv", "any"}:
         return (name, cast(dict[str, object], deep_thaw(deep_freeze(config))))
     raise _component_error(root, "$.resolved_spec.termination.component_id", name)
 

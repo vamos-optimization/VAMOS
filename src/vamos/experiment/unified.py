@@ -16,9 +16,17 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import overload
 
-from vamos.engine.algorithm.catalog import minimum_violation, quick_population
+from vamos.engine.algorithm.catalog import quick_population
 from vamos.engine.algorithm.config.types import AlgorithmConfigProtocol, AlgorithmName, EngineName
-from vamos.experiment._optimize_inputs import check_algorithm_config, check_budget, check_problem_arguments, with_run_inputs
+from vamos.experiment._optimize_inputs import (
+    check_algorithm_config,
+    check_algorithm_limits,
+    check_budget,
+    check_problem_arguments,
+    coerce_int,
+    problem_label_of,
+    with_run_inputs,
+)
 from vamos.experiment.artifacts.specs import RunSpecInputs, build_run_specs, custom_problem_code, is_registry_problem
 from vamos.experiment.auto import _compute_max_evaluations, _compute_pop_size, _resolve_problem, _select_algorithm
 from vamos.experiment.optimization_result import OptimizationResult, StudyResult
@@ -44,36 +52,6 @@ DEFAULT_SEED: int = 42
 _ALLOWED_EVAL_STRATEGIES = {"serial", "multiprocessing", "dask"}
 
 
-def _coerce_int(name: str, value: object, *, min_value: int | None = None) -> int:
-    if isinstance(value, bool) or not isinstance(value, numbers.Integral):
-        raise ConfigurationError(f"{name} must be an integer.")
-    parsed = int(value)
-    if min_value is not None and parsed < min_value:
-        if min_value == 1:
-            raise ConfigurationError(f"{name} must be a positive integer.")
-        raise ConfigurationError(f"{name} must be >= {min_value}.")
-    return parsed
-
-
-def _check_algorithm_minimums(algorithm: str, *, pop_size: int | None = None, n_obj: int | None = None, selection: object = None) -> None:
-    violation = minimum_violation(algorithm, pop_size=pop_size, n_obj=n_obj, selection=selection)
-    if violation is not None:
-        raise ConfigurationError(
-            violation.message,
-            details={"algorithm": algorithm, violation.field: violation.actual, "minimum": violation.minimum},
-        )
-
-
-def _resolve_problem_label(problem: object, instance: ProblemProtocol) -> str:
-    if isinstance(problem, str):
-        return problem
-    for attr in ("name", "key", "label"):
-        label = getattr(instance, attr, None)
-        if isinstance(label, str) and label.strip():
-            return label
-    return instance.__class__.__name__
-
-
 @overload
 def optimize(
     problem: str | ProblemProtocol,
@@ -92,6 +70,7 @@ def optimize(
     eval_strategy: EvaluationBackend | str | None = None,
     live_viz: LiveVisualization | None = None,
     checkpoint: CheckpointPayload | None = None,
+    trace: bool = False,
 ) -> OptimizationResult: ...
 
 
@@ -113,6 +92,7 @@ def optimize(
     eval_strategy: EvaluationBackend | str | None = None,
     live_viz: LiveVisualization | None = None,
     checkpoint: CheckpointPayload | None = None,
+    trace: bool = False,
 ) -> StudyResult: ...
 
 
@@ -133,6 +113,7 @@ def optimize(
     eval_strategy: EvaluationBackend | str | None = None,
     live_viz: LiveVisualization | None = None,
     checkpoint: CheckpointPayload | None = None,
+    trace: bool = False,
 ) -> OptimizationResult | StudyResult:
     """
     Unified entry point for VAMOS optimization.
@@ -160,7 +141,8 @@ def optimize(
         (``g * pop_size`` evaluations, the initial population included),
         ``("hv", {"target_value": t, "reference_point": r, "max_evaluations": n})`` or
         ``("max_time", seconds)``, a wall-clock limit that makes the run not reproducible.
-        Every built-in algorithm accepts all four; counts must be positive integers.
+        ``("any", {criterion: value, ...})`` stops at the first of several, with ``target`` and
+        ``stagnation`` too for one objective. Every built-in algorithm accepts all; counts must be positive integers.
         With ``max_evaluations`` too, it must be ``("max_evaluations", max_evaluations)``.
     pop_size : int | None, optional
         Population size. Auto-determined when omitted.
@@ -194,6 +176,9 @@ def optimize(
         ``max_evaluations`` is the resumed run's total budget, the checkpoint's
         evaluations included; a smaller budget raises ``ConfigurationError``.
         Multi-seed runs do not accept checkpoints.
+    trace : bool, default ``False``
+        With one objective, keep every improvement of the best solution in ``result.trace``.
+        ``save_result`` then writes it to ``trace.json``.
 
     Returns
     -------
@@ -247,6 +232,7 @@ def optimize(
                         eval_strategy,
                         live_viz,
                         checkpoint,
+                        trace,
                     )
                     for single_seed in seed
                 ]
@@ -270,6 +256,7 @@ def optimize(
             eval_strategy,
             live_viz,
             checkpoint,
+            trace,
         )
 
 
@@ -289,18 +276,19 @@ def _run_single(
     eval_strategy: EvaluationBackend | str | None,
     live_viz: LiveVisualization | None,
     checkpoint: CheckpointPayload | None,
+    trace: bool,
 ) -> OptimizationResult:
     """Execute a single optimization run."""
     if problem_kwargs is not None and not isinstance(problem_kwargs, Mapping):
         raise ConfigurationError("problem_kwargs must be a mapping of keyword arguments.")
     if n_var is not None:
-        n_var = _coerce_int("n_var", n_var, min_value=1)
+        n_var = coerce_int("n_var", n_var, min_value=1)
     if n_obj is not None:
-        n_obj = _coerce_int("n_obj", n_obj, min_value=1)
+        n_obj = coerce_int("n_obj", n_obj, min_value=1)
     if pop_size is not None:
-        pop_size = _coerce_int("pop_size", pop_size, min_value=1)
+        pop_size = coerce_int("pop_size", pop_size, min_value=1)
     if max_evaluations is not None:
-        max_evaluations = _coerce_int("max_evaluations", max_evaluations, min_value=1)
+        max_evaluations = coerce_int("max_evaluations", max_evaluations, min_value=1)
     if termination is not None and (not isinstance(termination, tuple) or len(termination) != 2):
         raise ConfigurationError("termination must be a pair such as ('max_evaluations', 10000).")
     termination = check_budget(max_evaluations, termination)
@@ -348,13 +336,13 @@ def _run_single(
         algorithm = _select_algorithm(n_obj, encoding)
         _auto_defaults["algorithm"] = algorithm
     # An algorithm_config's population is checked below, with its selection.
-    _check_algorithm_minimums(algorithm, pop_size=pop_size if algorithm_config is None else None, n_obj=n_obj)
+    check_algorithm_limits(algorithm, pop_size=pop_size if algorithm_config is None else None, n_obj=n_obj)
 
     # Auto-determine hyperparameters if not specified
     effective_pop_size = pop_size if pop_size else _compute_pop_size(n_var, n_obj)
     effective_max_evaluations = max_evaluations if max_evaluations is not None else _compute_max_evaluations(n_var, n_obj)
     if termination is not None and termination[0] == "max_evaluations":
-        effective_max_evaluations = _coerce_int("termination max_evaluations", termination[1], min_value=1)
+        effective_max_evaluations = coerce_int("termination max_evaluations", termination[1], min_value=1)
     if max_evaluations is None and termination is None:
         _auto_defaults["max_evaluations"] = effective_max_evaluations
     effective_termination = termination if termination is not None else ("max_evaluations", effective_max_evaluations)
@@ -405,7 +393,7 @@ def _run_single(
     algo_cfg_dict = dict(algo_cfg.to_dict())
     resolved_pop_size = algo_cfg_dict.get("pop_size")
     if algorithm_config is not None and isinstance(resolved_pop_size, int) and not isinstance(resolved_pop_size, bool):
-        _check_algorithm_minimums(algorithm, pop_size=resolved_pop_size, selection=algo_cfg_dict.get("selection"))
+        check_algorithm_limits(algorithm, pop_size=resolved_pop_size, selection=algo_cfg_dict.get("selection"))
     if resolved_pop_size is None and algorithm_config is None:
         resolved_pop_size = effective_pop_size
     if algorithm_config is None and pop_size is None:
@@ -432,13 +420,14 @@ def _run_single(
         eval_strategy=eval_strategy,
         live_viz=live_viz,
         checkpoint=checkpoint,
+        trace=trace,
     )
     started_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
     started_monotonic = time.perf_counter()
     result = _run_config(config, keep_interrupted=True)
     runtime_ms = (time.perf_counter() - started_monotonic) * 1000.0
     completed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
-    problem_label = _resolve_problem_label(problem, problem_instance)
+    problem_label = problem_label_of(problem, problem_instance)
     pop_size_source = "config" if algorithm_config is not None else ("explicit" if pop_size is not None else "auto")
     max_evaluations_source = "explicit" if max_evaluations is not None or termination is not None else "auto"
     result.meta["engine_source"] = engine_source
@@ -478,6 +467,7 @@ def _run_single(
             default_sources=result.meta["default_sources"],
             problem_code=None if problem_built_in else custom_problem_code(problem_instance),
             algorithm_config_requested=None if algorithm_config is None else dict(algorithm_config.to_dict()),
+            trace=trace,
         )
     )
     result.meta["run_artifact_requested_spec"] = requested_spec

@@ -158,6 +158,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [guide/installation.md](../guide/installation.md) | How-to | Get Started → Installation | Keep |
 | [guide/minimal-python.md](../guide/minimal-python.md) | Tutorial | Get Started → Minimal Python Track | Keep |
 | [guide/run-artifacts.md](../guide/run-artifacts.md) | How-to | How-to Guides → Run Artifacts & Replay | Regroup |
+| [guide/single-objective.md](../guide/single-objective.md) | How-to | How-to Guides → Optimize One Objective | Add |
 | [guide/studies.md](../guide/studies.md) | Tutorial | Tutorials → From study to report → Study Lifecycle Guide | Regroup |
 | [guide/studio.md](../guide/studio.md) | How-to | How-to Guides → Experimental → VAMOS Studio | Regroup |
 | [guide/troubleshooting.md](../guide/troubleshooting.md) | How-to | How-to Guides → Troubleshooting | Regroup |

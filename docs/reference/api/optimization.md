@@ -23,6 +23,8 @@ For ZDT1 (30 variables) the quick defaults are 200 individuals and 3000 evaluati
 
 **VAMOS 1.3.0:** with a registered problem name, `problem_kwargs` also takes the problem's options besides `n_var` and `n_obj`: the keyword-only parameters of its registry factory, such as `capacity_ratio` for `bin_knapsack` and `complicated_pareto_set`, `level`, `bias` and `imbalance` for `zcat1`–`zcat20` (see [Problems](../problems.md)). They are recorded in `resolved_spec.problem.config`, so `verify_run` and `reproduce` rebuild the same problem, and a study's `problem_kwargs` passes them the same way. An option the factory does not declare, or a value other than `None`, a boolean, a string, an integer or a finite number that a float represents exactly (a `Fraction` that `float` would round is rejected), raises `ConfigurationError`. The problem is built with the values as the run records them: another integer type as `int`, another real type as `float`.
 
+**Development after 1.6.0:** `trace=True` keeps the convergence of a run with one objective, and `termination=("any", {...})` stops at the first of several criteria; see [Optimize one objective](../../guide/single-objective.md).
+
 ::: vamos.optimize
     options:
       heading_level: 2

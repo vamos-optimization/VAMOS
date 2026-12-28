@@ -15,6 +15,9 @@ plugin algorithms and are experimental. ``moead_populations`` is new in VAMOS
 VAMOS 1.6.0: ``select_subset`` and ``SUBSET_SELECTION_METHODS`` (the final subset of an
 external archive), ``read_vector_file`` and ``packaged_vector_files`` (weight and reference vector
 files) and ``config_from_values`` (the configuration of a parameter space's values) are new and stable.
+
+Development after 1.6.0: ``objective_range`` and ``ObjectiveRange``, the numbers of objectives that a built-in
+algorithm runs with, are new and not yet covered by the stability policy.
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 from numpy.typing import NDArray
 
+from vamos.engine.algorithm.catalog import ObjectiveRange, objective_range
 from vamos.engine.algorithm.config import (
     AGEMOEAConfig,
     CCMOConfig,
@@ -278,6 +282,8 @@ __all__ = [
     "available_crossover_methods",
     "available_mutation_methods",
     "moead_populations",
+    "ObjectiveRange",
+    "objective_range",
     "resolve_algorithm",
     "SUBSET_SELECTION_METHODS",
     "select_subset",

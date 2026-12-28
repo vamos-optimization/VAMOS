@@ -11,7 +11,7 @@ import pytest
 
 import vamos
 from vamos.algorithms import GDE3Config
-from vamos.engine.algorithm.catalog import initial_evaluations, minimum_violation
+from vamos.engine.algorithm.catalog import initial_evaluations, limit_violation
 from vamos.engine.algorithm.gde3 import (
     GDE3,
     GDE3State,
@@ -470,8 +470,8 @@ def test_gde3_is_a_registered_built_in() -> None:
     assert "gde3" in get_builtin_algorithm_names()
     assert isinstance(resolve_algorithm("gde3")(GDE3Config.default().to_dict(), NumPyKernel()), GDE3)
     assert initial_evaluations("gde3", 100) == 100
-    violation = minimum_violation("gde3", pop_size=3)
-    assert violation is not None and violation.minimum == 4
+    violation = limit_violation("gde3", pop_size=3)
+    assert violation is not None and violation.limit == 4
     result = vamos.optimize(ZDT1Problem(n_var=6), algorithm="gde3", max_evaluations=300, seed=1, engine="numpy")
     assert result.data["evaluations"] == 300
     assert result.F.shape[1] == 2

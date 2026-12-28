@@ -19,6 +19,7 @@ parameters and guarantees, use [Reference](../reference/index.md).
 | Supply an algorithm configuration | [Configuration recipe](cookbook.md#10-algorithm-config-objects) and [configuration fields](../reference/api/algorithms/index.md). |
 | Run from the command line or validate a configuration file | [CLI & Config](cli.md) and [validation recipe](cookbook.md#16-validate-a-config-file). |
 | Use Numba or evaluate in multiple processes | [Numba recipe](cookbook.md#5-using-numba) and [multiprocessing recipe](cookbook.md#11-multiprocessing-evaluation). |
+| Optimize one objective, with a target, a known optimum or a convergence trace | [Optimize one objective](single-objective.md). |
 | Configure stopping and an external archive | [Stopping & Archive](../experiment/stopping_and_archive.md). |
 
 ## Preserve and recover work

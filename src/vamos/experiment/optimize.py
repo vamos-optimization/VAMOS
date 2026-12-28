@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import dataclasses
 import logging
 import numbers
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, cast
 
@@ -15,10 +16,12 @@ from vamos.engine.algorithm.registry import (
     resolve_algorithm,
     resolve_builtin_algorithm,
 )
-from vamos.experiment.time_limit import UNBOUNDED_EVALUATIONS, StopRecorder, TimeLimit, parse_time_limit
+from vamos.experiment.stopping import StopConditions, plan_stop
+from vamos.experiment.time_limit import StopRecorder
 from vamos.experiment.types import CheckpointPayload, LiveVisualization, TerminationSpec
 from vamos.foundation.eval import EvaluationBackend
 from vamos.foundation.eval.backends import resolve_eval_strategy
+from vamos.foundation.eval.incumbent import IncumbentTracker, TrackingEvalBackend
 from vamos.foundation.exceptions import ConfigurationError, InvalidAlgorithmError
 from vamos.foundation.interruption import raise_if_interrupted
 from vamos.foundation.kernel.registry import resolve_kernel
@@ -47,6 +50,7 @@ class _OptimizeConfig:
     eval_strategy: EvaluationBackend | str | None = None  # name or backend instance
     live_viz: LiveVisualization | None = None
     checkpoint: CheckpointPayload | None = None
+    trace: bool = False  # keep the improvements of the best solution in the result
 
 
 def _normalize_cfg(cfg: AlgorithmConfigProtocol) -> dict[str, object]:
@@ -87,7 +91,7 @@ def _termination_budget(termination: TerminationSpec) -> int | None:
     term_type, term_value = termination
     if term_type == "max_evaluations":
         return _parse_positive_int(term_value, label="max_evaluations")
-    if term_type == "hv" and isinstance(term_value, dict) and "max_evaluations" in term_value:
+    if term_type in {"hv", "any"} and isinstance(term_value, dict) and "max_evaluations" in term_value:
         return _parse_positive_int(term_value["max_evaluations"], label="max_evaluations")
     return None
 
@@ -158,12 +162,10 @@ def _run_config(
     if not isinstance(config, _OptimizeConfig):
         raise ConfigurationError("_run_config() expects an internal optimize config instance.")
     cfg = config
-    # A time limit runs as an evaluation budget, its cap or none, that a TimeLimit callback cuts short.
-    termination = cfg.termination
-    seconds: float | None = None
-    if termination[0] == "max_time":
-        seconds, cap = parse_time_limit(termination[1])
-        termination = ("max_evaluations", UNBOUNDED_EVALUATIONS if cap is None else cap)
+    # A time limit runs as an evaluation budget, its cap or none, that a callback cuts short.
+    plan = plan_stop(cfg.termination)
+    termination = plan.termination
+    tracker = _incumbent_tracker(cfg, follows_incumbent=plan.follows_incumbent)
 
     cfg_dict = _normalize_cfg(cfg.algorithm_config)
     _validate_algorithm_config(cfg_dict)
@@ -206,20 +208,21 @@ def _run_config(
     recorder = StopRecorder(live_viz) if live_viz is not None and callable(getattr(live_viz, "should_stop", None)) else None
     if recorder is not None:
         live_viz = recorder
-    time_limit = None if seconds is None else TimeLimit(seconds, live_viz)
+    stop = StopConditions(plan, tracker, live_viz) if plan.criteria is not None or plan.seconds is not None else None
     try:
         result = run_fn(
             problem=cfg.problem,
             termination=termination,
             seed=cfg.seed,
-            eval_strategy=backend,
-            live_viz=live_viz if time_limit is None else time_limit,
+            eval_strategy=backend if tracker is None else TrackingEvalBackend(backend, tracker),
+            live_viz=live_viz if stop is None else stop,
             **run_kwargs,
         )
     finally:
         if owns_backend:
             backend.close()
     from .optimization_result import OptimizationResult
+    from .optimization_result.search import add_search_record
 
     meta: dict[str, Any] = {
         "algorithm": algorithm_name,
@@ -228,10 +231,18 @@ def _run_config(
         "seed": cfg.seed,
         "termination": cfg.termination,
     }
-    if time_limit is not None:
-        meta["time_limit_reached"] = time_limit.reached
-    if recorder is not None and recorder.stopped:
+    if stop is not None and stop.time_limit is not None:
+        meta["time_limit_reached"] = stop.time_limit.reached
+    if stop is not None and plan.criteria is not None:
+        meta["stopped_by"] = stop.stopped_by(bool(result.get("hv_reached")))
+    # A criterion of the run that was met in the generation where the callback asked too is what stopped it.
+    if recorder is not None and recorder.stopped and meta.get("stopped_by", "callback") == "callback":
         meta["early_stop"] = "callback"
+    if tracker is not None:
+        result = add_search_record(result, tracker, trace=cfg.trace)
+    optimum = getattr(cfg.problem, "known_optimum", None)
+    if optimum is not None:
+        meta["known_optimum"] = dataclasses.asdict(optimum)
     outcome = OptimizationResult(result, meta=meta)
     return outcome if keep_interrupted else _finished(outcome)
 
@@ -240,6 +251,33 @@ def _finished(result: OptimizationResult) -> OptimizationResult:
     """``result``, unless Ctrl+C cut its run short: then the ``KeyboardInterrupt`` that carries it."""
     raise_if_interrupted(result.data, result)
     return result
+
+
+def _incumbent_tracker(cfg: _OptimizeConfig, *, follows_incumbent: bool) -> IncumbentTracker | None:
+    """The record of the best solution of a single-objective run, continued from its checkpoint; ``None`` with more objectives."""
+    n_obj = getattr(cfg.problem, "n_obj", None)
+    if n_obj != 1:
+        if follows_incumbent or cfg.trace:
+            what = "trace=True" if cfg.trace else "The target and stagnation criteria"
+            raise ConfigurationError(
+                f"{what} needs a problem with one objective, whose best solution is unique; this one has {n_obj}.",
+                suggestion="With several objectives, stop at a hypervolume with the hv criterion and follow the run with live_viz.",
+            )
+        return None
+    tracker = IncumbentTracker()
+    if cfg.checkpoint is None:
+        return tracker
+    record = cfg.checkpoint.get("incumbent_record")
+    if isinstance(record, Mapping):
+        tracker.restore(record)
+    elif cfg.trace:
+        raise ConfigurationError(
+            "The checkpoint does not record how the run improved before it, so trace=True would miss that part.",
+            suggestion="Checkpoints of VAMOS 1.6.0 and earlier have no such record; start the run again to trace it.",
+        )
+    else:
+        tracker.resume_from_population(cfg.checkpoint)
+    return tracker
 
 
 def _build_algorithm_config(

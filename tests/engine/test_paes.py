@@ -10,7 +10,7 @@ import pytest
 
 import vamos
 from vamos.algorithms import PAESConfig
-from vamos.engine.algorithm.catalog import initial_evaluations, minimum_violation
+from vamos.engine.algorithm.catalog import initial_evaluations, limit_violation
 from vamos.engine.algorithm.components.grid_archive import crowding_of, grid_cells, member_crowding, violations
 from vamos.engine.algorithm.paes import PAES, PAESState, paes_step
 from vamos.engine.algorithm.paes.acceptance import REFERENCE_KERNELS, dominance
@@ -472,7 +472,7 @@ def test_paes_is_a_registered_built_in_that_starts_from_one_solution() -> None:
     assert "paes" in get_builtin_algorithm_names()
     assert isinstance(resolve_algorithm("paes")(PAESConfig.default(n_var=4).to_dict(), NumPyKernel()), PAES)
     assert initial_evaluations("paes", 100) == 1
-    assert minimum_violation("paes", pop_size=1, n_obj=1) is None
+    assert limit_violation("paes", pop_size=1, n_obj=1) is None
     result = vamos.optimize(ZDT1Problem(n_var=8), algorithm="paes", pop_size=12, max_evaluations=500, seed=1, engine="numpy")
     assert 1 <= result.F.shape[0] <= 12
     assert result.data["current"]["F"].shape == (1, 2)

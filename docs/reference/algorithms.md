@@ -404,7 +404,7 @@ NSGA-III and RVEA require a population compatible with the configured reference 
 
 **VAMOS 1.2.0:** NSGA-III needs at least one individual per reference direction (N >= H) instead of exactly one, as Deb and Jain, jMetal and pymoo do; 100 individuals with 12 divisions and three objectives run with 91 directions, and fewer than 91 fail. Without `divisions`, NSGA-III uses the complete Das-Dennis lattice with the most directions that fit in `pop_size`; VAMOS 1.1.0 and earlier cut the next larger lattice to `pop_size` directions and lost the extreme direction of the first objective. With two objectives, NSGA-III and RVEA default to `pop_size - 1` divisions, or 99 without `pop_size`, instead of 6. RVEA and MOEA/D still need exactly one individual per vector; RVEA then keeps one survivor per occupied vector, so its population can end smaller than `pop_size` (see [RVEA](../algorithms/rvea.md)).
 
-**VAMOS 1.2.0:** `optimize` and study planning check each built-in algorithm's smallest population and number of objectives before the run and raise `ConfigurationError` (or, when planning, `UnresolvedStudyTaskError` with `INVALID_POPULATION_SIZE` or `UNSUPPORTED_OBJECTIVE_COUNT`) that names the minimum. NSGA-II, IBEA, AGE-MOEA, MOEA/D, NSGA-III and RVEA need `pop_size >= 2` (for NSGA-II and IBEA the selection decides: a tournament needs as many individuals as its size, 2 by default, and random, Boltzmann, ranking and SUS selection one); SMS-EMOA, AGE-MOEA, NSGA-III and RVEA need at least two objectives; **VAMOS 1.5.3:** GDE3 needs `pop_size >= 4`, as its three DE vectors differ from each other and from the target. The table is `vamos.engine.algorithm.catalog.ALGORITHM_MINIMUMS`. VAMOS 1.1.0 failed later with an error from the parent tournament or from moocore, and AGE-MOEA ran a single-objective problem.
+**VAMOS 1.2.0:** `optimize` and study planning check each built-in algorithm's smallest population and number of objectives before the run and raise `ConfigurationError` (or, when planning, `UnresolvedStudyTaskError` with `INVALID_POPULATION_SIZE` or `UNSUPPORTED_OBJECTIVE_COUNT`) that names the minimum. NSGA-II, IBEA, AGE-MOEA, MOEA/D, NSGA-III and RVEA need `pop_size >= 2` (for NSGA-II and IBEA the selection decides: a tournament needs as many individuals as its size, 2 by default, and random, Boltzmann, ranking and SUS selection one); SMS-EMOA, AGE-MOEA, NSGA-III and RVEA need at least two objectives; **VAMOS 1.5.3:** GDE3 needs `pop_size >= 4`, as its three DE vectors differ from each other and from the target. The table is `vamos.engine.algorithm.catalog.ALGORITHM_MINIMUMS`. **Development after 1.6.0:** `vamos.algorithms.objective_range(name)` returns the smallest and largest number of objectives of an algorithm (`maximum` is `None` when there is none, as for every algorithm today), and both limits are checked before the run. VAMOS 1.1.0 failed later with an error from the parent tournament or from moocore, and AGE-MOEA ran a single-objective problem.
 
 **Development after 1.6.0:** the same checks cover the encodings that an algorithm runs. GDE3, PPS and ToP need real variables. SMPSO needs real or mixed variables, and a mixed problem without a permutation segment. The other algorithms run every encoding. With another problem, `optimize` raises `ConfigurationError`, study planning raises `UnresolvedStudyTaskError` with `UNSUPPORTED_ENCODING`, and `vamos` stops with exit code 2 before the run. With several problems, those that the algorithm can run still do, and the others are reported as failed. The table is `vamos.engine.algorithm.catalog.SUPPORTED_ENCODINGS`. In VAMOS 1.6.0 and earlier, `vamos study plan` and `vamos study create` accepted such a pair; its tasks then failed with a `ValueError`, and the study did not say why.
 
@@ -582,6 +582,17 @@ fit in the time depends on the hardware and its load. Its resolved spec records
 `reproduce` refuses it; rerun `("max_evaluations", n)` with its
 `outcome.evaluations` for a run with the same budget. Only `optimize` takes this
 criterion; an algorithm's own `run()` and `initialize()` do not.
+
+**Development after 1.6.0:** `optimize(termination=("any", {...}))` combines
+criteria and stops at the first one met: `max_evaluations`, `n_gen`, `hv` and
+`max_time`, with the values they take alone, and, for a problem with one
+objective, `target` and `stagnation`
+([Optimize one objective](../guide/single-objective.md#stop-at-the-first-of-several-criteria)).
+`hv` needs no `max_evaluations` of its own there. The schedules that measure
+progress against the budget use the smallest one given. `result.meta["stopped_by"]`
+and the manifest's `outcome.termination_reason` name the criterion that stopped
+the run. An algorithm's own `run()` and `initialize()` accept `any` with
+`max_evaluations`, `n_gen` and `hv`.
 
 **Development after 1.6.0:** `optimize` accepts an integral float, such as
 `1e4`, in the three criteria and in the `max_evaluations` of `max_time`, and

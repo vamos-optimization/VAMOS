@@ -36,6 +36,11 @@ seed, provenance, outcome, artifact hashes, and a semantic self-hash. The NPZ
 contains numerical result/population/archive arrays. The environment document
 contains a bounded privacy-conscious runtime snapshot.
 
+**Development after 1.6.0:** a run with one objective also keeps, in
+`result.npz`, the best solution it evaluated and, only when it ran with
+`trace=True`, a fourth file, `trace.json`, with every improvement of that
+solution. See [Optimize one objective](single-objective.md).
+
 The directory may be moved as a unit. All references are relative and confined
 to it. The destination passed to `save_result` must not exist; VAMOS never
 overwrites or merges a run.

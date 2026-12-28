@@ -25,7 +25,7 @@ def test_acceptance_ids_are_contiguous_and_unique() -> None:
     text = ACCEPTANCE.read_text(encoding="utf-8")
     identifiers = [int(value) for value in re.findall(r"^\| RA-(\d{3}) \|", text, flags=re.MULTILINE)]
 
-    assert identifiers == list(range(1, 32))
+    assert identifiers == list(range(1, 33))
     referenced = {
         int(value)
         for path in Path(__file__).parent.glob("test_*.py")

@@ -30,7 +30,7 @@ Definitions to keep in mind when comparing with other tools:
 - **Exact fallback cost:** without MooCore, the exact hypervolume for four or more objectives grows exponentially with the number of objectives. SMS-EMOA and IBEA with the hypervolume indicator need the `[compute]` extra in practice from M = 4.
 - **Approximate hypervolume:** **VAMOS 1.5.0:** `HVIndicator` and `HVApproxIndicator` (`hv_approx`) are exported by the experimental `vamos.ux.api` and documented in [Analysis and Visualization](../topics/analysis.md); **VAMOS 1.6.0:** the stable `vamos.indicators` exports them too, the same objects. `hv_approx` passes `samples`, `seed` and `method` (one of `HV_APPROX_METHODS`; `None` is MooCore's default) to `moocore.hv_approx` and records them in `details`; an unknown method raises `ValueError`.
 
-Do not persist a second metric file beside a canonical run. Bounded scalar metrics that belong to a run go in the manifest outcome; study tables are derived exports.
+Do not persist a second metric file beside a canonical run; `trace.json`, the search trace of the [run artifact contract](run_artifact_contract.md#search-trace), is not one. Bounded scalar metrics that belong to a run go in the manifest outcome; study tables are derived exports.
 
 ## Required tests
 

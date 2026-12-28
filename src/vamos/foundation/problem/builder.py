@@ -27,6 +27,7 @@ import numpy as np
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
 from vamos.foundation.exceptions import BoundsError, ConfigurationError, ProblemDimensionError
 from vamos.foundation.problem.base import Problem, _coerce_decision_matrix, _output_matrix
+from vamos.foundation.problem.optimum import KnownOptimum, check_known_optimum
 
 
 class FunctionalProblem(Problem):
@@ -49,6 +50,7 @@ class FunctionalProblem(Problem):
         name: str,
         constraints_fn: Callable[..., object] | None,
         n_constraints: int,
+        known_optimum: KnownOptimum | None = None,
     ) -> None:
         self.n_var = n_var
         self.n_obj = n_obj
@@ -60,6 +62,7 @@ class FunctionalProblem(Problem):
         self._vectorized = vectorized
         self._constraints_fn = constraints_fn
         self.n_constraints = n_constraints
+        self.known_optimum = known_optimum
 
     # ------------------------------------------------------------------
     # ProblemProtocol.evaluate
@@ -134,6 +137,7 @@ def make_problem(
     name: str | None = None,
     constraints: Callable[..., object] | None = None,
     n_constraints: int = 0,
+    known_optimum: KnownOptimum | None = None,
 ) -> FunctionalProblem:
     """Create a VAMOS-compatible problem from a plain Python function.
 
@@ -188,6 +192,11 @@ def make_problem(
     n_constraints : int, default 0
         Number of constraint values.  Required when *constraints* is
         provided.
+
+    known_optimum : KnownOptimum, optional
+        Optimal or best known objective value, with its source, for a problem
+        with one objective; ``result.optimum_gap`` is the distance to it.
+        Development after 1.6.0: new.
 
     Returns
     -------
@@ -330,7 +339,7 @@ def make_problem(
     except ValueError as exc:
         raise ConfigurationError(str(exc)) from exc
 
-    return FunctionalProblem(
+    problem = FunctionalProblem(
         fn,
         n_var=n_var,
         n_obj=n_obj,
@@ -341,7 +350,10 @@ def make_problem(
         name=name,
         constraints_fn=constraints,
         n_constraints=n_constraints,
+        known_optimum=known_optimum,
     )
+    check_known_optimum(problem)
+    return problem
 
 
 __all__ = ["make_problem", "FunctionalProblem"]

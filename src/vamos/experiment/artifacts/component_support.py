@@ -66,10 +66,10 @@ OPERATOR_SYNONYMS = {
     "spx": "one_point",
     "wrapping": "wrap",
 }
-BUILT_IN_TERMINATIONS = ("max_evaluations", "n_gen", "hv")
+BUILT_IN_TERMINATIONS = ("max_evaluations", "n_gen", "hv", "any")
 WALL_CLOCK_TERMINATION = (
-    "The run stopped at a wall-clock time limit, after a number of evaluations that depends on the machine and its load, "
-    "so it cannot be replayed exactly."
+    "The run has a wall-clock time limit, which stops it after a number of evaluations that depends on the machine and its "
+    "load, so it cannot be replayed exactly."
 )
 
 # What can end a run before its termination criterion does: a live callback, or ``stopping.hv_convergence``.
@@ -94,16 +94,21 @@ def early_stop_reason(reason: object, outcome: Mapping[str, Any], resolved: Mapp
 
 
 def _evaluation_budget(resolved: Mapping[str, Any]) -> float | None:
-    """The evaluations that the termination allows; ``n_gen`` counts generations of the population size."""
+    """The evaluations that the termination allows; ``n_gen`` counts generations of the population size.
+
+    Of the criteria of an ``any`` termination, the smallest budget is the one that ends the run.
+    """
     termination, population = resolved.get("termination"), resolved.get("population")
     config = termination.get("config") if isinstance(termination, Mapping) else None
     if not isinstance(config, Mapping):
         return None
-    budget, generations = config.get("max_evaluations"), config.get("value")
-    if isinstance(budget, int):
-        return budget
+    nested = [config[name].get("max_evaluations") for name in ("hv", "max_time") if isinstance(config.get(name), Mapping)]
+    budgets: list[float] = [budget for budget in (config.get("max_evaluations"), *nested) if isinstance(budget, int)]
+    generations = config.get("value", config.get("n_gen"))
     size = population.get("initial_size") if isinstance(population, Mapping) else None
-    return generations * size if isinstance(generations, (int, float)) and isinstance(size, int) else None
+    if isinstance(generations, (int, float)) and isinstance(size, int):
+        budgets.append(generations * size)
+    return min(budgets, default=None)
 
 
 def recorded_early_stop(manifest: RunManifest) -> str | None:
@@ -118,9 +123,13 @@ def recorded_early_stop(manifest: RunManifest) -> str | None:
 
 
 def is_time_limited(resolved: Mapping[str, Any]) -> bool:
-    """Whether a resolved spec's termination is the ``max_time`` wall-clock limit."""
+    """Whether a resolved spec's termination is, or an ``any`` one includes, the ``max_time`` wall-clock limit."""
     termination = resolved.get("termination")
-    return isinstance(termination, Mapping) and _stable_component_name(termination.get("component_id"), "vamos.termination") == "max_time"
+    if not isinstance(termination, Mapping):
+        return False
+    name = _stable_component_name(termination.get("component_id"), "vamos.termination")
+    config = termination.get("config")
+    return name == "max_time" or (name == "any" and isinstance(config, Mapping) and "max_time" in config)
 
 
 def component_reconstructability(manifest: RunManifest) -> tuple[ComponentStatus, tuple[VerificationReason, ...]]:

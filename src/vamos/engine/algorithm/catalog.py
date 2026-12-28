@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Literal, NamedTuple
 
 from vamos.foundation.encoding import normalize_encoding
-from vamos.foundation.exceptions import ConfigurationError
+from vamos.foundation.exceptions import ConfigurationError, InvalidAlgorithmError
 
 DEFAULT_ALGORITHM = "nsgaii"
 
@@ -32,7 +33,7 @@ OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
 
 # The smallest population and number of objectives each built-in algorithm runs with.
 # NSGA-II, IBEA and AGE-MOEA select parents by tournament without replacement (two
-# individuals by default; for NSGA-II and IBEA the configured selection decides, see minimum_violation); MOEA/D needs two weight vectors and NSGA-III and RVEA two reference
+# individuals by default; for NSGA-II and IBEA the configured selection decides, see limit_violation); MOEA/D needs two weight vectors and NSGA-III and RVEA two reference
 # directions, which also need two objectives. SMS-EMOA's hypervolume contributions and
 # AGE-MOEA's front geometry are defined for two or more objectives. NSGA-III and RVEA
 # check their exact lattice size when their configuration is built. CCMO pairs the parents
@@ -65,6 +66,10 @@ ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "gde3": {"pop_size": 4, "n_obj": 1},
     "pesa2": {"pop_size": 1, "n_obj": 1},
 }
+
+# The largest number of objectives of the algorithms that have one; the others take any number from their minimum up.
+# No built-in algorithm has a maximum yet: the single-objective ones will.
+ALGORITHM_MAX_OBJECTIVES: dict[str, int] = {}
 
 # Built-in algorithms that evaluate several populations of pop_size before their first
 # generation: CCMO initializes its two populations.
@@ -145,13 +150,34 @@ def _selection_population_minimum(selection: object) -> int | None:
 
 
 @dataclass(frozen=True)
-class MinimumViolation:
-    """A population or objective count below what a built-in algorithm runs with."""
+class LimitViolation:
+    """A population or objective count outside what a built-in algorithm runs with."""
 
     field: str
-    minimum: int
+    bound: Literal["minimum", "maximum"]
+    limit: int
     actual: int
     message: str
+
+
+class ObjectiveRange(NamedTuple):
+    """The numbers of objectives that an algorithm runs with; ``maximum`` is ``None`` when there is no largest one."""
+
+    minimum: int
+    maximum: int | None
+
+
+def objective_range(algorithm: str) -> ObjectiveRange:
+    """The numbers of objectives that the built-in ``algorithm`` runs with.
+
+    Another name raises ``InvalidAlgorithmError``: VAMOS does not know the limits of a plugin.
+
+    Development after 1.6.0: new.
+    """
+    key = algorithm.strip().lower()
+    if key not in ALGORITHM_MINIMUMS:
+        raise InvalidAlgorithmError(algorithm, available=sorted(ALGORITHM_MINIMUMS))
+    return ObjectiveRange(ALGORITHM_MINIMUMS[key]["n_obj"], ALGORITHM_MAX_OBJECTIVES.get(key))
 
 
 def initial_evaluations(
@@ -220,10 +246,10 @@ def quick_population(algorithm: str, pop_size: int, n_obj: int) -> int | None:
     return int(pop_size)
 
 
-def minimum_violation(
+def limit_violation(
     algorithm: str, *, pop_size: int | None = None, n_obj: int | None = None, selection: object = None
-) -> MinimumViolation | None:
-    """Return the first of ``n_obj`` and ``pop_size`` below ``algorithm``'s minimum, or ``None``.
+) -> LimitViolation | None:
+    """Return the first of ``n_obj`` and ``pop_size`` outside ``algorithm``'s limits, or ``None``.
 
     ``selection`` is the configured parent selection (a name or a ``(name, params)`` pair).
     For NSGA-II and IBEA it sets the population minimum: a tournament needs as many individuals
@@ -238,20 +264,16 @@ def minimum_violation(
     if selection_minimum is not None:
         minimums = {**minimums, "pop_size": selection_minimum}
     label = _LABELS.get(key, algorithm)
-    if n_obj is not None and n_obj < minimums["n_obj"]:
-        return MinimumViolation(
-            "n_obj",
-            minimums["n_obj"],
-            n_obj,
-            f"{label} needs at least {minimums['n_obj']} objectives; the problem has {n_obj}.",
-        )
+    smallest, largest = objective_range(key)
+    if n_obj is not None and n_obj < smallest:
+        message = f"{label} needs at least {smallest} objectives; the problem has {n_obj}."
+        return LimitViolation("n_obj", "minimum", smallest, n_obj, message)
+    if n_obj is not None and largest is not None and n_obj > largest:
+        message = f"{label} takes at most {largest} objective{'s' if largest > 1 else ''}; the problem has {n_obj}."
+        return LimitViolation("n_obj", "maximum", largest, n_obj, message)
     if pop_size is not None and pop_size < minimums["pop_size"]:
-        return MinimumViolation(
-            "pop_size",
-            minimums["pop_size"],
-            pop_size,
-            f"{label} needs pop_size >= {minimums['pop_size']}; got {pop_size}.",
-        )
+        message = f"{label} needs pop_size >= {minimums['pop_size']}; got {pop_size}."
+        return LimitViolation("pop_size", "minimum", minimums["pop_size"], pop_size, message)
     return None
 
 
@@ -292,6 +314,7 @@ def check_encoding(algorithm: str, encoding: str | None, mixed_spec: object = No
 
 
 __all__ = [
+    "ALGORITHM_MAX_OBJECTIVES",
     "ALGORITHM_MINIMUMS",
     "DEFAULT_ALGORITHM",
     "DERIVED_POPULATIONS",
@@ -301,12 +324,14 @@ __all__ = [
     "OTHER_ALGORITHM_SUGGESTION",
     "SINGLE_SOLUTION_STARTS",
     "SUPPORTED_ENCODINGS",
-    "MinimumViolation",
+    "LimitViolation",
     "OPTIONAL_ALGORITHMS",
+    "ObjectiveRange",
     "WEIGHT_VECTOR_POPULATIONS",
     "check_encoding",
     "encoding_violation",
     "initial_evaluations",
-    "minimum_violation",
+    "limit_violation",
+    "objective_range",
     "quick_population",
 ]

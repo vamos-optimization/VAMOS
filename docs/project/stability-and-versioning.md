@@ -130,6 +130,13 @@ The successful run layout contains `manifest.json`, `result.npz`, and
 root-confined artifact references and their integrity evidence are part of the
 stable contract.
 
+**Development after 1.6.0:** a run with one objective whose caller passed
+`trace=True` also has `trace.json`. The other runs keep the three files. The
+names that this adds (`optimize`'s `trace`, the `any` termination, the
+`incumbent`, `trace` and `optimum_gap` of a result, `KnownOptimum`,
+`objective_range` and `ObjectiveRange`) are not stable until a release lists them
+here.
+
 ### Canonical single-owner study lifecycle
 
 The stable study lifecycle consists of:

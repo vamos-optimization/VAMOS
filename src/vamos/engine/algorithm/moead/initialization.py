@@ -16,7 +16,7 @@ from numpy.typing import NDArray
 
 from vamos.engine.algorithm.components.evaluation import extract_evaluation_arrays
 from vamos.engine.algorithm.components.hooks import get_live_viz, setup_genealogy
-from vamos.engine.algorithm.components.lifecycle import get_eval_strategy
+from vamos.engine.algorithm.components.lifecycle import evaluate_batch, get_eval_strategy
 from vamos.engine.algorithm.components.metrics import setup_hv_tracker
 from vamos.engine.algorithm.components.population import initialize_evaluated_population
 from vamos.engine.algorithm.components.termination import parse_termination, validate_initial_budget
@@ -35,7 +35,6 @@ from vamos.engine.operators.policies.moead import build_variation_operators, che
 from vamos.foundation.checkpoint import restore_rng
 from vamos.foundation.constraints.utils import compute_violation
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
-from vamos.foundation.eval.population import evaluate_population_with_constraints
 from vamos.foundation.exceptions import ConfigurationError
 
 from .aggregation import ZERO_WEIGHT_EPS, resolve_aggregation
@@ -198,6 +197,7 @@ def initialize_moead_run(
             rng,
             problem,
             constraint_mode,
+            eval_strategy,
             initializer=cfg.get("initializer"),
             max_evaluations=max_eval,
         )
@@ -366,6 +366,7 @@ def initialize_population(
     rng: np.random.Generator,
     problem: ProblemProtocol,
     constraint_mode: str,
+    eval_strategy: EvaluationBackend,
     initializer: Any | None = None,
     max_evaluations: int | None = None,
 ) -> tuple[NDArray[np.generic], NDArray[np.generic], NDArray[np.generic] | None, int]:
@@ -389,6 +390,8 @@ def initialize_population(
         The optimization problem.
     constraint_mode : str
         Constraint handling mode.
+    eval_strategy : EvaluationBackend
+        Backend that evaluates the population.
     initializer : Any | None
         Optional initializer configuration.
     max_evaluations : int | None
@@ -399,11 +402,6 @@ def initialize_population(
     tuple[NDArray[np.generic], NDArray[np.generic], NDArray[np.generic] | None, int]
         (X, F, G, n_eval): the population arrays and every evaluation the initialization took.
     """
-
-    def evaluate(X: NDArray[np.generic]) -> tuple[NDArray[np.float64], NDArray[np.float64] | None]:
-        F, G = evaluate_population_with_constraints(problem, X)
-        return F, None if constraint_mode == "none" else G
-
     return initialize_evaluated_population(
         pop_size,
         n_var,
@@ -413,7 +411,7 @@ def initialize_population(
         rng,
         problem,
         initializer,
-        evaluate=evaluate,
+        evaluate=lambda X: evaluate_batch(problem, eval_strategy, X, constraint_mode),
         max_evaluations=max_evaluations,
         algorithm="MOEA/D",
     )

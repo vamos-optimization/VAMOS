@@ -14,6 +14,8 @@ Do not infer the number or source of returned solutions from population size alo
 
 **VAMOS 1.2.0:** `front()`, `best()`, `top_k()` and `top_k_report()` rank feasible solutions first when the selected rows carry constraint values `G` (the least violated ones when none is feasible), with `feasible_only=False` for the objective-only selection. `top_k()` and `top_k_report()` default to `source="auto"`, and the `knee` method is a deprecated alias of `balanced_sum` that emits a `FutureWarning`. See [Understand an optimization result](../../guide/understanding-results.md#separate-the-returned-set-from-its-non-dominated-subset).
 
+**Development after 1.6.0:** a result with one objective has `incumbent`, the best solution of every evaluation, `trace`, when `optimize` had `trace=True`, and `optimum_gap`. See [Optimize one objective](../../guide/single-objective.md).
+
 ::: vamos.OptimizationResult
     options:
       heading_level: 2

@@ -12,6 +12,7 @@ from vamos.foundation.quality_indicators.pareto import pareto_filter
 from .ranking import BestMethod, RankingMethod, RankingSource, normalize_best_method, selection_candidates, warn_if_knee_alias
 from .ranking import top_k as rank_top_k
 from .ranking import top_k_report as build_top_k_report
+from .search import Incumbent, SearchTrace
 
 if TYPE_CHECKING:
     from vamos.experiment.artifacts.models import RunManifest
@@ -80,6 +81,39 @@ class OptimizationResult:
     def manifest(self) -> RunManifest | None:
         """Immutable source manifest when this result was loaded from a run."""
         return self._manifest
+
+    @property
+    def incumbent(self) -> Incumbent | None:
+        """The best solution that a single-objective run evaluated, whether or not its final rows ``X`` and ``F`` keep it.
+
+        Less constraint violation is better, then a lower objective. ``None`` with several objectives, whose best
+        solutions are :meth:`front`, and in results without the record, such as those saved by VAMOS 1.6.0 and earlier.
+
+        Development after 1.6.0: new.
+        """
+        return cast("Incumbent | None", self.data.get("incumbent"))
+
+    @property
+    def trace(self) -> SearchTrace | None:
+        """How the :attr:`incumbent` improved during the run, when ``optimize`` had ``trace=True``; otherwise ``None``.
+
+        Development after 1.6.0: new.
+        """
+        return cast("SearchTrace | None", self.data.get("trace"))
+
+    @property
+    def optimum_gap(self) -> float | None:
+        """The objective of the :attr:`incumbent` minus the problem's ``known_optimum``.
+
+        ``None`` when the problem gives no known optimum or no solution is feasible. It is negative when the run improves
+        a best known value that is not proven optimal, or by rounding.
+
+        Development after 1.6.0: new.
+        """
+        incumbent, optimum = self.incumbent, self.meta.get("known_optimum")
+        if incumbent is None or not incumbent["feasible"] or not isinstance(optimum, Mapping):
+            return None
+        return incumbent["value"] - float(optimum["value"])
 
     @overload
     def front(self, *, return_indices: Literal[False] = False, feasible_only: bool = True) -> NDArray[np.float64] | None: ...

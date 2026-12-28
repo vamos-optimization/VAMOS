@@ -66,6 +66,12 @@ def snapshot_result_arrays(result: ResultLike, *, limits: LoadLimits) -> dict[st
     if isinstance(external, Mapping) and not _holds(arrays, external):
         for key in ("F", "X", "G", "CV"):
             _capture_array(arrays, f"external_archive/{key}", external.get(key), limits=limits)
+    # The best solution of a single-objective run, which its final rows may not keep; its counters go to the manifest.
+    incumbent = data.get("incumbent")
+    if isinstance(incumbent, Mapping):
+        for key in ("F", "X", "G"):
+            if incumbent.get(key) is not None:
+                _capture_array(arrays, f"incumbent/{key}", np.asarray(incumbent[key])[None, :], limits=limits)
     validate_array_collection(arrays, required_f=True, limits=limits, operation="save result")
     return arrays
 
