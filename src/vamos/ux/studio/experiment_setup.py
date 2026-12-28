@@ -15,7 +15,10 @@ _DEFAULT_SOURCES = {"auto", "default"}
 
 @dataclass(frozen=True)
 class ExperimentSetup:
-    """What Run Experiment loads; a ``None`` field keeps the page's current value."""
+    """What Run Experiment loads; a ``None`` field keeps the page's current value.
+
+    ``algorithm_notes`` are about running ``algorithm``, so the page shows them only when it offers it.
+    """
 
     problem: str
     n_var: int | None = None
@@ -26,6 +29,7 @@ class ExperimentSetup:
     seed: int | None = None
     source: str = ""
     notes: tuple[str, ...] = ()
+    algorithm_notes: tuple[str, ...] = ()
 
 
 def setup_from_run(run: RunRecord) -> ExperimentSetup:
@@ -40,15 +44,16 @@ def setup_from_run(run: RunRecord) -> ExperimentSetup:
     algorithm_key = _component(algorithm.get("component_id"), "vamos.algorithm") or run.algorithm_name
     run_dir = str(run.root) if run.root is not None else "<run directory>"
     notes: list[str] = []
+    algorithm_notes: list[str] = []
 
     if _algorithm_config_was_default(resolved):
-        notes.append(f"{algorithm_label(algorithm_key)} runs with its VAMOS default configuration, as that run did.")
+        algorithm_notes.append(f"{algorithm_label(algorithm_key)} runs with its VAMOS default configuration, as that run did.")
         stored_version = _mapping(_mapping(run.metadata.get("provenance")).get("implementation")).get("vamos_version")
         current_version = installed_version(DISTRIBUTION)
         if isinstance(stored_version, str) and current_version is not None and stored_version != current_version:
-            notes.append(f"That run used VAMOS {stored_version} and this is {current_version}; their defaults may differ.")
+            algorithm_notes.append(f"That run used VAMOS {stored_version} and this is {current_version}; their defaults may differ.")
     else:
-        notes.append(
+        algorithm_notes.append(
             "That run was given its own algorithm configuration, which Studio cannot load into the form, so this run "
             f"starts from the VAMOS default configuration. To repeat that run exactly, use `vamos reproduce {run_dir}`."
         )
@@ -72,6 +77,7 @@ def setup_from_run(run: RunRecord) -> ExperimentSetup:
         seed=_integer(resolved.get("seed")),
         source=f"run {run.experiment_id[:8]} ({algorithm_label(algorithm_key)}, seed {run.seed})",
         notes=tuple(notes),
+        algorithm_notes=tuple(algorithm_notes),
     )
 
 

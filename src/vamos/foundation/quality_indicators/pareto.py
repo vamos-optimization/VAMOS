@@ -6,6 +6,18 @@ import numpy as np
 from numpy.typing import NDArray
 
 
+def finite_order(F: NDArray[np.float64]) -> NDArray[np.float64]:
+    """A finite matrix with the dominance relations of ``F``: ``F`` itself, or each value's position in its objective.
+
+    Dominance only compares values of the same objective, so the positions have the same fronts and the same duplicates.
+    moocore needs them: with an infinite value and three or more objectives, it misranks the rows or reads outside its
+    memory, which ends the process.
+    """
+    if bool(np.isfinite(F).all()):
+        return F
+    return np.column_stack([np.unique(objective, return_inverse=True)[1] for objective in F.T]).astype(np.float64)
+
+
 @overload
 def pareto_filter(F: NDArray[np.float64] | None, *, return_indices: Literal[False] = False) -> NDArray[np.float64] | None: ...
 

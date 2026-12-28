@@ -82,6 +82,8 @@ def test_tuning_docs_match_current_contract() -> None:
     assert "--no-multi-fidelity" in text
     assert "--fidelity-levels 1000,3000,5000" in text
     assert "Treat `--fidelity-levels`, rather than `--budget`, as the authoritative" in text
+    assert "With `--fidelity-levels`, the largest level is the full budget of the search" in text
+    assert "the last level is always `--budget`" not in text
 
     assert "--backend random" in text
     assert "--budget" in text

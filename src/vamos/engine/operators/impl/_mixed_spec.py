@@ -114,12 +114,15 @@ def resolve_perm_mutation(spec: dict[str, Any]) -> Any:
 
 
 def resolve_probability(spec: dict[str, Any], key: str, fallback: float) -> float:
-    raw = spec.get(key, fallback)
+    if key not in spec:
+        return float(np.clip(fallback, 0.0, 1.0))
     try:
-        value = float(raw)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(f"'{key}' must be a real number in [0,1].") from exc
-    return float(np.clip(value, 0.0, 1.0))
+        value = float(spec[key])
+    except (TypeError, ValueError):
+        value = np.nan
+    if not 0.0 <= value <= 1.0:
+        raise ValueError(f"'{key}' must be a real number in [0,1]; got {spec[key]!r}.")
+    return value
 
 
 def resolve_choice(spec: dict[str, Any], key: str, default: str, *, allowed: set[str]) -> str:

@@ -326,6 +326,10 @@ removal in 2.0:
 - `SPEA2Config.selection`, when it is not a binary tournament: SPEA2 always
   mates with its own binary tournament on strength and density.
 
+**Development after 1.6.0:** a sixth field warns, `NSGAIIConfig.replacement_size`
+outside the steady state. NSGA-II never read it: its survival decides how many
+solutions each generation replaces.
+
 ## Experimental surface
 
 The following remain experimental in VAMOS 1.6.0:

@@ -359,5 +359,5 @@ def test_sa_has_no_population_and_needs_one_objective() -> None:
         vamos.optimize("tsp_kroa100", algorithm="sa", termination=("n_gen", 10))
     with pytest.raises(ConfigurationError, match="at most 1 objective"):
         vamos.optimize("kroa100", algorithm="sa", max_evaluations=100)
-    with pytest.raises(ConfigurationError, match="permutation and binary variables"):
+    with pytest.raises(ConfigurationError, match="permutation or binary variables"):
         vamos.optimize("sphere", algorithm="sa", max_evaluations=100)

@@ -7,13 +7,13 @@ from pathlib import Path
 from typing import Literal, cast
 
 from .bundle import inspect_result_bundle
-from .compatibility import compare_current_environment
-from .component_support import component_reconstructability
+from .compatibility import compare_current_environment, describe_environment_differences
+from .component_support import EARLY_STOP, component_reconstructability, recorded_early_stop
 from .errors import EnvironmentIncompatibilityError, ReplayUnavailableError, VerificationRequirementError
 from .models import LoadLimits, StoredRun
 from .paths import confined_artifact_path
 from .reader import read_run, verify_artifact
-from .reports import ReplayabilityLevel, VerificationReason, VerificationReport
+from .reports import CompatibilityReport, ReplayabilityLevel, VerificationReason, VerificationReport
 from .resolved_reconstruction import reconstruct_resolved_run
 from .trace_file import TRACE_ROLE, load_trace
 
@@ -38,7 +38,7 @@ def verify_run(
     # environment; drift is already reported, and graded, by the environment comparison.
     if component_status == "reconstructable" and environment.level == "exact":
         component_status, component_reasons = _reconstruction_status(stored, component_reasons)
-    reasons = (*component_reasons, *_effective_reasons(stored, environment.level, bundle_status))
+    reasons = (*component_reasons, *_effective_reasons(stored, environment, bundle_status))
     effective = _effective_level(stored, environment.level, component_status, bundle_status)
     report = VerificationReport(
         root=stored.root,
@@ -108,13 +108,16 @@ def _effective_level(
     determinism = stored.manifest.resolved_spec.get("determinism")
     if not isinstance(determinism, Mapping) or determinism.get("declared") is not True:
         candidates.append("best_effort")
+    if recorded_early_stop(stored.manifest) is not None:
+        candidates.append("manual")
     return cast(ReplayabilityLevel, min(candidates, key=lambda value: _LEVEL_RANK.get(value, 0)))
 
 
-def _effective_reasons(stored: StoredRun, environment_level: str, bundle_status: str) -> tuple[VerificationReason, ...]:
+def _effective_reasons(stored: StoredRun, environment: CompatibilityReport, bundle_status: str) -> tuple[VerificationReason, ...]:
     reasons: list[VerificationReason] = []
-    if environment_level != "exact":
-        reasons.append(_reason("environment_not_exact", "$.environment", "The current environment is not an exact match."))
+    if environment.level != "exact":
+        message = f"The current environment is not an exact match: {describe_environment_differences(environment)}."
+        reasons.append(_reason("environment_not_exact", "$.environment", message))
     if stored.status != "succeeded":
         reasons.append(_reason("run_not_succeeded", "$.status", f"Run status {stored.status!r} cannot be replayed exactly."))
     if bundle_status != "valid":
@@ -122,6 +125,15 @@ def _effective_reasons(stored: StoredRun, environment_level: str, bundle_status:
     if not _has_mandatory_arrays(stored):
         reasons.append(
             _reason("mandatory_arrays_missing", "$.artifacts[result_bundle].array_contract", "Exact replay requires stored F and X arrays.")
+        )
+    if recorded_early_stop(stored.manifest) is not None:
+        reasons.append(
+            VerificationReason(
+                code="stopped_early",
+                field="$.outcome.termination_reason",
+                message=EARLY_STOP,
+                action="Repeat the run with the same callback or stopping block.",
+            )
         )
     replayability = stored.manifest.get("replayability")
     declared = replayability.get("declared_level") if isinstance(replayability, Mapping) else None

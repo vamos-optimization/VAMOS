@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +14,7 @@ import vamos
 from vamos.engine.algorithm.config.nsgaii import NSGAIIConfig
 from vamos.experiment.artifacts import IncompleteRunError
 from vamos.experiment.artifacts.jsonio import manifest_self_hash, sha256_file
+from vamos.experiment.artifacts.provenance import _source_metadata
 from vamos.experiment.optimization_result import OptimizationResult
 
 
@@ -376,3 +379,26 @@ def test_resaved_loaded_result_is_manual(tmp_path: Path) -> None:
     assert vamos.verify_run(resaved.root).effective_replayability == "manual"
     # The original stays exact, and saving a fresh result is unchanged.
     assert vamos.verify_run(original.root).effective_replayability == "exact"
+
+
+# A program that serves requests on standard input reads it in one thread while another saves runs.
+_CAPTURE_WHILE_READING_INPUT = """
+import json
+import os
+import threading
+
+from vamos.experiment.artifacts.provenance import _source_metadata
+
+threading.Thread(target=os.read, args=(0, 1), daemon=True).start()
+print(json.dumps(_source_metadata()), flush=True)
+"""
+
+
+def test_the_source_is_recorded_while_the_program_waits_for_its_input() -> None:
+    program = subprocess.Popen([sys.executable, "-c", _CAPTURE_WHILE_READING_INPUT], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    assert program.stdin is not None and program.stdout is not None
+    try:
+        captured = json.loads(program.stdout.readline())
+    finally:
+        program.communicate(b"\n", timeout=60)
+    assert captured == _source_metadata()

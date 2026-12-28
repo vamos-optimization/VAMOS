@@ -2,17 +2,24 @@ from __future__ import annotations
 
 import argparse
 import logging
+from collections.abc import Collection
 
 from vamos.engine.algorithm.catalog import INTERNAL_POPULATION_STARTS, WEIGHT_VECTOR_POPULATIONS, initial_evaluations
 from vamos.engine.archive import ExternalArchiveConfig
-from vamos.engine.config.variation import merge_variation_overrides
 from vamos.foundation.problem.resolver import resolve_problem_selections, resolve_reference_front_path
 
-from .common import _collect_generic_variation, _collect_moead_variation, _normalize_operator_args, collect_nsgaii_variation_args
+from .common import (
+    _collect_generic_variation,
+    _collect_moead_variation,
+    _normalize_operator_args,
+    collect_nsgaii_variation_args,
+    problem_blocks_under_options,
+    with_defaults_block,
+)
 from .types import SpecDefaults
 
-# Algorithm-specific options: the destination prefix of each algorithm's variation flags, and the
-# options that several algorithms read. Any other selected algorithm ignores them.
+# Algorithm-specific options: the destination prefix of each algorithm's variation flags.
+# Any other selected algorithm ignores them.
 _VARIATION_OPTION_PREFIXES: dict[str, str] = {
     "nsgaii": "nsgaii_",
     "moead": "moead_",
@@ -20,9 +27,6 @@ _VARIATION_OPTION_PREFIXES: dict[str, str] = {
     "nsgaiii": "nsgaiii_",
     "agemoea": "agemoea_",
     "rvea": "rvea_",
-}
-_SHARED_ALGORITHM_OPTIONS: dict[str, tuple[str, ...]] = {
-    "external_archive_size": ("nsgaii", "spea2", "smpso"),
 }
 
 
@@ -32,11 +36,7 @@ def _algorithm_options(parser: argparse.ArgumentParser) -> dict[str, tuple[str, 
     for action in parser._actions:
         if not action.option_strings:
             continue
-        shared = _SHARED_ALGORITHM_OPTIONS.get(action.dest)
-        if shared is not None:
-            algorithms = frozenset(shared)
-        else:
-            algorithms = frozenset(name for name, prefix in _VARIATION_OPTION_PREFIXES.items() if action.dest.startswith(prefix))
+        algorithms = frozenset(name for name, prefix in _VARIATION_OPTION_PREFIXES.items() if action.dest.startswith(prefix))
         if algorithms:
             options[action.dest] = (action.option_strings[0], algorithms)
     return options
@@ -118,26 +118,19 @@ def _validate_budget_covers_initial_population(parser: argparse.ArgumentParser, 
         parser.error("--max-evaluations must be greater than or equal to --population-size.")
 
 
-def _with_defaults_block(collected: dict[str, object] | None, defaults: dict[str, object], name: str) -> dict[str, object] | None:
-    """The config's ``defaults.<name>`` block with the operators the command line resolved on top.
-
-    The command-line options take their defaults from the block's crossover and mutation; its
-    other fields reach the algorithm from here.
-    """
-    block = defaults.get(name)
-    if not isinstance(block, dict) or not block:
-        return collected
-    return dict(merge_variation_overrides(block, collected))
-
-
 def finalize_args(
     parser: argparse.ArgumentParser,
     args: argparse.Namespace,
     *,
     spec_defaults: SpecDefaults,
     config_path: str | None,
+    given: Collection[str] = (),
 ) -> argparse.Namespace:
-    """Normalize and validate parsed CLI arguments."""
+    """Normalize and validate parsed CLI arguments.
+
+    ``given`` holds the destinations of the options present on the command line; the others took
+    their value from the config file or from their default.
+    """
     args.config_path = config_path
     args.config_spec = spec_defaults.spec
     args.problem_overrides = spec_defaults.problem_overrides
@@ -152,24 +145,24 @@ def finalize_args(
     if args.seed is not None and args.seed < 0:
         parser.error("--seed must be a non-negative integer.")
     _validate_problem_dimensions(parser, args)
-    if args.population_size <= 0:
+    # A null in the config: these three have no "unset" value.
+    if args.population_size is None or args.population_size <= 0:
         parser.error("--population-size must be a positive integer.")
-    if args.offspring_population_size is None:
-        args.offspring_population_size = args.population_size
-    if args.offspring_population_size <= 0:
+    # A size that nobody sets stays unset: each problem then takes its own population.
+    if args.offspring_population_size is not None and args.offspring_population_size <= 0:
         parser.error("--offspring-population-size must be positive.")
-    if args.selection_pressure <= 0:
+    if args.selection_pressure is None or args.selection_pressure <= 0:
         parser.error("--selection-pressure must be a positive integer.")
     if args.external_archive_size is not None and args.external_archive_size <= 0:
         parser.error("--external-archive-size must be a positive integer.")
     if args.external_archive_size is not None:
         args.external_archive = ExternalArchiveConfig(
             capacity=args.external_archive_size,
-            pruning=args.external_archive_pruning,
+            pruning=args.external_archive_pruning or "crowding",
         )
     else:
         args.external_archive = None
-    if args.max_evaluations <= 0:
+    if args.max_evaluations is None or args.max_evaluations <= 0:
         parser.error("--max-evaluations must be a positive integer.")
     _validate_budget_covers_initial_population(parser, args)
     if args.n_workers is not None and args.n_workers <= 0:
@@ -195,15 +188,17 @@ def finalize_args(
         parser.error("--hv-reference-front requires --hv-threshold to be set.")
 
     defaults = spec_defaults.experiment_defaults
-    args.nsgaii_variation = _with_defaults_block(collect_nsgaii_variation_args(args), defaults, "nsgaii")
-    args.moead_variation = _with_defaults_block(_collect_moead_variation(args), defaults, "moead")
-    args.smsemoa_variation = _with_defaults_block(_collect_generic_variation(args, "smsemoa"), defaults, "smsemoa")
-    args.nsgaiii_variation = _with_defaults_block(_collect_generic_variation(args, "nsgaiii"), defaults, "nsgaiii")
+    collected = {
+        "nsgaii": collect_nsgaii_variation_args(args),
+        "moead": _collect_moead_variation(args),
+        **{name: _collect_generic_variation(args, name) for name in ("smsemoa", "nsgaiii", "agemoea", "rvea")},
+    }
+    for name, values in collected.items():
+        setattr(args, f"{name}_variation", with_defaults_block(values, defaults, name, given))
+    args.problem_overrides = problem_blocks_under_options(spec_defaults.problem_overrides, collected, given)
     args.spea2_variation = defaults.get("spea2", {})
     args.ibea_variation = defaults.get("ibea", {})
     args.smpso_variation = defaults.get("smpso", {})
-    args.agemoea_variation = _with_defaults_block(_collect_generic_variation(args, "agemoea"), defaults, "agemoea")
-    args.rvea_variation = _with_defaults_block(_collect_generic_variation(args, "rvea"), defaults, "rvea")
     args.ccmo_variation = defaults.get("ccmo", {})
     args.ctaea_variation = defaults.get("ctaea", {})
     args.top_variation = defaults.get("top", {})

@@ -134,7 +134,7 @@ def test_nsgaiii_ask_tell_requires_offspring_constraints_on_a_constrained_proble
 
     with pytest.raises(ValueError, match="requires constraint values G"):
         algorithm.tell({"F": _objectives(X)})
-    with pytest.raises(ValueError, match="align"):
+    with pytest.raises(ValueError, match="one row per row"):
         algorithm.tell({"F": _objectives(X), "G": _constraints(X)[:-1]})
     algorithm.tell({"F": _objectives(X), "G": _constraints(X)})  # The offspring is still pending after a rejection.
 

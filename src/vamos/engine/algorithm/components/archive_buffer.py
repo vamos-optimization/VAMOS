@@ -27,8 +27,6 @@ class RowBuffer:
 
     buffered: bool
     capacity: int | None
-    covers_last_input: bool
-    unchanged_by_last_input: bool
     last_capacity_pruned: int
     _pending: list[tuple[DecisionArray, FloatArray, FloatArray | None]]
     _pending_rows: int
@@ -76,10 +74,7 @@ class RowBuffer:
             # Copies: the caller may write into its population after offering it.
             self._pending.append((pop_X.copy(), pop_F.copy(), None if pop_G is None else pop_G.copy()))
             self._pending_rows += pop_X.shape[0]
-            # As after an update of clean contents: every offered row will be archived or covered.
             self.last_capacity_pruned = 0
-            self.covers_last_input = True
-            self.unchanged_by_last_input = False
             if self._pending_rows > max(PENDING_ROWS, 2 * self._size):
                 self._flush()
             return
@@ -108,9 +103,6 @@ class RowBuffer:
         Gs = [rows[2] for rows in pending if rows[2] is not None]
         G = np.concatenate(Gs) if Gs else None
         self._update_now(X, F, G)
-        # As after the calls that offered them: the merge covered every row.
-        self.covers_last_input = self._clean
-        self.unchanged_by_last_input = False
 
     def _checked_rows(
         self,

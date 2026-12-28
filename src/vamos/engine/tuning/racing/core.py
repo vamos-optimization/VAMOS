@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 from joblib import Parallel, delayed  # type: ignore[import-untyped]
 
-from .elimination import eliminate_configs, update_elite_archive
+from .elimination import eliminate_configs, select_elites
 from .eval_types import EvalFn
 from .multi_fidelity import _run_multi_fidelity
 from .param_space import ParamSpace
@@ -70,11 +70,10 @@ def _final_evidence(survivors: list[ConfigState], *, multi_fidelity: bool) -> li
     return evidence
 
 
-def _select_final(configs: list[ConfigState], *, task: TuningTask, multi_fidelity: bool) -> EliteEntry | None:
-    """Choose the returned configuration among the survivors only.
+def _final_scores(configs: list[ConfigState], *, task: TuningTask, multi_fidelity: bool) -> list[tuple[ConfigState, float]]:
+    """The survivors that the final choice compares, each with its score on the blocks they all share.
 
-    Survivors are aggregated over the blocks they all share, so a configuration
-    cannot win because it was scored on easier instances or on fewer blocks.
+    A configuration cannot win because it was scored on easier instances or on fewer blocks.
     When survivors share no block, those with the fewest blocks are left out
     until some block is shared.
     """
@@ -90,15 +89,13 @@ def _select_final(configs: list[ConfigState], *, task: TuningTask, multi_fidelit
             break
         pool = richer
 
-    best: EliteEntry | None = None
+    scored: list[tuple[ConfigState, float]] = []
     for state, by_block in pool:
         blocks = [block for block in by_block if block in shared] if shared else list(by_block)
         agg_score = float(task.aggregator([by_block[block] for block in blocks]))
-        if np.isnan(agg_score):
-            continue
-        if best is None or (agg_score > best.score if task.maximize else agg_score < best.score):
-            best = EliteEntry(config=state.config, score=agg_score)
-    return best
+        if not np.isnan(agg_score):
+            scored.append((state, agg_score))
+    return scored
 
 
 class RacingTuner:
@@ -118,7 +115,6 @@ class RacingTuner:
         self.rng = np.random.default_rng(seed)
         self.max_initial_configs = max_initial_configs
         self._stage_index: int = 0
-        self._elite_archive: list[EliteEntry] = []
         self._next_config_id: int = 0  # Re-indexed below
         self._best_score_history: list[float] = []  # For convergence detection
 
@@ -253,33 +249,26 @@ class RacingTuner:
             if partial_eval_limit is None:
                 eliminated_any = eliminate_configs(configs, task=self.task, scenario=self.scenario)
 
-            if eliminated_any:
-                self._elite_archive = update_elite_archive(
-                    configs,
-                    task=self.task,
-                    scenario=self.scenario,
-                    elite_archive=self._elite_archive,
-                )
-                if self.scenario.use_elitist_restarts:
-                    played = self._played_blocks(configs)
-                    n_before = len(configs)
-                    self._next_config_id = refill_population(
-                        configs,
-                        scenario=self.scenario,
-                        param_space=self.param_space,
-                        sampler=self.sampler,
-                        elite_archive=self._elite_archive,
-                        target_population_size=self.scenario.target_population_size or self.max_initial_configs,
-                        rng=self.rng,
-                        next_config_id=self._next_config_id,
-                        # Only as many as can be evaluated on the blocks already played.
-                        max_new=(self.scenario.max_experiments - num_experiments) // max(1, len(played)),
-                    )
-                    num_experiments += self._catch_up(configs, set(range(n_before, len(configs))), played, eval_fn)
             if isinstance(self.sampler, ModelBasedSampler):
-                survivor_configs = [c.config for c in configs if c.alive]
-                self.sampler.update(survivor_configs)
+                # Before the refill, which draws from the model: it learns from the survivors, all of them evaluated.
+                self.sampler.update([c.config for c in configs if c.alive])
 
+            if eliminated_any and self.scenario.use_elitist_restarts:
+                played = self._played_blocks(configs)
+                n_before = len(configs)
+                self._next_config_id = refill_population(
+                    configs,
+                    scenario=self.scenario,
+                    param_space=self.param_space,
+                    sampler=self.sampler,
+                    elites=select_elites(configs, task=self.task, scenario=self.scenario),
+                    target_population_size=self.scenario.target_population_size or self.max_initial_configs,
+                    rng=self.rng,
+                    next_config_id=self._next_config_id,
+                    # Only as many as can be evaluated on the blocks already played.
+                    max_new=(self.scenario.max_experiments - num_experiments) // max(1, len(played)),
+                )
+                num_experiments += self._catch_up(configs, set(range(n_before, len(configs))), played, eval_fn)
             # Track best score for convergence detection
             current_best = self._get_current_best_score(configs)
             if current_best is not None:
@@ -423,11 +412,11 @@ class RacingTuner:
             return False  # Disabled
 
         history = self._best_score_history
-        if len(history) < window:
+        # 'window' stages without improvement need the score before them too.
+        if len(history) <= window:
             return False
 
-        # Get scores over the last 'window' stages
-        recent = history[-window:]
+        recent = history[-(window + 1) :]
         oldest = recent[0]
         newest = recent[-1]
         recent_arr = np.asarray(recent, dtype=float)
@@ -455,15 +444,23 @@ class RacingTuner:
 
     def _finalize_results(self, configs: list[ConfigState]) -> tuple[EliteEntry | None, list[TrialResult]]:
         history: list[TrialResult] = []
+        multi_fidelity = self.scenario.use_multi_fidelity
+        compared = _final_scores(configs, task=self.task, multi_fidelity=multi_fidelity)
+        final_scores_by_id = {state.config_id: score for state, score in compared}
 
         for state in configs:
             scores = state.scores
-            details = {"num_evals": len(state.scores), "alive": state.alive, "failed_evaluations": state.failures}
-            if self.scenario.use_multi_fidelity:
+            details: dict[str, Any] = {"num_evals": len(state.scores), "alive": state.alive, "failed_evaluations": state.failures}
+            if state.config_id in final_scores_by_id:
+                # What the final choice compared: `score` can cover other blocks than the other survivors' score.
+                details["shared_score"] = final_scores_by_id[state.config_id]
+            if multi_fidelity:
                 final_level = len(self.scenario.fidelity_levels) - 1
                 final_scores = state.fidelity_scores.get(final_level) or []
                 details["final_fidelity_level"] = int(final_level)
                 details["num_final_evals"] = int(len(final_scores))
+                # The evaluations per run of the levels that this configuration reached.
+                details["fidelity_budgets"] = [int(self.scenario.fidelity_levels[level]) for level in sorted(state.fidelity_scores)]
                 if final_scores:
                     scores = final_scores
 
@@ -481,7 +478,11 @@ class RacingTuner:
                 )
             )
 
-        return _select_final(configs, task=self.task, multi_fidelity=self.scenario.use_multi_fidelity), history
+        best: EliteEntry | None = None
+        for state, score in compared:
+            if best is None or (score > best.score if self.task.maximize else score < best.score):
+                best = EliteEntry(config=state.config, score=score)
+        return best, history
 
 
 __all__ = ["RacingTuner"]

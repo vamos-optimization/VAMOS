@@ -27,9 +27,31 @@ from vamos.foundation.problem.registry import make_problem_selection
 BUDGET = 600
 SEED = 3
 # A population each lattice-based algorithm accepts for the problem's objectives.
-POPULATIONS = {"zdt1": 40, "dtlz2": 91, "sphere": 40, "tsp_kroa100": 40}
+POPULATIONS = {
+    "zdt1": 40,
+    "dtlz2": 91,
+    "bin_knapsack": 40,
+    "int_alloc": 40,
+    "kroa100": 40,
+    "mixed_design": 40,
+    "sphere": 40,
+    "tsp_kroa100": 40,
+}
 ALGORITHMS = sorted(vamos.algorithms.available_algorithms())
-# The algorithms for one objective have a problem of their encoding.
+ENCODINGS = {
+    "zdt1": "real",
+    "dtlz2": "real",
+    "bin_knapsack": "binary",
+    "int_alloc": "integer",
+    "kroa100": "permutation",
+    "mixed_design": "mixed",
+    "sphere": "real",
+    "tsp_kroa100": "permutation",
+}
+# Algorithms for real variables only, or for real and mixed ones.
+REAL_ONLY = {"gde3", "pps", "top"}
+REAL_AND_MIXED = {"smpso"}
+# The algorithms for one objective have a problem of their encoding, which the others leave out.
 ONE_OBJECTIVE = {
     "de": "sphere",
     "shade": "sphere",
@@ -39,7 +61,6 @@ ONE_OBJECTIVE = {
     "vns": "tsp_kroa100",
     "tabu": "tsp_kroa100",
 }
-CASES = [(name, problem) for name in ALGORITHMS for problem in ((ONE_OBJECTIVE[name],) if name in ONE_OBJECTIVE else ("dtlz2", "zdt1"))]
 
 # A value that depends on the problem, such as a lattice's divisions, or on the installation.
 VARIES = "varies"
@@ -67,17 +88,27 @@ KNOWN_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
     # VAMOS 1.6.0: both build MOEA/D's weights from the population, the lattice or the Riesz s-energy
     # set; the command line read the directory of packaged weight files, and recorded it.
     "moead": dict(_RESULT_MODE),
-    # The command line derives the reference directions from the population when the run starts;
-    # optimize records the lattice.
-    "nsgaiii": {
-        "algorithm.config.pop_size_auto": (False, True),
-        "algorithm.config.reference_directions.divisions": (ABSENT, VARIES),
-        "algorithm.config.reference_directions.path": (ABSENT, None),
-    },
+    # Both record the lattice of the population; the command line left the reference directions empty
+    # and let the run derive the same lattice. Only optimize marks the population as the default one.
+    "nsgaiii": {"algorithm.config.pop_size_auto": (False, True)},
 }
-# Differences of one problem only: (algorithm, problem) -> key -> (command line, optimize). VAMOS
-# 1.6.0: none; with three objectives MOEA/D ran a packaged jMetal file on the command line and the lattice with optimize.
-PROBLEM_DIFFERENCES: dict[tuple[str, str], dict[str, tuple[object, object]]] = {}
+# The default operators of one encoding: problem -> key -> (command line, optimize). PAES and PESA-II take those of optimize
+# on both paths. VAMOS 1.6.0: real variables have none; with three objectives MOEA/D ran a packaged jMetal file on the
+# command line and the lattice with optimize.
+SAME_OPERATORS = {"paes", "pesa2"}
+OPERATOR_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
+    "bin_knapsack": {"operators.crossover.component_id": ("vamos.operator:hux@1", "vamos.operator:uniform@1")},
+    "int_alloc": {
+        "operators.crossover.component_id": ("vamos.operator:uniform@1", "vamos.operator:sbx@1"),
+        "operators.crossover.config.eta": (ABSENT, 20.0),
+        "operators.mutation.component_id": ("vamos.operator:reset@1", "vamos.operator:polynomial@1"),
+        "operators.mutation.config.eta": (ABSENT, 20.0),
+    },
+    # The command line writes out the probability of the order crossover, which optimize leaves to its default, also 0.9.
+    "kroa100": {"operators.crossover.config.prob": (0.9, ABSENT)},
+}
+# NSGA-II's optimize leaves the swap probability to its default, 2/n.
+NSGAII_SWAP: dict[str, tuple[object, object]] = {"operators.mutation.config.prob": (0.1, ABSENT)}
 
 
 class _Built(Exception):
@@ -131,7 +162,7 @@ def _resolved_spec(problem: str, algorithm: str, config: Mapping[str, object]) -
             n_obj_requested=None,
             n_var=selection.n_var,
             n_obj=selection.n_obj,
-            encoding=selection.spec.encoding,
+            encoding=ENCODINGS[problem],
             algorithm_requested=algorithm,
             algorithm=algorithm,
             algorithm_config=config,
@@ -164,7 +195,8 @@ def _differences(cli: Mapping[str, object], api: Mapping[str, object]) -> dict[s
     return {
         key: (cli.get(key, ABSENT), api.get(key, ABSENT))
         for key in sorted(set(cli) | set(api))
-        if cli.get(key, ABSENT) != api.get(key, ABSENT)
+        # Who provides an operator follows from its name.
+        if ".provider." not in key and cli.get(key, ABSENT) != api.get(key, ABSENT)
     }
 
 
@@ -172,13 +204,26 @@ def test_every_built_in_algorithm_has_an_entry() -> None:
     assert set(KNOWN_DIFFERENCES) == set(ALGORITHMS)
 
 
-@pytest.mark.parametrize(("algorithm", "problem"), CASES)
+def _supports(algorithm: str, problem: str) -> bool:
+    if algorithm in ONE_OBJECTIVE or problem in ONE_OBJECTIVE.values():
+        return ONE_OBJECTIVE.get(algorithm) == problem
+    encoding = ENCODINGS[problem]
+    return encoding == "real" or (algorithm not in REAL_ONLY and (encoding == "mixed" or algorithm not in REAL_AND_MIXED))
+
+
+@pytest.mark.parametrize(
+    ("algorithm", "problem"), [(name, problem) for name in ALGORITHMS for problem in sorted(POPULATIONS) if _supports(name, problem)]
+)
 def test_cli_and_optimize_resolve_the_same_config(algorithm: str, problem: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     cli = _flat(_resolved_spec(problem, algorithm, _cli_config(problem, algorithm, tmp_path, monkeypatch)))
     api = _flat(_resolved_spec(problem, algorithm, _api_config(problem, algorithm, monkeypatch)))
 
     differences = _differences(cli, api)
-    known = {**KNOWN_DIFFERENCES[algorithm], **PROBLEM_DIFFERENCES.get((algorithm, problem), {})}
+    known = dict(KNOWN_DIFFERENCES[algorithm])
+    if algorithm not in SAME_OPERATORS:
+        known.update(OPERATOR_DIFFERENCES.get(problem, {}))
+    if (algorithm, problem) == ("nsgaii", "kroa100"):
+        known.update(NSGAII_SWAP)
     assert set(differences) == set(known), f"new or resolved differences: {differences}"
     for key, (cli_value, api_value) in differences.items():
         expected_cli, expected_api = known[key]
