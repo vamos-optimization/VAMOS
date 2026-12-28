@@ -412,7 +412,7 @@ class AGEMOEA:
         else:
             st.selection_ranks, st.selection_crowding = selection_metrics(self.kernel, st.F, st.G, st.constraint_mode, survival_scores)
         if st.archive_manager is not None:
-            record_archive_rows(st, st.X, st.F, st.G)
+            record_archive_rows(st, X_off, F_off, G_off)
 
         st.pending_offspring = None
         st.generation += 1

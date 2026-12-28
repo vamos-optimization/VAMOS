@@ -131,6 +131,29 @@ def test_plan_rejects_tasks_below_the_algorithm_minimums(changes: dict[str, obje
     assert caught.value.execution_occurred is False
 
 
+@pytest.mark.parametrize(
+    ("algorithm", "problem", "encoding"),
+    [
+        ("gde3", "zdt5", "binary"),
+        ("smpso", "tsp6", "permutation"),
+        ("pps", "int_alloc", "integer"),
+        ("top", "mixed_design", "mixed"),
+    ],
+)
+def test_plan_and_create_reject_an_algorithm_that_cannot_run_the_problem(
+    algorithm: str, problem: str, encoding: str, tmp_path: Path
+) -> None:
+    # VAMOS 1.6.0 created the study, and its task failed with an error that the study could not record.
+    spec = _spec(problems=["zdt1", problem], algorithms=[algorithm], seeds=[0], max_evaluations=20)
+    for resolve in (lambda: vamos.plan_study(spec), lambda: vamos.create_study(spec, output=tmp_path / "study")):
+        with pytest.raises(UnresolvedStudyTaskError) as caught:
+            resolve()
+        error = caught.value
+        assert (error.reason, error.field, error.actual) == ("UNSUPPORTED_ENCODING", "$.matrix[1].algorithm", algorithm)
+        assert f"the problem's encoding is '{encoding}'" in str(error) and "nsgaii, moead or spea2" in str(error)
+    assert not (tmp_path / "study").exists()
+
+
 @pytest.mark.parametrize("selection", [["random", {}], ["tournament", {"size": 1}]], ids=["random", "tournament-1"])
 @pytest.mark.parametrize("algorithm", ["nsgaii", "ibea"])
 def test_plan_accepts_one_individual_without_a_two_candidate_tournament(algorithm: str, selection: list[object]) -> None:

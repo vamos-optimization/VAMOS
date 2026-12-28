@@ -9,9 +9,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from vamos.experiment.benchmark.metric_names import RUN_MEASURES, resolve_metrics
 from vamos.experiment.benchmark.suites import BenchmarkExperiment, BenchmarkSuite
 from vamos.experiment.study.errors import StudyOutputCollisionError
 from vamos.experiment.study_analysis import SummarySource, derive_summary_rows
+from vamos.foundation.interruption import interruption
 from vamos.study_artifacts import Study, StudyReport, StudySpec, StudySummary, create_study, load_study, plan_study
 
 CONFIG_OVERRIDE_KEYS = ("population_size", "offspring_population_size", "max_evaluations", "seeds", "engine", "eval_strategy")
@@ -56,7 +58,7 @@ class BenchmarkResult:
     def summary_rows(self) -> tuple[dict[str, Any], ...]:
         """Render derived benchmark rows from canonical summaries."""
         sources = tuple(SummarySource(item.study.root, item.summary, {}) for item in self.studies)
-        return derive_summary_rows(sources, indicators=self.metrics)
+        return derive_summary_rows(sources, indicators=[name for name in self.metrics if name not in RUN_MEASURES])
 
 
 def run_benchmark_suite(
@@ -69,10 +71,11 @@ def run_benchmark_suite(
     """Run each benchmark experiment as one homogeneous canonical study.
 
     Every study is planned, and its destination checked, before the first one runs, so an
-    invalid override or an occupied ``study-NNNN`` path stops the suite before any run.
+    unknown metric, an invalid override or an occupied ``study-NNNN`` path stops the suite
+    before any run.
     """
     algos = tuple(algorithms) if algorithms else tuple(suite.default_algorithms)
-    metric_names = tuple(metrics) if metrics else tuple(suite.default_metrics)
+    metric_names = resolve_metrics(metrics or suite.default_metrics)
     root = base_output_dir.absolute()
     overrides = validate_config_overrides(global_config_overrides or {})
     planned = tuple(
@@ -137,7 +140,7 @@ def load_benchmark_result(
     return BenchmarkResult(
         suite,
         tuple(algorithms),
-        tuple(metrics),
+        resolve_metrics(metrics),
         root,
         root / "summary" / "metrics.csv",
         tuple(studies),
@@ -188,6 +191,11 @@ def _run_planned_study(planned: _PlannedStudy) -> BenchmarkStudy:
     if (planned.plan_id, planned.task_ids) != (created.plan_id, tuple(item.task_id for item in created.plan.tasks)):
         raise AssertionError("benchmark planning and creation identities differ")
     completed = created.run()
+    if completed.status == "cancelled":
+        raise interruption(
+            f"The benchmark was cancelled in {planned.destination.name}; it wrote no summary or report. "
+            f"The studies that finished before are in {planned.destination.parent}; --only-report reports them."
+        )
     return BenchmarkStudy(planned.experiment_index, completed, completed.inspect(), completed.summarize())
 
 
@@ -209,7 +217,12 @@ def _algorithm_configs(algorithms: tuple[str, ...], overrides: Mapping[str, Any]
     offspring = _optional_int(overrides.get("offspring_population_size"), field="offspring_population_size")
     if offspring is None:
         return {}
-    return {algorithm: {"offspring_size": offspring} for algorithm in algorithms if algorithm.strip().lower() not in {"moead", "smpso"}}
+    return {algorithm: {"offspring_size": offspring} for algorithm in algorithms if takes_offspring_size(algorithm)}
+
+
+def takes_offspring_size(algorithm: str) -> bool:
+    """Whether ``offspring_population_size`` applies to ``algorithm``: only NSGA-II's configuration has that field."""
+    return algorithm.strip().lower() == "nsgaii"
 
 
 def _write_summary(rows: tuple[dict[str, Any], ...], path: Path) -> None:
@@ -278,6 +291,7 @@ __all__ = [
     "BenchmarkStudy",
     "load_benchmark_result",
     "run_benchmark_suite",
+    "takes_offspring_size",
     "validate_config_overrides",
     "write_benchmark_summary",
 ]

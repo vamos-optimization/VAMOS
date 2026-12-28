@@ -67,6 +67,9 @@ path is an `OutputCollisionError`, including an empty directory or a partial
 run. It snapshots supported arrays, writes a uniquely owned sibling staging
 directory, fsyncs files, commits the terminal manifest last, and publishes with
 one directory rename. Failure removes only staging state owned by that writer.
+On Windows, where a file that another process holds open cannot be replaced or
+deleted, nor its directory renamed, the writer retries each of those steps for
+about 1.5 seconds before failing.
 It also fsyncs the staging and parent directories, except on Windows, which
 offers no directory fsync: there, a power loss just after publication can lose
 the new directory entry, though never leave a partial run under the final name.
@@ -317,6 +320,13 @@ deterministic path: its termination is `vamos.termination:max_time@1`, its
 reason `wall_clock_termination`, and verification reports that reason and no
 exact replay. `outcome.termination_reason` is `max_time`, or `max_evaluations`
 when the optional evaluation cap stopped it first.
+
+**Development after 1.6.0:** a run that ends before its termination criterion because of
+a live callback or `stopping.hv_convergence` has `outcome.termination_reason`
+`callback` or `hv_convergence`, and replayability `manual` with the reason
+`stopped_early`. Its resolved spec keeps the termination that it was given.
+Verification reports the same reason for a run that VAMOS 1.6.0 or earlier stored as
+`exact` with `outcome.metrics.termination` `hv_convergence`.
 
 **Development after 1.6.0:** `("any", {criterion: value, ...})` stops at the first
 of several criteria. Its termination is `vamos.termination:any@1` with the

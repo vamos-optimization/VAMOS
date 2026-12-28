@@ -251,7 +251,7 @@ def tell_nsgaii(algo: NSGAII, eval_result: Any) -> bool:
 
     X_off = st.pending_offspring
     if X_off is None:
-        raise ValueError("tell() called without a pending ask().")
+        raise RuntimeError("tell() called without a pending ask().")
     active_n_constraints = st.G.shape[1] if st.G is not None and st.constraint_mode != "none" else 0
     F_off, G_off = extract_evaluation_arrays(
         eval_result,

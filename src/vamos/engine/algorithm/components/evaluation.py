@@ -24,9 +24,11 @@ def extract_evaluation_arrays(
     becomes a 2-D float array. ``G`` is dropped when constraint handling is off
     (``constraint_mode="none"``) or ``n_constraints`` is zero, and is required,
     with ``n_constraints`` columns and one row per row of ``F``, when
-    ``n_constraints`` is positive. ``n_rows`` and ``n_obj`` check the shape of
-    ``F``. The function changes nothing, so a caller can validate before it
-    updates its state; every problem raises ``ValueError`` naming ``algorithm``.
+    ``n_constraints`` is positive. A 1-D ``F`` is one row, and so is a 1-D ``G``
+    next to it; next to several rows, a 1-D ``G`` is one column. ``n_rows`` and
+    ``n_obj`` check the shape of ``F``. The function changes nothing, so a caller
+    can validate before it updates its state; every problem raises ``ValueError``
+    naming ``algorithm``.
     """
     raw_g: Any = None
     if hasattr(eval_result, "F"):
@@ -66,7 +68,7 @@ def extract_evaluation_arrays(
 
     G = np.asarray(raw_g, dtype=float)
     if G.ndim == 1:
-        G = G.reshape(-1, 1)
+        G = G.reshape(1, -1) if F.shape[0] == 1 else G.reshape(-1, 1)
     if G.ndim != 2 or G.shape[0] != F.shape[0]:
         raise ValueError(f"{algorithm} constraint values G must have one row per row of objective values F.")
     if n_constraints is not None and n_constraints > 0 and G.shape[1] != n_constraints:

@@ -15,6 +15,7 @@ from typing import Any
 
 import numpy as np
 
+from vamos.foundation.problem._rounding import row_sums_by_column
 from vamos.foundation.problem.cec2009 import _CEC2009Base
 
 
@@ -74,8 +75,8 @@ class CEC2009_CF2(_CEC2009CFBase):
         angles = self._angles(x0)
         y_odd = rest[:, odd_mask] - np.sin(angles[:, odd_mask])
         y_even = rest[:, even_mask] - np.cos(angles[:, even_mask])
-        f0 = x0 + 2.0 * np.sum(y_odd * y_odd, axis=1) / int(odd_mask.sum())
-        f1 = 1.0 - np.sqrt(x0) + 2.0 * np.sum(y_even * y_even, axis=1) / int(even_mask.sum())
+        f0 = x0 + 2.0 * row_sums_by_column(y_odd * y_odd) / int(odd_mask.sum())
+        f1 = 1.0 - np.sqrt(x0) + 2.0 * row_sums_by_column(y_even * y_even) / int(even_mask.sum())
         t = f1 + np.sqrt(f0) - np.sin(2.0 * np.pi * (np.sqrt(f0) - f1 + 1.0)) - 1.0
         F[:, 0] = f0
         F[:, 1] = f1
@@ -102,8 +103,8 @@ class CEC2009_CF3(_CEC2009CFBase):
         p = np.cos(20.0 * y * np.pi / np.sqrt(j))
         y2 = y * y
         count_odd, count_even = int(odd_mask.sum()), int(even_mask.sum())
-        f0 = x0 + 2.0 * (4.0 * np.sum(y2[:, odd_mask], axis=1) - 2.0 * np.prod(p[:, odd_mask], axis=1) + 2.0) / count_odd
-        f1 = 1.0 - x0 * x0 + 2.0 * (4.0 * np.sum(y2[:, even_mask], axis=1) - 2.0 * np.prod(p[:, even_mask], axis=1) + 2.0) / count_even
+        f0 = x0 + 2.0 * (4.0 * row_sums_by_column(y2[:, odd_mask]) - 2.0 * np.prod(p[:, odd_mask], axis=1) + 2.0) / count_odd
+        f1 = 1.0 - x0 * x0 + 2.0 * (4.0 * row_sums_by_column(y2[:, even_mask]) - 2.0 * np.prod(p[:, even_mask], axis=1) + 2.0) / count_even
         F[:, 0] = f0
         F[:, 1] = f1
         out["G"] = -(f1 + f0 * f0 - np.sin(2.0 * np.pi * (f0 * f0 - f1 + 1.0)) - 1.0)[:, None]
@@ -129,8 +130,8 @@ class CEC2009_CF4(_CEC2009CFBase):
         y = rest - np.sin(self._angles(x0))
         terms = np.where(j == 2, _h2(y), y * y)
         t = X[:, 1] - self._shifted_sine(x0, 2) - 0.5 * x0 + 0.25
-        F[:, 0] = x0 + np.sum(terms[:, odd_mask], axis=1)
-        F[:, 1] = 1.0 - x0 + np.sum(terms[:, even_mask], axis=1)
+        F[:, 0] = x0 + row_sums_by_column(terms[:, odd_mask])
+        F[:, 1] = 1.0 - x0 + row_sums_by_column(terms[:, even_mask])
         out["G"] = -_sigmoid(t)[:, None]
 
 
@@ -153,8 +154,8 @@ class CEC2009_CF5(_CEC2009CFBase):
         scale = 0.8 * x0[:, None]
         y = rest - scale * np.where(odd_mask, np.cos(angles), np.sin(angles))
         terms = np.where(j == 2, _h2(y), _multimodal(y))
-        F[:, 0] = x0 + np.sum(terms[:, odd_mask], axis=1)
-        F[:, 1] = 1.0 - x0 + np.sum(terms[:, even_mask], axis=1)
+        F[:, 0] = x0 + row_sums_by_column(terms[:, odd_mask])
+        F[:, 1] = 1.0 - x0 + row_sums_by_column(terms[:, even_mask])
         out["G"] = -(X[:, 1] - 0.8 * x0 * self._shifted_sine(x0, 2) - 0.5 * x0 + 0.25)[:, None]
 
 
@@ -192,8 +193,8 @@ class CEC2009_CF6(_CEC2009CF67):
         angles = self._angles(x0)
         y = rest - 0.8 * x0[:, None] * np.where(odd_mask, np.cos(angles), np.sin(angles))
         y2 = y * y
-        F[:, 0] = x0 + np.sum(y2[:, odd_mask], axis=1)
-        F[:, 1] = (1.0 - x0) * (1.0 - x0) + np.sum(y2[:, even_mask], axis=1)
+        F[:, 0] = x0 + row_sums_by_column(y2[:, odd_mask])
+        F[:, 1] = (1.0 - x0) * (1.0 - x0) + row_sums_by_column(y2[:, even_mask])
         out["G"] = self._constraints(X, 0.8 * x0)
 
 
@@ -214,8 +215,8 @@ class CEC2009_CF7(_CEC2009CF67):
         angles = self._angles(x0)
         y = rest - np.where(odd_mask, np.cos(angles), np.sin(angles))
         terms = np.where((j == 2) | (j == 4), y * y, _multimodal(y))
-        F[:, 0] = x0 + np.sum(terms[:, odd_mask], axis=1)
-        F[:, 1] = (1.0 - x0) * (1.0 - x0) + np.sum(terms[:, even_mask], axis=1)
+        F[:, 0] = x0 + row_sums_by_column(terms[:, odd_mask])
+        F[:, 1] = (1.0 - x0) * (1.0 - x0) + row_sums_by_column(terms[:, even_mask])
         out["G"] = self._constraints(X, 1.0)
 
 
@@ -244,9 +245,9 @@ class _CEC2009CFSphere(_CEC2009CFBase):
         y = rest - 2.0 * x1[:, None] * np.sin(2.0 * np.pi * x0[:, None] + j * np.pi / self.n_var)
         h = 4.0 * y * y - np.cos(8.0 * np.pi * y) + 1.0 if self._MULTIMODAL else y * y
         cosine = np.cos(0.5 * np.pi * x0)
-        F[:, 0] = cosine * np.cos(0.5 * np.pi * x1) + 2.0 * np.sum(h[:, mod1], axis=1) / int(mod1.sum())
-        F[:, 1] = cosine * np.sin(0.5 * np.pi * x1) + 2.0 * np.sum(h[:, mod2], axis=1) / int(mod2.sum())
-        F[:, 2] = np.sin(0.5 * np.pi * x0) + 2.0 * np.sum(h[:, mod0], axis=1) / int(mod0.sum())
+        F[:, 0] = cosine * np.cos(0.5 * np.pi * x1) + 2.0 * row_sums_by_column(h[:, mod1]) / int(mod1.sum())
+        F[:, 1] = cosine * np.sin(0.5 * np.pi * x1) + 2.0 * row_sums_by_column(h[:, mod2]) / int(mod2.sum())
+        F[:, 2] = np.sin(0.5 * np.pi * x0) + 2.0 * row_sums_by_column(h[:, mod0]) / int(mod0.sum())
 
         f1, f2, f3 = F[:, 0], F[:, 1], F[:, 2]
         denominator = 1.0 - f3 * f3

@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING, Any, overload
 
 import numpy as np
 
+from vamos.engine.algorithm.components.results import feasible_objectives
+
 if TYPE_CHECKING:
     from vamos.engine.algorithm.components.archive import (
         CrowdingDistanceArchive,
@@ -144,10 +146,11 @@ class AlgorithmState:
     ids: np.ndarray[Any, Any] | None = None
 
     def hv_points(self) -> np.ndarray[Any, Any]:
-        """Get points for hypervolume computation (archive if available, else population)."""
-        if self.archive_F is not None and self.archive_F.size > 0:
-            return self.archive_F
-        return self.F
+        """Feasible points for the hypervolume computation (archive if available, else population)."""
+        archive_F = self.archive_F
+        if archive_F is not None and archive_F.size > 0:
+            return feasible_objectives(archive_F, None if self.archive_manager is None else self.archive_manager.constraint_values())
+        return feasible_objectives(self.F, self.G)
 
 
 __all__ = ["AlgorithmState", "ArchiveRows", "record_archive_rows"]

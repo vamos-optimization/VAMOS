@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -37,9 +36,6 @@ class HyperparameterTuningProblem:
         try:
             from sklearn import datasets
             from sklearn.model_selection import train_test_split
-            from sklearn.pipeline import make_pipeline
-            from sklearn.preprocessing import StandardScaler
-            from sklearn.svm import SVC
         except ImportError as exc:  # pragma: no cover - exercised only when sklearn is missing
             raise ImportError("HyperparameterTuningProblem requires scikit-learn. Install the 'examples' extras to enable it.") from exc
 
@@ -62,7 +58,6 @@ class HyperparameterTuningProblem:
         self._y_train = y_train
         self._y_val = y_val
         self._n_features = data.data.shape[1]
-        self._make_model: Callable[[dict[str, Any]], Any] = lambda params: make_pipeline(StandardScaler(), SVC(**params))
         self._kernels = np.array(["rbf", "linear", "poly"])
 
         self.n_var = 4
@@ -81,6 +76,15 @@ class HyperparameterTuningProblem:
             "int_upper": np.array([5], dtype=int),
             "cat_cardinality": np.array([len(self._kernels)], dtype=int),
         }
+
+    @staticmethod
+    def _make_model(params: dict[str, Any]) -> Any:
+        # Not an attribute with a function: the problem is pickled to evaluate it in other processes.
+        from sklearn.pipeline import make_pipeline
+        from sklearn.preprocessing import StandardScaler
+        from sklearn.svm import SVC
+
+        return make_pipeline(StandardScaler(), SVC(**params))
 
     def _decode_params(self, X: np.ndarray[Any, Any]) -> list[dict[str, Any]]:
         C = 10.0 ** (X[:, 0] * 4.0 - 2.0)  # 1e-2 .. 1e2

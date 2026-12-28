@@ -134,6 +134,36 @@ def test_the_callback_of_the_user_can_stop_first() -> None:
     assert result.meta["stopped_by"] == "callback" and result.data["evaluations"] == 40
 
 
+@pytest.mark.parametrize("algorithm", SINGLE_OBJECTIVE)
+@pytest.mark.parametrize(
+    "termination",
+    [
+        ("max_evaluations", 80),
+        ("any", {"max_evaluations": 80, "target": -1.0}),
+        ("any", {"max_evaluations": 80, "max_time": 1000}),
+        ("max_time", {"seconds": 1000, "max_evaluations": 80}),
+    ],
+    ids=["max_evaluations", "any", "any-with-time", "max_time"],
+)
+def test_a_callback_receives_only_the_arguments_that_the_algorithm_passes(algorithm: str, termination: Any) -> None:
+    class Recorder:
+        final: Any = None
+
+        def on_start(self, ctx: Any) -> None:
+            self.started = ctx is not None
+
+        def on_generation(self, generation: int, F: Any = None, **others: Any) -> None:
+            self.last = generation
+
+        def on_end(self, final_F: Any) -> None:
+            self.final = final_F
+
+    callback = Recorder()
+    vamos.optimize(_sphere(), algorithm=algorithm, termination=termination, pop_size=20, seed=1, engine="numpy", live_viz=callback)
+
+    assert callback.started and callback.last >= 1 and callback.final is not None
+
+
 @pytest.mark.parametrize(
     ("termination", "message"),
     [

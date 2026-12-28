@@ -72,7 +72,7 @@ markers, not prior public releases. See the
   **VAMOS 1.5.3:** PESA-II (Corne et al., 2001), region-based selection in PESA (Corne et al., 2000), whose units of selection are the occupied hyperboxes of an adaptive grid over an archive of non-dominated solutions, for every encoding, compared with jMetal's and Platypus's PESA-II, and its tuning spaces `pesa2`.
 - **Unified Archiving**: Consistent external archive configuration via `.external_archive(capacity=..., pruning=...)`, with bounded or unbounded archives and pruning policies `crowding`, `hv`, `mc_hv`, `knn`, `maxmin`, and `ref_dirs`. When an external archive is enabled, top-level results come from it by default unless `result_mode="population"` is requested.
 - **Multi-Fidelity Tuning**: Hyperband-style racing with warm-start checkpoints for sample-efficient algorithm configuration.
-- **Ready-to-use Tuning Backends**: `racing` and `random` work out of the box; install the optional `tuning` extra to enable `optuna`, `bohb_optuna`, `smac3`, and `bohb` via `vamos tune`.
+- **Ready-to-use Tuning Backends**: `racing` and `random` work out of the box; install the optional `tuning` extra to enable `optuna`, `bohb_optuna`, `smac3`, and `bohb` via `vamos tune`; `irace` runs the R package of that name.
 - **Performance Driven**: Vectorized NumPy kernels with optional Numba JIT acceleration for core kernels.
 - **Interactive Analysis**: Built-in dashboards with `explore_result_front(result)` and publication-ready LaTeX tables.
 - **Extensible**: Standardized protocols for adding custom problems, operators, and algorithms.
@@ -231,7 +231,7 @@ All functionality lives under one command. Run `vamos help` to list everything:
 ## Tuning Quick Start
 
 You can use the implemented tuning backends directly from `vamos tune`:
-`racing`, `random`, `optuna`, `bohb_optuna`, `smac3`, `bohb`.
+`racing`, `random`, `optuna`, `bohb_optuna`, `smac3`, `bohb`, `irace`.
 
 Check backend availability in your current environment:
 
@@ -245,7 +245,7 @@ Quick verification with the built-in backend and tiny budgets:
 vamos tune --instances zdt1,zdt2,zdt3,dtlz1,dtlz2,wfg1 --algorithm nsgaii --backend random --smoke --output-dir report/tuning_smoke
 ```
 
-Note: `racing` and `random` require no extra dependencies. The model-based backends (`optuna`, `bohb_optuna`, `smac3`, `bohb`) require the optional `tuning` extra: `pip install "vamos-optimization[tuning]"`. The `smac3` backend uses the `smac` package.
+Note: `racing` and `random` require no extra dependencies. The model-based backends (`optuna`, `bohb_optuna`, `smac3`, `bohb`) require the optional `tuning` extra: `pip install "vamos-optimization[tuning]"`. The `smac3` backend uses the `smac` package. The `irace` backend needs R with the CRAN package irace 4.4.4 or newer.
 
 For paper-grade comparisons against other frameworks, install them yourself (VAMOS depends on none) and record a pinned environment or lockfile alongside reported results.
 
@@ -384,7 +384,7 @@ All tools are available as `vamos <subcommand>`. Run `vamos help` for the full l
   ```bash
   vamos bench ZDT_small --algorithms nsgaii --output report/ --smoke
   ```
-- **`vamos tune`**: You can use the implemented tuners directly from CLI (`racing`, `random`, `optuna`, `bohb_optuna`, `smac3`, `bohb`). `--tune-budget` counts configuration evaluations; `--budget` is per-run evaluations.
+- **`vamos tune`**: You can use the implemented tuners directly from CLI (`racing`, `random`, `optuna`, `bohb_optuna`, `smac3`, `bohb`, `irace`). `--tune-budget` counts configuration evaluations; `--budget` is per-run evaluations.
   ```bash
   vamos tune --problem zdt1 --algorithm nsgaii --budget 5000 --tune-budget 200 --n-seeds 5
   ```

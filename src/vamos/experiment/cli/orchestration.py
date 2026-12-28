@@ -8,7 +8,7 @@ from copy import deepcopy
 from types import SimpleNamespace
 from typing import TypeVar, cast
 
-from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
+from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, check_encoding, encoding_violation
 from vamos.engine.algorithm.config.base import normalize_constraint_mode
 from vamos.engine.algorithm.config.validation import validate_config_fields
 from vamos.engine.algorithm.factory import GENEALOGY_ALGORITHMS
@@ -29,6 +29,8 @@ from vamos.foundation.problem.resolver import resolve_problem_selections
 # Algorithms whose tournament reads the selection pressure ("both" runs them too). VAMOS
 # 1.5.0: NSGA-III is not one of them; it selects its parents at random unless its block sets a tournament.
 _TOURNAMENT_ALGORITHMS = ("nsgaii", "spea2", "ibea", "both")
+# Algorithms that --external-archive-size (external_archive_size in a config) gives an external archive.
+_EXTERNAL_ARCHIVE_ALGORITHMS = ("nsgaii", "smpso", "spea2")
 # Algorithms with CLI variation options, and their flag spelling when it differs from the name.
 _VARIATION_ALGORITHMS = ("nsgaii", "moead", "smsemoa", "nsgaiii", "agemoea", "rvea")
 _VARIATION_FLAGS = {"nsgaiii": "nsga3"}
@@ -51,8 +53,23 @@ def _override_mapping(override: SpecBlock, key: str) -> VariationOverrides | Non
     return cast(VariationOverrides, value) if isinstance(value, dict) else None
 
 
+def _under_problem_probabilities(args: Namespace, override: SpecBlock) -> Namespace:
+    """``args`` without each ``mutation_prob_factor`` that would win over a mutation probability of the problem's block.
+
+    The factor is a field next to the operator, so the operator of the block does not replace it.
+    """
+    kept: dict[str, object] = {}
+    for name, block in override.items():
+        variation = getattr(args, f"{name}_variation", None)
+        mutation = block.get("mutation") if isinstance(block, dict) else None
+        if variation and isinstance(mutation, dict) and mutation.get("prob") is not None:
+            kept[f"{name}_variation"] = {key: value for key, value in variation.items() if key != "mutation_prob_factor"}
+    return Namespace(**{**vars(args), **kept})
+
+
 def _effective_variation(args: Namespace, override: SpecBlock, name: str) -> Mapping[str, object]:
     """The variation options ``name`` runs with for one problem: CLI and config defaults, then its override."""
+    args = _under_problem_probabilities(args, override)
     return merge_variation_overrides(getattr(args, f"{name}_variation", None), _override_mapping(override, name))
 
 
@@ -111,6 +128,24 @@ def _check_algorithm_fields(
             )
 
 
+def _warn_unused_external_archive(args: Namespace, override: SpecBlock, algorithm: object, problem_key: str) -> None:
+    """Say which runs of a problem leave out the external archive that the options or the config file ask for."""
+    size = override.get("external_archive_size")
+    pruning = override.get("external_archive_pruning", args.external_archive_pruning)
+    if size is None and args.external_archive_size is None:
+        if pruning is not None:
+            _logger().warning(
+                "external_archive_pruning has no effect on %s without external_archive_size: the run has no external archive.", problem_key
+            )
+    elif algorithm not in _EXTERNAL_ARCHIVE_ALGORITHMS:
+        _logger().warning(
+            "--external-archive-size/external_archive_size applies only to %s; %s on %s runs without an external archive.",
+            "nsgaii, smpso and spea2",
+            "the other algorithms" if algorithm == "both" else algorithm,
+            problem_key,
+        )
+
+
 def _check_effective_settings(
     args: Namespace, config: ExperimentConfig, selections: list[ProblemSelection], overrides: ProblemOverrides
 ) -> None:
@@ -120,6 +155,10 @@ def _check_effective_settings(
     and with the stopping and archive hooks its runs build.
     """
     config_spec: ExperimentSpec | None = getattr(args, "config_spec", None)
+    # With several problems, one that its algorithm cannot run fails on its own and the others still run.
+    pairs = [(str((overrides.get(item.spec.key) or {}).get("algorithm", args.algorithm)), item.spec.encoding) for item in selections]
+    if pairs and all(encoding_violation(*pair) for pair in pairs):
+        check_encoding(*pairs[0])
     for selection in selections:
         key = selection.spec.key
         raw = overrides.get(key)
@@ -147,6 +186,7 @@ def _check_effective_settings(
                 ),
             )
         _check_unnamed_operators(args, override, algorithm, key)
+        _warn_unused_external_archive(args, override, algorithm, key)
         offspring = override.get("offspring_population_size", config.offspring_population_size)
         _check_algorithm_fields(args, override, algorithm, key, population, offspring)
         build_hook_manager(config_spec, key)
@@ -179,6 +219,7 @@ def _effective_run(
     """The selection, configuration and arguments one problem runs with, after its ``problems.<name>`` overrides."""
     override_raw = overrides.get(selection.spec.key)
     override: SpecBlock = override_raw if isinstance(override_raw, dict) else {}
+    args = _under_problem_probabilities(args, override)
     effective_selection = selection
     if override.get("n_var") is not None or override.get("n_obj") is not None:
         effective_selection = make_problem_selection(
@@ -217,7 +258,7 @@ def _effective_run(
     effective_args.selection_pressure = override.get("selection_pressure", args.selection_pressure)
     _ea_override = override.get("external_archive_size")
     _ea_pruning = normalize_prune_policy(
-        str(override.get("external_archive_pruning", getattr(args, "external_archive_pruning", "crowding")))
+        str(override.get("external_archive_pruning", getattr(args, "external_archive_pruning", None)) or "crowding")
     )
     base_external_archive = getattr(args, "external_archive", None)
     if _ea_override is not None:

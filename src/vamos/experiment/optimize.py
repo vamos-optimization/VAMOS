@@ -17,11 +17,13 @@ from vamos.engine.algorithm.registry import (
     resolve_builtin_algorithm,
 )
 from vamos.experiment.stopping import StopConditions, plan_stop
+from vamos.experiment.time_limit import StopRecorder
 from vamos.experiment.types import CheckpointPayload, LiveVisualization, TerminationSpec
 from vamos.foundation.eval import EvaluationBackend
 from vamos.foundation.eval.backends import resolve_eval_strategy
 from vamos.foundation.eval.incumbent import IncumbentTracker, TrackingEvalBackend
 from vamos.foundation.exceptions import ConfigurationError, InvalidAlgorithmError
+from vamos.foundation.interruption import raise_if_interrupted
 from vamos.foundation.kernel.registry import resolve_kernel
 from vamos.foundation.problem.types import ProblemProtocol
 
@@ -138,6 +140,7 @@ def _run_config(
     *,
     engine: EngineName | None = None,
     built_in_only: bool = False,
+    keep_interrupted: bool = False,
 ) -> OptimizationResult:
     """
     Run a single optimization for the provided problem/config pair.
@@ -148,6 +151,8 @@ def _run_config(
         Internal config with problem, algorithm, and settings.
     engine : EngineName | None, optional
         Override backend engine. If provided, overrides ``config.engine``.
+    keep_interrupted : bool, optional
+        Return the result of a run that Ctrl+C cut short instead of raising; the caller then passes it to ``_finished``.
 
     Returns
     -------
@@ -199,14 +204,18 @@ def _run_config(
     else:
         backend_name = str(cfg_dict.get("eval_strategy", "serial"))
         backend = resolve_eval_strategy(backend_name)
-    stop = StopConditions(plan, tracker, cfg.live_viz) if plan.criteria is not None or plan.seconds is not None else None
+    live_viz = cfg.live_viz
+    recorder = StopRecorder(live_viz) if live_viz is not None and callable(getattr(live_viz, "should_stop", None)) else None
+    if recorder is not None:
+        live_viz = recorder
+    stop = StopConditions(plan, tracker, live_viz) if plan.criteria is not None or plan.seconds is not None else None
     try:
         result = run_fn(
             problem=cfg.problem,
             termination=termination,
             seed=cfg.seed,
             eval_strategy=backend if tracker is None else TrackingEvalBackend(backend, tracker),
-            live_viz=cfg.live_viz if stop is None else stop,
+            live_viz=live_viz if stop is None else stop,
             **run_kwargs,
         )
     finally:
@@ -226,12 +235,22 @@ def _run_config(
         meta["time_limit_reached"] = stop.time_limit.reached
     if stop is not None and plan.criteria is not None:
         meta["stopped_by"] = stop.stopped_by(bool(result.get("hv_reached")))
+    # A criterion of the run that was met in the generation where the callback asked too is what stopped it.
+    if recorder is not None and recorder.stopped and meta.get("stopped_by", "callback") == "callback":
+        meta["early_stop"] = "callback"
     if tracker is not None:
         result = add_search_record(result, tracker, trace=cfg.trace)
     optimum = getattr(cfg.problem, "known_optimum", None)
     if optimum is not None:
         meta["known_optimum"] = dataclasses.asdict(optimum)
-    return OptimizationResult(result, meta=meta)
+    outcome = OptimizationResult(result, meta=meta)
+    return outcome if keep_interrupted else _finished(outcome)
+
+
+def _finished(result: OptimizationResult) -> OptimizationResult:
+    """``result``, unless Ctrl+C cut its run short: then the ``KeyboardInterrupt`` that carries it."""
+    raise_if_interrupted(result.data, result)
+    return result
 
 
 def _incumbent_tracker(cfg: _OptimizeConfig, *, follows_incumbent: bool) -> IncumbentTracker | None:

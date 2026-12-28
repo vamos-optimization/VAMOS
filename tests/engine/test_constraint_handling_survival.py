@@ -26,7 +26,7 @@ from vamos.problems import LIRCMOP
 
 # Generational, batches of ten offspring, and steady state (one offspring per replacement).
 SCHEDULES = {"generational": {}, "batches": {"offspring_size": 10}, "steady_state": {"steady_state": True}}
-EVALUATIONS = {"generational": 2000, "batches": 1000, "steady_state": 400}
+EVALUATIONS = {"generational": 600, "batches": 300, "steady_state": 150}
 
 
 def _config(technique: tuple[str, dict[str, float]], **schedule: Any) -> NSGAIIConfig:

@@ -164,6 +164,49 @@ def test_exact_replay_compares_the_incumbent_and_the_trace(registered: str, tmp_
     _assert_same_trace(vamos.load_result(report.output_root).trace, result.trace)
 
 
+class _StopAfter:
+    """A callback that asks to stop from the given number of evaluations on."""
+
+    def __init__(self, evaluations: int) -> None:
+        self.limit, self.evaluations = evaluations, 0
+
+    def on_start(self, ctx: Any = None) -> None: ...
+
+    def on_generation(self, generation: int, F: Any = None, X: Any = None, stats: Any = None) -> None:
+        self.evaluations = stats["evals"]
+
+    def on_end(self, final_F: Any = None, final_stats: Any = None) -> None: ...
+
+    def should_stop(self) -> bool:
+        return self.evaluations >= self.limit
+
+
+def test_a_callback_that_stops_before_the_criteria_leaves_no_exact_replay(registered: str, tmp_path: Path) -> None:
+    criteria = {"max_evaluations": 200, "target": -1.0}
+    result = vamos.optimize(
+        registered, algorithm="gde3", termination=("any", criteria), pop_size=20, seed=2, engine="numpy", live_viz=_StopAfter(100)
+    )
+    stored = vamos.save_result(result, tmp_path / "run")
+
+    assert result.meta["stopped_by"] == result.meta["early_stop"] == "callback"
+    assert stored.manifest["outcome"]["termination_reason"] == "callback"
+    assert {reason["code"] for reason in stored.manifest["replayability"]["reasons"]} == {"stopped_early"}
+    assert vamos.load_result(tmp_path / "run").meta["early_stop"] == "callback"
+
+
+@pytest.mark.parametrize("criteria", [CRITERIA, {"n_gen": 10, "target": -1.0}], ids=["target", "last-generation"])
+def test_a_callback_that_stops_with_a_criterion_leaves_the_replay_exact(registered: str, tmp_path: Path, criteria: dict[str, Any]) -> None:
+    options: dict[str, Any] = {"algorithm": "gde3", "termination": ("any", criteria), "pop_size": 20, "seed": 2, "engine": "numpy"}
+    alone = vamos.optimize(registered, **options)
+    both = vamos.optimize(registered, live_viz=_StopAfter(int(alone.data["evaluations"])), **options)
+    np.testing.assert_array_equal(both.F, alone.F)
+
+    stored = vamos.save_result(both, tmp_path / "run")
+    assert "stopped_early" not in {reason["code"] for reason in stored.manifest["replayability"]["reasons"]}
+    assert vamos.verify_run(tmp_path / "run").effective_replayability == stored.manifest["replayability"]["declared_level"]
+    assert vamos.reproduce(tmp_path / "run").exact
+
+
 def test_replay_of_a_run_without_a_trace_writes_none(registered: str, tmp_path: Path) -> None:
     result = vamos.optimize(registered, algorithm="gde3", max_evaluations=200, pop_size=20, seed=2)
     vamos.save_result(result, tmp_path / "run")

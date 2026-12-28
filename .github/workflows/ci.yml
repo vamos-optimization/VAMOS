@@ -1,8 +1,7 @@
 name: CI
 
+# No push trigger: main only changes through the merge queue, which has already run this workflow on the same commit.
 on:
-  push:
-    branches: [main, master]
   pull_request:
     branches: [main, master]
   merge_group:
@@ -23,7 +22,7 @@ jobs:
   typing:
     runs-on: ubuntu-latest
     env:
-      VAMOS_TYPECHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+      VAMOS_TYPECHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,16 +46,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Only the merge queue tests Windows and macOS. Pull requests and pushes to main test Linux, to save runners:
-        # a push to main is a commit that the merge queue has already tested on the three systems.
-        os: ${{ fromJSON(github.event_name == 'merge_group' && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+        # Only the merge queue tests Windows; pull requests test Linux, to save runners.
+        # macOS has its own weekly workflow, macos-tests.yml: its runners are scarce and held the merge queue.
+        os: ${{ fromJSON(github.event_name == 'merge_group' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
         # Keep this list and the Python classifiers in pyproject.toml identical.
         python-version: ["3.11", "3.12", "3.13", "3.14"]
-        # Windows and macOS test the primary Python 3.12 and every newer version.
+        # Windows tests the primary Python 3.12 and every newer version.
         exclude:
           - os: windows-latest
-            python-version: "3.11"
-          - os: macos-latest
             python-version: "3.11"
         include:
           # The only job with the tuning extra; without it, the Optuna, SMAC3 and BOHB backend tests are skipped.
@@ -153,7 +150,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         env:
           VAMOS_RUN_NOTEBOOK_TESTS: "1"
-        run: pytest -q tests/ux/test_notebooks.py
+        run: pytest -q -m "not slow" tests/ux/test_notebooks.py
 
   tests-minimal:
     runs-on: ubuntu-latest

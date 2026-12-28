@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from vamos.ux.analysis.core_objective_reduction import reduce_objectives
 
@@ -36,6 +37,22 @@ def test_mandatory_keep_is_respected():
         keep_mandatory=tuple(mandatory),
     )
     assert all(idx in selected for idx in mandatory)
+
+
+def _two_correlated_pairs() -> np.ndarray:
+    z = np.random.default_rng(0).random((200, 3))
+    return np.column_stack([z[:, 0], z[:, 0], z[:, 1], z[:, 1] + 1e-3 * z[:, 2]])
+
+
+@pytest.mark.parametrize("method", ["correlation", "hybrid"])
+@pytest.mark.parametrize(
+    ("mandatory", "kept"),
+    [((), [0, 2]), ((0,), [0, 2]), ((0, 1), [0, 1, 2]), ((0, 1, 3), [0, 1, 3]), ((0, 1, 2, 3), [0, 1, 2, 3])],
+)
+def test_correlated_mandatory_objectives_do_not_stop_the_reduction(method: str, mandatory: tuple[int, ...], kept: list[int]) -> None:
+    # Objectives 0 and 1 are equal, and 2 and 3 have a correlation of 0.9999994.
+    _F, selected = reduce_objectives(_two_correlated_pairs(), method=method, keep_mandatory=mandatory)
+    assert selected.tolist() == kept
 
 
 def test_hybrid_respects_thresholds_and_keeps_diversity():

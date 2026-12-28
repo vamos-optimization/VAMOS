@@ -1,5 +1,5 @@
 from .config import DeduplicateIn, ExternalArchiveConfig, PrunePolicy, normalize_prune_policy
-from .factory import ArchiveManager, ResultArchiveManager, resolve_external_archive, setup_archive, setup_result_archive, update_archive
+from .factory import ArchiveManager, ResultArchiveManager, resolve_external_archive, setup_archive, setup_result_archive
 
 __all__ = [
     "ExternalArchiveConfig",
@@ -11,5 +11,4 @@ __all__ = [
     "resolve_external_archive",
     "setup_archive",
     "setup_result_archive",
-    "update_archive",
 ]

@@ -11,7 +11,9 @@ from typing import Any, cast
 from vamos.engine.algorithm.catalog import (
     ENABLED_ALGORITHMS,
     INTERNAL_POPULATION_STARTS,
+    OTHER_ALGORITHM_SUGGESTION,
     WEIGHT_VECTOR_POPULATIONS,
+    encoding_violation,
     initial_evaluations,
     limit_violation,
     quick_population,
@@ -123,6 +125,7 @@ def _resolve_candidate(spec: StudySpec, candidate: _Candidate) -> PlanTask:
         encoding = normalize_encoding(getattr(problem, "encoding", "real"))
         algorithm = _select_algorithm(n_obj, encoding) if candidate.algorithm == "auto" else candidate.algorithm
         _reject_outside_limits(algorithm, candidate, n_obj=n_obj)
+        _reject_unsupported_encoding(algorithm, candidate, encoding=encoding, mixed_spec=getattr(problem, "mixed_spec", None))
         population_size = spec.pop_size or _compute_pop_size(n_var, n_obj)
         budget = spec.max_evaluations or _compute_max_evaluations(n_var, n_obj)
         engine, engine_source = resolve_engine_details(spec.engine, algorithm=algorithm)
@@ -384,6 +387,19 @@ def _reject_outside_limits(
         if objective
         else f"{violation.message} Increase the population; no study directory was published.",
     )
+
+
+def _reject_unsupported_encoding(algorithm: str, candidate: _Candidate, *, encoding: str, mixed_spec: object) -> None:
+    violation = encoding_violation(algorithm, encoding, mixed_spec)
+    if violation is not None:
+        raise UnresolvedStudyTaskError(
+            operation="resolve study plan",
+            reason="UNSUPPORTED_ENCODING",
+            field=f"$.matrix[{candidate.index}].algorithm",
+            expected=f"an algorithm that runs {candidate.problem}, whose encoding is {encoding}",
+            actual=algorithm,
+            action=f"{violation} {OTHER_ALGORITHM_SUGGESTION} No study directory was published.",
+        )
 
 
 def _validate_resolved_components(resolved: Mapping[str, Any], *, candidate: _Candidate) -> None:

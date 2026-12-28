@@ -1,7 +1,7 @@
 name: Slow tests
 
 # Pull requests and the merge queue run the fast tier (pytest -m "not slow") on every core; every night this runs
-# the slow tier, and the fast tier in one process, in file order.
+# the slow tier, with the notebooks that pull requests skip, and the fast tier in one process, in file order.
 on:
   schedule:
     - cron: "30 2 * * *"
@@ -36,6 +36,8 @@ jobs:
           python -m pip install -U pip
           python -m pip install -c constraints/ci.txt -e ".[dev,compute,analysis,examples,studio,docs,tuning]"
       - name: Run the slow tier
+        env:
+          VAMOS_RUN_NOTEBOOK_TESTS: "1"
         run: pytest -m slow
 
   # CI runs the fast tier with pytest -n auto. Here it runs in one process, so a test that passes or fails

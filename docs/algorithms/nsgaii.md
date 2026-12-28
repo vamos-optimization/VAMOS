@@ -92,6 +92,28 @@ Pass that `config` as `algorithm_config` to `optimize()` as above. The string `"
 
 **VAMOS 1.2.0:** this example sets the SBX probability to 1.0 explicitly. `NSGAIIConfig.default()` uses 0.9, the value of Deb et al. (2002), jMetal and pymoo; VAMOS 1.1.0 used 1.0.
 
+### Parent selection
+
+`selection(...)` takes one of five methods:
+
+| Selection | Parents |
+| --- | --- |
+| `selection("tournament", size=2)` (the default) | The best of `size` solutions drawn at random, by rank and then by crowding distance. |
+| `selection("random")` | Drawn at random. |
+| `selection("boltzmann", temperature=2.0)` | With a probability proportional to `exp(f / temperature)`. `temperature` must be above 0: close to it, only the best solutions are parents, and a high one is a random choice. |
+| `selection("ranking", sp=2.0)` | Linear ranking on `f`: of `n` solutions, the best is a parent with probability `sp / n` and the worst with `(2 - sp) / n`. `sp` goes from 1, a random choice, to 2. |
+| `selection("sus")` | With a probability proportional to `f` minus the lowest `f` of the population, by stochastic universal sampling: a single random draw places as many evenly spaced pointers as parents, so each solution is a parent almost exactly as often as its probability says. |
+
+Here `f` is the number of fronts behind the solution's own, plus its crowding distance divided by the largest finite one of the population, or plus 1 when its distance is infinite.
+
+**Development after 1.6.0:** another name, an option that the method does not take or a value outside its range raises `ConfigurationError` when the configuration is created. VAMOS 1.6.0 and earlier had three defects in these selections, so `ranking` and `sus` give other results than before for the same seed:
+
+- `ranking` chose every solution with the same probability, as `random` does.
+- `temperature`, `sp` and any misspelt option were ignored without a warning, and `boltzmann` always used a temperature of 2.
+- `sus` returned the parents in the order of the population, so that most solutions were mated with themselves or with their neighbours. They now come in random order.
+
+On ZDT4 with 100 individuals and 25,000 evaluations (seeds 0 to 9, reference point (1.1, 1.1)), the mean hypervolume of `ranking` goes from 0.843 to 0.865 and that of `sus` from 0.861 to 0.865; `random` gives 0.842 and the binary tournament 0.865, as in VAMOS 1.6.0.
+
 ### Steady-state NSGA-II
 
 The default configuration is **generational**: when `offspring_size` is omitted, the runtime uses `pop_size`, so a full offspring batch is evaluated before survival. For the classic one-offspring **steady-state** variant, use the explicit `.steady_state()` builder switch:
@@ -113,6 +135,8 @@ steady_state_config = (
 Pass `steady_state_config` to `optimize()` as `algorithm_config`. `.steady_state()` resolves the configuration to `offspring_size=1` and `replacement_size=1`. VAMOS therefore creates and evaluates one offspring, combines it with the current population, and applies NSGA-II survival back to `pop_size` after every offspring evaluation. Explicit contradictory values such as `.steady_state().offspring_size(20)` fail fast rather than silently changing the requested mode.
 
 The initial population still counts towards `max_evaluations`. With `pop_size=100` and `max_evaluations=10_000`, the first 100 evaluations initialize the population and the remaining 9,900 evaluations are one-offspring steady-state steps. The older explicit `.offspring_size(1)` form remains supported and reaches the same one-offspring execution path, but `.steady_state()` is the clearer public spelling. Values `1 < offspring_size < pop_size` instead use smaller incremental batches; they are not the classical one-offspring steady-state case.
+
+**Development after 1.6.0:** `replacement_size` outside the steady state gives a `FutureWarning`, and so do the other [fields without effect](../project/stability-and-versioning.md#stable-configuration). NSGA-II keeps the best `pop_size` solutions of the population and its offspring, so survival decides how many are replaced. VAMOS 1.6.0 and earlier ignored the value without a warning; the runs are the same. Use `offspring_size` to change how many solutions each step evaluates.
 
 When comparing generational and steady-state NSGA-II, keep the evaluation budget and seed policy explicit. Changing the replacement schedule changes the search dynamics even when the total number of evaluations is identical.
 

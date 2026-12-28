@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from vamos.engine.tuning import EvalContext, Instance
+from vamos.exceptions import ConfigurationError
 from vamos.experiment.cli import tune as tune_cli
 
 
@@ -145,7 +146,7 @@ def test_backend_fallback_error_mode_raises(monkeypatch):
 
     monkeypatch.setattr(tune_cli, "available_model_based_backends", fake_available)
 
-    with pytest.raises(RuntimeError, match="not available"):
+    with pytest.raises(ConfigurationError, match="Requested backend 'optuna' is not available."):
         tune_cli.main(
             [
                 "--instances",
@@ -196,8 +197,13 @@ def test_cli_validation_reports_failed_runs():
 
 
 @pytest.mark.parametrize("backend", ["random", "racing"])
-def test_cli_tune_exits_nonzero_when_every_evaluation_fails(tmp_path: Path, backend: str):
-    # A budget of 10 evaluations cannot run any population the NSGA-II space samples.
+def test_cli_tune_exits_nonzero_when_every_evaluation_fails(tmp_path: Path, backend: str, monkeypatch):
+    from vamos.experiment.cli import _tune_runtime
+
+    def failing_run(*_args, **_kwargs):
+        raise RuntimeError("the simulator is not available")
+
+    monkeypatch.setattr(_tune_runtime, "optimize", failing_run)
     argv = [
         "--instances",
         "zdt1",
@@ -206,7 +212,7 @@ def test_cli_tune_exits_nonzero_when_every_evaluation_fails(tmp_path: Path, back
         "--backend",
         backend,
         "--budget",
-        "10",
+        "100",
         "--tune-budget",
         "4",
         "--n-seeds",
@@ -373,6 +379,45 @@ def test_validation_chooses_no_champion_when_every_candidate_failed(tmp_path: Pa
     assert (tmp_path / "validation_metrics.csv").exists()
 
 
+def test_validation_champions_are_chosen_by_the_validation_scores(tmp_path: Path):
+    from vamos.engine.tuning import TrialResult
+    from vamos.experiment.cli._tune_flow import run_validation_stage
+
+    # Scores by validation seed. The best trained candidate (x = 0.9) wins nothing on validation.
+    by_seed = {
+        0.9: [1.0, 1.0, 1.0, 1.0, 1.0],
+        0.1: [0.0, 0.0, 5.0, 5.0, 5.0],  # best median
+        0.2: [3.0, 3.0, 3.0, 3.0, 3.0],  # best 25th percentile
+        0.3: [0.0, 0.0, 0.0, 20.0, 20.0],  # best mean
+    }
+    inputs = _validation_inputs(tmp_path)
+    inputs["validation_seeds"] = list(range(5))
+    inputs["args"].validation_topk = 4
+    inputs["task"].aggregator = lambda vals: float(np.median(vals))
+    inputs["history"] = [TrialResult(trial_id=i, config={"x": x}, score=9.0 - i) for i, x in enumerate(by_seed)]
+
+    champions = run_validation_stage(eval_fn=lambda config, ctx: by_seed[config["x"]][ctx.seed], **inputs)
+
+    assert champions == {"champion_global": {"x": 0.1}, "champion_robust": {"x": 0.2}, "champion_fast": {"x": 0.3}}
+
+
+def test_validation_ties_keep_the_better_aggregated_score_and_then_the_search_order(tmp_path: Path):
+    from vamos.engine.tuning import TrialResult
+    from vamos.experiment.cli._tune_flow import run_validation_stage
+
+    # x = 0.1 and x = 0.2 tie on everything; x = 0.9 ties them on the 25th percentile and the mean, with a lower median.
+    by_seed = {0.9: [2.0, 2.0, 2.0, 2.0, 7.0], 0.1: [2.0, 2.0, 3.0, 4.0, 4.0], 0.2: [2.0, 2.0, 3.0, 4.0, 4.0]}
+    inputs = _validation_inputs(tmp_path)
+    inputs["validation_seeds"] = list(range(5))
+    inputs["args"].validation_topk = 3
+    inputs["task"].aggregator = lambda vals: float(np.median(vals))
+    inputs["history"] = [TrialResult(trial_id=i, config={"x": x}, score=9.0 - i) for i, x in enumerate(by_seed)]
+
+    champions = run_validation_stage(eval_fn=lambda config, ctx: by_seed[config["x"]][ctx.seed], **inputs)
+
+    assert champions == {"champion_global": {"x": 0.1}, "champion_robust": {"x": 0.1}, "champion_fast": {"x": 0.1}}
+
+
 def test_validation_counts_failed_runs_with_the_failure_score(tmp_path: Path):
     from vamos.experiment.cli._tune_flow import run_validation_stage
 
@@ -424,3 +469,25 @@ def test_tuning_summary_best_score_matches_best_config(tmp_path: Path):
     summary = json.loads((tmp_path / "tuning_summary.json").read_text(encoding="utf-8"))
     assert summary["best_score"] == 0.85
     assert summary["best_history_score"] == 0.95
+
+
+def test_statistical_finisher_finds_no_difference_when_every_block_ties_every_candidate():
+    candidates = [{"score": 0.5, "config": {"x": 0.5, "y": float(index)}} for index in range(3)]
+
+    result = tune_cli._run_statistical_finisher(
+        candidates=candidates,
+        eval_fn=_simple_eval,
+        instances=[Instance(name="zdt1", n_var=10, kwargs={})],
+        seeds=[1, 2, 3],
+        budget=50,
+        aggregator=lambda vals: float(np.mean(vals)),
+        alpha=0.05,
+        min_blocks=3,
+        failure_score=0.0,
+        use_friedman=True,
+    )
+
+    assert result is not None
+    assert (result["method"], result["friedman_pvalue"]) == ("friedman_no_difference", 1.0)
+    assert all(row["kept_by_test"] for row in result["candidate_rows"])
+    assert result["winner_idx"] == 0
