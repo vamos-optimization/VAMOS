@@ -38,6 +38,7 @@ from vamos.engine.algorithm.config import (
     ToPConfig,
     VNSConfig,
 )
+from vamos.engine.algorithm.config.base import _SerializableConfig
 from vamos.engine.hooks.config_parse import check_hook_archive_field, check_hook_reference_point
 from vamos.engine.hooks.hv_convergence import HVConvergenceConfig, check_hv_convergence_field, coerce_hv_convergence_field
 from vamos.foundation.core.experiment_config import ExperimentConfig
@@ -190,7 +191,7 @@ def _validate_overrides_block(block: SpecBlock, *, path: str, allowed_keys: set[
         _validate_archive_block(block.get("archive"), path=f"{path}.archive")
 
 
-def _validate_algorithm_block(block: SpecBlock, *, config_cls: type, path: str) -> None:
+def _validate_algorithm_block(block: SpecBlock, *, config_cls: type[_SerializableConfig], path: str) -> None:
     allowed = set(_dataclass_field_names(config_cls))
     unknown = _unknown_keys(block, allowed)
     if unknown:
