@@ -86,9 +86,12 @@ class CROConfig(_SerializableConfig):
 
     @classmethod
     def default(cls, pop_size: int | None = None, n_var: int | None = None, encoding: EncodingLike | None = None) -> CROConfig:
-        """CRO on a reef of ``pop_size`` squares, 100 when ``None``, with the usual operators of the encoding.
+        """CRO on a reef of ``pop_size`` squares, 100 when ``None``, with the parameters of the paper.
 
-        ``1/n`` is 0.1 without ``n_var``.
+        Real variables take the Laplace crossover (location 0, scale 0.5) and polynomial mutation (probability ``1/n``,
+        index 20); integer ones, SBX and polynomial mutation with a step of at least 1; binary ones, uniform crossover and
+        bit-flip mutation (``1/n``); permutations, order crossover and swap mutation; mixed variables, the operator of each
+        type. Every couple crosses and every permutation on its own swaps. ``1/n`` is 0.1 without ``n_var``.
         """
         mut_prob = 1.0 / n_var if n_var else 0.1
         crossover, mutation = reef_operators(encoding, mut_prob)
@@ -109,9 +112,11 @@ def reef_operators(encoding: str | None, mut_prob: float) -> tuple[tuple[str, di
     """The default crossover and mutation of a reef: those of the encoding, applied to every larva.
 
     A larva comes from the crossover or from the mutation, never from both, so a crossover that is not applied, or a
-    swap that is not made, would only evaluate a coral again.
+    swap that is not made, would only evaluate a coral again. For the same reason, the crossover of real variables is
+    Laplace's, which reaches farther from the parents than the SBX of the other algorithms: the paper does not give one,
+    and docs/algorithms/cro.md has the comparison that chose it.
     """
-    real = (("sbx", {"prob": 1.0, "eta": 20.0}), ("pm", {"prob": mut_prob, "eta": 20.0}))
+    real = (("laplace", {"prob": 1.0, "a": 0.0, "b": 0.5}), ("pm", {"prob": mut_prob, "eta": 20.0}))
     crossover, mutation = _encoding_operators(encoding, mut_prob, real=real)
     crossover = (crossover[0], {**crossover[1], "prob": 1.0})
     if mutation[0] == "swap":
@@ -203,7 +208,7 @@ class _CROConfigBuilder(_ReefBuilder, _CrossoverBuilder, _MutationBuilder):
         cfg = (
             CROConfig.builder()
             .pop_size(100)
-            .crossover("sbx", prob=1.0, eta=20.0)
+            .crossover("laplace", prob=1.0, a=0.0, b=0.5)
             .mutation("pm", prob="1/n", eta=20.0)
             .attempts(3)
             .build()

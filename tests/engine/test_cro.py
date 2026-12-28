@@ -466,7 +466,7 @@ def test_the_default_operators_are_applied_to_every_larva() -> None:
         config = CROConfig.default(pop_size=30, n_var=20, encoding=encoding)
         names[encoding] = (config.crossover[0], config.mutation[0], config.crossover[1].get("prob"), config.mutation[1].get("prob"))
     assert names == {
-        "real": ("sbx", "pm", 1.0, 0.05),
+        "real": ("laplace", "pm", 1.0, 0.05),
         "integer": ("sbx", "pm", 1.0, 0.05),
         "binary": ("uniform", "bitflip", 1.0, 0.05),
         "permutation": ("ox", "swap", 1.0, 1.0),
