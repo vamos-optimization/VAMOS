@@ -12,14 +12,14 @@ description: 'CRO, coral reefs optimization for one objective: solutions that fi
 
 ## Run an example
 
-Use the **Rastrigin** function with 30 variables, the default configuration, **100,000 evaluations**, **NumPy** and **seed 42**.
+Use the **sphere** function with 30 variables, the default configuration, **100,000 evaluations**, **NumPy** and **seed 42**.
 
 ```python
 from vamos import optimize
 from vamos.algorithms import CROConfig
 
 result = optimize(
-    "rastrigin",
+    "sphere",
     algorithm="cro",
     algorithm_config=CROConfig.default(n_var=30),
     max_evaluations=100_000,
@@ -27,12 +27,11 @@ result = optimize(
     seed=42,
 )
 print(result.data["evaluations"], result.X.shape)  # 100000 (1, 30)
-print(result.data["generation"])  # 1829
-print(result.data["population"]["F"].shape)  # (100, 1)
-print(result.optimum_gap < 0.05)  # True
+print(result.optimum_gap < 1e-6)  # True
+print(len(result.data["population"]["F"]) <= 100)  # True
 ```
 
-The result is the best solution, less than 0.01 above the optimum, and `result.data["population"]` has the corals that were alive at the end. `optimize(problem, algorithm="cro", max_evaluations=100_000)` takes the default operators for the encoding of any problem with one objective.
+The result is the best solution, and `result.data["population"]` has the corals that were alive at the end: 100 or some fewer, because the worst ones die now and then. `optimize(problem, algorithm="cro", max_evaluations=100_000)` takes the default operators for the encoding of any problem with one objective.
 
 ## How it works
 
