@@ -249,7 +249,9 @@
     "StudySummary",
     "create_study",
     "load_study",
-    "plan_study"
+    "merge_study",
+    "plan_study",
+    "split_study"
   ],
   "vamos.ux.api": [
     "FriedmanResult",
