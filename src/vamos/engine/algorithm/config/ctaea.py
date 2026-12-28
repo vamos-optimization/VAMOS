@@ -28,6 +28,7 @@ from .base import (
     _validate_operators,
 )
 from .types import RepairConfigValue
+from .validation import check_normalize
 
 
 def ctaea_weight_source(value: object) -> dict[str, int | str | None] | None:
@@ -64,6 +65,13 @@ class CTAEAConfig(_SerializableConfig):
     the run starts, before any evaluation. As with the default vectors, every component is raised
     to at least ``1e-6`` (see :func:`~vamos.engine.algorithm.ctaea.weights.configured_weight_vectors`).
     Without the option, the vectors, the results and ``to_dict()`` are those of earlier versions.
+
+    **Development after 1.6.0:** ``normalize=True`` normalizes the objectives, with the ideal and nadir
+    points of the solutions left, before they are associated with the subregions in the truncation of
+    the convergence archive. Use it when the ranges of the objectives differ a lot, which leaves most
+    subregions without solutions otherwise. By default (``False``) the objectives are used as they
+    are, with which C-TAEA crosses the infeasible barrier of C1-DTLZ3. ``to_dict()`` has the field
+    only when it is true.
     """
 
     pop_size: int
@@ -76,6 +84,7 @@ class CTAEAConfig(_SerializableConfig):
     external_archive: ExternalArchiveConfig | None = None
     live_callback_mode: LiveCallbackMode = "population"
     weight_vectors: dict[str, int | str | None] | None = None
+    normalize: bool = False
 
     # C-TAEA reads a weight file with any number of objectives, where MOEA/D's and PPS's weights are uniform with two:
     # a run binds the file it reads to its digest with two objectives too (see bind_config_vector_files).
@@ -84,13 +93,16 @@ class CTAEAConfig(_SerializableConfig):
     def __post_init__(self) -> None:
         super().__post_init__()
         object.__setattr__(self, "weight_vectors", ctaea_weight_source(self.weight_vectors))
+        object.__setattr__(self, "normalize", check_normalize(self.normalize))
 
     def to_dict(self) -> dict[str, object]:
         payload = super().to_dict()
-        # Without weight_vectors, a configuration serializes as before the field, so it keeps its resolved
-        # specification and its study task id.
+        # Without weight_vectors or normalize, a configuration serializes as before the fields, so it keeps its
+        # resolved specification and its study task id.
         if payload.get("weight_vectors") is None:
             payload.pop("weight_vectors", None)
+        if not payload.get("normalize"):
+            payload.pop("normalize", None)
         return payload
 
     @classmethod
@@ -163,6 +175,15 @@ class _CTAEAConfigBuilder(
         self._cfg["weight_vectors"] = vector_source({"path": path, "divisions": divisions, "inner_divisions": inner_divisions})
         return self
 
+    def normalize(self, enabled: bool = True) -> Self:
+        """Normalize the objectives before the truncation of the convergence archive finds the crowded subregions.
+
+        For objectives whose ranges differ a lot (see :class:`CTAEAConfig`). By default they are used as they are.
+        **Development after 1.6.0:** new.
+        """
+        self._cfg["normalize"] = check_normalize(enabled)
+        return self
+
     def build(self) -> CTAEAConfig:
         _require_fields(self._cfg, ("pop_size", "crossover", "mutation"), "C-TAEA")
         _validate_operators(self._cfg)
@@ -177,6 +198,7 @@ class _CTAEAConfigBuilder(
             external_archive=self._cfg.get("external_archive"),
             live_callback_mode=self._cfg.get("live_callback_mode", "population"),
             weight_vectors=self._cfg.get("weight_vectors"),
+            normalize=self._cfg.get("normalize", False),
         )
 
 

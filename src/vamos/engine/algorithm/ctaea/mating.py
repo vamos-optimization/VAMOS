@@ -2,11 +2,12 @@
 
 These functions transcribe jMetal's port (pull request jMetal/jMetal#524, classes
 ``MatingProportions`` and ``CTAEATournamentSelection``), which follows PlatEMO's implementation
-where it differs from the paper:
+where it differs from the paper, except in the second parent. Algorithm 4 of the paper takes it from
+the CA with a probability equal to the proportion that also chooses the archive of the first parent,
+that of the non-dominated solutions of ``CA + DA`` that belong to the CA. The port, and VAMOS 1.6.0
+and earlier, sort the CA alone, which is often non-dominated as a whole, and then the DA gives no
+second parent. The rule that differs from the paper:
 
-- the second parent comes from the CA with a probability equal to the proportion of
-  non-dominated solutions of the CA sorted alone (``PC``); in Algorithm 4 of the paper it is the
-  proportion ``Pc`` that also chooses the archive of the first parent;
 - when both solutions of a tournament are infeasible, the winner is a third solution drawn at
   random from the archive, instead of one of the two at random, which gives the winner the same
   distribution.
@@ -33,18 +34,21 @@ class MatingProportions:
 
     ``convergence_share`` (``Pc``) and ``diversity_share`` (``Pd``) are the numbers of
     non-dominated solutions of the union ``CA + DA`` in its first half (the CA) and in its second
-    half (the DA), divided by the size of the union. ``non_dominated_share_of_convergence_archive``
-    (``PC``) is the proportion of non-dominated solutions of the CA sorted alone.
+    half (the DA), divided by the size of the union.
     """
 
     convergence_share: float
     diversity_share: float
-    non_dominated_share_of_convergence_archive: float
 
     @property
     def first_parent_from_convergence_archive(self) -> bool:
         """The first parent of every offspring comes from the CA when ``Pc > Pd``, from the DA otherwise."""
         return self.convergence_share > self.diversity_share
+
+    @property
+    def second_parent_from_convergence_archive(self) -> float:
+        """The probability that a second parent comes from the CA, ``Pc / (Pc + Pd)``; it comes from the DA otherwise."""
+        return self.convergence_share / (self.convergence_share + self.diversity_share)
 
 
 def mating_proportions(convergence_F: NDArray[Any], diversity_F: NDArray[Any]) -> MatingProportions:
@@ -58,8 +62,7 @@ def mating_proportions(convergence_F: NDArray[Any], diversity_F: NDArray[Any]) -
     half = (n + 1) // 2
     in_first_half = int(np.count_nonzero(non_dominated[:half]))
     in_second_half = int(np.count_nonzero(non_dominated[half:]))
-    in_convergence_archive = int(np.count_nonzero(front_ranks(convergence) == 0))
-    return MatingProportions(in_first_half / n, in_second_half / n, in_convergence_archive / convergence.shape[0])
+    return MatingProportions(in_first_half / n, in_second_half / n)
 
 
 def tournament_winners(F: NDArray[Any], feasible: NDArray[Any], draws: NDArray[Any]) -> IndexArray:
