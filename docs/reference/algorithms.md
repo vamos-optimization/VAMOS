@@ -512,6 +512,15 @@ SMS-EMOA and IBEA keep `hv_converged` as an alias until VAMOS 2.0. In VAMOS
 SMS-EMOA and IBEA reported only `hv_converged`, so the CLI never recorded that
 their HV target was reached.
 
+**Development after 1.6.0:** with constraints, only feasible solutions count
+towards the target of `hv`, and of `--hv-threshold`, and without any the
+hypervolume is 0, as in the [indicators of a study](../guide/studies.md). VAMOS 1.6.0
+and earlier measured every solution that the result reports. An infeasible one
+can dominate the whole front, so a run could stop in its first evaluations with
+`hv_reached` true and nothing feasible, and an evaluation count taken from such a
+run is not the effort to reach the target. Runs without constraints, or with
+`constraint_mode="none"`, which ignores them, do not change.
+
 **VAMOS 1.3.0:** `optimize(termination=("max_time", seconds))`
 stops a run of any built-in algorithm once `seconds` of wall-clock time have
 passed since it started, checked after each generation (MOEA/D after each

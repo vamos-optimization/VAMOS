@@ -42,6 +42,7 @@ from vamos.engine.algorithm.components.evaluation import extract_evaluation_arra
 from vamos.engine.algorithm.components.hooks import get_live_viz, live_should_stop, send_live_generation
 from vamos.engine.algorithm.components.metrics import setup_hv_tracker
 from vamos.engine.algorithm.components.population import initialize_evaluated_population, resolve_bounds
+from vamos.engine.algorithm.components.results import feasible_objectives
 from vamos.engine.algorithm.components.state import record_archive_rows
 from vamos.engine.algorithm.components.termination import capped_offspring_size, parse_termination
 from vamos.engine.algorithm.config.base import normalize_constraint_mode
@@ -390,7 +391,10 @@ class PPS:
         st = self._st
         assert st is not None
         tracker = st.hv_tracker
-        return bool(tracker is not None and tracker.enabled and tracker.reached(result_rows(st, self.kernel)[1]))
+        if tracker is None or not tracker.enabled:
+            return False
+        _, F, G = result_rows(st, self.kernel)
+        return tracker.reached(feasible_objectives(F, G))
 
     def should_terminate(self) -> bool:
         """Whether the budget is spent or the HV target is reached."""
