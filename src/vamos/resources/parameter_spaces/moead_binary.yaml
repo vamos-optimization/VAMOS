@@ -23,7 +23,7 @@ parameters:
   subproblem_order: {type: categorical, default: random_permutation, values: [random_permutation, cyclic], role: structural}
   aggregation_function:
     type: categorical
-    default: pbi
+    default: tchebycheff
     role: structural
     global_sub_parameters:
       normalize_objectives:

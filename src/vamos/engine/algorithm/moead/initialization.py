@@ -96,7 +96,7 @@ def initialize_moead_run(
     constraint_mode = normalize_constraint_mode(cfg.get("constraint_mode", "feasibility"))
     order_name = cfg.get("subproblem_order")
     cyclic = order_name is not None and normalize_subproblem_order(order_name) == "cyclic"
-    agg_method, agg_params = cfg.get("aggregation", ("pbi", {"theta": 5.0}))
+    agg_method, agg_params = cfg.get("aggregation", ("tchebycheff", {}))
     aggregation = resolve_aggregation(agg_method, agg_params)
     subproblem_update = _run_criterion(cfg.get("subproblem_update_criterion"), constraint_mode, max_eval, pop_size, checkpoint)
     encoding = normalize_encoding(getattr(problem, "encoding", "real"))

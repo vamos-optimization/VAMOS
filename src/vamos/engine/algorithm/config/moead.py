@@ -40,10 +40,9 @@ MOEADVariant: TypeAlias = Literal["de", "sbx"]
 SubproblemOrder: TypeAlias = Literal["random_permutation", "cyclic"]
 _DE_NAMES = ("de", "differential", "differential_evolution")
 
-# The real-coded crossover and the aggregation of each default: VAMOS's own (no variant), and jMetal's
-# MOEADDEBuilder (MOEA/D-DE) and MOEADBuilder, which are Evolver's MOEADDEDefault and MOEADDoubleDefault.
-_VARIANTS: dict[str | None, tuple[tuple[str, dict[str, Any]], tuple[str, dict[str, Any]]]] = {
-    None: (("de", {"cr": 1.0, "f": 0.5}), ("pbi", {"theta": 5.0})),
+# The real-coded crossover and the aggregation of jMetal's MOEADDEBuilder (MOEA/D-DE, the default) and
+# MOEADBuilder, which are Evolver's MOEADDEDefault and MOEADDoubleDefault.
+_VARIANTS: dict[str, tuple[tuple[str, dict[str, Any]], tuple[str, dict[str, Any]]]] = {
     "de": (("de", {"cr": 1.0, "f": 0.5}), ("tchebycheff", {})),
     "sbx": (("sbx", {"prob": 0.9, "eta": 20.0}), ("pbi", {"theta": 5.0})),
 }
@@ -147,20 +146,18 @@ class MOEADConfig(_SerializableConfig):
         n_obj: int = 3,
         encoding: EncodingLike | None = None,
         *,
-        variant: MOEADVariant | None = None,
+        variant: MOEADVariant = "de",
     ) -> MOEADConfig:
-        """Create a default MOEA/D configuration: VAMOS's, or one of jMetal's two defaults.
+        """Create a default MOEA/D configuration, one of jMetal's two.
 
-        Without ``variant``, VAMOS's default: DE rand/1/bin with ``cr=1.0`` and
-        ``f=0.5``, and PBI aggregation with ``theta=5``, which is neither of
-        jMetal's. ``"de"`` is MOEA/D-DE (Li and Zhang, 2009): the same DE with
-        Tchebycheff aggregation; ``"sbx"`` is SBX with ``prob=0.9`` and ``eta=20``,
-        and PBI with ``theta=5``. They are jMetal's ``MOEADDEBuilder`` and
-        ``MOEADBuilder``, and Evolver's ``MOEADDEDefault`` and
-        ``MOEADDoubleDefault``. All three use polynomial mutation with probability
-        ``1/n_var`` and ``eta=20``, a neighbourhood of 20, a probability of 0.9
-        of mating in it and at most 2 replaced solutions. VAMOS 2.0 will make
-        ``"de"`` the default.
+        ``"de"``, the default, is MOEA/D-DE (Li and Zhang, 2009): DE rand/1/bin
+        with ``cr=1.0`` and ``f=0.5``, and Tchebycheff aggregation. ``"sbx"`` is
+        SBX with ``prob=0.9`` and ``eta=20``, and PBI aggregation with
+        ``theta=5``. They are jMetal's ``MOEADDEBuilder`` and ``MOEADBuilder``,
+        and Evolver's ``MOEADDEDefault`` and ``MOEADDoubleDefault``. Both use
+        polynomial mutation with probability ``1/n_var`` and ``eta=20``, a
+        neighbourhood of 20, a probability of 0.9 of mating in it and at most 2
+        replaced solutions.
 
         Without ``pop_size``, the population is 100 with two objectives (99
         divisions), the lattice of 12 divisions with three (91), and 100 with
@@ -171,6 +168,9 @@ class MOEADConfig(_SerializableConfig):
         Discrete and mixed ``encoding`` values take their crossover and mutation
         from the shared encoding table, and the variant's aggregation.
 
+        **Development after 1.6.0:** ``"de"`` is the default. VAMOS 1.x combined
+        its operators with PBI, ``theta=5``, which is neither of jMetal's.
+
         **VAMOS 1.6.0:** 100 individuals without ``pop_size`` from
         four objectives up, with the Riesz s-energy set; the lattice of 6
         divisions had 84, 462, 1716 and 5005 vectors with 4, 6, 8 and 10
@@ -178,8 +178,8 @@ class MOEADConfig(_SerializableConfig):
         packaged ``W{n_obj}D_{pop_size}.dat`` files.
         """
         if variant not in _VARIANTS:
-            names = ", ".join(repr(name) for name in _VARIANTS if name is not None)
-            raise ConfigurationError(f"MOEA/D variant must be one of {names}, or None for VAMOS's default; got {variant!r}.")
+            names = ", ".join(map(repr, _VARIANTS))
+            raise ConfigurationError(f"MOEA/D variant must be one of {names}; got {variant!r}.")
         real_crossover, aggregation = _VARIANTS[variant]
         divisions: int | None
         if pop_size is None and n_obj <= 3:
