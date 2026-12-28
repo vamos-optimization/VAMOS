@@ -27,6 +27,8 @@ _VARIATION_FIELDS = (
     "paes",
     "gde3",
     "pesa2",
+    "de",
+    "ils",
 )
 
 
@@ -51,6 +53,8 @@ class VariationConfigs:
     paes: VariationConfig | None = None
     gde3: VariationConfig | None = None
     pesa2: VariationConfig | None = None
+    de: VariationConfig | None = None
+    ils: VariationConfig | None = None
 
     @classmethod
     def from_namespace(cls, args: Namespace) -> VariationConfigs:
@@ -72,6 +76,8 @@ class VariationConfigs:
             paes=getattr(args, "paes_variation", None),
             gde3=getattr(args, "gde3_variation", None),
             pesa2=getattr(args, "pesa2_variation", None),
+            de=getattr(args, "de_variation", None),
+            ils=getattr(args, "ils_variation", None),
         )
 
     def as_storage_dict(self) -> dict[str, VariationConfig | None]:
@@ -93,6 +99,8 @@ class VariationConfigs:
             "paes_variation": self.paes,
             "gde3_variation": self.gde3,
             "pesa2_variation": self.pesa2,
+            "de_variation": self.de,
+            "ils_variation": self.ils,
         }
 
     def has_any(self) -> bool:

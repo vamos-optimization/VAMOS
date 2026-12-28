@@ -36,6 +36,11 @@ seed, provenance, outcome, artifact hashes, and a semantic self-hash. The NPZ
 contains numerical result/population/archive arrays. The environment document
 contains a bounded privacy-conscious runtime snapshot.
 
+**Development after 1.6.0:** a run with one objective also keeps, in
+`result.npz`, the best solution it evaluated and, only when it ran with
+`trace=True`, a fourth file, `trace.json`, with every improvement of that
+solution. See [Optimize one objective](single-objective.md).
+
 The directory may be moved as a unit. All references are relative and confined
 to it. The destination passed to `save_result` must not exist; VAMOS never
 overwrites or merges a run.
@@ -173,6 +178,16 @@ exact. Verification never installs or contacts anything.
 example `OMP_NUM_THREADS (1 in the run, 4 now)`. In VAMOS 1.6.0 and earlier they
 said only that it did not match; `verification.environment.findings` compares
 every item in Python.
+
+**Development after 1.6.0:** a saved run also records the processor model, which
+verification does not compare. Check it before comparing the times of runs from
+different machines or cluster nodes:
+
+```python
+from vamos import load_run
+
+print(load_run("runs/zdt1-seed-7").environment["platform"]["cpu_model"])
+```
 
 ## Exact built-in replay
 

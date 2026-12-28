@@ -112,6 +112,8 @@ nav:
       - PAES: algorithms/paes.md
       - GDE3: algorithms/gde3.md
       - PESA-II: algorithms/pesa2.md
+      - DE (one objective): algorithms/de.md
+      - ILS (one objective): algorithms/ils.md
     - Representations and applications:
       - Coverage Setup: tutorials/coverage-setup.md
       - Decision Representations: tutorials/encodings.md
@@ -126,6 +128,7 @@ nav:
   - How-to Guides:
     - Overview: guide/index.md
     - Cookbook: guide/cookbook.md
+    - Optimize One Objective: guide/single-objective.md
     - Run Artifacts & Replay: guide/run-artifacts.md
     - CLI & Config: guide/cli.md
     - Troubleshooting: guide/troubleshooting.md
@@ -166,6 +169,8 @@ nav:
         - PAES: reference/api/algorithms/paes.md
         - GDE3: reference/api/algorithms/gde3.md
         - PESA-II: reference/api/algorithms/pesa2.md
+        - DE: reference/api/algorithms/de.md
+        - ILS: reference/api/algorithms/ils.md
       - Run artifacts:
         - Save, load, and replay: reference/api/runs.md
         - Stored runs and reports: reference/api/run-models.md

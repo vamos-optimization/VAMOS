@@ -53,8 +53,10 @@ and reachable through the named parent pages even when absent from the menu.
 | [algorithms/ccmo.md](../algorithms/ccmo.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/cmoeams.md](../algorithms/cmoeams.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/ctaea.md](../algorithms/ctaea.md) | Tutorial | Tutorials → Algorithms | Add |
+| [algorithms/de.md](../algorithms/de.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/gde3.md](../algorithms/gde3.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/ibea.md](../algorithms/ibea.md) | Tutorial | Tutorials → Algorithms | Add |
+| [algorithms/ils.md](../algorithms/ils.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/paes.md](../algorithms/paes.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/pesa2.md](../algorithms/pesa2.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/pps.md](../algorithms/pps.md) | Tutorial | Tutorials → Algorithms | Add |
@@ -158,6 +160,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [guide/installation.md](../guide/installation.md) | How-to | Get Started → Installation | Keep |
 | [guide/minimal-python.md](../guide/minimal-python.md) | Tutorial | Get Started → Minimal Python Track | Keep |
 | [guide/run-artifacts.md](../guide/run-artifacts.md) | How-to | How-to Guides → Run Artifacts & Replay | Regroup |
+| [guide/single-objective.md](../guide/single-objective.md) | How-to | How-to Guides → Optimize One Objective | Add |
 | [guide/studies.md](../guide/studies.md) | Tutorial | Tutorials → From study to report → Study Lifecycle Guide | Regroup |
 | [guide/studio.md](../guide/studio.md) | How-to | How-to Guides → Experimental → VAMOS Studio | Regroup |
 | [guide/troubleshooting.md](../guide/troubleshooting.md) | How-to | How-to Guides → Troubleshooting | Regroup |
@@ -187,8 +190,10 @@ and reachable through the named parent pages even when absent from the menu.
 | [reference/api/algorithms/ccmo.md](../reference/api/algorithms/ccmo.md) | Reference | Reference → API Reference → Algorithm configuration → CCMO | Add |
 | [reference/api/algorithms/cmoeams.md](../reference/api/algorithms/cmoeams.md) | Reference | Reference → API Reference → Algorithm configuration → CMOEA-MS | Add |
 | [reference/api/algorithms/ctaea.md](../reference/api/algorithms/ctaea.md) | Reference | Reference → API Reference → Algorithm configuration → C-TAEA | Add |
+| [reference/api/algorithms/de.md](../reference/api/algorithms/de.md) | Reference | Reference → API Reference → Algorithm configuration → DE | Add |
 | [reference/api/algorithms/gde3.md](../reference/api/algorithms/gde3.md) | Reference | Reference → API Reference → Algorithm configuration → GDE3 | Add |
 | [reference/api/algorithms/ibea.md](../reference/api/algorithms/ibea.md) | Reference | Reference → API Reference → Algorithm configuration → IBEA | Keep |
+| [reference/api/algorithms/ils.md](../reference/api/algorithms/ils.md) | Reference | Reference → API Reference → Algorithm configuration → ILS | Add |
 | [reference/api/algorithms/paes.md](../reference/api/algorithms/paes.md) | Reference | Reference → API Reference → Algorithm configuration → PAES | Add |
 | [reference/api/algorithms/pesa2.md](../reference/api/algorithms/pesa2.md) | Reference | Reference → API Reference → Algorithm configuration → PESA-II | Add |
 | [reference/api/algorithms/pps.md](../reference/api/algorithms/pps.md) | Reference | Reference → API Reference → Algorithm configuration → PPS | Add |

@@ -12,8 +12,10 @@ from vamos.engine.algorithm.config import (
     CCMOConfig,
     CMOEAMSConfig,
     CTAEAConfig,
+    DEConfig,
     GDE3Config,
     IBEAConfig,
+    ILSConfig,
     MOEADConfig,
     NSGAIIConfig,
     NSGAIIIConfig,
@@ -46,6 +48,8 @@ _CONFIG_TYPES = {
     "paes": PAESConfig,
     "gde3": GDE3Config,
     "pesa2": PESA2Config,
+    "de": DEConfig,
+    "ils": ILSConfig,
     "ctaea": CTAEAConfig,
     "ibea": IBEAConfig,
     "moead": MOEADConfig,
@@ -356,7 +360,7 @@ def _termination(resolved: Mapping[str, Any], root: Path) -> TerminationSpec:
         if set(config) != {"value"}:
             raise _component_error(root, "$.resolved_spec.termination.config", config)
         return (name, cast(float, generations))
-    if name == "hv":
+    if name in {"hv", "any"}:
         return (name, cast(dict[str, object], deep_thaw(deep_freeze(config))))
     raise _component_error(root, "$.resolved_spec.termination.component_id", name)
 

@@ -55,7 +55,7 @@ class HVTracker:
         return hv_val >= self.target
 
 
-TERMINATION_CRITERIA = ("max_evaluations", "n_gen", "hv")
+TERMINATION_CRITERIA = ("max_evaluations", "n_gen", "hv", "any")
 
 
 def parse_budget(value: Any, label: str, algorithm_name: str = "algorithm") -> int:
@@ -97,6 +97,9 @@ def parse_termination(
           the initial population included, so the budget is ``n_gen * pop_size``
         - "hv": value is a dict with ``target_value``, ``reference_point`` and the
           ``max_evaluations`` cap
+        - "any": value is a dict of the criteria above, and the first one met stops the run;
+          its ``hv`` needs no cap of its own. ``optimize`` also takes ``max_time``, ``target`` and
+          ``stagnation`` there, and gives the algorithm only the criteria that it enforces
         Counts must be positive integers; a fractional count is rejected, not truncated.
     algorithm_name : str
         Algorithm name for error messages.
@@ -130,11 +133,33 @@ def parse_termination(
         if hv_config.get("max_evaluations") is None:
             raise ValueError(f"HV-based termination for {algorithm_name} requires a positive max_evaluations value.")
         max_eval = parse_budget(hv_config["max_evaluations"], "max_evaluations", f"HV-based termination for {algorithm_name}")
+    elif term_type == "any":
+        max_eval, hv_config = _parse_any(term_val, algorithm_name, pop_size)
     else:
         raise ValueError(
             f"Unsupported termination criterion {term_type!r} for {algorithm_name}; use one of {', '.join(TERMINATION_CRITERIA)}."
         )
     return max_eval, hv_config
+
+
+def _parse_any(criteria: Any, algorithm_name: str, pop_size: int | None) -> tuple[int, dict[str, Any] | None]:
+    """The smallest budget of an ``any`` termination, and its HV target when it has one."""
+    if not isinstance(criteria, Mapping) or not criteria or not set(criteria) <= {"max_evaluations", "n_gen", "hv"}:
+        raise ValueError(
+            f"The 'any' termination of {algorithm_name} combines max_evaluations, n_gen and hv, got {criteria!r}; "
+            "max_time, target and stagnation are criteria of vamos.optimize."
+        )
+    budgets = [
+        parse_termination((name, criteria[name]), algorithm_name, pop_size)[0] for name in ("max_evaluations", "n_gen") if name in criteria
+    ]
+    hv_config: dict[str, Any] | None = None
+    if "hv" in criteria:
+        hv = criteria["hv"]
+        if isinstance(hv, Mapping) and hv.get("max_evaluations") is None and budgets:
+            hv = {**hv, "max_evaluations": min(budgets)}
+        cap, hv_config = parse_termination(("hv", hv), algorithm_name, pop_size)
+        budgets.append(cap)
+    return min(budgets), hv_config
 
 
 def hv_target_reached(state: Any) -> bool:

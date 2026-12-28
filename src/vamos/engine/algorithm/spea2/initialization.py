@@ -13,10 +13,9 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from vamos.engine.algorithm.components.hooks import get_live_viz, setup_genealogy
-from vamos.engine.algorithm.components.lifecycle import get_eval_strategy
+from vamos.engine.algorithm.components.lifecycle import evaluate_batch, get_eval_strategy
 from vamos.engine.algorithm.components.metrics import setup_hv_tracker
 from vamos.engine.algorithm.components.population import (
-    evaluate_population,
     initialize_evaluated_population,
     resolve_bounds,
 )
@@ -25,7 +24,6 @@ from vamos.engine.algorithm.config.base import normalize_constraint_mode
 from vamos.engine.archive.factory import resolve_external_archive, setup_archive
 from vamos.engine.operators.policies.spea2 import build_variation_operators
 from vamos.foundation.encoding import normalize_encoding
-from vamos.foundation.eval.population import evaluate_population_with_constraints
 
 from .helpers import environmental_selection_indices
 from .state import SPEA2State
@@ -106,11 +104,6 @@ def initialize_spea2_run(
     # Initialize population
     initializer_cfg = cfg.get("initializer")
 
-    def evaluate(X: np.ndarray[Any, Any]) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any] | None]:
-        if constraint_mode and constraint_mode != "none":
-            return evaluate_population_with_constraints(problem, X)
-        return evaluate_population(problem, X), None
-
     X, F, G, n_eval = initialize_evaluated_population(
         pop_size,
         n_var,
@@ -120,7 +113,7 @@ def initialize_spea2_run(
         rng,
         problem,
         initializer_cfg,
-        evaluate=evaluate,
+        evaluate=lambda X: evaluate_batch(problem, eval_strategy, X, constraint_mode),
         max_evaluations=max_eval,
         algorithm="SPEA2",
     )

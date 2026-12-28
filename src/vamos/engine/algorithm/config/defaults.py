@@ -11,8 +11,10 @@ from .agemoea import AGEMOEAConfig
 from .ccmo import CCMOConfig
 from .cmoeams import CMOEAMSConfig
 from .ctaea import CTAEAConfig
+from .de import DEConfig
 from .gde3 import GDE3Config
 from .ibea import IBEAConfig
+from .ils import ILSConfig
 from .moead import MOEADConfig
 from .nsgaii import NSGAIIConfig
 from .nsgaiii import NSGAIIIConfig
@@ -46,6 +48,8 @@ _DEFAULT_FACTORIES: dict[str, Callable[..., AlgorithmConfigProtocol]] = {
     "paes": PAESConfig.default,
     "gde3": GDE3Config.default,
     "pesa2": PESA2Config.default,
+    "de": DEConfig.default,
+    "ils": ILSConfig.default,
 }
 
 # The built-in algorithm each configuration class configures.
@@ -67,6 +71,8 @@ _CONFIG_ALGORITHMS: dict[type, str] = {
     PAESConfig: "paes",
     GDE3Config: "gde3",
     PESA2Config: "pesa2",
+    DEConfig: "de",
+    ILSConfig: "ils",
 }
 
 

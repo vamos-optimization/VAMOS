@@ -13,7 +13,7 @@ import pytest
 
 import vamos
 from vamos.algorithms import PESA2Config
-from vamos.engine.algorithm.catalog import initial_evaluations, minimum_violation
+from vamos.engine.algorithm.catalog import initial_evaluations, limit_violation
 from vamos.engine.algorithm.components.grid_archive import cell_groups, grid_cells, most_crowded, violations
 from vamos.engine.algorithm.pesa2 import (
     PESA2,
@@ -504,7 +504,7 @@ def test_pesa2_is_a_registered_built_in_that_starts_from_its_internal_population
     assert isinstance(resolve_algorithm("pesa2")(_config(n_var=4), NumPyKernel()), PESA2)
     assert initial_evaluations("pesa2", 100) == 10
     assert initial_evaluations("pesa2", 100, internal_population_size=25) == 25
-    assert minimum_violation("pesa2", pop_size=1, n_obj=1) is None
+    assert limit_violation("pesa2", pop_size=1, n_obj=1) is None
     result = vamos.optimize(ZDT1Problem(n_var=8), algorithm="pesa2", pop_size=12, max_evaluations=500, seed=1, engine="numpy")
     assert 1 <= result.F.shape[0] <= 12
     assert result.data["internal_population"]["F"].shape == (10, 2)

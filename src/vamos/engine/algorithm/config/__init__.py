@@ -1,7 +1,7 @@
 """Algorithm configuration module.
 
 This package provides configuration dataclasses and fluent builders for all
-multi-objective optimization algorithms.
+built-in optimization algorithms.
 
 Examples:
     from vamos.engine.algorithm.config import NSGAIIConfig, MOEADConfig
@@ -17,9 +17,11 @@ from .agemoea import AGEMOEAConfig
 from .ccmo import CCMOConfig
 from .cmoeams import CMOEAMSConfig
 from .ctaea import CTAEAConfig
+from .de import DEConfig
 from .gde3 import GDE3Config
 from .generic import GenericAlgorithmConfig
 from .ibea import IBEAConfig
+from .ils import ILSConfig
 from .moead import MOEADConfig
 from .nsgaii import NSGAIIConfig
 from .nsgaiii import NSGAIIIConfig
@@ -73,6 +75,10 @@ __all__ = [
     "GDE3Config",
     # PESA-II
     "PESA2Config",
+    # DE
+    "DEConfig",
+    # ILS
+    "ILSConfig",
     # Plugin/custom
     "GenericAlgorithmConfig",
     # Typing helpers

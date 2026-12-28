@@ -11,7 +11,9 @@ from dataclasses import dataclass
 from importlib import metadata as importlib_metadata
 from typing import Any
 
+from vamos.engine.algorithm.catalog import POPULATION_FREE_ALGORITHMS
 from vamos.engine.algorithm.components.weight_vectors import describe_generated_vectors, describe_vector_file, describe_weight_vectors
+from vamos.experiment.stopping import is_wall_clock, normalize_any
 from vamos.experiment.time_limit import parse_time_limit
 from vamos.foundation.problem.builder import FunctionalProblem
 from vamos.foundation.problem.registry import get_problem_specs, make_problem_selection
@@ -55,6 +57,8 @@ class RunSpecInputs:
     #: The explicit algorithm configuration as the caller gave it, when ``algorithm_config`` resolves values
     #: that the request leaves to the run (an external archive's seed derived from the run seed).
     algorithm_config_requested: Mapping[str, object] | None = None
+    #: Whether the caller asked for the trace of the best solution, which does not change the run.
+    trace: bool = False
 
 
 def is_registry_problem(requested: object, instance: object, label: str) -> bool:
@@ -126,6 +130,8 @@ def _requested_spec(inputs: RunSpecInputs) -> dict[str, Any]:
         defaults["max_evaluations"] = inputs.max_evaluations_requested
     if inputs.pop_size_requested is not None:
         defaults["population_size"] = inputs.pop_size_requested
+    if inputs.trace:
+        defaults["trace"] = True
     if inputs.algorithm_config_explicit:
         config = inputs.algorithm_config if inputs.algorithm_config_requested is None else inputs.algorithm_config_requested
         requested["algorithms"] = {inputs.algorithm: dict(config)}
@@ -146,7 +152,8 @@ def _resolved_spec(inputs: RunSpecInputs) -> dict[str, Any]:
         for field, source in sorted(inputs.default_sources.items())
         if source in {"auto", "default"}
     ]
-    pop_size = _optional_int(inputs.resolved_pop_size)
+    # An algorithm without a population starts from one solution.
+    pop_size = 1 if inputs.algorithm in POPULATION_FREE_ALGORITHMS else _optional_int(inputs.resolved_pop_size)
     offspring_size = _optional_int(algorithm_config.get("offspring_size")) or pop_size
     archive_size = _optional_int(algorithm_config.get("archive_size"))
     problem_config = dict(inputs.problem_kwargs or {})
@@ -180,7 +187,7 @@ def _resolved_spec(inputs: RunSpecInputs) -> dict[str, Any]:
             "declared": _is_deterministic(inputs.engine, inputs.eval_strategy)
             and inputs.problem_built_in
             and not _contains_executable(inputs.algorithm_config)
-            and inputs.termination[0] != "max_time",
+            and not is_wall_clock(inputs.termination),
             "rng": "numpy.random.Generator/PCG64",
         },
     }
@@ -241,8 +248,8 @@ def _algorithm_component(inputs: RunSpecInputs, config: Mapping[str, object], po
 # The option that names the reference vectors of NSGA-III and RVEA, and the weight vectors of C-TAEA.
 _VECTOR_FIELDS = {"ctaea": "weight_vectors", "nsgaiii": "reference_directions", "rvea": "reference_vectors"}
 # Algorithms without a parent selection operator, whose spec records none (GDE3, VAMOS 1.5.3,
-# draws its DE vectors uniformly).
-_WITHOUT_SELECTION = ("gde3",)
+# and DE draw their vectors uniformly; ILS follows one solution).
+_WITHOUT_SELECTION = ("gde3", "de", "ils")
 
 
 def _operators(config: Mapping[str, object], *, encoding: str, n_var: int, algorithm: str) -> dict[str, Any]:
@@ -266,7 +273,10 @@ def _operators(config: Mapping[str, object], *, encoding: str, n_var: int, algor
         operators["initializer"] = _operator_component("initializer", initializer, n_var=n_var)
     repair = config.get("repair", "auto")
     if repair == "auto":
-        if encoding == "real":
+        if algorithm == "de":
+            # Its own rule, not an operator: halfway between the violated bound and the target vector.
+            operators["repair"] = _inactive_operator("repair", "auto repair of DE is part of its variation")
+        elif encoding == "real":
             operators["repair"] = _operator_component("repair", ("clip", {}), n_var=n_var)
         else:
             operators["repair"] = _inactive_operator("repair", f"auto repair is inactive for {encoding} encoding")
@@ -336,6 +346,8 @@ def _termination_component(termination: tuple[str, object]) -> dict[str, Any]:
     elif name == "max_time":
         seconds, cap = parse_time_limit(raw_value)
         config = {"seconds": seconds, "max_evaluations": cap}
+    elif name == "any":
+        config = normalize_any(raw_value)
     elif isinstance(raw_value, Mapping):
         config = dict(raw_value)
     else:

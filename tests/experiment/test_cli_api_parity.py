@@ -26,7 +26,16 @@ from vamos.foundation.problem.registry import make_problem_selection
 BUDGET = 600
 SEED = 3
 # A population each lattice-based algorithm accepts for the problem's objectives.
-POPULATIONS = {"zdt1": 40, "dtlz2": 91, "bin_knapsack": 40, "int_alloc": 40, "kroa100": 40, "mixed_design": 40}
+POPULATIONS = {
+    "zdt1": 40,
+    "dtlz2": 91,
+    "bin_knapsack": 40,
+    "int_alloc": 40,
+    "kroa100": 40,
+    "mixed_design": 40,
+    "sphere": 40,
+    "tsp_kroa100": 40,
+}
 ALGORITHMS = sorted(vamos.algorithms.available_algorithms())
 ENCODINGS = {
     "zdt1": "real",
@@ -35,10 +44,14 @@ ENCODINGS = {
     "int_alloc": "integer",
     "kroa100": "permutation",
     "mixed_design": "mixed",
+    "sphere": "real",
+    "tsp_kroa100": "permutation",
 }
 # Algorithms for real variables only, or for real and mixed ones.
 REAL_ONLY = {"gde3", "pps", "top"}
 REAL_AND_MIXED = {"smpso"}
+# The algorithms for one objective have a problem of their encoding, which the others leave out.
+ONE_OBJECTIVE = {"de": "sphere", "ils": "tsp_kroa100"}
 
 # A value that depends on the problem, such as a lattice's divisions, or on the installation.
 VARIES = "varies"
@@ -54,6 +67,8 @@ KNOWN_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
     # The command line records the offspring size, which optimize leaves to default to pop_size.
     "nsgaii": {"algorithm.config.offspring_size": (VARIES, None)},
     "smpso": {},
+    "de": {},
+    "ils": {},
     # SMS-EMOA's command line leaves out the reference point vector that optimize records as null.
     "smsemoa": {**_RESULT_MODE, "algorithm.config.reference_point.vector": (ABSENT, None)},
     # VAMOS 1.6.0: both build MOEA/D's weights from the population, the lattice or the Riesz s-energy
@@ -114,8 +129,10 @@ def _api_config(problem: str, algorithm: str, monkeypatch: pytest.MonkeyPatch) -
         raise _Built(config.algorithm_config)
 
     monkeypatch.setattr(unified, "_run_config", built)
+    # ILS has no population: optimize rejects pop_size, and the command line, whose option has a default, ignores it.
+    sizes = {} if algorithm == "ils" else {"pop_size": POPULATIONS[problem]}
     with pytest.raises(_Built) as captured:
-        vamos.optimize(problem, algorithm=algorithm, max_evaluations=BUDGET, pop_size=POPULATIONS[problem], seed=SEED, engine="numpy")
+        vamos.optimize(problem, algorithm=algorithm, max_evaluations=BUDGET, seed=SEED, engine="numpy", **sizes)
     return dict(captured.value.config.to_dict())
 
 
@@ -174,6 +191,8 @@ def test_every_built_in_algorithm_has_an_entry() -> None:
 
 
 def _supports(algorithm: str, problem: str) -> bool:
+    if algorithm in ONE_OBJECTIVE or problem in ONE_OBJECTIVE.values():
+        return ONE_OBJECTIVE.get(algorithm) == problem
     encoding = ENCODINGS[problem]
     return encoding == "real" or (algorithm not in REAL_ONLY and (encoding == "mixed" or algorithm not in REAL_AND_MIXED))
 

@@ -225,10 +225,4 @@ def initialize_evaluated_population(
     return X, F, G, int(X.shape[0])
 
 
-def evaluate_population(problem: Any, X: DecisionArray) -> NDArray[np.float64]:
-    out = {"F": np.empty((X.shape[0], problem.n_obj))}
-    problem.evaluate(X, out)
-    return out["F"]
-
-
-__all__ = ["resolve_bounds", "initialize_population", "initialize_evaluated_population", "evaluate_population"]
+__all__ = ["resolve_bounds", "initialize_population", "initialize_evaluated_population"]

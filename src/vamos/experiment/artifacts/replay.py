@@ -18,6 +18,7 @@ from .models import LoadLimits, deep_thaw
 from .persistence import load_run, save_failed_replay, save_result
 from .reconstruction import ReconstructedRun, ReplayPlan, build_replay_plan, instantiate_reconstructed_problem
 from .reports import ArrayComparison, ReplayReport
+from .trace_file import result_trace, trace_arrays
 from .verification import verify_run
 
 
@@ -44,6 +45,7 @@ def reproduce(
     source = load_run(path, verify="all", limits=active_limits)
     plan = build_replay_plan(source, verification, output)
     source_arrays = snapshot_result_arrays(source.result, limits=active_limits)
+    source_trace = result_trace(source.result)
     problem = _instantiate_problem(plan)
     started_at = _now()
     started_monotonic = time.perf_counter()
@@ -57,6 +59,7 @@ def reproduce(
                 seed=plan.seed,
                 engine=plan.engine,
                 eval_strategy=plan.eval_strategy,
+                trace=source_trace is not None,
             ),
             built_in_only=True,
         )
@@ -77,6 +80,13 @@ def reproduce(
     completed_at = _now()
     runtime_ms = (time.perf_counter() - started_monotonic) * 1000.0
     replay_arrays = snapshot_result_arrays(result, limits=active_limits)
+    if "incumbent/F" not in source_arrays:
+        # The command line and VAMOS 1.6.0 and earlier do not record the best solution of a run with one objective.
+        replay_arrays = {role: array for role, array in replay_arrays.items() if not role.startswith("incumbent/")}
+    replay_trace = result_trace(result)
+    if source_trace is not None and replay_trace is not None:
+        source_arrays.update(trace_arrays(source_trace))
+        replay_arrays.update(trace_arrays(replay_trace))
     comparisons = compare_array_collections(source_arrays, replay_arrays)
     exact = comparisons_are_exact(comparisons)
     lineage = _lineage(plan, comparisons, status="exact_match" if exact else "mismatch")

@@ -63,15 +63,24 @@ class _StopAfterTwo(vamos.StoppableLiveVisualization):
         return len(self.generations) >= 2
 
 
+#: The runs of the algorithms that do not take ZDT1; the others run it with a population of 20.
+_OTHER_RUNS: dict[str, dict[str, Any]] = {
+    "de": {"problem": "sphere", "pop_size": 20, "max_evaluations": 2000},
+    # A descent of ILS, its generation, takes more than the 4850 moves of a whole neighbourhood.
+    "ils": {"problem": "tsp_kroa100", "max_evaluations": 400_000},
+}
+
+
 @pytest.mark.parametrize("name", available_algorithms())
 def test_every_algorithm_follows_the_protocol_and_honours_should_stop(name: str) -> None:
     callback = _StopAfterTwo()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # the constrained algorithms note that ZDT1 has no constraints
-        result = vamos.optimize("zdt1", algorithm=name, pop_size=20, max_evaluations=2000, seed=1, engine="numpy", live_viz=callback)
+        run = _OTHER_RUNS.get(name, {"problem": "zdt1", "pop_size": 20, "max_evaluations": 2000})
+        result = vamos.optimize(algorithm=name, seed=1, engine="numpy", live_viz=callback, **run)
 
     assert callback.starts == 1 and callback.ends == 1
     assert callback.generations == [0, 1]
-    assert callback.evals == sorted(callback.evals) and callback.evals[-1] == result.data["evaluations"] < 2000
+    assert callback.evals == sorted(callback.evals) and callback.evals[-1] == result.data["evaluations"] < run["max_evaluations"]
     assert callback.final_stats is None
-    assert isinstance(callback.final, np.ndarray) and callback.final.shape[1] == 2
+    assert isinstance(callback.final, np.ndarray) and callback.final.shape[1] == (1 if name in _OTHER_RUNS else 2)

@@ -9,10 +9,11 @@ import numpy as np
 import pytest
 
 from vamos import make_problem, optimize
-from vamos.algorithms import available_algorithms
 from vamos.engine.algorithm.config.defaults import build_algorithm_config
 from vamos.engine.archive import ExternalArchiveConfig
 from vamos.foundation.quality_indicators.hypervolume import hypervolume
+
+from ._one_objective import ONE_OBJECTIVE, SEVERAL_OBJECTIVES, one_objective_problem, population
 
 REFERENCE = np.array([4.0, 4.0])
 BUDGET = 400
@@ -44,7 +45,7 @@ def _run(algorithm: str, mode: str, archive: bool, least: float, target: float) 
 
 
 @pytest.mark.parametrize(("mode", "archive"), MODES)
-@pytest.mark.parametrize("algorithm", sorted(available_algorithms()))
+@pytest.mark.parametrize("algorithm", SEVERAL_OBJECTIVES)
 def test_infeasible_solutions_do_not_reach_the_target(algorithm: str, mode: str, archive: bool) -> None:
     # No solution is feasible, although all of them dominate the reference point: the hypervolume is 0.
     result, feasible = _run(algorithm, mode, archive, least=2.0, target=0.5)
@@ -54,9 +55,24 @@ def test_infeasible_solutions_do_not_reach_the_target(algorithm: str, mode: str,
 
 
 @pytest.mark.parametrize("archive", [False, True])
-@pytest.mark.parametrize("algorithm", sorted(available_algorithms()))
+@pytest.mark.parametrize("algorithm", SEVERAL_OBJECTIVES)
 def test_the_feasible_solutions_of_a_run_that_stops_have_the_target(algorithm: str, archive: bool) -> None:
     result, feasible = _run(algorithm, "non_dominated", archive, least=0.6, target=8.4)
     assert result.data["hv_reached"]
     assert result.data["evaluations"] < BUDGET
     assert hypervolume(feasible, REFERENCE) >= 8.4
+
+
+@pytest.mark.parametrize(("least", "target"), [(2.0, 0.1), (0.6, 0.35)], ids=["none-feasible", "some-feasible"])
+@pytest.mark.parametrize("algorithm", ONE_OBJECTIVE)
+def test_the_target_of_one_objective_needs_a_feasible_solution(algorithm: str, least: float, target: float) -> None:
+    # The infeasible solutions have the lowest objectives, so they would reach the target first.
+    problem = one_objective_problem(algorithm, least)
+    facts = {"n_var": problem.n_var, "n_obj": 1, "encoding": problem.encoding, "result_mode": "non_dominated"}
+    config = build_algorithm_config(algorithm, **facts, **population(algorithm, 20))
+    termination = ("hv", {"target_value": target, "reference_point": [1.0], "max_evaluations": BUDGET})
+    result = optimize(problem, algorithm=algorithm, algorithm_config=config, termination=termination, seed=2, engine="numpy")
+    assert result.data["hv_reached"] is (least < 1.0)
+    assert (result.data["evaluations"] == BUDGET) is (least > 1.0)
+    if least < 1.0:
+        assert least <= result.F.min() <= 1.0 - target

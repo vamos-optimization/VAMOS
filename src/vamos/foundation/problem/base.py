@@ -10,6 +10,7 @@ import numpy as np
 
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
 from vamos.foundation.exceptions import EvaluationError
+from vamos.foundation.problem.optimum import KnownOptimum
 
 
 def _coerce_decision_matrix(X: np.ndarray[Any, Any], encoding: EncodingLike) -> np.ndarray[Any, Any]:
@@ -111,6 +112,10 @@ class Problem:
 
     n_constraints: int = 0
     """Number of inequality constraints.  Default: ``0`` (unconstrained)."""
+
+    known_optimum: KnownOptimum | None = None
+    """Optimal or best known objective value, with its source, of a problem with one objective.
+    An instance may set its own in ``__init__``.  Default: ``None``."""
 
     # ------------------------------------------------------------------
     # User-overridable interface

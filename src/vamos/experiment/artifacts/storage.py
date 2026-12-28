@@ -17,6 +17,8 @@ from typing import Any
 
 import numpy as np
 
+from vamos.experiment.optimization_result import SearchTrace
+
 from .bundle import array_contract, load_result_bundle, write_result_bundle
 from .errors import ArtifactResourceLimitError, OutputCollisionError
 from .jsonio import sha256_file, stored_json_bytes
@@ -24,6 +26,7 @@ from .manifest import build_terminal_manifest
 from .models import ArtifactDescriptor, LoadLimits, RunManifest
 from .paths import windows_path_length_error
 from .sharing import retry_sharing_violation
+from .trace_file import TRACE_FILE, TRACE_MEDIA_TYPE, TRACE_ROLE, load_trace, trace_document
 
 
 def store_succeeded_run(
@@ -33,6 +36,7 @@ def store_succeeded_run(
     environment: Mapping[str, Any],
     manifest_base: Mapping[str, Any],
     limits: LoadLimits,
+    trace: SearchTrace | None = None,
 ) -> RunManifest:
     """Write a complete run in a sibling staging directory and publish once."""
     return _store_terminal_run(
@@ -41,6 +45,7 @@ def store_succeeded_run(
         environment=environment,
         manifest_base=manifest_base,
         limits=limits,
+        trace=trace,
     )
 
 
@@ -68,6 +73,7 @@ def _store_terminal_run(
     environment: Mapping[str, Any],
     manifest_base: Mapping[str, Any],
     limits: LoadLimits,
+    trace: SearchTrace | None = None,
 ) -> RunManifest:
     destination = destination.absolute()
     parent = destination.parent
@@ -121,6 +127,8 @@ def _store_terminal_run(
         descriptors = [environment_descriptor]
         if arrays is not None:
             descriptors.append(_store_result(staging, arrays, limits))
+        if trace is not None:
+            descriptors.append(_store_trace(staging, trace, limits))
         terminal_value = dict(manifest_base)
         terminal_value["artifacts"] = descriptors
         terminal = build_terminal_manifest(terminal_value, limits=limits)
@@ -172,6 +180,14 @@ def _store_result(staging: Path, arrays: Mapping[str, np.ndarray[Any, Any]], lim
         operation="save result",
     )
     return result_descriptor
+
+
+def _store_trace(staging: Path, trace: SearchTrace, limits: LoadLimits) -> dict[str, Any]:
+    trace_path = staging / TRACE_FILE
+    _write_bytes_atomic(trace_path, stored_json_bytes(trace_document(trace)))
+    _check_stored_size(trace_path, limit=limits.max_artifact_bytes, limit_name="max_artifact_bytes", role=TRACE_ROLE)
+    load_trace(trace_path, limits=limits, operation="save result")
+    return _descriptor(TRACE_ROLE, trace_path, TRACE_MEDIA_TYPE, required_for=["load", "verify", "replay", "analysis"], canonical=True)
 
 
 def _write_running_manifest(staging: Path, manifest_base: Mapping[str, Any]) -> None:

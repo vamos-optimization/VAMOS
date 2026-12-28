@@ -1,0 +1,41 @@
+"""The draws of differential evolution, which its variants share: the donors of each target vector and the crossover mask."""
+
+from __future__ import annotations
+
+import numpy as np
+from numpy.typing import NDArray
+
+IntArray = NDArray[np.int64]
+
+
+def draw_donors(n: int, rng: np.random.Generator, count: int = 3) -> tuple[IntArray, ...]:
+    """``count`` indices for each of ``n > count`` target vectors: mutually different and different from the target.
+
+    Each ordered choice of the other ``n - 1`` indices is equally likely. The ``k``-th index is
+    drawn among the ``n - 1 - k`` indices not yet taken by its row and mapped past the taken ones.
+    """
+    if n <= count:
+        raise ValueError(f"Differential evolution with {count} donors needs at least {count + 1} vectors, got {n}.")
+    taken = np.arange(n, dtype=np.int64).reshape(n, 1)
+    donors: list[IntArray] = []
+    for k in range(count):
+        index = rng.integers(0, n - 1 - k, size=n, dtype=np.int64)
+        for column in np.sort(taken, axis=1).T:
+            index = index + (index >= column)
+        donors.append(index)
+        taken = np.column_stack([taken, index])
+    return tuple(donors)
+
+
+def binomial_mask(n: int, n_var: int, cr: float, rng: np.random.Generator) -> NDArray[np.bool_]:
+    """The components of ``n`` trial vectors that the binomial crossover takes from the mutant.
+
+    Each one with probability ``cr``, and one drawn uniformly per vector always (``j_rand``). ``j_rand`` is drawn first.
+    """
+    j_rand = rng.integers(0, n_var, size=n, dtype=np.int64)
+    mask = rng.random((n, n_var)) < cr
+    mask[np.arange(n), j_rand] = True
+    return mask
+
+
+__all__ = ["binomial_mask", "draw_donors"]

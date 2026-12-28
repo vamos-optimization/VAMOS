@@ -92,7 +92,8 @@ mapping from contender names to contenders (`vamos.experiment.study.contenders`)
 each `{"algorithm", "config"}` or `{"algorithm", "space", "values"}`. `StudySpec`
 checks their structure and orders them by name, the order canonical JSON stores.
 Planning (`contender_planning.py`) checks what depends on the installed VAMOS:
-the algorithm, a name that is another algorithm's, the built-in parameter space
+the algorithm, a name that is another algorithm's (**Development after 1.6.0:**
+of one that can run a problem of the study), the built-in parameter space
 and its values. It turns a space configuration into the algorithm's
 configuration with `config_from_assignment`, completed with the task's
 population (the study's `pop_size`, or the default VAMOS computes for the

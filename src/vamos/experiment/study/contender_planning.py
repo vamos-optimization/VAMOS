@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, NoReturn, cast
 
-from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
+from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, runs_on
 from vamos.experiment.artifacts.models import deep_thaw
 
 from .contenders import Contender, contenders
@@ -46,15 +46,6 @@ def validate_contenders(spec: StudySpec) -> None:
                 contender.algorithm,
                 "Name a built-in algorithm; no study directory was published.",
             )
-        named = contender.name.lower()
-        if named in ENABLED_ALGORITHMS and named != contender.algorithm:
-            _refuse(
-                field,
-                "CONTENDER_NAME_COLLISION",
-                f"a contender name that is not the name of another algorithm than {contender.algorithm!r}",
-                contender.name,
-                "Rename the contender; a name that is another algorithm's would mislabel its rows.",
-            )
         if contender.space is not None:
             from vamos.engine.tuning.grammar import ParameterSpaceError, configuration
 
@@ -69,6 +60,23 @@ def validate_contenders(spec: StudySpec) -> None:
                     str(exc),
                     "Correct the values; no study directory was published.",
                 )
+
+
+def refuse_name_of_another_algorithm(contender: Contender, *, n_obj: int, encoding: str) -> None:
+    """Refuse a contender named after another algorithm that could run this problem, since its rows would be mislabelled.
+
+    The name of an algorithm that cannot run the problem is accepted, so a new algorithm for one objective leaves the
+    studies of several objectives as they were. Development after 1.6.0: VAMOS 1.6.0 refused the names of all algorithms.
+    """
+    named = contender.name.lower()
+    if named in ENABLED_ALGORITHMS and named != contender.algorithm.lower() and runs_on(named, n_obj=n_obj, encoding=encoding):
+        _refuse(
+            f"algorithms.{contender.name}",
+            "CONTENDER_NAME_COLLISION",
+            f"a contender name that is not the name of another algorithm than {contender.algorithm!r}",
+            contender.name,
+            "Rename the contender; a name that is another algorithm's would mislabel its rows.",
+        )
 
 
 def _space(contender: Contender, field: str) -> ParameterSpace:
@@ -128,4 +136,4 @@ def _refuse(field: str, reason: str, expected: object, actual: object, action: s
     )
 
 
-__all__ = ["grammar_configuration", "validate_contenders"]
+__all__ = ["grammar_configuration", "refuse_name_of_another_algorithm", "validate_contenders"]

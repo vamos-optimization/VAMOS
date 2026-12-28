@@ -12,10 +12,11 @@ from vamos.engine.algorithm.catalog import (
     ENABLED_ALGORITHMS,
     INTERNAL_POPULATION_STARTS,
     OTHER_ALGORITHM_SUGGESTION,
+    POPULATION_FREE_ALGORITHMS,
     WEIGHT_VECTOR_POPULATIONS,
     encoding_violation,
     initial_evaluations,
-    minimum_violation,
+    limit_violation,
     quick_population,
 )
 from vamos.engine.algorithm.components.weight_vectors import bind_default_weights, bind_vector_file
@@ -29,7 +30,7 @@ from vamos.experiment.optimize import _build_algorithm_config
 from vamos.experiment.runtime.catalog import resolve_engine_details
 from vamos.foundation.encoding import normalize_encoding
 
-from .contender_planning import grammar_configuration, validate_contenders
+from .contender_planning import grammar_configuration, refuse_name_of_another_algorithm, validate_contenders
 from .contenders import Contender, contenders
 from .documents import plan_document
 from .errors import DuplicateStudyTaskError, InvalidStudySpecError, StudyError, UnresolvedStudyTaskError
@@ -123,10 +124,12 @@ def _resolve_candidate(spec: StudySpec, candidate: _Candidate) -> PlanTask:
         n_var = int(problem.n_var)
         n_obj = int(problem.n_obj)
         encoding = normalize_encoding(getattr(problem, "encoding", "real"))
+        refuse_name_of_another_algorithm(candidate.contender, n_obj=n_obj, encoding=encoding)
         algorithm = _select_algorithm(n_obj, encoding) if candidate.algorithm == "auto" else candidate.algorithm
-        _reject_below_minimum(algorithm, candidate, n_obj=n_obj)
+        _reject_outside_limits(algorithm, candidate, n_obj=n_obj)
         _reject_unsupported_encoding(algorithm, candidate, encoding=encoding, mixed_spec=getattr(problem, "mixed_spec", None))
         population_size = spec.pop_size or _compute_pop_size(n_var, n_obj)
+        population_source = "explicit" if spec.pop_size is not None else "auto"
         budget = spec.max_evaluations or _compute_max_evaluations(n_var, n_obj)
         engine, engine_source = resolve_engine_details(spec.engine, algorithm=algorithm)
         try:
@@ -172,7 +175,7 @@ def _resolve_candidate(spec: StudySpec, candidate: _Candidate) -> PlanTask:
                 seed=candidate.seed,
                 default_sources={
                     "algorithm": "auto" if candidate.algorithm == "auto" else "explicit",
-                    "pop_size": "explicit" if spec.pop_size is not None else "auto",
+                    **({} if algorithm.lower() in POPULATION_FREE_ALGORITHMS else {"pop_size": population_source}),
                     "max_evaluations": "explicit" if spec.max_evaluations is not None else "auto",
                     "engine": engine_source,
                     "algorithm_config": "explicit" if overrides else "auto",
@@ -326,7 +329,8 @@ def _validate_execution_shape(
     n_obj: int,
     candidate: _Candidate,
 ) -> int:
-    population = config.get("pop_size")
+    # An algorithm without a population starts from one solution, whatever the population of the others.
+    population = 1 if algorithm.lower() in POPULATION_FREE_ALGORITHMS else config.get("pop_size")
     if isinstance(population, bool) or not isinstance(population, int) or population < 1:
         raise UnresolvedStudyTaskError(
             operation="resolve study plan",
@@ -336,7 +340,7 @@ def _validate_execution_shape(
             actual=population,
             action="Correct the population configuration; no study directory was published.",
         )
-    _reject_below_minimum(algorithm, candidate, pop_size=population, selection=config.get("selection"))
+    _reject_outside_limits(algorithm, candidate, pop_size=population, selection=config.get("selection"))
     initial = initial_evaluations(
         algorithm,
         population,
@@ -373,10 +377,10 @@ def _validate_execution_shape(
     return population
 
 
-def _reject_below_minimum(
+def _reject_outside_limits(
     algorithm: str, candidate: _Candidate, *, pop_size: int | None = None, n_obj: int | None = None, selection: object = None
 ) -> None:
-    violation = minimum_violation(algorithm, pop_size=pop_size, n_obj=n_obj, selection=selection)
+    violation = limit_violation(algorithm, pop_size=pop_size, n_obj=n_obj, selection=selection)
     if violation is None:
         return
     objective = violation.field == "n_obj"
@@ -384,7 +388,7 @@ def _reject_below_minimum(
         operation="resolve study plan",
         reason="UNSUPPORTED_OBJECTIVE_COUNT" if objective else "INVALID_POPULATION_SIZE",
         field=f"$.matrix[{candidate.index}].{'algorithm' if objective else 'pop_size'}",
-        expected=f"{violation.field} >= {violation.minimum} for {algorithm}",
+        expected=f"{violation.field} {'>=' if violation.bound == 'minimum' else '<='} {violation.limit} for {algorithm}",
         actual=violation.actual,
         action=f"{violation.message} Choose another algorithm or problem; no study directory was published."
         if objective

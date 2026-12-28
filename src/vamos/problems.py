@@ -8,6 +8,10 @@ registered problem by name; `docs/reference/problems.md` lists them.
 **VAMOS 1.6.0:** `reference_front(name, n_obj=None, *, source="vamos")` returns a
 registered problem's reference front as a `ReferenceFront` (its points, the source and the file),
 or None when VAMOS has none; `REFERENCE_FRONT_SOURCES` lists the sources. All three are stable.
+
+**Development after 1.6.0:** `KnownOptimum(value, source, proven=True)` is the optimal or best known objective
+value of a problem with one objective. `TourLengthProblem(coordinates=...)` is the travelling salesman problem with the
+length of the tour as its only objective, for your own cities.
 """
 
 from __future__ import annotations
@@ -18,11 +22,12 @@ from vamos.foundation.problem.ctp import CTPProblem
 from vamos.foundation.problem.dascmop import DASCMOPProblem
 from vamos.foundation.problem.dtlz import DTLZ1Problem, DTLZ2Problem, DTLZ3Problem, DTLZ4Problem, DTLZ7Problem
 from vamos.foundation.problem.lircmop import LIRCMOPProblem
+from vamos.foundation.problem.optimum import KnownOptimum
 from vamos.foundation.problem.real_world.engineering import WeldedBeamDesignProblem
 from vamos.foundation.problem.real_world.feature_selection import FeatureSelectionProblem
 from vamos.foundation.problem.real_world.hyperparam import HyperparameterTuningProblem
 from vamos.foundation.problem.reference_front import REFERENCE_FRONT_SOURCES, ReferenceFront, reference_front
-from vamos.foundation.problem.tsp import TSPProblem
+from vamos.foundation.problem.tsp import TourLengthProblem, TSPProblem
 from vamos.foundation.problem.wfg import (
     WFG1Problem,
     WFG2Problem,
@@ -105,6 +110,8 @@ __all__ = [
     "ZDT6",
     "FeatureSelectionProblem",
     "HyperparameterTuningProblem",
+    "KnownOptimum",
+    "TourLengthProblem",
     "WeldedBeamDesignProblem",
     "REFERENCE_FRONT_SOURCES",
     "ReferenceFront",

@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
+from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, runs_on
 from vamos.experiment.cli import orchestration
 from vamos.experiment.cli.main import _run_standard_cli
 
@@ -36,7 +36,7 @@ def warned(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCa
     return _warned
 
 
-@pytest.mark.parametrize("algorithm", ENABLED_ALGORITHMS)
+@pytest.mark.parametrize("algorithm", [name for name in ENABLED_ALGORITHMS if runs_on(name, n_obj=2, encoding="real")])
 def test_an_archive_that_the_algorithm_does_not_use_warns(algorithm: str, warned: Warnings) -> None:
     chosen = f"--algorithm={algorithm}"
     found = [

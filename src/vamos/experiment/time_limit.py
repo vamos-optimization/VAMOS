@@ -42,7 +42,7 @@ def parse_time_limit(value: object) -> tuple[float, int | None]:
     return float(seconds), None if cap is None else int(cap)
 
 
-class _Forwarder:
+class Forwarder:
     """Pass each call on to the user's callback as the algorithm made it.
 
     A callback may declare only the arguments that the algorithms pass, such as ``on_end(self, final_F)``.
@@ -64,7 +64,7 @@ class _Forwarder:
             self._inner.on_end(*args, **kwargs)
 
 
-class StopRecorder(_Forwarder):
+class StopRecorder(Forwarder):
     """Forward every call to a callback and remember whether its ``should_stop`` ended the run.
 
     The run must be recorded as stopped by the callback: its resolved configuration alone does not repeat it.
@@ -81,7 +81,7 @@ class StopRecorder(_Forwarder):
         return False
 
 
-class TimeLimit(_Forwarder):
+class TimeLimit(Forwarder):
     """A live callback that asks the run to stop once its wall-clock time has passed.
 
     It forwards every call to the user's callback, whose ``should_stop`` is honored first;
@@ -104,4 +104,4 @@ class TimeLimit(_Forwarder):
         return self.reached
 
 
-__all__ = ["UNBOUNDED_EVALUATIONS", "StopRecorder", "TimeLimit", "parse_time_limit"]
+__all__ = ["UNBOUNDED_EVALUATIONS", "Forwarder", "StopRecorder", "TimeLimit", "parse_time_limit"]

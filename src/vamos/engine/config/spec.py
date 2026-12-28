@@ -14,8 +14,10 @@ from vamos.engine.algorithm.config import (
     CCMOConfig,
     CMOEAMSConfig,
     CTAEAConfig,
+    DEConfig,
     GDE3Config,
     IBEAConfig,
+    ILSConfig,
     MOEADConfig,
     NSGAIIConfig,
     NSGAIIIConfig,
@@ -65,6 +67,8 @@ _ALGORITHM_BLOCKS: dict[str, type] = {
     "paes": PAESConfig,
     "gde3": GDE3Config,
     "pesa2": PESA2Config,
+    "de": DEConfig,
+    "ils": ILSConfig,
 }
 
 _OPERATOR_SPEC_KEYS = ("crossover", "mutation", "selection", "repair", "aggregation")

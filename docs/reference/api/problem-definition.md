@@ -32,3 +32,25 @@ raises `InvalidProblemError`, which is also the `KeyError` of VAMOS 1.1.0.
       show_root_heading: true
       show_root_full_path: false
       show_source: false
+
+## Travelling salesman problem of one objective
+
+**Development after 1.6.0:** the length of the closed tour, for the cities of a TSPLIB instance or your own. See [Tours of one objective](../problems.md#tours-of-one-objective).
+
+::: vamos.problems.TourLengthProblem
+    options:
+      heading_level: 3
+      show_root_heading: true
+      show_root_full_path: false
+      show_source: false
+
+## Known optimum
+
+**Development after 1.6.0:** a problem with one objective can give its optimal or best known value, with its source, in `known_optimum`; `result.optimum_gap` is the distance to it. See [Optimize one objective](../../guide/single-objective.md).
+
+::: vamos.problems.KnownOptimum
+    options:
+      heading_level: 3
+      show_root_heading: true
+      show_root_full_path: false
+      show_source: false

@@ -154,6 +154,18 @@ def _build_pesa2(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = Non
     return PESA2(dict(cfg), kernel=kernel)
 
 
+def _build_de(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) -> AlgorithmLike:
+    from .de import DE
+
+    return DE(dict(cfg), kernel=kernel)
+
+
+def _build_ils(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) -> AlgorithmLike:
+    from .ils import ILS
+
+    return ILS(dict(cfg), kernel=kernel)
+
+
 def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("nsgaii", _build_nsgaii)
     registry.register("nsgaiii", _build_nsgaiii)
@@ -172,6 +184,8 @@ def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("paes", _build_paes)
     registry.register("gde3", _build_gde3)
     registry.register("pesa2", _build_pesa2)
+    registry.register("de", _build_de)
+    registry.register("ils", _build_ils)
 
 
 def get_builtin_algorithm_names() -> tuple[str, ...]:
@@ -181,8 +195,10 @@ def get_builtin_algorithm_names() -> tuple[str, ...]:
         "ccmo",
         "cmoeams",
         "ctaea",
+        "de",
         "gde3",
         "ibea",
+        "ils",
         "moead",
         "nsgaii",
         "nsgaiii",

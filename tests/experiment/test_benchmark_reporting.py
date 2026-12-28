@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
+from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, runs_on
 from vamos.experiment.benchmark import runner
 from vamos.experiment.benchmark.report import BenchmarkReport, BenchmarkReportConfig
 from vamos.experiment.benchmark.runner import load_benchmark_result, run_benchmark_suite
@@ -578,7 +578,7 @@ def test_bench_smoke_plans_every_algorithm(tmp_path: Path, monkeypatch: pytest.M
 
     pytest.importorskip("pandas")
     monkeypatch.setattr(runner, "_run_planned_study", stop)
-    algorithms = sorted(ENABLED_ALGORITHMS)
+    algorithms = sorted(name for name in ENABLED_ALGORITHMS if runs_on(name, n_obj=2, encoding="real"))
     with pytest.raises(_PlannedError) as planned:
         _bench(["ZDT_small", "--smoke", "--metrics", "hv", "--algorithms", *algorithms, "--output", str(tmp_path / "out")])
 

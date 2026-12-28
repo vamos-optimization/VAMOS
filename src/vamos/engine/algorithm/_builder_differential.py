@@ -1,4 +1,4 @@
-"""Internal builder for GDE3, the differential-evolution algorithm without crossover or mutation operators."""
+"""Internal builders for GDE3 and DE, the differential-evolution algorithms without crossover or mutation operators."""
 
 from __future__ import annotations
 
@@ -6,11 +6,12 @@ from typing import TYPE_CHECKING, Any, cast
 
 from vamos.engine.algorithm._builder_common import apply_optional_operator_config, finalize_algorithm, resolve_problem_encoding
 from vamos.engine.algorithm.catalog import check_encoding
-from vamos.engine.algorithm.config import AlgorithmConfigProtocol, GDE3Config
+from vamos.engine.algorithm.config import AlgorithmConfigProtocol, DEConfig, GDE3Config
 from vamos.foundation.kernel.backend import KernelBackend
 from vamos.foundation.problem.types import ProblemProtocol
 
 if TYPE_CHECKING:
+    from vamos.engine.algorithm.de import DE
     from vamos.engine.algorithm.gde3 import GDE3
 
 
@@ -41,4 +42,31 @@ def build_gde3_algorithm(
     )
 
 
-__all__ = ["build_gde3_algorithm"]
+def build_de_algorithm(
+    *,
+    kernel: KernelBackend,
+    problem: ProblemProtocol,
+    pop_size: int,
+    de_variation: dict[str, Any] | None,
+) -> tuple[DE, AlgorithmConfigProtocol]:
+    """DE with NP = ``pop_size`` and the defaults of :class:`DEConfig` for what the ``de`` block does not set."""
+    encoding = resolve_problem_encoding(problem)
+    check_encoding("de", encoding)
+    block = de_variation or {}
+    builder = DEConfig.builder()
+    builder.pop_size(pop_size)
+    repair = block.get("repair")
+    apply_optional_operator_config(
+        builder,
+        method_name="repair",
+        operator_cfg=None if repair == "auto" else repair,
+        key="repair",
+        encoding=encoding,
+    )
+    return cast(
+        "tuple[DE, AlgorithmConfigProtocol]",
+        finalize_algorithm(algorithm_name="de", builder=builder, kernel=kernel, block=block),
+    )
+
+
+__all__ = ["build_de_algorithm", "build_gde3_algorithm"]

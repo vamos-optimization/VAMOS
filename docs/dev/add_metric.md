@@ -19,6 +19,7 @@ Use a quality indicator for a numerical property of an objective front. Executio
 - **Reference point:** `hypervolume()`, `hypervolume_contributions()`, `HVIndicator`, `HVContributionsIndicator`, `HVApproxIndicator` and `WHVRectIndicator` require an explicit reference point. VAMOS 1.1.0 used `max(front) + 1` of the measured front, so adding a dominated point changed the hypervolume.
 - **Points outside the reference box:** every path ignores them, as MooCore does. `hypervolume()` no longer raises for them, and its `allow_ref_expand` argument is ignored with a `FutureWarning`.
 - **Contributions:** they follow MooCore's `ignore_dominated` semantics in every environment. A dominated, duplicated or outside point contributes 0. Without MooCore, the fallback for three or more objectives used to keep dominated points in, and could return small negative values.
+- **One objective:** **Development after 1.6.0:** VAMOS computes the hypervolume, its contributions, the epsilon indicators and `hv_approx` (then exact) itself, in `one_objective.py`. MooCore is still required for the indicator classes, but its results for one objective depend on its version: NaN, wrong values or no return up to 0.3.1, and an error for the contributions in 0.3.2.
 - **`pareto_filter`:** it rejects rows with NaN and inputs that are not two-dimensional.
 - **Study and benchmark indicators:** they accept every alias of `get_indicator`. The hypervolume family receives the problem's reference point, and the other indicators receive its reference front.
 
@@ -29,7 +30,7 @@ Definitions to keep in mind when comparing with other tools:
 - **Exact fallback cost:** without MooCore, the exact hypervolume for four or more objectives grows exponentially with the number of objectives. SMS-EMOA and IBEA with the hypervolume indicator need the `[compute]` extra in practice from M = 4.
 - **Approximate hypervolume:** **VAMOS 1.5.0:** `HVIndicator` and `HVApproxIndicator` (`hv_approx`) are exported by the experimental `vamos.ux.api` and documented in [Analysis and Visualization](../topics/analysis.md); **VAMOS 1.6.0:** the stable `vamos.indicators` exports them too, the same objects. `hv_approx` passes `samples`, `seed` and `method` (one of `HV_APPROX_METHODS`; `None` is MooCore's default) to `moocore.hv_approx` and records them in `details`; an unknown method raises `ValueError`.
 
-Do not persist a second metric file beside a canonical run. Bounded scalar metrics that belong to a run go in the manifest outcome; study tables are derived exports.
+Do not persist a second metric file beside a canonical run; `trace.json`, the search trace of the [run artifact contract](run_artifact_contract.md#search-trace), is not one. Bounded scalar metrics that belong to a run go in the manifest outcome; study tables are derived exports.
 
 ## Required tests
 

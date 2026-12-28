@@ -17,13 +17,7 @@ def _write(root: Path, relative: str, content: str) -> None:
 
 
 def _canonical(target: str, *, body: str = "") -> str:
-    return (
-        "<!doctype html><html><head>\n"
-        f'<link rel="canonical" href="{target}">\n'
-        "</head><body>\n"
-        f"{body}"
-        "</body></html>\n"
-    )
+    return f'<!doctype html><html><head>\n<link rel="canonical" href="{target}">\n</head><body>\n{body}</body></html>\n'
 
 
 def _redirect(target: str, *, body: str = "") -> str:
@@ -83,11 +77,7 @@ def test_svg_foreign_object_cannot_hide_meta_refresh(tmp_path: Path) -> None:
     root = tmp_path / "svg-refresh"
     _build_clean(root)
     deep = f"{BASE_URL}algorithms/nsgaii/"
-    body = (
-        "<svg><foreignObject>"
-        '<meta http-equiv="refresh" content="0; url=https://evil.invalid/">'
-        "</foreignObject></svg>"
-    )
+    body = '<svg><foreignObject><meta http-equiv="refresh" content="0; url=https://evil.invalid/"></foreignObject></svg>'
     _write(root, "algorithms/nsgaii/index.html", _canonical(deep, body=body))
 
     completed = _run(root)
@@ -99,11 +89,7 @@ def test_template_refresh_remains_inert(tmp_path: Path) -> None:
     root = tmp_path / "template-refresh"
     _build_clean(root)
     deep = f"{BASE_URL}algorithms/nsgaii/"
-    body = (
-        "<template>"
-        '<meta http-equiv="refresh" content="0; url=https://evil.invalid/">'
-        "</template>"
-    )
+    body = '<template><meta http-equiv="refresh" content="0; url=https://evil.invalid/"></template>'
     _write(root, "algorithms/nsgaii/index.html", _canonical(deep, body=body))
 
     completed = _run(root)

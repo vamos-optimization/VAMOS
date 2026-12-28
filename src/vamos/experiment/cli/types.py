@@ -27,3 +27,5 @@ class SpecDefaults:
     paes_defaults: SpecBlock
     gde3_defaults: SpecBlock
     pesa2_defaults: SpecBlock
+    de_defaults: SpecBlock
+    ils_defaults: SpecBlock

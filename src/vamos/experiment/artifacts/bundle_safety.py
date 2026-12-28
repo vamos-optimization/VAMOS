@@ -29,12 +29,15 @@ ALLOWED_ARRAY_NAMES = (
     "external_archive/X",
     "external_archive/G",
     "external_archive/CV",
+    "incumbent/F",
+    "incumbent/X",
+    "incumbent/G",
     "reference_directions",
 )
 _ALLOWED_DTYPE_KINDS = ("b", "i", "u", "f")
 _COLUMN_DIMENSIONS = (
-    ("n_obj", ("F", "population/F", "archive/F", "external_archive/F", "reference_directions")),
-    ("n_var", ("X", "population/X", "archive/X", "external_archive/X")),
+    ("n_obj", ("F", "population/F", "archive/F", "external_archive/F", "incumbent/F", "reference_directions")),
+    ("n_var", ("X", "population/X", "archive/X", "external_archive/X", "incumbent/X")),
 )
 
 
@@ -94,7 +97,7 @@ def validate_contract_map(
     path: Path,
     operation: str,
 ) -> None:
-    for prefix in ("", "population/", "archive/", "external_archive/"):
+    for prefix in ("", "population/", "archive/", "external_archive/", "incumbent/"):
         f_name = f"{prefix}F"
         if f_name not in contracts:
             continue
@@ -110,6 +113,9 @@ def validate_contract_map(
                     rows,
                     contracts[name][0][0],
                 )
+    incumbent_rows = [shape[0] for name, (shape, _) in contracts.items() if name.startswith("incumbent/")]
+    if incumbent_rows and (incumbent_rows != [1] * len(incumbent_rows) or not {"incumbent/F", "incumbent/X"} <= set(contracts)):
+        raise_malformed(descriptor, path, operation, "does not hold the incumbent as one solution", "one row in F and X", incumbent_rows)
     top_rows = contracts.get("F", ((0,), np.dtype("float64")))[0][0]
     for name in ("X", "G", "CV"):
         if name in contracts and contracts[name][0][0] != top_rows:

@@ -207,5 +207,7 @@ def finalize_args(
     args.paes_variation = defaults.get("paes", {})
     args.gde3_variation = defaults.get("gde3", {})
     args.pesa2_variation = defaults.get("pesa2", {})
+    args.de_variation = defaults.get("de", {})
+    args.ils_variation = defaults.get("ils", {})
 
     return args
