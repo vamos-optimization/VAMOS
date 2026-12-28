@@ -332,9 +332,14 @@ def integer_polynomial_mutation(
     lower: NDArray[np.generic],
     upper: NDArray[np.generic],
     rng: np.random.Generator,
+    min_step: int = 0,
 ) -> None:
     """
     Integer polynomial mutation aligned with jMetalPy (round + clamp).
+
+    A mutated variable that would move by less than ``min_step`` moves by ``min_step`` in the direction of its
+    mutation or, from a bound, in the other one, and at most to the bound. With 0, rounding leaves many of them
+    as they were: seven of ten between 0 and 10 with ``eta`` 20. Development after 1.6.0: ``min_step`` is new.
     """
     if X.size == 0:
         return
@@ -373,9 +378,16 @@ def integer_polynomial_mutation(
             val = 2.0 * (1.0 - rnd) + 2.0 * (rnd - 0.5) * (xy ** (float(eta) + 1.0))
             deltaq = 1.0 - val**mut_pow
 
+        old = y
         y += deltaq * (yu - yl)
         y = min(max(y, yl), yu)
-        X[i, j] = int(round(y))
+        moved = int(round(y))
+        if abs(moved - old) < min_step:
+            step = -min_step if rnd <= 0.5 else min_step
+            if (old <= yl and step < 0) or (old >= yu and step > 0):
+                step = -step
+            moved = int(min(max(old + step, yl), yu))
+        X[i, j] = moved
 
 
 # === Adapters ===
@@ -424,16 +436,17 @@ class RandomResetMutation:
 
 
 class IntegerPolynomialMutation:
-    def __init__(self, prob: float = 0.1, eta: float = 20.0, **kwargs: Any) -> None:
+    def __init__(self, prob: float = 0.1, eta: float = 20.0, min_step: int = 0, **kwargs: Any) -> None:
         self.prob = float(prob)
         self.eta = float(eta)
+        self.min_step = int(min_step)
 
     def __call__(self, X: NDArray[np.generic], rng: np.random.Generator, **kwargs: Any) -> None:
         lower = kwargs.get("lower")
         upper = kwargs.get("upper")
         if lower is None or upper is None:
             raise ValueError("IntegerPolynomialMutation requires 'lower' and 'upper' bounds in kwargs.")
-        integer_polynomial_mutation(X, self.prob, self.eta, lower, upper, rng)
+        integer_polynomial_mutation(X, self.prob, self.eta, lower, upper, rng, self.min_step)
 
 
 class CreepMutation:

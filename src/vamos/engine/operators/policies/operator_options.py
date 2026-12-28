@@ -39,7 +39,7 @@ _MIXED_LAYOUT = (
 # The options of the discrete and mixed operators besides ``prob``, which all of them take.
 _DISCRETE_OPTIONS: dict[Callable[..., Any], tuple[str, ...]] = {
     integer_sbx_crossover: ("eta",),
-    integer_polynomial_mutation: ("eta",),
+    integer_polynomial_mutation: ("eta", "min_step"),
     creep_mutation: ("step",),
     gaussian_integer_mutation: ("sigma",),
     mixed_crossover: (
@@ -99,6 +99,8 @@ def check_discrete_options(kind: str, method: str, operator: Callable[..., Any],
         field = f"{method} {kind} {key}"
         if key in _COUNTS:
             check_positive_int(field, value)
+        elif key == "min_step":
+            check_positive_int(field, value, or_zero=True)
         elif key in _DOMAINS:
             check_finite(field, value, **_DOMAINS[key])
         elif key == "real_mutation_sigma" and value is not None:  # one for all the variables, or one per variable

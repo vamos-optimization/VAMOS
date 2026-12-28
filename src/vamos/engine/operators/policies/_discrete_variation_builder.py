@@ -233,9 +233,10 @@ def _build_integer_operators(
 
     elif mut_fn is integer_polynomial_mutation:
         mut_eta = float(mut_params.get("eta", 20.0))
+        min_step = int(mut_params.get("min_step", 0))
 
         def mutation(X_child: NDArray[np.generic], _rng: np.random.Generator = rng) -> NDArray[np.generic]:
-            integer_polynomial_mutation(X_child, mut_prob, mut_eta, xl, xu, _rng)
+            integer_polynomial_mutation(X_child, mut_prob, mut_eta, xl, xu, _rng, min_step)
             return X_child
 
     elif mut_fn is gaussian_integer_mutation:

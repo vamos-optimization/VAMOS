@@ -107,6 +107,7 @@ OPERATOR_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
         "operators.crossover.config.eta": (ABSENT, 20.0),
         "operators.mutation.component_id": ("vamos.operator:reset@1", "vamos.operator:polynomial@1"),
         "operators.mutation.config.eta": (ABSENT, 20.0),
+        "operators.mutation.config.min_step": (ABSENT, 1),
     },
     # The command line writes out the probability of the order crossover, which optimize leaves to its default, also 0.9.
     "kroa100": {"operators.crossover.config.prob": (0.9, ABSENT)},

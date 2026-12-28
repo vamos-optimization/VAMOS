@@ -528,7 +528,7 @@ therefore run two different searches:
 | Problem | Command line | `optimize` |
 | --- | --- | --- |
 | Binary | HUX (0.9), bit-flip (`1/n`) | uniform crossover (0.9), bit-flip (`1/n`) |
-| Integer | uniform crossover (0.9), `reset` (`1/n`) | SBX (0.9, eta 20), polynomial (`1/n`, eta 20) |
+| Integer | uniform crossover (0.9), `reset` (`1/n`) | SBX (0.9, eta 20), polynomial (`1/n`, eta 20, `min_step` 1) |
 | Permutation, NSGA-II only | OX (0.9), swap (0.1) | OX (0.9), swap (`2/n`) |
 
 PAES and PESA-II run the operators of `optimize` on both paths, and real and mixed
@@ -537,18 +537,24 @@ the other, name them with their parameters: under `defaults.<algorithm>` of a
 config file, such as `crossover: {method: uniform, prob: 0.9}`, or in Python with
 `.crossover("hux", prob=0.9)`.
 
-With integers of few values, prefer the mutation of the command line. The
-polynomial mutation that `optimize` uses rounds its step to an integer, and with
-eta 20 the step is nearly always below one half. A variable chosen for mutation
+**Development after 1.6.0: the default polynomial mutation of integers moves by at
+least 1.** It rounds its step to an integer, and with eta 20 the step is nearly
+always below one half when the variable has few values. In VAMOS 1.6.0 and
+earlier, and today without the option `min_step`, a variable chosen for mutation
 changes in this share of the cases:
 
 | Values of the variable | 0 to 1 | 0 to 2 | 0 to 4 | 0 to 10 | 0 to 20 | 0 to 100 |
 | --- | --- | --- | --- | --- | --- | --- |
 | Polynomial, eta 20 | never | 0.2 % | 5 % | 30 % | 55 % | 88 % |
 
-A value that the population loses then hardly ever comes back. `reset`, which
-draws another value, and `creep`, which moves by a small step, suit such ranges:
-`.crossover("uniform", prob=0.9)` with `.mutation("reset", prob="1/n")`.
+A value that the population loses then hardly ever comes back. With `min_step=1`,
+which the default configurations of every algorithm set, a variable that rounding
+would leave as it was moves by 1 in the direction of its mutation or, from a
+bound, in the other one. So every chosen variable changes, and the larger steps
+stay as they were. A configuration that names the mutation itself takes the
+option only when it is given, `.mutation("polynomial", prob="1/n", eta=20.0, min_step=1)`,
+so the configurations written for VAMOS 1.x keep their results. `min_step` is an
+integer of at least 0; the mixed operator and the tuning spaces do not have it.
 
 When the two must agree, set these options explicitly on both and compare the
 resolved configuration that each run records. Both paths are stable, so their
@@ -965,6 +971,7 @@ as another value or took steps without a meaning:
 | `levy_flight`'s `beta` | (0, 2] | `beta=5` |
 | `power_law`'s `index`, `real_mutation_eta` and `int_mutation_eta` | finite, above 0 | `index=inf` mutated nothing |
 | `creep`'s `step` and `int_mutation_step` | an integer of at least 1 | `step=0` mutated nothing |
+| the integer polynomial mutation's `min_step`, new | an integer of at least 0 | |
 
 A setting of a mixed segment is checked even when the segment runs another
 operator. Numbers written as text, such as `alpha="0.5"`, are rejected too.

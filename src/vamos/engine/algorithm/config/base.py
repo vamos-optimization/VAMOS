@@ -486,7 +486,7 @@ def _default_operators_for_encoding(
     if enc == "binary":
         return ("uniform", {"prob": 0.9}), ("bitflip", {"prob": mut_prob})
     if enc == "integer":
-        return ("sbx", {"prob": 0.9, "eta": 20.0}), ("polynomial", {"prob": mut_prob, "eta": 20.0})
+        return ("sbx", {"prob": 0.9, "eta": 20.0}), ("polynomial", {"prob": mut_prob, "eta": 20.0, "min_step": 1})
     if enc == "mixed":
         return ("mixed", {"prob": 0.9}), ("mixed", {"prob": mut_prob})
     # real (default)

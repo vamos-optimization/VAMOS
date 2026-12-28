@@ -210,7 +210,7 @@ class NSGAIIConfig(_SerializableConfig):
         if normalized == "binary":
             return builder.crossover("uniform", prob=0.9).mutation("bitflip", prob=mut_prob).build()
         if normalized == "integer":
-            return builder.crossover("sbx", prob=0.9, eta=20.0).mutation("pm", prob=mut_prob, eta=20.0).build()
+            return builder.crossover("sbx", prob=0.9, eta=20.0).mutation("pm", prob=mut_prob, eta=20.0, min_step=1).build()
         if normalized == "mixed":
             return builder.crossover("mixed", prob=0.9).mutation("mixed", prob=mut_prob).build()
 

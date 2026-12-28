@@ -100,8 +100,9 @@ class GAConfig(_SerializableConfig):
         """A GA of ``pop_size`` solutions, 100 when ``None``, with binary tournaments and the usual operators of the encoding.
 
         Real and integer variables take SBX (probability 0.9, distribution index 20) and polynomial mutation (probability
-        ``1/n``, index 20); binary ones, uniform crossover (0.9) and bit-flip mutation (``1/n``); permutations, order
-        crossover and swap mutation (0.1); mixed variables, the operator of each type. ``1/n`` is 0.1 without ``n_var``.
+        ``1/n``, index 20, and a step of at least 1 for integers); binary ones, uniform crossover (0.9) and bit-flip
+        mutation (``1/n``); permutations, order crossover and swap mutation (0.1); mixed variables, the operator of each
+        type. ``1/n`` is 0.1 without ``n_var``.
         """
         mut_prob = 1.0 / n_var if n_var else 0.1
         real = (("sbx", {"prob": 0.9, "eta": 20.0}), ("pm", {"prob": mut_prob, "eta": 20.0}))
