@@ -88,8 +88,7 @@ class _Control:
     def _watch_cancellation(self) -> None:
         while not self._finished.wait(0.25):
             if pending_cancellation(self.participant.root, self.execution_id) is not None:
-                # Cancel the task in progress now rather than after its optimization. An algorithm that handles
-                # SIGINT itself returns early instead, and the request discards that partial result.
+                # Cancel the task in progress now rather than after its optimization; NSGA-II ends its generation first.
                 if not self._finished.is_set():
                     _thread.interrupt_main()
                 return

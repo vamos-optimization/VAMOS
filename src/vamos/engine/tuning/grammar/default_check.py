@@ -17,6 +17,7 @@ from vamos.engine.algorithm.config.defaults import build_default_algorithm_confi
 from vamos.engine.algorithm.config.types import AlgorithmConfigProtocol
 from vamos.engine.algorithm.registry import resolve_builtin_algorithm
 from vamos.foundation.eval.backends import resolve_eval_strategy
+from vamos.foundation.interruption import raise_if_interrupted
 from vamos.foundation.kernel.registry import resolve_kernel
 from vamos.foundation.problem.types import ProblemProtocol
 
@@ -69,9 +70,11 @@ def _run(algorithm: str, config: AlgorithmConfigProtocol, problem: ProblemProtoc
     instance = resolve_builtin_algorithm(algorithm)(config.to_dict(), resolve_kernel("numpy"))
     backend = resolve_eval_strategy("serial")
     try:
-        return instance.run(problem=problem, termination=("max_evaluations", int(budget)), seed=int(seed), eval_strategy=backend)
+        result = instance.run(problem=problem, termination=("max_evaluations", int(budget)), seed=int(seed), eval_strategy=backend)
     finally:
         backend.close()
+    raise_if_interrupted(result)
+    return result
 
 
 def _differences(expected: Mapping[str, Any], actual: Mapping[str, Any]) -> dict[str, tuple[Any, Any]]:

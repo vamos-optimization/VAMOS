@@ -13,6 +13,7 @@ from vamos.experiment.benchmark.metric_names import RUN_MEASURES, resolve_metric
 from vamos.experiment.benchmark.suites import BenchmarkExperiment, BenchmarkSuite
 from vamos.experiment.study.errors import StudyOutputCollisionError
 from vamos.experiment.study_analysis import SummarySource, derive_summary_rows
+from vamos.foundation.interruption import interruption
 from vamos.study_artifacts import Study, StudyReport, StudySpec, StudySummary, create_study, load_study, plan_study
 
 CONFIG_OVERRIDE_KEYS = ("population_size", "offspring_population_size", "max_evaluations", "seeds", "engine", "eval_strategy")
@@ -190,6 +191,11 @@ def _run_planned_study(planned: _PlannedStudy) -> BenchmarkStudy:
     if (planned.plan_id, planned.task_ids) != (created.plan_id, tuple(item.task_id for item in created.plan.tasks)):
         raise AssertionError("benchmark planning and creation identities differ")
     completed = created.run()
+    if completed.status == "cancelled":
+        raise interruption(
+            f"The benchmark was cancelled in {planned.destination.name}; it wrote no summary or report. "
+            f"The studies that finished before are in {planned.destination.parent}; --only-report reports them."
+        )
     return BenchmarkStudy(planned.experiment_index, completed, completed.inspect(), completed.summarize())
 
 

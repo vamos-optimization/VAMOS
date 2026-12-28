@@ -211,6 +211,30 @@ mostly in MOEA/D; the population was not affected. The checkpoint also
 keeps the state of the random generator of `ref_dirs` pruning. A checkpoint of an
 earlier version still resumes; its `ref_dirs` pruning starts again from its seed.
 
+**Development after 1.6.0:** Ctrl+C stops NSGA-II at the end of its current
+generation, and `optimize` then raises `KeyboardInterrupt`, as it does with the
+other algorithms, so a loop over seeds or problems stops too. NSGA-II's
+exception has the partial result, which can be saved or continued:
+
+```python
+import vamos
+
+try:
+    result = vamos.optimize("zdt1", algorithm="nsgaii", max_evaluations=500_000, seed=1)
+except KeyboardInterrupt as stop:
+    partial = getattr(stop, "result", None)  # None for the other algorithms
+    if partial is None:
+        raise
+    vamos.save_result(partial, "runs/zdt1-partial")  # its manifest says outcome.interrupted
+```
+
+A second Ctrl+C stops at once, without a partial result, and so does the first
+one when worker processes evaluate the solutions, because it ends them too. A
+program that installs its own SIGINT handler, or ignores the signal, keeps it
+during the run. VAMOS 1.6.0 and earlier returned the partial result as if the run had finished,
+with `result.data["interrupted"]` as the only sign, and a second Ctrl+C did
+nothing.
+
 **VAMOS 1.2.0:** the resumed run's `max_evaluations` is its total
 budget, the checkpoint's evaluations included: resuming a 1000-evaluation
 checkpoint with `max_evaluations=2000` adds 1000 evaluations. A budget below
