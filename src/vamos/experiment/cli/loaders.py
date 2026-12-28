@@ -47,6 +47,7 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
     pso_defaults: SpecBlock = {}
     ga_defaults: SpecBlock = {}
     cro_defaults: SpecBlock = {}
+    crosl_defaults: SpecBlock = {}
     if config_path:
         raw = load_experiment_spec(config_path)
         if raw is None:
