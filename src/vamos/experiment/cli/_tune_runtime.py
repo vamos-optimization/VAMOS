@@ -26,6 +26,7 @@ from vamos.engine.tuning.racing.eval_types import EvalFn
 from vamos.engine.tuning.racing.warm_start import WarmStartEvaluator
 from vamos.experiment.types import CheckpointPayload
 from vamos.experiment.unified import optimize
+from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.problem.registry import make_problem_selection
 
 from . import _tune_scoring
@@ -72,7 +73,14 @@ def _preflight_constraint_support(args: Any) -> None:
         problem_kwargs: dict[str, Any] = {"n_var": int(args.n_var)}
         if hasattr(args, "n_obj"):
             problem_kwargs["n_obj"] = int(args.n_obj)
-        problem = make_problem_selection(str(problem_name), **problem_kwargs).instantiate()
+        try:
+            problem = make_problem_selection(str(problem_name), **problem_kwargs).instantiate()
+        except ValueError as exc:
+            sizes = " ".join(f"--{name.replace('_', '-')} {value}" for name, value in problem_kwargs.items())
+            raise ConfigurationError(
+                f"Problem '{problem_name}' does not accept {sizes}: {exc}",
+                suggestion="Set the sizes of this problem; vamos tune does not take the problem's own when they are not given.",
+            ) from exc
         n_constraints = int(getattr(problem, "n_constraints", 0) or 0)
         _tune_scoring._ensure_constrained_tuning_supported(str(args.algorithm), n_constraints)
 

@@ -8,6 +8,7 @@ import argparse
 import logging
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 
 def _positive_int(text: str) -> int:
@@ -62,6 +63,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error(f"--engines: {exc}")
     if args.problem not in available_problem_names():
         parser.error(f"--problem: unknown problem '{args.problem}'.")
+    if args.output and (Path(args.output).is_dir() or not Path(args.output).parent.is_dir()):
+        # Before measuring: the times would be lost.
+        parser.error(f"--output: cannot write '{args.output}'; it is a folder, or its folder does not exist.")
 
     try:
         report = run_profile(

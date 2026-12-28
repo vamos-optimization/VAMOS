@@ -9,6 +9,7 @@ from typing import Any
 
 from vamos.engine.tuning import AlgorithmConfigSpace, Instance, TrialResult, TuningTask, available_model_based_backends
 from vamos.engine.tuning.racing.eval_types import EvalFn
+from vamos.foundation.exceptions import ConfigurationError
 
 from ._tune_args import build_parser as _build_parser_impl
 from ._tune_args import parse_args as _parse_args_impl
@@ -178,9 +179,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if requested_backend in MODEL_BACKENDS and not bool(availability.get(requested_backend, False)):
         fallback = str(args.backend_fallback)
         if fallback == "error":
-            raise RuntimeError(
-                f"Requested backend '{requested_backend}' is not available. "
-                f"Install optional dependencies or use --backend-fallback racing/random."
+            raise ConfigurationError(
+                f"Requested backend '{requested_backend}' is not available.",
+                suggestion="Install its optional dependencies, or use --backend-fallback racing or random.",
             )
         effective_backend = fallback
         logger.warning(

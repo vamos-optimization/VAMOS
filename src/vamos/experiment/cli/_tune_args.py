@@ -243,6 +243,10 @@ def parse_args(
         parser.error("--pop-size must be > 0.")
     if args.n_seeds <= 0:
         parser.error("--n-seeds must be > 0.")
+    if args.seed < 0 or args.split_seed < 0:
+        parser.error("--seed and --split-seed must be >= 0.")
+    if args.n_jobs < 1 and args.n_jobs != -1:
+        parser.error("--n-jobs must be >= 1, or -1 for the CPU cores minus 1.")
     if args.validation_topk <= 0:
         parser.error("--validation-topk must be > 0.")
     if args.finisher_topk <= 0:

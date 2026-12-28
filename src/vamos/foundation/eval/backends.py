@@ -39,6 +39,8 @@ class SerialEvalBackend(EvaluationBackend):
 
 # Default worker count: process start-up and pickling dominate with more workers than this.
 _DEFAULT_MAX_WORKERS = 8
+# The limit of concurrent.futures.ProcessPoolExecutor on Windows.
+_WINDOWS_MAX_WORKERS = 61
 
 
 def _positive_int(value: object, name: str) -> int:
@@ -72,6 +74,11 @@ class MultiprocessingEvalBackend(EvaluationBackend):
             self.n_workers = max(1, min(os.cpu_count() or 1, _DEFAULT_MAX_WORKERS))
         else:
             self.n_workers = _positive_int(n_workers, "n_workers")
+            if os.name == "nt" and self.n_workers > _WINDOWS_MAX_WORKERS:
+                raise ConfigurationError(
+                    f"MultiprocessingEvalBackend n_workers must be at most {_WINDOWS_MAX_WORKERS} on Windows, got {n_workers}.",
+                    suggestion="Python cannot wait for more processes there. Use fewer workers.",
+                )
         self.chunk_size = chunk_size
         if timeout is not None and (isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not timeout > 0):
             raise ConfigurationError(

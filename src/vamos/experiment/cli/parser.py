@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Mapping, Sequence
+from typing import Any, cast
 
 from vamos.engine.config.spec import ProblemOverrides, allowed_override_keys, validate_experiment_spec
 from vamos.foundation.core.experiment_config import ExperimentConfig
@@ -100,6 +101,47 @@ def _check_config_choices(parser: SpecArgumentParser, args: argparse.Namespace, 
                 _check_choice(parser, action, overrides[action.dest], f"problems.{problem}.{action.dest}")
 
 
+def _config_value(parser: argparse.ArgumentParser, action: argparse.Action, value: object, where: str) -> object:
+    """``value``, from the config, as the option of ``action`` takes it; the parser's error when it cannot."""
+    if value is None:
+        return None
+    if action.type in (int, float):
+        kind = "an integer" if action.type is int else "a number"
+        try:
+            number = action.type(cast(Any, value))
+        except (TypeError, ValueError, OverflowError):
+            parser.error(f"{where}: must be {kind}, got {value!r}.")
+        if isinstance(value, bool) or (isinstance(value, float) and number != value):
+            parser.error(f"{where}: must be {kind}, got {value!r}.")
+        return number
+    if action.dest == "problem":
+        single = isinstance(value, str)
+    else:
+        # An option with choices rejects the value next, with an error that lists them.
+        single = action.choices is not None or action.nargs is not None or not isinstance(value, (list, dict))
+    if not single:
+        parser.error(f"{where}: must be a single text value, got {value!r}.")
+    return value
+
+
+def _apply_config_types(parser: SpecArgumentParser, args: argparse.Namespace, problem_overrides: ProblemOverrides) -> None:
+    """Take each config value with the type of its option, or reject it, as the command line does.
+
+    argparse converts the text of an option, and the text that ``defaults`` gives. A list, a mapping, a Boolean or
+    a fraction, and every value of a problem block, would otherwise reach the run as the file has them.
+    """
+    spec_keys = parser_spec_keys(parser)
+    for action in parser._actions:
+        if action.dest not in spec_keys:
+            continue
+        flag = action.option_strings[0]
+        if flag in parser.config_keys:
+            setattr(args, action.dest, _config_value(parser, action, getattr(args, action.dest), f"argument {flag}"))
+        for problem, overrides in problem_overrides.items():
+            if overrides is not None and action.dest in overrides:
+                overrides[action.dest] = _config_value(parser, action, overrides[action.dest], f"problems.{problem}.{action.dest}")
+
+
 def _given_options(parser: argparse.ArgumentParser, argv: Sequence[str]) -> frozenset[str]:
     """Destinations of the options present in ``argv``, also when they repeat their default."""
     # argparse leaves a destination that the namespace already has, so only the options present replace the mark.
@@ -141,6 +183,7 @@ def parse_args(default_config: ExperimentConfig, argv: Sequence[str] | None = No
     args.validate_config = bool(getattr(pre_args, "validate_config", False))
     if pre_args.config:
         parser.config_keys = _config_keys(parser, args, spec_defaults.experiment_defaults)
+        _apply_config_types(parser, args, spec_defaults.problem_overrides)
         _check_config_choices(parser, args, spec_defaults.problem_overrides)
     return finalize_args(
         parser,
