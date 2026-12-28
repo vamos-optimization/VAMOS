@@ -9,6 +9,7 @@ from typing import Any
 
 from vamos.engine.tuning import AlgorithmConfigSpace, Instance, TrialResult, TuningTask, available_model_based_backends
 from vamos.engine.tuning.racing.eval_types import EvalFn
+from vamos.foundation.core.io_utils import folder_inside
 from vamos.foundation.exceptions import ConfigurationError
 
 from ._tune_args import build_parser as _build_parser_impl
@@ -106,7 +107,7 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 def _resolve_output_dir(base: Path, run_name: str, *, problems: Sequence[str], algorithm: str, backend: str, seed: int) -> Path:
     ts = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     suffix = run_name.strip() or f"{_problems_label(problems)}_{algorithm}_{backend}_seed{seed}_{ts}"
-    out = base.expanduser().resolve() / suffix
+    out = folder_inside(base.expanduser().resolve(), suffix, what="--name")
     out.mkdir(parents=True, exist_ok=True)
     return out
 

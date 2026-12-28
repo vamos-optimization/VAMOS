@@ -293,3 +293,41 @@ def test_too_many_workers_for_windows_are_refused_before_the_run(
     assert MultiprocessingEvalBackend(n_workers=61).n_workers == 61
     with pytest.raises(ConfigurationError, match="at most 61 on Windows, got 64"):
         MultiprocessingEvalBackend(n_workers=64)
+
+
+@pytest.mark.parametrize("name", ["../b", "..", "a/../../b"])
+def test_an_ablation_variant_cannot_write_outside_the_output_root(
+    name: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    config = {**ABLATION, "output_root": "out", "variants": [{"name": "a"}, {"name": name}]}
+    (tmp_path / "ablation.json").write_text(json.dumps(config), encoding="utf-8")
+
+    error = _error("ablation --config ablation.json", monkeypatch, capsys)
+
+    assert f"Ablation variant name {name!r} leads to " in error
+    assert "outside the output folder" in error
+    # Neither the variants before it nor the folder.
+    assert [path.name for path in tmp_path.iterdir()] == ["ablation.json"]
+
+
+def test_a_variant_that_does_not_name_a_folder_can_have_any_name(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    variants = [{"name": "../b"}, {"name": "../c", "config_overrides": {"output_root": "elsewhere"}}]
+    config = {**ABLATION, "default_max_evals": 20, "output_root": "out", "variants": variants}
+    (tmp_path / "ablation.json").write_text(json.dumps(config), encoding="utf-8")
+
+    monkeypatch.setattr(sys, "argv", ["vamos", "ablation", "--config", "ablation.json", "--flat-output"])
+    main()
+
+    assert (tmp_path / "out" / "study-0000").is_dir()
+    assert (tmp_path / "elsewhere" / "study-0001").is_dir()
+
+
+@pytest.mark.parametrize("name", ["../b", "..", "a/../../b"])
+def test_a_tune_name_cannot_write_outside_the_output_folder(
+    name: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    error = _error(f"{TUNE} --output-dir out --name {name}", monkeypatch, capsys)
+
+    assert f"--name {name!r} leads to " in error
+    assert "outside the output folder" in error
+    assert list(tmp_path.iterdir()) == []
