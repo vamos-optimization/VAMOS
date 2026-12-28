@@ -22,13 +22,6 @@ parameters:
           mutation_probability_factor: {type: real, default: 1.0, range: [0.25, 3.0], role: operator_rate}
       per_segment:
         conditional_parameters:
-          perm_mutation:
-            type: categorical
-            default: swap
-            role: operator
-            global_sub_parameters:
-              perm_mutation_prob: {type: real, default: 0.1, range: [0.01, 0.5], role: operator_rate}
-            values: [swap, insert, scramble, inversion, displacement, two_opt]
           real_mutation:
             type: categorical
             default: gaussian

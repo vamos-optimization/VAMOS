@@ -958,6 +958,13 @@ tournament. An assignment saved from an earlier space still builds:
 `repair="round"` as before, while SMPSO and SPEA2 ignore the dropped
 parameters, as they always did.
 
+**Development after 1.6.0:** the `smpso_mixed` space drops `perm_mutation` and
+`perm_mutation_prob`. SMPSO does not run mixed problems with a permutation
+segment, because its particles move by adding a velocity, so these parameters
+could not change a run. With the same seed, a campaign on this space samples
+other configurations than in VAMOS 1.6.0. An assignment saved from the earlier
+space still builds the same configuration.
+
 ### Populations that depend on the number of objectives
 
 The parameter spaces do not know the problem, but two algorithms need its
