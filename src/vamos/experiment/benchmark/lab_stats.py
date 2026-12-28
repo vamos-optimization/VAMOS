@@ -46,6 +46,19 @@ def write_summary_tables(summary: Any, output_dir: Path) -> dict[str, Path]:
     return created
 
 
+def _comparison_mark(row: Any, column: Any, *, higher: bool, alpha: float) -> str:
+    """``+`` when the row's runs are significantly better than the column's, ``o`` when worse, and ``-`` otherwise.
+
+    The U statistic of the test gives the direction, as in the LaTeX tables. The medians can tie, or
+    point the other way, when the test is significant.
+    """
+    u_row, p_value = rank_sum_test(row, column)
+    u_equal = len(row) * len(column) / 2
+    if p_value <= alpha and u_row != u_equal:
+        return "+" if (u_row > u_equal) == higher else "o"
+    return "-"
+
+
 def write_wilcoxon_tables(summary: Any, output_dir: Path, *, alpha: float = 0.05) -> dict[str, Path]:
     pd = import_pandas()
     output_dir = ensure_dir(output_dir)
@@ -77,16 +90,7 @@ def write_wilcoxon_tables(summary: Any, output_dir: Path, *, alpha: float = 0.05
                         if data1.empty or data2.empty:
                             line.append("")
                             continue
-                        median1 = data1.median()
-                        median2 = data2.median()
-                        _, p = rank_sum_test(data1, data2)
-                        if p <= alpha:
-                            if not higher_is_better(indicator):
-                                line.append("+" if median1 <= median2 else "o")
-                            else:
-                                line.append("+" if median1 >= median2 else "o")
-                        else:
-                            line.append("-")
+                        line.append(_comparison_mark(data1, data2, higher=higher_is_better(indicator), alpha=alpha))
                     wilcoxon_rows.append("".join(line))
             if len(wilcoxon_rows) < len(algorithms):
                 wilcoxon_rows = [""] * (len(algorithms) - len(wilcoxon_rows) - 1) + wilcoxon_rows

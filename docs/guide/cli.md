@@ -685,6 +685,12 @@ algorithm: `+` means the row algorithm is significantly better, `o`
 significantly worse, and `-` no significant difference. There, unlike in the
 LaTeX tables, `-` does not mean worse.
 
+**Development after 1.6.0:** the direction comes from the statistic of the test,
+as in the LaTeX tables. VAMOS 1.6.0 and earlier compared the medians, which can
+tie or point the other way when the test is significant. A tie, for example when
+both algorithms end more than half of their runs without feasible solutions, was
+always written as `+`.
+
 Tuning quick notes (`vamos tune`)
 ---------------------------------
 
