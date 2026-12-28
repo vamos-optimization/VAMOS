@@ -82,11 +82,44 @@ place and takes the other items from the other parent, starting for both after
 the segment. With the segment 4567 of 123456789 and the other parent 937826514,
 the child is 382456719. VAMOS 1.6.0 and earlier read the other parent from its
 first position, which gave 821456793 with the same segment, and the segment never
-reached the last position. The order around a closed tour was the same, but
-the items of the other parent lost their positions, so problems in which the
-position matters, such as assignments and schedules, were searched worse. Every
-run with this crossover follows a different trajectory now, and no option
-brings the former one back.
+reached the last position. The items of the other parent lost their positions, so
+problems in which the position matters, such as assignments and schedules, were
+searched worse. Every run with this crossover follows a different trajectory now,
+and no option brings the former one back.
+
+**Development after 1.6.0:** closed tours change too. In both rules the items
+outside the segment follow each other around the tour as in the other parent, but
+the former rule put the segment at another point of the tour. The child of two
+equal parents is now that parent; with the former rule its segment usually moved,
+which acted as a second mutation. With the default operators and 20 000
+evaluations on `kroa100`, nine of the twelve algorithms that cross over permutations find
+better fronts than in VAMOS 1.6.0, RVEA shows no clear change, and MOEA/D and PESA-II
+find worse ones. These two cross over solutions that are close to each other, and
+now lose the variety that the moved segment gave them. If you use MOEA/D or PESA-II on tours, choose
+the `inversion` mutation instead of the default, `swap`:
+
+| Median hypervolume, 21 runs | 1.6.0, `swap` | Now, `swap` | Now, `inversion` |
+| --- | --- | --- | --- |
+| MOEA/D, `kroa100` | 0.725 | 0.592 | 0.751 |
+| MOEA/D, `kroc100` | 0.517 | 0.322 | 0.603 |
+| PESA-II, `kroa100` | 0.786 | 0.487 | 0.749 |
+| PESA-II, `kroc100` | 0.718 | 0.195 | 0.623 |
+
+The population is 100 and the mutation probability 0.1, the default. The hypervolume
+of each problem is normalized with the range of all its fronts. In a configuration file, the
+mutation is `mutation: {method: inversion, prob: 0.1}` in the `moead` or `pesa2`
+block of `defaults`. In Python, replace the mutation of the default configuration:
+
+```python
+from dataclasses import replace
+
+from vamos import optimize
+from vamos.algorithms import MOEADConfig
+
+config = MOEADConfig.default(pop_size=100, n_var=100, n_obj=2, encoding="permutation")
+config = replace(config, mutation=("inversion", {"prob": 0.1}))
+result = optimize("kroa100", algorithm="moead", algorithm_config=config, max_evaluations=20_000, seed=1)
+```
 
 **VAMOS 1.2.0:** the default real-coded crossover of every algorithm that uses SBX is SBX with probability 0.9, as in Deb et al. (2002), jMetal and pymoo, in `XConfig.default()`, in the CLI and in `build_algorithm`. Each algorithm keeps its distribution index: 20, 30 for NSGA-III and RVEA, and 15 for AGE-MOEA. VAMOS 1.1.0 used probability 1.0 in NSGA-II, NSGA-III, SMS-EMOA, SPEA2, IBEA and RVEA, so their default runs follow a different trajectory now; `.crossover("sbx", prob=1.0, eta=...)` reproduces the earlier setting. MOEA/D (differential evolution by default) and SMPSO are unchanged.
 
