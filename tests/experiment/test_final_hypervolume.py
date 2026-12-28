@@ -90,9 +90,28 @@ def test_a_table_never_mixes_exact_and_approximate_values(monkeypatch, caplog, t
 
 
 @needs_moocore
+@pytest.mark.parametrize("algorithm", ["nsgaii", "spea2", "moead"])
+def test_the_hypervolume_counts_the_feasible_front_of_a_population(monkeypatch, caplog, tmp_path, algorithm):
+    """The runs return their population, whose infeasible rows would inflate the value and its reference point."""
+    from vamos.foundation.core.hv_stop import compute_hv_reference
+    from vamos.foundation.quality_indicators.hypervolume import hypervolume
+
+    argv = ["vamos", "--problem", "srinivas", "--algorithm", algorithm, "--engine", "numpy", "--seed", "1", "--population-size", "20"]
+    monkeypatch.setattr("sys.argv", [*argv, "--max-evaluations", "40", "--output-root", str(tmp_path / "results")])
+    caplog.set_level("INFO")
+    cli_main.main()
+
+    (path,) = (tmp_path / "results").glob("*/*/*/seed_1")
+    result = load_result(path)
+    assert result.feasibility()["n_feasible"] < len(result.F) == 20
+    front = result.front()
+    printed = re.search(r"Hypervolume \(reference \[[^\]]*\]\): ([0-9.]+)", caplog.text)
+    assert printed and float(printed.group(1)) == pytest.approx(hypervolume(front, compute_hv_reference([front])), rel=1e-6)
+
+
 def test_one_costly_front_makes_every_value_approximate(exact_calls):
     rng = np.random.default_rng(3)
-    results = [{"F": rng.random((n_points, 12))} for n_points in (5, 60, 5)]
+    results = [{"front": rng.random((n_points, 12))} for n_points in (5, 60, 5)]
 
     assert attach_hypervolume(results, np.full(12, 1.1)) == "approximate"
     assert [res["hv_source"] for res in results] == ["hv_approx"] * 3

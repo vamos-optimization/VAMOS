@@ -44,7 +44,8 @@ def plot_pareto_front(
 ) -> str | None:
     plot_entries = []
     for res in results:
-        F = res.get("F")
+        # A run of the command line brings its front, without the infeasible rows of its population.
+        F = res.get("front", res.get("F"))
         if F is None or F.size == 0:
             continue
         algo = res.get("algorithm", "unknown").upper()

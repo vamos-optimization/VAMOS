@@ -8,12 +8,14 @@ so a command must not wait for it.
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
 
+from vamos.experiment.optimization_result.ranking import selection_candidates
 from vamos.foundation.quality_indicators.hypervolume import exact_hypervolume_library, hypervolume
+from vamos.foundation.quality_indicators.pareto import pareto_filter
 
 APPROXIMATION_SAMPLES = 100_000
 _MOOCORE_MAX_OBJECTIVES = 31
@@ -44,13 +46,22 @@ def exact_is_quick(n_points: int, n_obj: int, *, compiled: bool) -> bool:
     return not keys or n_points <= limits[max(keys)]
 
 
+def result_front(payload: Mapping[str, Any]) -> np.ndarray[Any, Any]:
+    """The non-dominated rows of the ``F`` of a run, feasible ones first, as :meth:`OptimizationResult.front` gives them.
+
+    A run returns its population, whose dominated and infeasible rows belong in no hypervolume, spread or plot.
+    """
+    F = np.asarray(payload["F"], dtype=float)
+    return np.asarray(pareto_filter(F[selection_candidates(F, payload.get("G"), feasible_only=True)]), dtype=float)
+
+
 def attach_hypervolume(results: Sequence[dict[str, Any]], reference: np.ndarray[Any, Any]) -> str:
     """Set ``hv`` and ``hv_source`` in each result, all of them with the same method.
 
     Parameters
     ----------
     results : sequence of dict
-        The runs of one problem, with their front under ``F``. ``_kernel_backend`` is removed from each.
+        The runs of one problem, with their ``front`` (:func:`result_front`). ``_kernel_backend`` is removed from each.
     reference : numpy.ndarray
         The reference point of every value.
 
@@ -60,22 +71,22 @@ def attach_hypervolume(results: Sequence[dict[str, Any]], reference: np.ndarray[
         ``"exact"``; ``"approximate"``, MooCore's approximation, when an exact value would be costly; or
         ``"none"`` when neither can be computed. The reason for the last two is logged by ``log_method``.
     """
-    fronts = [np.asarray(res["F"], dtype=float) for res in results if res.get("F") is not None]
+    fronts = [np.asarray(res["front"], dtype=float) for res in results if res.get("front") is not None]
     method = _method(fronts, exact_hypervolume_library())
     for res in results:
         backend = res.pop("_kernel_backend", None)
         res["hv"], res["hv_source"] = None, "none"
-        if res.get("F") is None or method == "none":
+        if res.get("front") is None or method == "none":
             continue
         if method == "approximate":
             from vamos.foundation.quality_indicators.moocore_indicators import HVApproxIndicator
 
-            res["hv"] = HVApproxIndicator(reference_point=reference).compute(res["F"], samples=APPROXIMATION_SAMPLES).value
+            res["hv"] = HVApproxIndicator(reference_point=reference).compute(res["front"], samples=APPROXIMATION_SAMPLES).value
             res["hv_source"] = "hv_approx"
         elif backend and backend.supports_quality_indicator("hypervolume"):
-            res["hv"], res["hv_source"] = backend.hypervolume(res["F"], reference), backend.__class__.__name__
+            res["hv"], res["hv_source"] = backend.hypervolume(res["front"], reference), backend.__class__.__name__
         else:
-            res["hv"], res["hv_source"] = hypervolume(res["F"], reference), "global"
+            res["hv"], res["hv_source"] = hypervolume(res["front"], reference), "global"
     return method
 
 
@@ -91,7 +102,7 @@ def log_method(method: str, results: Sequence[dict[str, Any]]) -> None:
     """Say why the hypervolume of a command's runs is approximate or missing; nothing when it is exact."""
     if method == "exact":
         return
-    n_points, n_obj = max(np.shape(res["F"]) for res in results if res.get("F") is not None)
+    n_points, n_obj = max(np.shape(res["front"]) for res in results if res.get("front") is not None)
     if method == "approximate":
         _logger().info(
             "The exact hypervolume of %d points with %d objectives could take minutes or hours. This is the approximation of "
@@ -112,4 +123,4 @@ def log_method(method: str, results: Sequence[dict[str, Any]]) -> None:
         )
 
 
-__all__ = ["APPROXIMATION_SAMPLES", "attach_hypervolume", "exact_is_quick", "log_method"]
+__all__ = ["APPROXIMATION_SAMPLES", "attach_hypervolume", "exact_is_quick", "log_method", "result_front"]
