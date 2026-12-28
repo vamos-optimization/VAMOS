@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from vamos.engine.tuning import EvalContext, Instance
+from vamos.exceptions import ConfigurationError
 from vamos.experiment.cli import tune as tune_cli
 
 
@@ -145,7 +146,7 @@ def test_backend_fallback_error_mode_raises(monkeypatch):
 
     monkeypatch.setattr(tune_cli, "available_model_based_backends", fake_available)
 
-    with pytest.raises(RuntimeError, match="not available"):
+    with pytest.raises(ConfigurationError, match="Requested backend 'optuna' is not available."):
         tune_cli.main(
             [
                 "--instances",

@@ -145,12 +145,13 @@ def finalize_args(
     if args.seed is not None and args.seed < 0:
         parser.error("--seed must be a non-negative integer.")
     _validate_problem_dimensions(parser, args)
-    if args.population_size <= 0:
+    # A null in the config: these three have no "unset" value.
+    if args.population_size is None or args.population_size <= 0:
         parser.error("--population-size must be a positive integer.")
     # A size that nobody sets stays unset: each problem then takes its own population.
     if args.offspring_population_size is not None and args.offspring_population_size <= 0:
         parser.error("--offspring-population-size must be positive.")
-    if args.selection_pressure <= 0:
+    if args.selection_pressure is None or args.selection_pressure <= 0:
         parser.error("--selection-pressure must be a positive integer.")
     if args.external_archive_size is not None and args.external_archive_size <= 0:
         parser.error("--external-archive-size must be a positive integer.")
@@ -161,7 +162,7 @@ def finalize_args(
         )
     else:
         args.external_archive = None
-    if args.max_evaluations <= 0:
+    if args.max_evaluations is None or args.max_evaluations <= 0:
         parser.error("--max-evaluations must be a positive integer.")
     _validate_budget_covers_initial_population(parser, args)
     if args.n_workers is not None and args.n_workers <= 0:

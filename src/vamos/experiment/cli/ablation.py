@@ -11,6 +11,7 @@ from vamos.engine.tuning.ablation import AblationVariant, build_ablation_plan
 from vamos.experiment._execution_support import VariationConfigs
 from vamos.experiment.ablation import run_ablation_plan, write_ablation_csv
 from vamos.foundation.core.experiment_config import ExperimentConfig
+from vamos.foundation.exceptions import ConfigurationError
 
 from .ablation_parse import as_mapping, as_sequence, normalize_variants, parse_budget_overrides
 from .ablation_schema import validate_ablation_spec
@@ -93,10 +94,14 @@ def run_ablation(argv: Sequence[str] | None = None) -> None:
     parser = _build_parser()
     args = parser.parse_args(argv)
 
-    raw = load_experiment_spec(args.config)
-    if not isinstance(raw, Mapping):
-        raise TypeError("Ablation config must be a mapping (YAML/JSON object).")
-    validate_ablation_spec(raw)
+    try:
+        raw = load_experiment_spec(args.config)
+        if not isinstance(raw, Mapping):
+            raise TypeError("Ablation config must be a mapping (YAML/JSON object).")
+        validate_ablation_spec(raw)
+    except Exception as exc:
+        # As `vamos --config`: whatever is wrong with the file is an error of the command's input.
+        raise ConfigurationError(str(exc)) from exc
 
     algorithm = str(raw.get("algorithm", "nsgaii")).lower()
     engine = raw.get("engine")

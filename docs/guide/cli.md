@@ -449,6 +449,13 @@ the command line makes: an unknown `algorithm` printed `No runs were executed`
 and exited with code 0, an unknown `engine` or pruning policy stopped the run
 with a traceback, `experiment` in a problem block was ignored, and `--validate-config` accepted most of them.
 
+**Development after 1.6.0:** the numbers of a config file are checked in the same
+way, in `defaults` and in `problems.<name>`. An option that takes an integer
+accepts any whole number, such as `200`, `200.0` or `"200"`. A list, a mapping,
+`true` or `40.5` stops the command, and `--validate-config`, with exit code 2 and
+an error that names the key. In VAMOS 1.6.0 and earlier `--validate-config`
+accepted some of them, such as `seed: 3.0`, and the run stopped with a traceback.
+
 **VAMOS 1.2.0:** an operator that names the algorithm's default
 operator keeps the default parameters it does not set. With NSGA-II,
 `crossover: {method: sbx, eta: 5}` is SBX with probability 0.9 and eta 5, and
@@ -590,6 +597,15 @@ traceback. `vamos zoo info` with an unknown problem exits with code 1, `vamos zo
 list` names the encoding of real-valued problems `real` for all of them (some
 said `continuous`), and `vamos zoo run` no longer prints `HV: None`: it
 computes no hypervolume, which needs a reference point.
+
+**Development after 1.6.0:** a value that a command cannot use, or a file or folder
+that it cannot read or write, ends any command with a message and exit code 2. Add
+`--traceback` to see where the error was raised. In VAMOS 1.6.0 and earlier many of
+these errors were a traceback with exit code 1, for example `--n-var 1` with ZDT1,
+an `--output-root` that is a file, a mistake in the config of `vamos ablation`, or
+an unknown engine in `vamos zoo run`. `vamos profile` checks the folder of
+`--output` before it measures, and `vamos tune` checks `--seed` and `--n-jobs`
+before it writes anything.
 
 **VAMOS 1.2.0:** `vamos profile` runs each engine once untimed, to
 pay one-time costs such as Numba compilation, then `--repeats` timed runs
