@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 from collections import Counter
 from pathlib import Path
 
@@ -604,3 +605,27 @@ def test_resumed_optuna_study_stops_at_max_trials(tmp_path):
 
     # Running the same command again resumes the study within its budget instead of adding 5 trials.
     assert counts == [(5, 5), (5, 5), (5, 5)]
+
+
+@pytest.mark.parametrize(("sampler", "package"), [("cmaes", "cmaes"), ("CMA-ES", "cmaes"), ("gp", "torch")])
+def test_a_sampler_without_its_package_stops_before_the_first_evaluation(sampler, package, monkeypatch):
+    pytest.importorskip("optuna")
+    find_spec = importlib.util.find_spec
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name, *args: None if name == package else find_spec(name, *args))
+    evaluations = []
+
+    def evaluate(config, ctx):
+        evaluations.append(config)
+        return _eval_fn(config, ctx)
+
+    tuner = ModelBasedTuner(task=_make_task(), optuna_sampler=sampler, max_trials=5, seed=3)
+    with pytest.raises(RuntimeError, match=f"'{sampler}' requires the package `{package}`.*pip install {package}"):
+        tuner.run(evaluate, verbose=False)
+    assert not evaluations
+
+
+@pytest.mark.parametrize("sampler", ["tpe", "random", "nsgaii", "nsgaiii", "qmc"])
+def test_the_other_samplers_run_with_the_tuning_extra(sampler):
+    pytest.importorskip("optuna")
+    _, history = ModelBasedTuner(task=_make_task(), optuna_sampler=sampler, max_trials=5, seed=3).run(_eval_fn, verbose=False)
+    assert len(history) == 5

@@ -11,6 +11,7 @@ from vamos.experiment.optimization_result import OptimizationResult
 from vamos.experiment.optimization_result.search import Incumbent, build_incumbent
 
 from .bundle import load_result_bundle
+from .component_support import recorded_early_stop
 from .errors import (
     ArtifactIntegrityError,
     ArtifactMissingError,
@@ -23,7 +24,7 @@ from .errors import (
 from .jsonio import load_json_file, sha256_file
 from .manifest import parse_run_manifest
 from .models import ArtifactDescriptor, LoadLimits, RunManifest, StoredRun, VerifyMode, deep_freeze
-from .paths import confined_artifact_path
+from .paths import confined_artifact_path, windows_hidden_path
 from .trace_file import TRACE_ROLE, load_trace
 
 _KNOWN_ARTIFACT_ROLES = (
@@ -100,17 +101,18 @@ def verify_artifact(
         must_exist=True,
     )
     if not artifact_path.is_file():
+        actual, action = windows_hidden_path(artifact_path) or ("missing", "Restore the exact referenced file from the original run.")
         raise ArtifactMissingError(
             operation=operation,
             artifact_role=descriptor.role,
             path=descriptor.path,
             reason="is missing or is not a regular file",
             expected={"sha256": descriptor.sha256, "bytes": descriptor.bytes},
-            actual="missing",
+            actual=actual,
             expected_sha256=descriptor.sha256,
             expected_bytes=descriptor.bytes,
             state="missing",
-            action="Restore the exact referenced file from the original run.",
+            action=action,
         )
     try:
         observed_bytes = artifact_path.stat().st_size
@@ -345,6 +347,9 @@ def _result_meta(manifest: RunManifest) -> dict[str, Any]:
     metrics = outcome.get("metrics") if isinstance(outcome, Mapping) else None
     if isinstance(metrics, Mapping) and isinstance(metrics.get("known_optimum"), Mapping):
         meta["known_optimum"] = dict(metrics["known_optimum"])
+    early_stop = recorded_early_stop(manifest)
+    if early_stop is not None:
+        meta["early_stop"] = early_stop
     return meta
 
 
@@ -392,13 +397,14 @@ def _resolve_run_root(path: str | Path) -> Path:
     try:
         root = candidate.resolve(strict=True)
     except OSError as exc:
+        actual, action = windows_hidden_path(candidate) or (type(exc).__name__, "Select the complete run directory.")
         raise UnsupportedArtifactLayoutError(
             operation="load run",
             path=candidate,
             reason="does not exist or cannot be resolved",
             expected="existing v1 run directory containing manifest.json",
-            actual=type(exc).__name__,
-            action="Select the complete run directory.",
+            actual=actual,
+            action=action,
         ) from exc
     if not root.is_dir():
         raise UnsupportedArtifactLayoutError(
@@ -413,6 +419,16 @@ def _resolve_run_root(path: str | Path) -> Path:
 
 
 def _raise_unsupported_layout(root: Path) -> None:
+    if hidden := windows_hidden_path(root / "manifest.json"):
+        actual, action = hidden
+        raise UnsupportedArtifactLayoutError(
+            operation="load run",
+            path=root,
+            reason="has a manifest.json that cannot be opened",
+            expected="readable canonical manifest.json",
+            actual=actual,
+            action=action,
+        )
     raise UnsupportedArtifactLayoutError(
         operation="load run",
         path=root,

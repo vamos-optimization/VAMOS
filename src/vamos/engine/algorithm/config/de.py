@@ -6,6 +6,7 @@ import math
 from dataclasses import dataclass
 from typing import Any, Literal, Self, get_args
 
+from vamos.foundation.checks import did_you_mean
 from vamos.foundation.exceptions import ConfigurationError
 
 from .base import (
@@ -23,7 +24,6 @@ from .base import (
     _validate_operators,
 )
 from .types import RepairConfigValue
-from .validation import did_you_mean
 
 DEStrategy = Literal["rand/1/bin", "best/1/bin", "current-to-best/1/bin"]
 

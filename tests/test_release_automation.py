@@ -329,11 +329,16 @@ def test_installation_guide_lists_the_tested_python_versions() -> None:
     guide = (ROOT / "docs" / "guide" / "installation.md").read_text(encoding="utf-8")
     matrix = _workflow_jobs("ci.yml")["tests-full"]["strategy"]["matrix"]
     excluded = {(entry["os"], entry["python-version"]) for entry in matrix["exclude"]}
+    tested = {
+        row: [version for version in matrix["python-version"] if (system, version) not in excluded]
+        for system, row in (("ubuntu-latest", "Linux"), ("windows-latest", "Windows"))
+    }
+    # The merge queue does not test macOS; its own workflow does, once a week.
+    tested["macOS"] = _workflow_jobs("macos-tests.yml")["tests-macos"]["strategy"]["matrix"]["python-version"]
 
-    for system, row in (("ubuntu-latest", "Linux"), ("windows-latest", "Windows"), ("macos-latest", "macOS")):
+    for row, versions in tested.items():
         listed = re.search(rf"^\| {row} \| ([^|]+) \|", guide, flags=re.M)
-        tested = [version for version in matrix["python-version"] if (system, version) not in excluded]
-        assert listed is not None and listed[1].strip() == ", ".join(tested), row
+        assert listed is not None and listed[1].strip() == ", ".join(versions), row
 
 
 def test_release_wheel_matrix_covers_the_declared_python_range() -> None:
@@ -424,7 +429,7 @@ def test_notebook_execution_dependencies_include_a_pinned_kernel() -> None:
 
 @pytest.mark.parametrize(
     ("package", "minimum"),
-    [("pytest", "9.1.1"), ("nbconvert", "7.17.1"), ("panel", "1.9.4"), ("bokeh", "3.9.2"), ("pymdown-extensions", "12.1")],
+    [("pytest", "9.1.1"), ("nbconvert", "7.17.1"), ("panel", "1.9.6"), ("bokeh", "3.9.2"), ("pymdown-extensions", "12.1")],
 )
 def test_ci_constraints_use_reviewed_security_fixed_tooling(package: str, minimum: str) -> None:
     constraints = (ROOT / "constraints" / "ci.txt").read_text(encoding="utf-8")
@@ -436,6 +441,16 @@ def test_ci_constraints_use_reviewed_security_fixed_tooling(package: str, minimu
         specifiers = list(requirement.specifier)
         assert len(specifiers) == 1 and specifiers[0].operator == "=="
         assert Version(specifiers[0].version) >= Version(minimum)
+
+
+@pytest.mark.parametrize("extra", ["studio", "all"])
+def test_studio_does_not_accept_panel_versions_with_published_faults(extra: str) -> None:
+    """Panel fixed them in 1.9.6, 1.10.2 and 1.11.2, and an upgrade of VAMOS keeps any Panel that it accepts."""
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    (panel,) = [item for item in map(Requirement, project["optional-dependencies"][extra]) if item.name == "panel"]
+    faulty, fixed = ["1.9.4", "1.9.5", "1.10.0", "1.10.1", "1.11.0", "1.11.1"], ["1.9.6", "1.10.2", "1.11.2", "1.12.0"]
+
+    assert list(panel.specifier.filter(faulty + fixed)) == fixed
 
 
 def test_version_documents_and_license_policy(tmp_path: Path) -> None:

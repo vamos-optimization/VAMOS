@@ -17,11 +17,11 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from vamos.engine.algorithm.components.state import record_archive_rows
 from vamos.engine.operators.policies.moead import OneOffspringRealVariation, one_offspring_real_variation
 from vamos.foundation.constraints.utils import compute_violation
 
 from .neighborhood_kernels import dummy_buffers, get_update_neighborhood_numba
-from .state import archive_baseline, update_moead_archive
 from .subproblems import new_subproblem_order
 
 if TYPE_CHECKING:
@@ -293,12 +293,9 @@ class SteadyStateStep:
         st.pending_active_indices = None
         st.pending_parent_pairs = None
         st.pending_use_neighbors = None
-        baseline = archive_baseline(st)
-        replaced = self._replace(*args, self._slots, self._params, True)
-        if replaced < 0:
-            replaced = self._replace_with_numpy_ideal(st, args)
-        # The compiled replacement writes only the rows that it replaces.
-        update_moead_archive(st, baseline, changed=replaced > 0)
+        if self._replace(*args, self._slots, self._params, True) < 0:
+            self._replace_with_numpy_ideal(st, args)
+        record_archive_rows(st, args[6], eval_result.F, eval_result.G if st.constraint_mode != "none" else None)
         hv_tracker = st.hv_tracker
         return hv_tracker is not None and hv_tracker.enabled and hv_tracker.reached(st.hv_points())
 

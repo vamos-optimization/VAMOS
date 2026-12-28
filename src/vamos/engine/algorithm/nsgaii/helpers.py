@@ -27,13 +27,18 @@ def build_mating_pool(
     kernel: Any,
     ranks: NumericArray,
     crowding: FloatArray,
-    pressure: int,
+    pressure: float,
     rng: np.random.Generator,
     parent_count: int,
     group_size: int = 2,
     selection_method: str = "tournament",
     candidate_indices: IndexArray | None = None,
 ) -> IndexArray:
+    """Select ``parent_count`` parents, in groups of ``group_size``, from ranks (lower is better) and crowding (higher is better).
+
+    ``pressure`` is the option of ``selection_method``: the size of ``"tournament"``, the temperature of ``"boltzmann"`` or
+    the ``sp`` of ``"ranking"``. ``"random"`` and ``"sus"`` do not use it.
+    """
     if parent_count <= 0:
         raise ValueError("parent_count must be positive.")
     if parent_count % group_size != 0:
@@ -67,7 +72,7 @@ def build_mating_pool(
         if selection_method == "boltzmann":
             from vamos.engine.algorithm.components.selection import BoltzmannSelection
 
-            parent_local = BoltzmannSelection(temperature=max(float(pressure), 0.1), rng=rng)(
+            parent_local = BoltzmannSelection(temperature=float(pressure), rng=rng)(
                 local_items,
                 parent_count,
                 fitness=fitness,
@@ -75,8 +80,7 @@ def build_mating_pool(
         elif selection_method == "ranking":
             from vamos.engine.algorithm.components.selection import RankingSelection
 
-            sp = min(max(float(pressure) / 5.0, 1.0), 2.0)  # map pressure [2..10] -> sp [1..2]
-            parent_local = RankingSelection(sp=sp, rng=rng)(
+            parent_local = RankingSelection(sp=float(pressure), rng=rng)(
                 local_items,
                 parent_count,
                 fitness=fitness,
@@ -96,7 +100,7 @@ def build_mating_pool(
             parent_indices = kernel.tournament_selection(
                 ranks,
                 crowding,
-                pressure,
+                int(pressure),
                 rng,
                 n_parents=parent_count,
             )
@@ -104,7 +108,7 @@ def build_mating_pool(
             parent_local = kernel.tournament_selection(
                 ranks[cand],
                 crowding[cand],
-                pressure,
+                int(pressure),
                 rng,
                 n_parents=parent_count,
             )

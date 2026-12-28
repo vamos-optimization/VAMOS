@@ -112,6 +112,7 @@ class StorageObserver(Observer):
                     "arguments_source": "requested_spec",
                 },
                 "seed": self._ctx.config.seed,
+                "early_stop": final_stats.get("termination"),
             },
         )
         save_result(result, self.output_dir)

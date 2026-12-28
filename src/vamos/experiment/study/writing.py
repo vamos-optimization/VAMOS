@@ -5,20 +5,14 @@ from __future__ import annotations
 import logging
 import os
 import re
-import time
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any
+
+from vamos.experiment.artifacts.sharing import retry_sharing_violation
 
 from .serialization import stored_document_bytes
-
-# Windows refuses to replace a file that another process holds open without delete
-# sharing, which Python's open() never grants; readers hold a document for one read.
-_RETRY_SHARING_VIOLATIONS = os.name == "nt"
-_SHARING_ATTEMPTS = 20
-
-_T = TypeVar("_T")
 
 
 def write_document_atomic(path: Path, document: Mapping[str, Any]) -> bytes:
@@ -52,7 +46,7 @@ def _replace(source: Path, target: Path) -> None:
     A reader in another process (``load_study``, ``inspect``, Studio) can hold ``target``
     open for one read; the wait outlasts that read.
     """
-    _retry_sharing_violation(lambda: os.replace(source, target))
+    retry_sharing_violation(lambda: os.replace(source, target))
 
 
 def read_bytes_shared(path: Path) -> bytes:
@@ -61,24 +55,7 @@ def read_bytes_shared(path: Path) -> bytes:
     While the owning process replaces a document, Windows can refuse to open it for a
     moment; the wait outlasts that replace.
     """
-    return _retry_sharing_violation(path.read_bytes)
-
-
-def _retry_sharing_violation(operation: Callable[[], _T]) -> _T:
-    """Run ``operation``, retrying a ``PermissionError`` on Windows for about 1.5 s.
-
-    Elsewhere, and after the last attempt, the ``PermissionError`` propagates.
-    """
-    delay = 0.005
-    for attempt in range(1, _SHARING_ATTEMPTS + 1):
-        try:
-            return operation()
-        except PermissionError:
-            if not _RETRY_SHARING_VIOLATIONS or attempt == _SHARING_ATTEMPTS:
-                raise
-            time.sleep(delay)
-            delay = min(2.0 * delay, 0.1)
-    raise AssertionError("unreachable: the last attempt returns or raises")
+    return retry_sharing_violation(path.read_bytes)
 
 
 def is_writer_temporary(name: str) -> bool:

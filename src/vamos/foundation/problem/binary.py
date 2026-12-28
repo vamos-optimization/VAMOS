@@ -5,6 +5,7 @@ from typing import Any
 import numpy as np
 
 from vamos.foundation.problem._output import objective_output
+from vamos.foundation.problem._rounding import weighted_row_sums
 from vamos.foundation.problem.base import Problem
 
 
@@ -37,8 +38,8 @@ class BinaryFeatureSelectionProblem(Problem):
 
     def evaluate(self, X: np.ndarray[Any, Any], out: dict[str, np.ndarray[Any, Any]]) -> None:
         bits = _as_bits(X, self.n_var)
-        gain = bits @ self.utility
-        complexity = bits @ self.cost
+        gain = weighted_row_sums(bits, self.utility)
+        complexity = weighted_row_sums(bits, self.cost)
         F = objective_output(out, len(X), self.n_obj)
         F[:, 0] = -gain
         F[:, 1] = complexity
@@ -74,8 +75,8 @@ class BinaryKnapsackProblem(Problem):
 
     def evaluate(self, X: np.ndarray[Any, Any], out: dict[str, np.ndarray[Any, Any]]) -> None:
         bits = _as_bits(X, self.n_var)
-        total_weight = bits @ self.weights
-        total_value = bits @ self.values
+        total_weight = weighted_row_sums(bits, self.weights)
+        total_value = weighted_row_sums(bits, self.values)
         F = objective_output(out, len(X), self.n_obj)
         F[:, 0] = np.abs(total_weight - self.capacity)
         F[:, 1] = -total_value
@@ -115,7 +116,7 @@ class BinaryQUBOProblem(Problem):
     def evaluate(self, X: np.ndarray[Any, Any], out: dict[str, np.ndarray[Any, Any]]) -> None:
         bits = _as_bits(X, self.n_var)
         quad = np.einsum("bi,ij,bj->b", bits, self.Q, bits)
-        linear = bits @ self.bias
+        linear = weighted_row_sums(bits, self.bias)
         F = objective_output(out, len(X), self.n_obj)
         F[:, 0] = quad + linear
         F[:, 1] = -bits.sum(axis=1)

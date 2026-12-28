@@ -12,6 +12,8 @@ from collections.abc import Sequence
 from importlib.machinery import PathFinder
 from pathlib import Path
 
+from vamos.experiment.auto import _compute_pop_size
+
 # ---------------------------------------------------------------------------
 # Templates
 # ---------------------------------------------------------------------------
@@ -368,10 +370,13 @@ def run_create_problem(argv: Sequence[str] | None = None) -> None:
     else:
         bounds = [(0.0, 1.0)] * n_var
 
+    smallest_budget = _compute_pop_size(n_var, n_obj)  # The population of the generated script.
     if args.budget is not None:
         budget = args.budget
+        if budget < smallest_budget:
+            parser.error(f"--budget must be at least {smallest_budget}, the population that optimize uses for this problem; got {budget}.")
     elif interactive:
-        budget = _prompt_int("Evaluation budget (more = better results, slower)", 5000, min_value=100)
+        budget = _prompt_int("Evaluation budget (more = better results, slower)", 5000, min_value=max(100, smallest_budget))
     else:
         budget = 5000
 

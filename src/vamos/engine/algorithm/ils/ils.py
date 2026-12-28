@@ -83,7 +83,8 @@ class ILS(SingleObjectiveAlgorithm[ILSState]):
         return None
 
     def _first_state(self, problem: ProblemProtocol, rng: np.random.Generator, budget: int) -> ILSState:
-        self.cfg = self._config.for_problem(problem).to_dict()
+        config: dict[str, Any] = self._config.for_problem(problem).to_dict()
+        self.cfg = config
         search = LocalSearch(
             problem,
             self.cfg["neighborhood"],

@@ -5,6 +5,7 @@ from typing import Any
 import numpy as np
 
 from vamos.foundation.problem._output import objective_output
+from vamos.foundation.problem._rounding import row_sums_by_column
 from vamos.foundation.problem.base import Problem
 
 
@@ -88,14 +89,14 @@ class MixedDesignProblem(Problem):
         X_cat = np.clip(np.rint(X[:, cat_idx]), 0, self.mixed_spec["cat_cardinality"] - 1).astype(int)
 
         # Objective 1: deviation from targets.
-        real_err = np.square(X_real - self.real_target).sum(axis=1)
-        int_err = np.square(X_int - self.int_target).sum(axis=1)
+        real_err = row_sums_by_column(np.square(X_real - self.real_target))
+        int_err = row_sums_by_column(np.square(X_int - self.int_target))
         cat_mismatch = (X_cat != self.cat_target).sum(axis=1)
         obj1 = real_err + int_err + cat_mismatch
 
         # Objective 2: cost (ints weighted, category-specific cost).
-        int_cost = (X_int * (1.0 + 0.2 * self.int_target)).sum(axis=1)
-        cat_cost = (X_cat * self.cat_cost).sum(axis=1)
+        int_cost = row_sums_by_column(X_int * (1.0 + 0.2 * self.int_target))
+        cat_cost = row_sums_by_column(X_cat * self.cat_cost)
         obj2 = int_cost + cat_cost
 
         F = objective_output(out, len(X), self.n_obj)

@@ -66,6 +66,7 @@ STRICT_PATHS = (
     "src/vamos/engine/algorithm/registry.py",
     "src/vamos/engine/config/spec.py",
     "src/vamos/foundation/eval",
+    "src/vamos/foundation/statistics",
     "src/vamos/experiment/cli/common.py",
     "src/vamos/experiment/optimization_result",
     "src/vamos/experiment/unified.py",
