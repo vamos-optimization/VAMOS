@@ -8,7 +8,7 @@ from copy import deepcopy
 from types import SimpleNamespace
 from typing import TypeVar, cast
 
-from vamos.engine.algorithm.catalog import check_encoding, encoding_violation
+from vamos.engine.algorithm.catalog import check_encoding, limit_violation
 from vamos.engine.algorithm.config.base import normalize_constraint_mode
 from vamos.engine.algorithm.config.validation import validate_config_fields
 from vamos.engine.algorithm.factory import GENEALOGY_ALGORITHMS
@@ -146,6 +146,22 @@ def _warn_unused_external_archive(args: Namespace, override: SpecBlock, algorith
         )
 
 
+def _check_algorithm_runs(algorithm: str, *, n_obj: int, encoding: str) -> None:
+    """Raise ``ConfigurationError`` when ``algorithm`` does not run this encoding or this many objectives.
+
+    Only the largest number of objectives counts: the command line runs an algorithm below its smallest one,
+    which ``optimize`` refuses.
+    """
+    check_encoding(algorithm, encoding)
+    violation = limit_violation(algorithm, n_obj=n_obj)
+    if violation is not None and violation.bound == "maximum":
+        raise ConfigurationError(
+            violation.message,
+            suggestion="Use an algorithm for several objectives, such as nsgaii, moead or spea2.",
+            details={"algorithm": algorithm, "n_obj": n_obj, "maximum": violation.limit},
+        )
+
+
 def _check_effective_settings(
     args: Namespace, config: ExperimentConfig, selections: list[ProblemSelection], overrides: ProblemOverrides
 ) -> None:
@@ -156,9 +172,16 @@ def _check_effective_settings(
     """
     config_spec: ExperimentSpec | None = getattr(args, "config_spec", None)
     # With several problems, one that its algorithm cannot run fails on its own and the others still run.
-    pairs = [(str((overrides.get(item.spec.key) or {}).get("algorithm", args.algorithm)), item.spec.encoding) for item in selections]
-    if pairs and all(encoding_violation(*pair) for pair in pairs):
-        check_encoding(*pairs[0])
+    refused: list[ConfigurationError] = []
+    for item in selections:
+        block = overrides.get(item.spec.key) or {}
+        try:
+            n_obj = int(cast(int, block.get("n_obj") or item.n_obj))
+            _check_algorithm_runs(str(block.get("algorithm", args.algorithm)), n_obj=n_obj, encoding=item.spec.encoding)
+        except ConfigurationError as error:
+            refused.append(error)
+    if refused and len(refused) == len(selections):
+        raise refused[0]
     for selection in selections:
         key = selection.spec.key
         raw = overrides.get(key)
