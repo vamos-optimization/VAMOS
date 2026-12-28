@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Collection
 from typing import Literal
 
 from vamos.experiment.artifacts.compatibility import compare_current_environment, environment_differences
@@ -212,23 +213,64 @@ def _verify_resume_environment(study: Study, selected: set[str], operation: _Ope
             action="All the runs of a study use one environment. Restore the expected one to run the remaining tasks, "
             "or create a new study for them in the current one; the finished runs stay readable.",
         )
+    failure = _first_task_not_rebuilt(study, selected)
+    if failure is not None:
+        raise _not_rebuilt(
+            study,
+            *failure,
+            operation=operation,
+            reason="RESUME_ENVIRONMENT_INCOMPATIBLE",
+            action="Restore the recorded supported environment; current defaults are never substituted.",
+        ) from failure[1]
+
+
+def _first_task_not_rebuilt(study: Study, selected: Collection[str] | None = None) -> tuple[str, Exception] | None:
+    """The first task, of the selected ones or of all, that this VAMOS cannot rebuild as it was planned, and why.
+
+    It generates the reference vectors of the tasks, which can take long: only for an operation that runs them.
+    """
     for plan_task in study.plan.tasks:
-        if plan_task.task_id not in selected:
+        if selected is not None and plan_task.task_id not in selected:
             continue
         try:
             reconstruct_resolved_run(plan_task.resolved_run_spec, root=study.root)
         except Exception as exc:
-            raise ResumeEnvironmentIncompatibilityError(
-                operation=f"{operation} study",
-                reason="RESUME_ENVIRONMENT_INCOMPATIBLE",
-                study_id=study.study_id,
-                task_id=plan_task.task_id,
-                current_state=study.status,
-                expected_state="supported persisted built-in configuration",
-                expected="exact reconstruction from the immutable resolved task",
-                actual=type(exc).__name__,
-                action="Restore the recorded supported environment; current defaults are never substituted.",
-            ) from exc
+            return plan_task.task_id, exc
+    return None
+
+
+def verify_new_study(study: Study) -> None:
+    """Refuse to start a study with a task that this VAMOS cannot rebuild, before anything is written.
+
+    A created study records neither the version of VAMOS nor the environment, and has no run to compare. A task
+    planned by another version can still name what this one does not have: it would fail, and never run again.
+    """
+    failure = _first_task_not_rebuilt(study)
+    if failure is not None:
+        raise _not_rebuilt(
+            study,
+            *failure,
+            operation="run",
+            reason="RUN_ENVIRONMENT_INCOMPATIBLE",
+            action="Run the study with the VAMOS version that created it, or create it again at another path from its "
+            "specification. Nothing ran, and the study did not change.",
+        ) from failure[1]
+
+
+def _not_rebuilt(
+    study: Study, task_id: str, cause: Exception, *, operation: str, reason: str, action: str
+) -> ResumeEnvironmentIncompatibilityError:
+    return ResumeEnvironmentIncompatibilityError(
+        operation=f"{operation} study",
+        reason=reason,
+        study_id=study.study_id,
+        task_id=task_id,
+        current_state=study.status,
+        expected_state="supported persisted built-in configuration",
+        expected="exact reconstruction from the immutable resolved task",
+        actual=type(cause).__name__,
+        action=action,
+    )
 
 
 def _validate_operation_state(study: Study, operation: _Operation) -> None:
