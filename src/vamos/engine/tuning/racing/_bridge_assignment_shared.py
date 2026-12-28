@@ -194,6 +194,9 @@ def _extend_real_crossover_params(cross: str, assignment: dict[str, Any], cross_
 def _extend_mutation_params(mut: str, assignment: dict[str, Any], mut_params: dict[str, Any]) -> None:
     if mut in {"pm", "polynomial", "linked_polynomial"}:
         mut_params["eta"] = float(assignment.get("mutation_eta", 20.0))
+        # The integer spaces of VAMOS 1.x had no minimum step: their saved assignments build the same mutation.
+        if "polynomial_mutation_min_step" in assignment:
+            mut_params["min_step"] = int(assignment["polynomial_mutation_min_step"])
     elif mut == "creep":
         mut_params["step"] = int(assignment.get("creep_step", 1))
     elif mut == "non_uniform":

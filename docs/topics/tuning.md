@@ -816,6 +816,12 @@ what a bridge builds from it, changes without its snapshot. Compared with the sp
   [0.6, 1.0]. A tuning run of these three spaces that evaluates the default
   configuration, as `racing`, `irace` and `optuna` do, can end differently
   with the same seed.
+- **Development after 1.6.0:** the integer spaces gain
+  `polynomial_mutation_min_step`, 0 or 1 (the default), the `min_step` of the
+  integer polynomial mutation, so their defaults still run as the algorithms'
+  defaults. A seeded tuning of an integer space draws other trials. An
+  assignment without it, such as one that VAMOS 1.x saved, builds the mutation
+  without a minimum step.
 - The segments of NSGA-II's mixed space sample their mutation probabilities in
   [0.01, 0.5], as the other mixed spaces do; they took the range of a factor,
   [0.25, 3.0], so above 1 every mutation applied.

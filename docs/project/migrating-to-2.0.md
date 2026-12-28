@@ -58,4 +58,5 @@ These defaults apply when a program names no operators. A configuration that nam
 - **Integer variables:** the polynomial mutation of the default configurations moves a variable by at least 1, with
   its new option `min_step`. With few values, rounding left most mutated variables as they were. For the search of
   VAMOS 1.x, write the operators without the option: `.crossover("sbx", prob=0.9, eta=20.0)` and
-  `.mutation("polynomial", prob="1/n", eta=20.0)`.
+  `.mutation("polynomial", prob="1/n", eta=20.0)`. The integer tuning spaces gain `polynomial_mutation_min_step`, 0 or 1
+  (the default); an assignment saved by VAMOS 1.x builds the mutation it built.
