@@ -374,6 +374,7 @@ _YAML_ALGORITHM_FIELDS = [
     ("ibea", {"constraint_mode": "none", "result_mode": "population"}),
     ("agemoea", {"constraint_mode": "none"}),
     ("rvea", {"mutation_prob_factor": 2.0}),
+    ("ctaea", {"normalize": True}),
 ]
 
 
@@ -470,6 +471,7 @@ def test_cli_yaml_steady_state_runs_with_one_offspring(monkeypatch, capsys, tmp_
         ({"nsgaii": {"constraint_mode": "invalid"}}, "constraint_mode"),
         ({"nsgaii": {"live_callback_mode": "all"}}, "live_callback_mode"),
         ({"nsgaii": {"steady_state": True}}, "steady_state"),
+        ({"ctaea": {"normalize": "yes"}}, "normalize"),
     ],
 )
 def test_invalid_algorithm_field_of_a_later_problem_stops_before_any_run(monkeypatch, capsys, tmp_path, block, message):
