@@ -394,6 +394,14 @@ VAMOS 1.1.0, restarts failed with a `KeyError` on any conditional space,
 including every built-in one, and with statistical tests no configuration was
 eliminated after the first refill.
 
+**Development after 1.6.0:** the configurations that a restart does not create
+as neighbours of an elite are sampled from a model of the survivors of the
+elimination. In VAMOS 1.6.0 and earlier the model still held the population
+from before it. In the first refill, that was the whole initial population, so
+those samples were almost random. `Scenario(convergence_window=w)` stops after
+`w` stages without improvement. VAMOS 1.6.0 and earlier looked at one stage
+fewer, and with `w=1` stopped every race after its first stage.
+
 ### Conditional parameters
 
 A trial contains only the parameters that are active for the rest of its
