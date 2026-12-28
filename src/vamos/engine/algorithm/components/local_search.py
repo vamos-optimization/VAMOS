@@ -246,6 +246,8 @@ class LocalSearch:
         violations = compute_violation(G, n=len(moves))
         gain = self._gain()
         self.evaluations += len(moves)
+        if self._descent is not None and moves:  # What the kernel must improve from now on.
+            self._record[BEST] = min(float(self._record[BEST]), float(F.min()))
         for move, f, violation in zip(moves, F[:, 0].tolist(), violations.tolist(), strict=True):
             self._cursor[SCANNED] += 1
             self._cursor[NEXT_I], self._cursor[NEXT_J] = self.neighborhood.next_move(x.shape[0], *move)
