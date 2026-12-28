@@ -4,7 +4,7 @@
 
 VAMOS 2.0.0 is a major release, the first that breaks compatibility since 1.0.0. It removes the names that the 1.x releases
 announced for removal, gives the command line and `optimize` the same operators and results, makes MOEA/D-DE the default
-MOEA/D, and corrects defects that changed the results of some runs. It adds **ten algorithms for one objective**, the
+MOEA/D, and corrects defects that changed the results of some runs. It adds **eleven algorithms for one objective**, the
 stable module `vamos.statistics`, and studies split into parts that run apart. Eight algorithms and three modules that were
 experimental or outside the compatibility check are now stable.
 
@@ -68,13 +68,13 @@ The [stability policy](stability-and-versioning.md) describes the 2.x series, an
   `ResultSelectionError`, and VAMOS does not raise them directly.
 - **`vamos.algorithms.moead_populations`**, the population sizes that MOEA/D's weights admit.
 - **The constrained problem classes** of CTP, DAS-CMOP, DC-DTLZ and LIR-CMOP.
-- **Still experimental, at least until VAMOS 2.1:** the ten algorithms for one objective, the parts of a study, and the
+- **Still experimental, at least until VAMOS 2.1:** the eleven algorithms for one objective, the parts of a study, and the
   surfaces that the policy lists, such as Studio, tuning and `vamos bench`.
 
 ## Algorithms for one objective
 
-`optimize`, the command line and studies run ten algorithms for problems with one objective, with the feasibility rule
-for constraints. Each page compares its runs with published results.
+`optimize`, the command line and studies run eleven algorithms for problems with one objective, with the feasibility rule
+for constraints. Each page compares its runs with published results; CRO's do not repeat the ones of its paper.
 
 | Algorithm | Variables | Name |
 | --- | --- | --- |
@@ -83,9 +83,10 @@ for constraints. Each page compares its runs with published results.
 | [CMA-ES](../algorithms/cmaes.md) with restarts | Real | `cmaes` |
 | [Particle swarm](../algorithms/pso.md), the standard of 2007 | Real | `pso` |
 | [Genetic algorithm](../algorithms/ga.md) | Every encoding | `ga` |
+| [Coral reefs optimization](../algorithms/cro.md) | Every encoding | `cro` |
 | [Iterated local search](../algorithms/ils.md), [variable neighbourhood search](../algorithms/vns.md), [simulated annealing](../algorithms/sa.md) and [tabu search](../algorithms/tabu.md) | Permutations and binary | `ils`, `vns`, `sa`, `tabu` |
 
-<!-- PENDING 2.0.0: CRO and CRO with substrates (CRO-SL): a row each when their pull requests are in main; "ten" becomes "twelve" here, in the introduction and in the policy. -->
+<!-- PENDING 2.0.0: CRO with substrates (CRO-SL): a row when its pull request is in main; "eleven" becomes "twelve" here, in README.md, in CHANGELOG.md and in the policy. -->
 
 - **The best solution of the run:** `result.incumbent` is the best of every evaluation, and `result.optimum_gap` its distance
   to a known optimum, which a problem declares with `KnownOptimum`.
@@ -113,8 +114,6 @@ implementation ([statistical methods](../reference/statistics.md)).
 - **On Windows,** saving a run waits when an antivirus holds a new file for a moment, a path that is too long is named
   as such, and studies with `workers` no longer lose about 20 seconds per task in a VAMOS checkout.
 - **A program that a task starts** no longer inherits the pipe of the worker, which could make an external simulator wait for good.
-
-<!-- PENDING 2.0.0: clock of the leases (test/lease-clock), if it changes anything for users. -->
 
 ## Operators, algorithms and analysis
 

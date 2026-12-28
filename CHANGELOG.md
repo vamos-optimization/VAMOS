@@ -6,13 +6,13 @@ All notable public changes to VAMOS are documented here.
 
 ## [2.0.0] - Unreleased
 
-<!-- PENDING 2.0.0: write the release date in the heading, and add the entries of CRO, CRO with substrates, Numba for the
-algorithms with one objective, their parameter spaces and the lease clock when their pull requests are in main. -->
+<!-- PENDING 2.0.0: write the release date in the heading, and add the entries of CRO with substrates, Numba for the
+algorithms with one objective and their parameter spaces when their pull requests are in main. -->
 
 VAMOS 2.0.0 is a major release. It removes the names that 1.x announced for
 removal, gives the command line and `optimize` the same operators and results,
 makes MOEA/D-DE the default MOEA/D, corrects defects that changed the results
-of some runs, and adds ten algorithms for one objective, `vamos.statistics` and
+of some runs, and adds eleven algorithms for one objective, `vamos.statistics` and
 studies split into parts. See the
 [2.0.0 release notes](docs/project/release-notes-2.0.0.md) and
 [Migrating to VAMOS 2.0](docs/project/migrating-to-2.0.md), which says how to
@@ -117,13 +117,13 @@ repeat the runs of 1.6.0.
   problem classes of CTP, DAS-CMOP, DC-DTLZ and LIR-CMOP. The compatibility
   check of 2.x includes `vamos.exceptions`, `vamos.indicators`,
   `vamos.parameter_spaces` and `vamos.statistics`.
-- Experimental at least until 2.1: the ten algorithms for one objective.
+- Experimental at least until 2.1: the eleven algorithms for one objective.
 
 ### Added
 
-- Ten algorithms for one objective, with their configuration classes: `de` and
+- Eleven algorithms for one objective, with their configuration classes: `de` and
   `ils` (#540), `shade` and `lshade` (#541), `sa` (#542), `vns` (#543), `tabu`
-  (#544), `cmaes` (#545), `pso` (#546) and `ga` (#547).
+  (#544), `cmaes` (#545), `pso` (#546), `ga` (#547) and `cro` (#557).
 - Problems with one objective and a known optimum: 12 functions, five tours of
   TSPLIB and `TourLengthProblem` (#540); `QuadraticAssignmentProblem` and
   `qap_tai12a` to `qap_tai30a` (#544).

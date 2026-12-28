@@ -13,6 +13,7 @@ from ._numba_paes import numba_paes_kernels
 from ._numba_pesa2 import numba_pesa2_kernels
 from ._numba_ranking import compute_crowding_numba, fast_non_dominated_sort_ranks, nsga2_survival_split
 from ._numba_selection import binary_tournament_winners_numba
+from ._numba_single_objective import numba_single_objective_kernels
 from ._numba_steady_state import numba_steady_state_kernels
 from ._numba_survival import numba_selection_kernels
 from ._numba_variation import numpy_power_paths, polynomial_mutation_apply, verified_variation_kernels
@@ -33,6 +34,7 @@ from .numpy_backend import NumPyKernel as _NumPyKernel
 from .numpy_backend import _as_float, _as_numeric_keys, _sample_tournament_candidates, _sbx_crossover_flat
 from .paes_kernels import PAESKernels
 from .pesa2_kernels import PESA2Kernels
+from .settlement import SingleObjectiveKernels
 
 
 def _nsga2_survivors(F: FloatArray, pop_size: int) -> IndexArray:
@@ -142,6 +144,9 @@ class NumbaKernel(KernelBackend):
     def pesa2_kernels(self) -> PESA2Kernels | None:
         # Comparisons and the grid only, no arithmetic that could differ from NumPy's: always compiled.
         return numba_pesa2_kernels()
+
+    def single_objective_kernels(self) -> SingleObjectiveKernels:
+        return numba_single_objective_kernels()
 
     def nsga2_ranking(self, F: RealArray) -> tuple[IndexArray, FloatArray]:
         return self._rank_and_crowding(F)

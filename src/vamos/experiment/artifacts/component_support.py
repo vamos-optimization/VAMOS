@@ -25,6 +25,7 @@ BUILT_IN_ALGORITHMS = (
     "cmaes",
     "pso",
     "ga",
+    "cro",
     "lshade",
     "moead",
     "nsgaii",

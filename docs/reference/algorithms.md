@@ -33,12 +33,13 @@ Choose a built-in algorithm through its public identifier in `optimize()`. Start
 | CMA-ES | `cmaes` | [Evolution strategy with covariance matrix adaptation, for one objective](../algorithms/cmaes.md) | [CMAESConfig](api/algorithms/cmaes.md) |
 | PSO | `pso` | [Particle swarm optimization for one objective](../algorithms/pso.md) | [PSOConfig](api/algorithms/pso.md) |
 | GA | `ga` | [Genetic algorithm for one objective and every encoding](../algorithms/ga.md) | [GAConfig](api/algorithms/ga.md) |
+| CRO | `cro` | [Coral reefs optimization for one objective and every encoding](../algorithms/cro.md) | [CROConfig](api/algorithms/cro.md) |
 | ILS | `ils` | [Iterated local search for one objective](../algorithms/ils.md) | [ILSConfig](api/algorithms/ils.md) |
 | SA | `sa` | [Simulated annealing for one objective](../algorithms/sa.md) | [SAConfig](api/algorithms/sa.md) |
 | VNS | `vns` | [Variable neighbourhood search for one objective](../algorithms/vns.md) | [VNSConfig](api/algorithms/vns.md) |
 | Tabu search | `tabu` | [Tabu search for one objective](../algorithms/tabu.md) | [TabuConfig](api/algorithms/tabu.md) |
 
-To query the installed registry, use `available_algorithms()` from `vamos.algorithms`; see [discovery](api/discovery.md). The 17 algorithms for several objectives and their configuration classes are **stable** under the [2.x stability policy](../project/stability-and-versioning.md); eight of them, `ccmo`, `cmoeams`, `ctaea`, `gde3`, `paes`, `pesa2`, `pps` and `top`, since VAMOS 2.0. **Development after 1.6.0:** `de`, `shade`, `lshade`, `ils`, `sa`, `vns`, `tabu`, `cmaes`, `pso` and `ga` take problems with **one objective** only. They and their configuration classes are [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1. Stable API status is a compatibility commitment, not evidence that every combination of algorithm, operator and problem has been validated.
+To query the installed registry, use `available_algorithms()` from `vamos.algorithms`; see [discovery](api/discovery.md). The 17 algorithms for several objectives and their configuration classes are **stable** under the [2.x stability policy](../project/stability-and-versioning.md); eight of them, `ccmo`, `cmoeams`, `ctaea`, `gde3`, `paes`, `pesa2`, `pps` and `top`, since VAMOS 2.0. **Development after 1.6.0:** `de`, `shade`, `lshade`, `ils`, `sa`, `vns`, `tabu`, `cmaes`, `pso`, `ga` and `cro` take problems with **one objective** only. They and their configuration classes are [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1. Stable API status is a compatibility commitment, not evidence that every combination of algorithm, operator and problem has been validated.
 
 ## Capability matrix
 
@@ -69,6 +70,7 @@ This table describes the **VAMOS 1.6.0 package**. Changes since 1.0.0 are listed
 | CMA-ES (one objective) | R (samples of a normal distribution) | Feasibility rule: the total violation, then the objective | None | NumPy / Numba / MooCore | Experimental |
 | PSO (one objective) | R (moves of a swarm) | Feasibility rule: the total violation, then the objective | None; the best position of each particle | NumPy / Numba / MooCore | Experimental |
 | GA (one objective) | R / B / I / P / M (crossover and mutation) | Feasibility rule: the total violation, then the objective | None | NumPy / Numba / MooCore | Experimental |
+| CRO (one objective) | R / B / I / P / M (crossover and mutation) | Feasibility rule: the total violation, then the objective | None; the squares of the reef, some of them empty | NumPy / Numba / MooCore | Experimental |
 | ILS (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, in the descent and in the acceptance | None | NumPy / Numba / MooCore | Experimental |
 | SA (one objective) | B / P (moves of a neighbourhood) | No move raises the total violation; the acceptance rule compares the objective when the violation does not change | None | NumPy / Numba / MooCore | Experimental |
 | VNS (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, in the descent and in the decision to move | None | NumPy / Numba / MooCore | Experimental |
@@ -385,6 +387,7 @@ the range of each variable.
 | One objective, real variables that depend on each other or have very different scales | [CMA-ES](../algorithms/cmaes.md) | One objective only; `pop_size >= 2`; up to a few hundred variables |
 | One objective, real variables, as a baseline of particle swarms | [PSO](../algorithms/pso.md) | One objective only; `pop_size >= 2`, 50 in the standard |
 | One objective, integer or mixed variables, or a comparison of operators | [GA](../algorithms/ga.md) | One objective only; any encoding; `pop_size` of at least the size of the tournament, 2 by default |
+| The same, with fewer parents per child: a population with free places that better solutions take | [CRO](../algorithms/cro.md) | One objective only; any encoding; `pop_size` is the reef, with free squares; experimental |
 | One objective, permutations or binary variables | [ILS](../algorithms/ils.md) or [VNS](../algorithms/vns.md) | One objective only; no population; a neighbourhood whose moves the problem evaluates quickly |
 | The same, with a small neighbourhood, such as the swaps of an assignment | [Tabu search](../algorithms/tabu.md) | One objective only; no population; every iteration evaluates the whole neighbourhood |
 | The same, with a budget of about a thousand times the size of the neighbourhood | [SA](../algorithms/sa.md) | One objective only; no population; a budget long enough for the solution to freeze, or a shorter schedule |

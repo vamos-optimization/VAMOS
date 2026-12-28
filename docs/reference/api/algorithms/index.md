@@ -27,6 +27,7 @@ Choose the configuration class for the algorithm passed to `optimize`. These cla
 | `cmaes` | [`CMAESConfig`](cmaes.md) | Experimental, one objective |
 | `pso` | [`PSOConfig`](pso.md) | Experimental, one objective |
 | `ga` | [`GAConfig`](ga.md) | Experimental, one objective |
+| `cro` | [`CROConfig`](cro.md) | Experimental, one objective |
 | `ils` | [`ILSConfig`](ils.md) | Experimental, one objective |
 | `sa` | [`SAConfig`](sa.md) | Experimental, one objective |
 | `vns` | [`VNSConfig`](vns.md) | Experimental, one objective |
