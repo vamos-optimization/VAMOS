@@ -61,8 +61,9 @@ def test_cli_ablation_invalid_config_raises(monkeypatch, tmp_path):
 
     from vamos.experiment.cli.main import main
 
-    with pytest.raises(ValueError):
+    with pytest.raises(SystemExit) as stopped:
         main()
+    assert stopped.value.code == 2
 
 
 def test_cli_ablation_schema_validation(monkeypatch, tmp_path):
@@ -82,8 +83,9 @@ def test_cli_ablation_schema_validation(monkeypatch, tmp_path):
 
     from vamos.experiment.cli.main import main
 
-    with pytest.raises(ValueError):
+    with pytest.raises(SystemExit) as stopped:
         main()
+    assert stopped.value.code == 2
 
 
 def test_cli_ablation_rejects_unknown_keys(monkeypatch, tmp_path):
@@ -104,8 +106,9 @@ def test_cli_ablation_rejects_unknown_keys(monkeypatch, tmp_path):
 
     from vamos.experiment.cli.main import main
 
-    with pytest.raises(ValueError):
+    with pytest.raises(SystemExit) as stopped:
         main()
+    assert stopped.value.code == 2
 
 
 def test_cli_ablation_rejects_unknown_variation_keys(monkeypatch, tmp_path):
@@ -127,8 +130,9 @@ def test_cli_ablation_rejects_unknown_variation_keys(monkeypatch, tmp_path):
 
     from vamos.experiment.cli.main import main
 
-    with pytest.raises(ValueError):
+    with pytest.raises(SystemExit) as stopped:
         main()
+    assert stopped.value.code == 2
 
 
 def _run_cli(monkeypatch, tmp_path, config, *extra):

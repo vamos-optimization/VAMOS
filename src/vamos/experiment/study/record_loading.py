@@ -12,6 +12,7 @@ from typing import Any, Literal, NoReturn, Protocol
 from vamos.experiment.artifacts.errors import RunArtifactError
 from vamos.experiment.artifacts.jsonio import sha256_bytes
 from vamos.experiment.artifacts.models import LoadLimits, StoredRun
+from vamos.experiment.artifacts.paths import windows_hidden_path
 from vamos.experiment.artifacts.persistence import load_run
 from vamos.experiment.artifacts.reader import verify_artifact
 
@@ -433,14 +434,15 @@ def _entry_names(root: Path, relative: str, role: str) -> set[str]:
         # A writer temporary is in flight or orphaned by a dead writer, never a record.
         return {entry.name for entry in directory.iterdir() if not is_writer_temporary(entry.name)}
     except OSError as exc:
+        actual, action = windows_hidden_path(directory) or (type(exc).__name__, "Restore the canonical directory and its permissions.")
         raise MalformedStudyError(
             operation="load study",
             reason="UNREADABLE_DOCUMENT_DIRECTORY",
             document_role=role,
             path=relative,
             expected="readable contained directory",
-            actual=type(exc).__name__,
-            action="Restore the canonical directory and its permissions.",
+            actual=actual,
+            action=action,
         ) from exc
 
 

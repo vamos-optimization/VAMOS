@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import warnings
+import math
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
@@ -26,25 +26,54 @@ from vamos.engine.tuning import (
 from vamos.engine.tuning.racing.bridge_assignments import assignment_adjustments
 from vamos.engine.tuning.racing.eval_types import EvalFn
 from vamos.engine.tuning.racing.stats import select_configs_by_paired_test
+from vamos.foundation.statistics import friedman
+
+from ._tune_utils import parse_csv_strings
 
 
 def _logger() -> logging.Logger:
     return logging.getLogger(__name__)
 
 
+def _standing(trial: TrialResult) -> tuple[int, float, float]:
+    """The place of ``trial`` in the ranking of its history, higher first.
+
+    The scores of two trials compare only when both ran on the same instances, seeds and budget.
+    Backends that stop some trials early record it, so what the search did with a trial counts before
+    its score: whether it kept the trial until the end, then how much of the evaluation the trial
+    completed, and only then the score.
+    """
+    details = trial.details
+    score = -math.inf if math.isnan(trial.score) else float(trial.score)  # NaN has no place in an order
+    if "alive" in details:
+        # Racing: the survivors by the score that chose the winner, then the eliminated by how long they lasted.
+        if not details["alive"]:
+            return 0, float(details.get("num_evals", 0)), score
+        shared = details.get("shared_score")
+        return (1, 0.0, score) if shared is None else (2, 0.0, float(shared))
+    if "irace_elite_rank" in details:
+        rank = details["irace_elite_rank"]
+        return (0, float(details.get("evaluations", 0)), score) if rank is None else (1, -float(rank), score)
+    if "budget" in details:
+        return 0, float(details["budget"]), score
+    if details.get("state") == "PRUNED":
+        return 0, float(len(details.get("fidelity_trace", ()))), score
+    return 1, 0.0, score
+
+
 def rank_history_topk(history: list[TrialResult], param_space: ParamSpace, k: int) -> list[dict[str, Any]]:
+    """The ``k`` first configurations of ``history``, each once, with the score of its best placed trial."""
     if not history:
         return []
-    best_by_cfg: dict[str, dict[str, Any]] = {}
+    best_by_cfg: dict[str, tuple[tuple[int, float, float], dict[str, Any]]] = {}
     for tr in history:
         active_cfg = filter_active_config(dict(tr.config), param_space)
         cfg_json = json.dumps(active_cfg, sort_keys=True)
-        row = best_by_cfg.get(cfg_json)
-        score = float(tr.score)
-        if row is None or score > float(row["score"]):
-            best_by_cfg[cfg_json] = {"score": score, "config": active_cfg}
-    ranked = sorted(best_by_cfg.values(), key=lambda d: float(d["score"]), reverse=True)
-    return ranked[: max(1, int(k))]
+        standing = _standing(tr)
+        if cfg_json not in best_by_cfg or standing > best_by_cfg[cfg_json][0]:
+            best_by_cfg[cfg_json] = (standing, {"score": float(tr.score), "config": active_cfg})
+    ranked = sorted(best_by_cfg.values(), key=lambda entry: entry[0], reverse=True)
+    return [row for _, row in ranked[: max(1, int(k))]]
 
 
 def evaluate_config_split(
@@ -169,17 +198,13 @@ def run_statistical_finisher(
         should_run_paired = True
         if bool(use_friedman) and n_cfg >= 3 and n_blocks >= 3:
             try:
-                from scipy.stats import friedmanchisquare  # type: ignore[import-untyped]
-
-                with warnings.catch_warnings():
-                    warnings.simplefilter("ignore", RuntimeWarning)
-                    _, p_val = friedmanchisquare(*[scores[i, :] for i in range(n_cfg)])
-                if np.isfinite(p_val):
-                    friedman_pvalue = float(p_val)
-                    if float(p_val) > float(alpha):
-                        should_run_paired = False
-                        method = "friedman_no_difference"
-            except Exception:
+                # Blocks are the rows of the Friedman design, candidates its columns.
+                _, p_val = friedman(scores.T)
+                friedman_pvalue = p_val
+                if p_val > float(alpha):
+                    should_run_paired = False
+                    method = "friedman_no_difference"
+            except ValueError:
                 _logger().debug("Friedman pre-check failed; continuing with paired tests.", exc_info=True)
 
         if should_run_paired:
@@ -254,6 +279,14 @@ def persist_artifacts(
         default=float("nan"),
     )
     best_history_score = max((float(h.score) for h in history), default=float("nan"))
+    # Only multi-fidelity racing records them, and its budget can run out before the last level.
+    levels_run = sorted({int(budget) for h in history for budget in h.details.get("fidelity_budgets", ())})
+    best_levels = {
+        int(budget)
+        for h in history
+        if filter_active_config(dict(h.config), task.param_space) == best_active
+        for budget in h.details.get("fidelity_budgets", ())
+    }
 
     # What each trial ran where the bridge replaced a given value (MOEA/D's population).
     n_obj = int(args.n_obj)
@@ -285,11 +318,12 @@ def persist_artifacts(
         "schema_version": "vamos_tuning_v1",
         "timestamp_utc": datetime.now(UTC).isoformat(),
         "backend": str(args.backend),
-        "problem": str(args.problem),
+        "problem": ",".join(parse_csv_strings(getattr(args, "instances", ""))) or str(args.problem),
         "algorithm": str(args.algorithm),
         "n_var": int(args.n_var),
         "n_obj": int(args.n_obj),
         "budget_per_run": int(task.budget_per_run),
+        **({"fidelity_levels_run": levels_run, "best_config_budget": max(best_levels, default=None)} if levels_run else {}),
         "seed": int(args.seed),
         "n_jobs_resolved": int(resolved_jobs),
         "aggregate_mode": str(args.aggregate_mode),

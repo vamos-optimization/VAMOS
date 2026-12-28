@@ -701,8 +701,23 @@ def test_smpso_mixed_builder_and_assignment():
     assignment = space.sample(rng)
     cfg = config_from_assignment("smpso_mixed", assignment)
     assert cfg.mutation[0] == "mixed"
-    assert cfg.mutation[1]["perm_mutation"] == assignment["perm_mutation"]
     assert cfg.mutation[1]["int_mutation"] == assignment["int_mutation"]
+
+
+def test_the_smpso_mixed_space_has_no_permutation_parameters():
+    # SMPSO refuses a mixed problem with a permutation segment, so they could not change any run.
+    names = build_smpso_mixed_config_space().to_param_space().params
+
+    assert [name for name in names if name.startswith("perm_")] == []
+    assert {"real_mutation", "int_mutation", "cat_mutation"} <= set(names)
+
+
+def test_an_smpso_assignment_with_permutation_parameters_still_builds_its_configuration():
+    # Saved from the smpso_mixed space of VAMOS 1.6.0 or earlier.
+    assignment = build_smpso_mixed_config_space().sample(np.random.default_rng(300))
+    saved = {**assignment, "mutation": "mixed", "perm_mutation": "insert", "perm_mutation_prob": 0.2}
+
+    assert config_from_assignment("smpso_mixed", saved).mutation[1]["perm_mutation"] == "insert"
 
 
 def test_new_integer_parameter_mapping_in_assignment():

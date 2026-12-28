@@ -1,4 +1,4 @@
-"""The ``("max_time", seconds)`` termination of ``optimize``: a wall-clock limit checked once per generation."""
+"""Callbacks that ``optimize`` puts around the user's: the ``max_time`` limit, and the record of an early stop."""
 
 from __future__ import annotations
 
@@ -64,6 +64,23 @@ class Forwarder:
             self._inner.on_end(*args, **kwargs)
 
 
+class StopRecorder(Forwarder):
+    """Forward every call to a callback and remember whether its ``should_stop`` ended the run.
+
+    The run must be recorded as stopped by the callback: its resolved configuration alone does not repeat it.
+    """
+
+    def __init__(self, inner: LiveVisualization) -> None:
+        super().__init__(inner)
+        self.stopped = False
+
+    def should_stop(self) -> bool:
+        if self._inner is not None and live_should_stop(self._inner):
+            self.stopped = True
+            return True
+        return False
+
+
 class TimeLimit(Forwarder):
     """A live callback that asks the run to stop once its wall-clock time has passed.
 
@@ -87,4 +104,4 @@ class TimeLimit(Forwarder):
         return self.reached
 
 
-__all__ = ["UNBOUNDED_EVALUATIONS", "Forwarder", "TimeLimit", "parse_time_limit"]
+__all__ = ["UNBOUNDED_EVALUATIONS", "Forwarder", "StopRecorder", "TimeLimit", "parse_time_limit"]

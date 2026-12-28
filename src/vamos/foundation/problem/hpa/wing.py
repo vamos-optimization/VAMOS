@@ -17,7 +17,6 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
-import scipy.linalg as linalg  # type: ignore[import-untyped]
 
 from ._kernels import BLOCK, kernels
 from ._tables import entire_moduli, flange_modulus, lifting_line_grid, moduli, structural_grid
@@ -118,6 +117,9 @@ class Wing:
         self.airfoil_aero = np.interp(self.y0_aero, self.y_div, self.y_airfoil)
 
     def lifting_line(self) -> None:
+        # Imported on first use: SciPy is slow to import, and the problem registry loads this module.
+        from scipy import linalg  # type: ignore[import-untyped]
+
         models = airfoil_models()
         cl_slope = models.lift_slope(self.airfoil_aero)
         _, _, m, ms, sin_theta, sin_thetas, sin_ms_thetas = lifting_line_grid(self.n_aero)

@@ -224,6 +224,8 @@ run: an evaluation backend other than serial (`UNSUPPORTED_EVALUATION_BACKEND`,
 the predicate exact reconstruction applies), a negative seed
 (`INVALID_STUDY_SPEC`), and a population or number of objectives below the
 algorithm's minimum (`INVALID_POPULATION_SIZE`, `UNSUPPORTED_OBJECTIVE_COUNT`).
+**Development after 1.6.0:** it also rejects an algorithm that cannot run the
+problem's encoding (`UNSUPPORTED_ENCODING`).
 Plan tasks are serialized in ascending `task_id` order.
 Each task's `plan_index` is its position in the product of the problem,
 algorithm and seed entries, in that order, which lets a data-only projection
@@ -504,7 +506,8 @@ because every load path is relative.
 
 Resume requires the persisted built-in component IDs and complete resolved
 inputs to remain supported. A materially different implementation environment
-is refused by default with `ResumeEnvironmentIncompatibilityError`. A future
+is refused by default with `ResumeEnvironmentIncompatibilityError`, whose
+`expected` and `actual` hold only the material values that differ, by name. A future
 execution Goal may implement one explicit `accept_environment_change` option;
 it may proceed only after full component/spec validation and must record both
 environment fingerprints in an event. It never changes task or plan identity.
@@ -607,8 +610,9 @@ an open that fails while the owner replaces the document.
 
 Study creation builds a sibling staging directory, writes spec/plan/tasks and
 the initial event, writes the terminal root manifest last, fsyncs, then renames
-to an absent destination. Every existing destination, including an empty or
-partial directory, raises `StudyOutputCollisionError` without execution.
+to an absent destination, with the same retries on Windows. Every existing
+destination, including an empty or partial directory, raises
+`StudyOutputCollisionError` without execution.
 
 | Crash boundary | Recovery rule |
 |---|---|
@@ -696,8 +700,10 @@ fixes these details; §27 explains the choices.
   records the values a sequential run records. The outcome commit takes the lock, applies newer events, and compares
   the stored lease's task ID, attempt ID, claim epoch, and token with the
   worker's; a difference raises `LeaseLostError` (`LEASE_FENCE_REJECTED`,
-  exit 5), the run stays unreferenced, and the worker goes on with other
-  tasks. The commit deletes the lease.
+  exit 5), the worker's outcome is not committed, and the worker goes on with
+  other tasks. Its run stays unreferenced unless the recovery that took the
+  lease over found it published and verified and recovered it. The commit
+  deletes the lease.
 - **Recovery.** A process that finds an ended or expired lease reconciles the
   attempt from its expected run as §11 does, recovering a verified run or
   interrupting the attempt, then appends `lease_reclaimed` and deletes the
@@ -727,6 +733,8 @@ fixes these details; §27 explains the choices.
 - **Filesystems.** A coordination path that is a symbolic link raises
   `UnsafeStudyPathError` before any write, and a filesystem without advisory
   locks raises `StudyInfrastructureError` (`COORDINATION_UNSUPPORTED`).
+  So does, also before any write, a study folder in which Windows would reject
+  the files of an attempt for the length of their path (`STUDY_PATH_TOO_LONG`).
   `tests/experiment/study_manifest/test_coordination.py` kills a process that
   holds the lock and its liveness lock and checks that both are released, on
   Windows and POSIX runners alike.
@@ -918,6 +926,10 @@ with `document_type="vamos.study-command-result"`, `schema_version="1.0.0"`,
 operation, exit code, IDs, status, changed flag, payload, warnings, errors, and
 next actions. Warnings use stderr in both rendering modes; noninteractive JSON
 has no prompts, ANSI text, decorative stdout output, or raw traceback.
+**Development after 1.6.0:** when the current environment would make `resume` or
+`retry` refuse the study, `inspect` says so on stderr, and human mode does not
+suggest them. The JSON document describes only the stored study, so it does not
+depend on the environment that reads it.
 
 ## 21. Typed errors and CLI exits
 

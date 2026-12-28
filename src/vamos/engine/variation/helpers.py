@@ -55,6 +55,12 @@ REAL_MUTATION_METHODS: tuple[str, ...] = (*_REAL_MUTATION_KEYS, "pm")
 THREE_PARENT_REAL_CROSSOVERS: tuple[str, ...] = ("pcx", "undx", "simplex", "de")
 """Real crossovers that take three parents per mating group."""
 
+DEFAULT_CROSSOVER_PROB = 0.9
+"""Probability of a crossover whose configuration states none, in every encoding.
+
+``operators/policies`` builds the operators of MOEA/D, NSGA-III, SMS-EMOA and SPEA2 with the same value.
+"""
+
 
 def validate_pairwise_real_operators(
     cross_method: str,
@@ -130,12 +136,15 @@ def _mutation_prob_factor(value: object) -> float:
 
 
 def apply_mutation_prob_factor(mut_params: Mapping[str, Any], n_var: int, factor: object) -> dict[str, Any]:
-    """``mut_params`` with ``prob = factor / n_var``, capped at 1, when the configuration sets ``mutation_prob_factor``.
+    """``mut_params`` with ``prob = factor / n_var``, capped at 1, when there is a factor.
 
-    This is how NSGA-II and IBEA read the field (see :func:`prepare_mutation_params`); without a
-    factor, the parameters come back unchanged.
+    ``factor`` is the ``mutation_prob_factor`` of the configuration. Without it, the factor is the
+    ``prob_factor`` or ``mutation_prob_factor`` of the parameters, which come back without those
+    keys. Without any factor, ``prob`` stays as it is.
     """
     params = dict(mut_params)
+    own = [params.pop(key, None) for key in ("prob_factor", "mutation_prob_factor")]
+    factor = next((value for value in (factor, *own) if value is not None), None)
     if factor is not None:
         params["prob"] = min(1.0, _mutation_prob_factor(factor) / max(1, n_var))
     return params
@@ -152,23 +161,12 @@ def prepare_mutation_params(
     A ``prob_factor`` (argument, ``prob_factor`` or ``mutation_prob_factor`` key)
     sets ``prob = factor / n_var``, capped at 1, and is removed from the
     parameters; it must be positive. Otherwise ``prob`` goes through
-    :func:`resolve_prob_expression`, and a missing one becomes ``1/n``
-    (``2/n`` for permutations).
+    :func:`resolve_prob_expression`, and a missing one, or ``None``, becomes
+    ``1/n`` (``2/n`` for permutations).
     """
-    normalized = normalize_encoding(encoding)
-    params = dict(mut_params)
-    keyed_factor = params.pop("prob_factor", None)
-    aliased_factor = params.pop("mutation_prob_factor", None)
-    factor = next((value for value in (prob_factor, keyed_factor, aliased_factor) if value is not None), None)
-    if factor is not None:
-        params = apply_mutation_prob_factor(params, n_var, factor)
-    elif "prob" in params:
-        params["prob"] = resolve_prob_expression(params["prob"], n_var, 1.0)
-    else:
-        if normalized == "permutation":
-            params["prob"] = min(1.0, 2.0 / max(1, n_var))
-        else:
-            params["prob"] = 1.0 / max(1, n_var)
+    params = apply_mutation_prob_factor(mut_params, n_var, prob_factor)
+    default = min(1.0, (2.0 if normalize_encoding(encoding) == "permutation" else 1.0) / max(1, n_var))
+    params["prob"] = resolve_prob_expression(params.get("prob"), n_var, default)
     return params
 
 

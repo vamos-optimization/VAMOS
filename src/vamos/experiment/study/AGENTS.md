@@ -7,7 +7,7 @@ Inherits all repository-wide rules from `/AGENTS.md`. This file contains local d
 ## Responsibility and invariants
 
 - `models.py`, `planning.py`, `preflight.py`, `creation.py`, and `loading.py` own the canonical durable model, immutable plan, read-only planning report, atomic creation, and data-only loaded view. `projection.py` is the only current-state interpretation service for immutable `StudyReport` and `StudySummary` values in `report_models.py`.
-- `execution.py` owns the no-argument, newly-created-only sequential `Study.run()` path. It executes ascending `task_id`; `plan_index` is presentation metadata. `failure_policy.py` owns persisted fail-fast/continue study outcomes, while `cancellation.py` owns durable single-process cancellation.
+- `operations.py` owns one process's ownership of `run`, `resume`, or `retry`, in-process or with worker processes; `execution.py` owns durable task claims and executions for one participant, which claims ascending `task_id`; `plan_index` is presentation metadata. `scheduler.py` owns one participant's claims, heartbeats, and fenced commits; `workers.py` and `worker.py` own the worker pool and its processes; `coordination.py` and `leases.py` own the study lock, worker liveness, cancellation requests, and task leases. `failure_policy.py` owns persisted fail-fast/continue study outcomes, while `cancellation.py` owns durable cancellation, from this process or another one.
 - `journal.py` validates and replays immutable events; `checkpoint_projection.py` validates lagging checkpoints and builds the effective immutable view without writes.
 - `commits.py`, `run_publication.py`, and `writing.py` own event/checkpoint commits, verified RunManifest linkage, task-failure publication, and atomic file primitives. `reconciliation.py` owns evidence-driven recovery writes; `recovery.py` owns resume/retry selection and operation orchestration.
 - A study summary may reference or aggregate verified RunManifest metadata but must not load or create a second copy of canonical per-run arrays or specifications. `Study.summarize()` is in-memory only; later output renderers must consume this same projection.
@@ -33,6 +33,13 @@ path: src/vamos/experiment/study/loading.py
 path: src/vamos/experiment/study/projection.py
 path: src/vamos/experiment/study/report_models.py
 path: src/vamos/experiment/study/execution.py
+path: src/vamos/experiment/study/operations.py
+path: src/vamos/experiment/study/scheduler.py
+path: src/vamos/experiment/study/workers.py
+path: src/vamos/experiment/study/worker.py
+path: src/vamos/experiment/study/coordination.py
+path: src/vamos/experiment/study/leases.py
+path: src/vamos/experiment/study/cancellation.py
 path: src/vamos/experiment/study/journal.py
 path: src/vamos/experiment/study/journal_loading.py
 path: src/vamos/experiment/study/checkpoint_projection.py

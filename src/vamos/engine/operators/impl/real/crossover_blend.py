@@ -5,6 +5,8 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import NDArray
 
+from vamos.foundation.checks import check_finite
+
 from ._crossover_base import Crossover
 from .utils import ArrayLike, VariationWorkspace, _ensure_bounds
 
@@ -22,7 +24,7 @@ class BLXAlphaCrossover(Crossover):
         workspace: VariationWorkspace | None = None,
         allow_inplace: bool = False,
     ) -> None:
-        self.alpha = float(alpha)
+        self.alpha = check_finite("BLXAlphaCrossover alpha", alpha, minimum=0.0)
         self.prob = float(prob_crossover)
         self.lower, self.upper = _ensure_bounds(lower, upper)
         self.workspace = workspace
@@ -92,8 +94,8 @@ class BLXAlphaBetaCrossover(Crossover):
         workspace: VariationWorkspace | None = None,
         allow_inplace: bool = False,
     ) -> None:
-        self.alpha = float(alpha)
-        self.beta = float(beta)
+        self.alpha = check_finite("BLXAlphaBetaCrossover alpha", alpha, minimum=0.0)
+        self.beta = check_finite("BLXAlphaBetaCrossover beta", beta, minimum=0.0)
         self.prob = float(prob_crossover)
         self.lower, self.upper = _ensure_bounds(lower, upper)
         self.workspace = workspace
@@ -183,7 +185,7 @@ class WholeArithmeticCrossover(Crossover):
         workspace: VariationWorkspace | None = None,
         allow_inplace: bool = False,
     ) -> None:
-        self.alpha = float(alpha)
+        self.alpha = check_finite("WholeArithmeticCrossover alpha", alpha, minimum=0.0, maximum=1.0)
         self.prob = float(prob_crossover)
 
     def __call__(self, parents: ArrayLike, rng: np.random.Generator) -> ArrayLike:

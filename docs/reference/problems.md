@@ -156,7 +156,7 @@ algorithm with the required constraint support in the [matrix](algorithms.md).
 | `cec2009_cf6`, `cec2009_cf7` | 10 | 2 | 2 | Fixed M; n ≥ 4 | [CEC2009][cec2009-cf] | 2D, each |
 | `cec2009_cf8`–`cec2009_cf10` | 10 | 3 | 1 | Fixed M; n ≥ 5 | [CEC2009][cec2009-cf] | 3D, each |
 | `c1dtlz1` | 12 | 3 | 1 | Configurable M; n remains 12 unless supplied | [C-DTLZ][constrained] | 2D and 3D |
-| `c1dtlz3` | 12 | 3 | 1 | Default radius `r = 9` at M = 3; varies with M | [C-DTLZ][constrained] | 2D and 3D |
+| `c1dtlz3` | 12 | 3 | 1 | Default radius `r = 9` below M = 5, `r = 12.5` below M = 10 and `r = 15` from there | [C-DTLZ][constrained] | 2D and 3D |
 | `c2dtlz2` | 12 | 3 | 1 | Default radius `r = 0.4` at M = 3 and `r = 0.5` otherwise | [C-DTLZ][constrained] | 2D and 3D |
 | `c3dtlz1` | 12 | 3 | M | Configurable M | [C-DTLZ][constrained] | 2D and 3D |
 | `c3dtlz4` | 12 | 3 | M | Configurable M; DTLZ4's `alpha = 100` | [C-DTLZ][constrained] | 2D and 3D |
@@ -238,6 +238,15 @@ otherwise. VAMOS 1.2.0 and earlier used `r = 0.2` with two objectives. With
 `r = 0.5` the whole of the unconstrained front, the quarter of the unit circle,
 is feasible, and the packaged two-objective front is that quarter circle instead
 of the three arcs that `r = 0.2` left. Pass `r=0.2` to keep the former problem.
+
+**Development after 1.6.0:** C1-DTLZ3 has the radius of Jain and Deb (2014) with
+10 objectives too. They set `r` to 9, 12.5, 12.5, 15 and 15 with 3, 5, 8, 10 and
+15 objectives; a number between two of these takes the radius of the lower one.
+VAMOS 1.6.0 and earlier used `r = 12.5` with 10, 11 and 12 objectives. The
+infeasible shell between norms 4 and `r` was therefore narrower and the problem
+somewhat easier, so results with 10 to 12 objectives are not comparable across
+the two versions. The front, at norm 1, does not change. The former problem has
+no public option: use VAMOS 1.6.0 to repeat those runs.
 
 **VAMOS 1.2.0:** the classic constrained problems follow jMetal's
 classes of the same names, bounds and constraint scaling included. The front
@@ -374,6 +383,31 @@ an unconstrained problem; it also stored the CEC2009 constraint `c(x) >= 0`
 without changing its sign and searched `[-1, 1]` for variables 2 to n.
 **VAMOS 1.1.0:** CF1 declares its constraint, stores `G = -c(x)` so
 that `G <= 0` is feasible, and uses the CEC2009 domain `[0, 1]^n`.
+
+## One value per solution
+
+**Development after 1.6.0:** the objectives and constraints of a solution of a
+built-in problem do not depend on its row or on how many solutions are evaluated
+with it. A run evaluated in several processes, whose workers get parts of the
+population, therefore returns the same `F` and `X` as the serial one, and equal
+solutions have equal values.
+
+In VAMOS 1.6.0 and earlier, the last bits of some values changed with the block:
+
+- In `bin_feat`, `bin_knapsack`, `bin_qubo`, `int_alloc`, `int_jobs` and `wfg1`,
+  even among equal solutions of one block, so that one could dominate another.
+  Runs with `eval_strategy="multiprocessing"` or `"dask"` usually ended with other
+  solutions than the serial run. The values of these six problems are now rounded
+  in another way, so a run with the same seed can also end with other solutions
+  than in 1.6.0.
+- In `cec2009_uf1`–`cec2009_uf10`, `cec2009_cf1`–`cec2009_cf10`,
+  `lircmop1`–`lircmop4` and `mixed_design`, only when a solution was evaluated
+  alone. The values of larger blocks have not changed. Algorithms that evaluate
+  one solution at a time, such as MOEA/D, can give slightly different results in
+  these problems.
+
+`ml_tuning` could not be evaluated in several processes: the run ended with an
+error.
 
 ## Binary, integer, mixed and permutation examples
 
@@ -565,23 +599,49 @@ implementation converts maximization goals to negative objective values.
 | `rwa9` — ultra-wideband antenna | 10 / 5 | Fixed passband/stopband response functions | [RWA9–10][rwa910] | 5D |
 | `rwa10` — repellent fabric | 3 / 7 | Fixed fabric performance response functions | [RWA9–10][rwa910] | 7D |
 
-`rwa1`, `rwa6`, `rwa9` and `rwa10` differ from jMetal's RWA implementations.
-VAMOS follows the formulas as published, but these four have not yet been
-checked against the article's appendix (doi
+`rwa1`, `rwa5`, `rwa6`, `rwa9` and `rwa10` differ from the C code of the
+suite's authors ([MO-RWA][mo-rwa]). In the other five, VAMOS and that code
+compute the same values. jMetal computes the authors' values in all ten; its
+RWA5 does so since 7.9. VAMOS follows the formulas as published, but these five
+have not yet been checked against the article's appendix (doi
 [10.1016/j.engappai.2023.106192](https://doi.org/10.1016/j.engappai.2023.106192)):
 
-- **`rwa1`:** the Nusselt-number coefficients use `4.148e-3`; jMetal writes
-  `4.148 * 10e-3` (4.148e-2), a likely transcription of "×10⁻³" that gives
-  Nu around 1100–1900 instead of the physically plausible 79–305.
-- **`rwa6`:** the removal rate uses `d = 1`, jMetal `d = 2.5`. The constant only
-  scales `f3`, so dominance is the same, but values and fronts are not
-  comparable with jMetal's.
+- **`rwa1`:** the authors' code writes coefficients such as VAMOS's `4.148e-3`
+  as `4.148 * 10e-3`, which is ten times larger. Along the reference samples, Nu
+  goes from 79 to 305 in VAMOS and from 1147 to 1896 in their code, and the
+  friction factor from about 0 to 2.3 in VAMOS and from -5.3 to 27.9 in their
+  code. VAMOS's values are the physically plausible ones.
+- **`rwa5`:** the same factor of ten, in the exergy efficiency. The third
+  objective goes from -11420 to -4138 along VAMOS's sample and from -121277 to
+  -50247 along theirs. The other two objectives are the same.
+- **`rwa6`:** the removal rate uses `d = 1`, the authors' code `d = 2.5`. The
+  third objective is 2.5 times theirs, and dominance is the same.
 - **`rwa9`:** the ten geometric variables of the antenna (`d1` enters no
-  formula); jMetal has six variables and derives `a2 = l1 * w1 * l2 * w2`.
-- **`rwa10`:** no additive constants beyond the response functions; jMetal adds
-  constants to several objectives (−15.33, −29.33, −413.33, −73.33, +0.22,
-  −8413.33, −2814.83). That translates the objectives without changing
-  dominance, but it changes absolute values and reference points.
+  formula). The authors' code has six variables and computes `a2`, `b2` and `d2`
+  as products of them: `a2 = l1 * w1 * l2 * w2` is between 1225 and 4556, and
+  VAMOS searches it in `[10, 12]`. The fidelity factor goes from 0.5 to 1.1 along
+  VAMOS's sample and from -683 to -4 along theirs.
+- **`rwa10`:** the authors' code adds 15.33, 29.33, 413.33, 73.33, 0.22, 8413.33
+  and 2814.83 to the seven minimized objectives. That does not change dominance,
+  but it changes absolute values and reference points. Neither version gives the
+  responses that [Ahmad et al. (2017)](https://doi.org/10.1088/2053-1591/aa5f6a)
+  report at their optimum (44.44 g/L, 32.07 g/L, 161.81 °C):
+
+  | Response | Paper | VAMOS | Authors' code |
+  | --- | --- | --- | --- |
+  | Water contact angle (°) | 135 | 190 | 174 |
+  | Oil contact angle (°) | 129 | 144 | 115 |
+  | Air permeability | 290 | 338 | -76 |
+  | Crease recovery angle (°) | 214 | 93 | 20 |
+  | Stiffness (cm) | 3.29 | 3.91 | 4.13 |
+  | Tear strength (gf) | 1492 | 1278 | -7135 |
+  | Tensile strength (N) | 764 | 2395 | -420 |
+
+Do not compare VAMOS's results on these five problems with the authors'
+reference fronts, which are also jMetal's: they belong to other objective
+values. Use VAMOS's packaged samples. Only two of the five can be converted: for
+`rwa6`, multiply their third objective by 2.5; for `rwa10`, subtract the seven
+constants.
 
 **VAMOS 1.2.0:** `rwa7` and `rwa8` search `[0, 1]^4`, the
 normalized domain in which Goel et al. (2007) fitted the injector response
@@ -1153,7 +1213,8 @@ regenerates the files marked as regenerated.
 | `cec2009_uf9` | Regenerated: 5111 points of UF9's two planar pieces, `sum(f) = 1` with `f1 <= (1 - f3)/4` or `f1 >= 3(1 - f3)/4` |
 | `mw1`–`mw3`, `mw5`–`mw7` | Unchanged; within a mean distance of 0.0085 of pymoo 0.6.2's fronts |
 | `hpa201_0`–`hpa901_2` | **VAMOS 1.5.3:** Namura's approximated fronts (`igd_reference_points/n=4`, commit `3524115`) without their header and index column, under `LICENSE-hpa.txt` |
-| `binh2`, `golinski`, `osyczka2`, `water`, `car_side_impact` | jMetal's fronts (commit `1e4b83cae6`), under `LICENSE-jmetal.txt` |
+| `binh2`, `golinski`, `water`, `car_side_impact` | jMetal's fronts (commit `1e4b83cae6`), under `LICENSE-jmetal.txt` |
+| `osyczka2` | **Development after 1.6.0:** regenerated, 1000 points spaced evenly along the exact front, as VAMOS evaluates the five pieces of its Pareto set; 1.6.0 and earlier packaged jMetal's approximation (see the note on Osyczka2's front) |
 | `srinivas`, `constrex`, `tanaka` | Regenerated: the feasible, non-dominated designs of the Pareto-set pieces and the constraint boundaries that hold the front, as VAMOS evaluates them, 1000 points. jMetal's samples have dominated points: 310 of Srinivas's 3794 are dominated by another of its points or by a random feasible design, and 774 by those or by the new sample |
 | `mw4`, `mw8`, `mw14` (`.2d` and `.3d`), `mw9`–`mw13` | jMetal's fronts (`resources/referenceFronts` at commit `1e4b83cae6`), under `LICENSE-jmetal.txt`; jMetal's MW problems are VAMOS's, which the reference values check |
 | `cec2009_cf2`–`cec2009_cf10` | jMetal's fronts (`resources/referenceFronts` at commit `1e4b83cae6`), under `LICENSE-jmetal.txt`; a feasible design on the Pareto set reaches every point. CF4 and CF5, CF6 and CF7, and CF9 and CF10 share their fronts |
@@ -1163,7 +1224,8 @@ regenerates the files marked as regenerated.
 | `cre21`–`cre25`, `cre31`, `cre32`, `cre51`, `rcm01`–`rcm49` except `rcm17`, `rcm23` and `rcm26` | jMetal's fronts (`resources/referenceFronts` at commit `1e4b83cae6`), unchanged, under `LICENSE-jmetal.txt`; approximations (see the notes on jMetal's CRE and RCM fronts). `cre51` and `rcm11` are the same file |
 | `modact_cs1`–`modact_cs4`, `modact_ct1`–`modact_ct4` | **VAMOS 1.5.1:** Picard and Schiffmann's best-known fronts (`<problem>_PF.dat` of [Zenodo record 10.5281/zenodo.3824302][modact-fronts], version 1.1.0), under CC BY 4.0 with the attribution in `LICENSE-modact-fronts.txt`. The second column, which MODAct maximizes, has the opposite sign; the values keep their digits, and no row is added or removed. Approximations (see the notes on MODAct's fronts) |
 | `c1dtlz1`–`dc3dtlz3`, `.2d` and `.3d`, `c3dtlz4` included | Regenerated: the feasible, non-dominated part of DTLZ's front (C3-DTLZ1 and C3-DTLZ4: of their constraint boundaries), as VAMOS evaluates it; 1000 points at M = 2 and up to 5050 at M = 3 |
-| `zcat*` | Unchanged samples |
+| `zcat13`, `zcat13.2d`, `zcat13.3d`, `zcat13.4d`, `zcat13.6d`, `zcat16.3d`, `zcat16.4d` and `zcat16.6d` | **Development after 1.6.0:** regenerated on the exact Pareto sets, 1000 points (see the note on ZCAT's fronts) |
+| The other `zcat*` | Unchanged samples |
 | `jmetal-zdt1`–`jmetal-zdt4`, `jmetal-zdt6`, `jmetal-dtlz1`, `jmetal-dtlz2` and `jmetal-dtlz5`–`jmetal-dtlz7`, `.2d` and `.3d` | **VAMOS 1.3.0:** jMetal's fronts (`resources/referenceFronts` at commit `1e4b83cae6`), unchanged, under `LICENSE-jmetal.txt`; the optional `jmetal` source described below. jMetal's DTLZ3 and DTLZ4 files are its DTLZ2 file, so `jmetal-dtlz2` serves the three |
 | `re21`, `re24`, `re31`–`re34`, `re37`, `re41`, `re42`, `re61` | Tanabe and Ishibuchi's approximated fronts (`reference_points_RE*.dat`) |
 | `re91` | Regenerated by dense sampling of the deterministic RE91, 1806 points |
@@ -1210,6 +1272,12 @@ Notes on the table:
     augmented achievement function;
   - keeps the polished designs that stay non-dominated, and spreads the
     packaged points by farthest-point selection.
+- **Osyczka2's front:** its Pareto set has five pieces, always with
+  `x4 = x6 = 0` (Deb, 2001), so the front is known exactly. The front of VAMOS
+  1.6.0 and earlier, jMetal's, approximated it: 357 of its 570 points lay above the
+  exact front by more than 0.1 % of the range of `f2`, and the worst by 1.5 %.
+  A good run could therefore score better than the reference. IGD, IGD+, epsilon
+  and normalized hypervolume computed against the two files differ.
 - **jMetal's ZXH-CF fronts:** only CF7's lies on the feasible front. The
   others approximate it, so VAMOS generates all sixteen. Their mean distance
   to VAMOS's samples is 3e-3 to 7e-3. On the Pareto set `S = 1`
@@ -1265,6 +1333,20 @@ Notes on the table:
   of CTSE1–CTSE4 and CTSEI1–CTSEI4 11 to 193 MB each, so they are not
   packaged; `vamos zoo fetch-fronts` downloads them. The CTSE4 front, for
   example, has 109 150 rows.
+- **ZCAT's fronts:** the samples of ZCAT13 and of ZCAT16 with three or more
+  objectives were wrong. As in the C code of the suite's authors, they had the
+  optimal values of the first position variable `y1` of another problem. The
+  problems themselves do not change:
+  - ZCAT13's last objective is one minus ZCAT12's, so its optimal `y1`,
+    `[0, 0.1826]`, `[0.3561, 0.5826]` and `[0.7561, 1]`, mirror those of ZCAT12,
+    which the old files used. 12 % to 16 % of their points were dominated, and
+    16 % of the optimal `y1` had none.
+  - ZCAT16 has more optimal `y1` with three or more objectives than with two,
+    because one more objective oscillates. The old files used the intervals of
+    two objectives and left out 7 % of the optimal `y1`.
+
+  IGD, IGD+, epsilon and normalized hypervolume computed with these files
+  differ from those of VAMOS 1.6.0 and earlier.
 - **Replaced samples:** VAMOS 1.1.0 and earlier packaged inaccurate samples for
   several regenerated files, so IGD, IGD+, epsilon and normalized HV values
   computed with those files are not comparable across versions:
@@ -1339,6 +1421,7 @@ scalable formulations. For a new objective function, follow
 [re3b]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/real_world/tanabe_ishibuchi_re3_b.py
 [re4]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/real_world/tanabe_ishibuchi_re4.py
 [re69]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/real_world/tanabe_ishibuchi_re6_re9.py
+[mo-rwa]: https://github.com/evo-mx/MO-RWA
 [rwa14]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/real_world/zapotecas_rwa_1_4.py
 [rwa5]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/real_world/zapotecas_rwa_5.py
 [rwa6]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/real_world/zapotecas_rwa_6.py

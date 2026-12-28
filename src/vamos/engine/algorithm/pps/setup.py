@@ -9,6 +9,7 @@ from typing import Any
 
 import numpy as np
 
+from vamos.engine.algorithm.catalog import check_encoding
 from vamos.engine.algorithm.components.weight_vectors import load_or_generate_weight_vectors, vector_method
 from vamos.engine.config.variation import ensure_operator_tuple, resolve_default_variation_config
 from vamos.engine.variation.helpers import ensure_supported_operator_names, ensure_supported_repair_name
@@ -143,8 +144,7 @@ def build_pps_variation(
     by default) applies, then the mutation (any real-coded one; polynomial by default) and the
     repair again.
     """
-    if normalize_encoding(encoding) != "real":
-        raise ValueError(f"PPS's differential evolution needs real variables; the problem's encoding is {encoding!r}.")
+    check_encoding("pps", normalize_encoding(encoding))
     overrides: dict[str, Any] = {key: config[key] for key in ("crossover", "mutation") if key in config}
     if "repair" in config and config["repair"] != "auto":
         overrides["repair"] = config["repair"]

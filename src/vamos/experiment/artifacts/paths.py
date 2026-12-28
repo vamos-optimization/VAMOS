@@ -17,6 +17,11 @@ _ENCODED_SEPARATOR_PATTERN = r"%(?:2f|5c)"
 _WINDOWS = os.name == "nt"
 _WINDOWS_MAX_PATH = 260
 _WINDOWS_MAX_DIRECTORY_PATH = 248
+WINDOWS_LONG_PATH_ACTION = (
+    f"Unless long paths are enabled, Windows rejects paths of {_WINDOWS_MAX_PATH} characters or more "
+    f"({_WINDOWS_MAX_DIRECTORY_PATH} for a directory). Move the folder to a shorter path, set LongPathsEnabled to 1 under "
+    "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem, or give its absolute path with the \\\\?\\ prefix."
+)
 
 
 def windows_path_length_error(exc: OSError) -> OSError | None:
@@ -52,6 +57,50 @@ def windows_path_length_error(exc: OSError) -> OSError | None:
     if exc.filename2 is not None:
         rewritten.filename2 = exc.filename2
     return rewritten
+
+
+def windows_hidden_path(path: str | Path) -> tuple[str, str] | None:
+    """On Windows, what ``path`` is and what to do when it exists but is too long to be seen.
+
+    Windows answers that such a path does not exist, so a complete run or study in a long folder looks
+    incomplete. Off Windows, for a shorter path and for one that is really missing, the result is ``None``.
+    """
+    if not _WINDOWS:
+        return None
+    text = os.path.abspath(path)
+    if len(text) < _WINDOWS_MAX_DIRECTORY_PATH or text.startswith("\\\\?\\"):
+        return None
+    if _readable(text) or not _readable(_extended_length_path(text)):
+        return None
+    return f"a path of {len(text)} characters, which Windows rejects", WINDOWS_LONG_PATH_ACTION
+
+
+def windows_rejects_length(directory: str | Path, length: int) -> bool:
+    """Whether Windows rejects paths of ``length`` characters below the existing ``directory``; nothing is written."""
+    text = os.path.abspath(directory)
+    if not _WINDOWS or length < _WINDOWS_MAX_PATH:
+        return False
+    try:
+        os.lstat(os.path.join(text, "x" * (length - len(text) - 1)))
+    except OSError as exc:
+        # ERROR_PATH_NOT_FOUND and ERROR_FILENAME_EXCED_RANGE; an accepted path is a missing file, 2.
+        return getattr(exc, "winerror", None) in (3, 206)
+    return False
+
+
+def _readable(text: str) -> bool:
+    """Whether ``text`` exists and, for a directory, can be listed, which takes two characters more."""
+    try:
+        if os.path.isdir(text):
+            os.scandir(text).close()
+    except OSError:
+        return False
+    return os.path.lexists(text)
+
+
+def _extended_length_path(text: str) -> str:
+    r"""The absolute path ``text`` with the ``\\?\`` prefix, with which Windows accepts any length."""
+    return "\\\\?\\UNC\\" + text[2:] if text.startswith("\\\\") else "\\\\?\\" + text
 
 
 def validate_relative_artifact_path(value: object, *, role: str, operation: str) -> str:
@@ -180,4 +229,11 @@ def _raise_unsafe(value: object, *, role: str, operation: str, reason: str) -> N
     )
 
 
-__all__ = ["confined_artifact_path", "validate_relative_artifact_path", "windows_path_length_error"]
+__all__ = [
+    "WINDOWS_LONG_PATH_ACTION",
+    "confined_artifact_path",
+    "validate_relative_artifact_path",
+    "windows_hidden_path",
+    "windows_path_length_error",
+    "windows_rejects_length",
+]

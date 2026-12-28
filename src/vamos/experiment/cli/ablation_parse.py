@@ -5,11 +5,11 @@ Parsing helpers for ablation configs.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from pathlib import Path
 from typing import Any
 
 from vamos.engine.tuning.ablation import AblationVariant
 from vamos.experiment._execution_support import VariationConfigs
+from vamos.foundation.core.io_utils import folder_inside
 
 
 def as_mapping(value: object, name: str) -> dict[str, Any]:
@@ -84,8 +84,8 @@ def normalize_variants(
         output_override = output_root_by_variant.get(str(name)) if output_root_by_variant else None
         if output_override:
             overrides.setdefault("output_root", str(output_override))
-        elif base_output_root and per_variant_output_root:
-            overrides.setdefault("output_root", str(Path(base_output_root) / str(name)))
+        elif base_output_root and per_variant_output_root and "output_root" not in overrides:
+            overrides["output_root"] = str(folder_inside(base_output_root, str(name), what="Ablation variant name"))
 
         variant = AblationVariant(
             name=str(name),

@@ -13,6 +13,7 @@ from typing import Any, Literal, Protocol
 
 from vamos.experiment.artifacts.jsonio import sha256_bytes
 from vamos.experiment.artifacts.models import LoadLimits
+from vamos.experiment.artifacts.paths import windows_hidden_path
 
 from .decoding import decode_manifest, decode_plan, decode_spec
 from .errors import (
@@ -295,14 +296,18 @@ def _root(path: str | Path) -> Path:
     candidate = Path(path)
     try:
         if not candidate.exists() or not candidate.is_dir():
+            actual, action = windows_hidden_path(candidate) or (
+                "missing or not a directory",
+                "Select the complete study directory containing study-manifest.json.",
+            )
             raise MissingStudyDocumentError(
                 operation="load study",
                 reason="MISSING_STUDY_ROOT",
                 document_role="study_root",
                 path=candidate,
                 expected="existing canonical StudyManifest v1 directory",
-                actual="missing or not a directory",
-                action="Select the complete study directory containing study-manifest.json.",
+                actual=actual,
+                action=action,
             )
         return candidate.resolve(strict=True)
     except MissingStudyDocumentError:
@@ -328,14 +333,18 @@ def _read(
 ) -> tuple[dict[str, Any], bytes]:
     target = confined_study_path(root, relative, role=role, must_exist=True)
     if not target.exists() or not target.is_file():
+        actual, action = windows_hidden_path(target) or (
+            "missing or not a file",
+            "Restore the complete study directory from a trusted copy.",
+        )
         raise MissingStudyDocumentError(
             operation="load study",
             reason="MISSING_DOCUMENT",
             document_role=role,
             path=relative,
             expected="regular canonical JSON file",
-            actual="missing or not a file",
-            action="Restore the complete study directory from a trusted copy.",
+            actual=actual,
+            action=action,
         )
     try:
         size = target.stat().st_size

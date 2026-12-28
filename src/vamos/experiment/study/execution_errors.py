@@ -19,6 +19,17 @@ class ExecutionContext(Protocol):
     objective_evaluation_began: bool
 
 
+def _instead_of_run(reason: str, state: str) -> str:
+    """What to do with a study that has already started, since ``run`` only starts a new one."""
+    if reason == "REENTRANT_STUDY_EXECUTION":
+        return "This process is already running the study. Wait for that call to return."
+    if state == "completed":
+        return "The study has no tasks left to run or resume. Summarize it, or create a new study to run others."
+    if state in ("failed", "cancelled"):
+        return "The study cannot continue. Create a new study."
+    return "Continue it with resume, which runs its unfinished tasks, or with retry, which repeats the failed ones."
+
+
 def state_error(study: Study, reason: str, state: str) -> UnsupportedStudyExecutionStateError:
     return UnsupportedStudyExecutionStateError(
         operation="run study",
@@ -28,7 +39,7 @@ def state_error(study: Study, reason: str, state: str) -> UnsupportedStudyExecut
         expected_state="created",
         expected="newly created canonical study",
         actual=state,
-        action="Resume and retry are not implemented; inspect this root or create a new study.",
+        action=_instead_of_run(reason, state),
     )
 
 
@@ -87,7 +98,7 @@ def finalization_error(
         path=root,
         expected="terminal completion event and matching root checkpoint",
         actual=type(exc).__name__,
-        action="Load the authoritative journal to inspect the explicit non-repaired state; resume is not implemented.",
+        action="Inspect the study: its state comes from the journal. If it asks for it, resume updates the checkpoint.",
     )
 
 

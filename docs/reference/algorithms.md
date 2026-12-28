@@ -87,7 +87,73 @@ larger one, not towards the better parent as in the published operator, so the
 former defaults of 0.75 and 0.25 drove an unselected population towards the
 lower bounds.
 
+**Development after 1.6.0:** the order crossover (`ox`, also `order` and `oxd`),
+the default one of every permutation problem and of the permutation segments of
+mixed ones, is the one with two cuts that Larrañaga et al. (1999, section 4.3.3)
+describe. They credit it to Davis (1985), but the crossover of that paper has a
+single cut and keeps the start of one parent. Each child keeps a segment of one
+parent in place and takes the other items from the other parent, starting for
+both after the segment. With the segment 4567 of 123456789 and the other parent
+937826514, the child is 382456719. VAMOS 1.6.0 and earlier read the other parent
+from its first position, which gave 821456793 with the same segment, and the
+segment never reached the last position. The items of the other parent lost their
+positions, so problems in which the position matters, such as assignments and
+schedules, were searched worse. Every run with this crossover follows a different
+trajectory now, and no option brings the former one back.
+
+**Development after 1.6.0:** closed tours change too. In both rules the items
+outside the segment follow each other around the tour as in the other parent, but
+the former rule put the segment at another point of the tour. The child of two
+equal parents is now that parent; with the former rule its segment usually moved,
+which acted as a second mutation. With the default operators and 20 000
+evaluations on `kroa100`, nine of the twelve algorithms that cross over permutations find
+better fronts than in VAMOS 1.6.0, RVEA shows no clear change, and MOEA/D and PESA-II
+find worse ones. These two cross over solutions that are close to each other, and
+now lose the variety that the moved segment gave them. If you use MOEA/D or PESA-II on tours, choose
+the `inversion` mutation instead of the default, `swap`:
+
+| Median hypervolume, 21 runs | 1.6.0, `swap` | Now, `swap` | Now, `inversion` |
+| --- | --- | --- | --- |
+| MOEA/D, `kroa100` | 0.725 | 0.592 | 0.751 |
+| MOEA/D, `kroc100` | 0.517 | 0.322 | 0.603 |
+| PESA-II, `kroa100` | 0.786 | 0.487 | 0.749 |
+| PESA-II, `kroc100` | 0.718 | 0.195 | 0.623 |
+
+The population is 100 and the mutation probability 0.1, the default. The hypervolume
+of each problem is normalized with the range of all its fronts. In a configuration file, the
+mutation is `mutation: {method: inversion, prob: 0.1}` in the `moead` or `pesa2`
+block of `defaults`. In Python, replace the mutation of the default configuration:
+
+```python
+from dataclasses import replace
+
+from vamos import optimize
+from vamos.algorithms import MOEADConfig
+
+config = MOEADConfig.default(pop_size=100, n_var=100, n_obj=2, encoding="permutation")
+config = replace(config, mutation=("inversion", {"prob": 0.1}))
+result = optimize("kroa100", algorithm="moead", algorithm_config=config, max_evaluations=20_000, seed=1)
+```
+
 **VAMOS 1.2.0:** the default real-coded crossover of every algorithm that uses SBX is SBX with probability 0.9, as in Deb et al. (2002), jMetal and pymoo, in `XConfig.default()`, in the CLI and in `build_algorithm`. Each algorithm keeps its distribution index: 20, 30 for NSGA-III and RVEA, and 15 for AGE-MOEA. VAMOS 1.1.0 used probability 1.0 in NSGA-II, NSGA-III, SMS-EMOA, SPEA2, IBEA and RVEA, so their default runs follow a different trajectory now; `.crossover("sbx", prob=1.0, eta=...)` reproduces the earlier setting. MOEA/D (differential evolution by default) and SMPSO are unchanged.
+
+**Development after 1.6.0:** a crossover that states no `prob` has probability
+0.9 in every algorithm and encoding. With binary, integer, permutation and mixed
+variables, VAMOS 1.6.0 and earlier used 1.0 in NSGA-II, IBEA, AGE-MOEA, RVEA,
+PESA-II, CCMO, C-TAEA and CMOEA-MS, and 0.9 in MOEA/D, NSGA-III, SMS-EMOA and
+SPEA2. Two kinds of run follow a different trajectory now:
+
+- The default permutation configuration, `crossover("ox")`, of NSGA-II, IBEA,
+  AGE-MOEA, RVEA, CCMO, C-TAEA and CMOEA-MS, which is also what `optimize` uses
+  for a permutation problem without a configuration. The command line already
+  used 0.9.
+- Any configuration of the first eight algorithms with a crossover for those
+  variables and no `prob`, such as `.crossover("uniform")`.
+
+State the probability to repeat them: `.crossover("ox", prob=1.0)`. A stated
+probability means the same as before, and so do the defaults that state one,
+such as PESA-II's 0.7. The tuning spaces `nsgaii_permutation`,
+`ibea_permutation` and `agemoea_permutation` default to 0.9 as well.
 
 Constraints use `G <= 0`, with positive residuals representing violation. Consult the [constraint reference](constraints.md) for residual construction; an accepted `constraint_mode` field alone does not establish constraint enforcement. NSGA-III now uses the same feasibility-first contract in both survival and parent selection.
 
@@ -342,15 +408,21 @@ config = (
 
 `final_selection` is `"none"` (the default: the whole archive, as before), `"farthest"`, `"crowding"`, `"hv_greedy"` or `"kmeans"`, the selections of `top_k(method=...)`; `kmeans` is seeded with the archive's `rng_seed`, which without a value derives from the run seed (see [Reproducibility](../experiment/stopping_and_archive.md#reproducibility)). `final_size` defaults to the population size. `result.X` and `result.F` hold the subset, the archive stays whole in `result.data["archive"]` (`archive_X`/`archive_F` for NSGA-III and IBEA, `external_archive` for SPEA2), and `result.data["archive_subset"]` records the selection, the size and the indices of the selected rows in the archive. A saved run stores the subset as its result and the whole archive under `archive/` (SPEA2: `external_archive/`, since its `archive/` is the environmental archive), and its resolved specification records `final_selection` and `final_size`, so a replay selects the same subset. The subset also applies to a bounded archive larger than `final_size`, not with `result_mode="population"`, and not to hypervolume termination or live callbacks, which see the whole archive during the run.
 
+**Development after 1.6.0:** the external archive of every algorithm receives every evaluated solution, from the initial population on. In VAMOS 1.6.0 and earlier, MOEA/D, SPEA2, IBEA, AGE-MOEA, RVEA, CCMO, C-TAEA, ToP and CMOEA-MS offered it only the solutions that entered their population. Their archives could miss non-dominated solutions that the run had evaluated, and keep solutions that a missing one dominated. On ZDT1 with 10 000 evaluations, unbounded archives missed from 14 % (MOEA/D) to 67 % (RVEA) of those solutions, and none with ToP; on DTLZ2 with three objectives, from about 55 % (ToP) to 92 %. Runs of these algorithms with an external archive now return other solutions. The search and `result.data["population"]` do not change, but hypervolume termination, which reads the archive, can stop a run earlier.
+
 **VAMOS 1.6.0:** `vamos.algorithms.select_subset(F, k, method, *, rng_seed=None, seed=None)` applies the same selection to any objective matrix. Given the archive's objective vectors, `final_size` and the run's seed (or the archive's `rng_seed`), it returns the indices that `result.data["archive_subset"]` records, so a live callback with `live_callback_mode="population_archive"` can show during the run the subset that the run will report (see [Archive subsets and vector files](api/archive-subsets-and-vectors.md)).
 
 **VAMOS 1.5.0:** an unbounded external archive no longer filters itself once per generation. Once it holds feasible, finite rows, it keeps the rows each generation offers and merges them, with moocore's non-dominated filter when moocore is installed, only when something reads the archive (the result, a live callback in `population_archive` mode, hypervolume termination, SMPSO's leaders) or when the kept rows outnumber twice the archive. One merge gives the same rows, in the same order, as one update per generation, so results do not change; a run that reads its archive only at the end filters it once. Over the 200 000 evaluations of an NSGA-II run, the archive took 0.1 s instead of 5.0 s on CRE21 (7 000 rows), 0.16 s instead of 11.5 s on RCM08 and 0.28 s instead of 85 s on RCM25 (112 000 rows). Before the first feasible row, and after rows with non-finite feasible objectives, the archive is updated at once, as before.
+
+**Development after 1.6.0:** with [`ask` and `tell`](#termination-criteria), an objective may be infinite, for example to mark an evaluation that failed; `optimize` and `run` refuse it. In VAMOS 1.6.0 and earlier, an infinite value with three or more objectives made the external archive and the `moocore` engine keep dominated solutions, a value of `-inf` could end the Python process, and SPEA2 stopped with an `IndexError`. SMS-EMOA needs finite objectives for its hypervolume and raises `ValueError`, as before.
 
 NSGA-III and RVEA require a population compatible with the configured reference directions. MOEA/D requires one weight vector per population member. For a simplex lattice with `p` divisions and `m` objectives, use `comb(p + m - 1, m - 1)`; for three objectives and 12 divisions, that is **91**. Explicit incompatible cardinalities fail; they are not warning-only cases. Follow the tutorials before changing objective count or population size.
 
 **VAMOS 1.2.0:** NSGA-III needs at least one individual per reference direction (N >= H) instead of exactly one, as Deb and Jain, jMetal and pymoo do; 100 individuals with 12 divisions and three objectives run with 91 directions, and fewer than 91 fail. Without `divisions`, NSGA-III uses the complete Das-Dennis lattice with the most directions that fit in `pop_size`; VAMOS 1.1.0 and earlier cut the next larger lattice to `pop_size` directions and lost the extreme direction of the first objective. With two objectives, NSGA-III and RVEA default to `pop_size - 1` divisions, or 99 without `pop_size`, instead of 6. RVEA and MOEA/D still need exactly one individual per vector; RVEA then keeps one survivor per occupied vector, so its population can end smaller than `pop_size` (see [RVEA](../algorithms/rvea.md)).
 
-**VAMOS 1.2.0:** `optimize` and study planning check each built-in algorithm's smallest population and number of objectives before the run and raise `ConfigurationError` (or, when planning, `UnresolvedStudyTaskError` with `INVALID_POPULATION_SIZE` or `UNSUPPORTED_OBJECTIVE_COUNT`) that names the minimum. NSGA-II, IBEA, AGE-MOEA, MOEA/D, NSGA-III and RVEA need `pop_size >= 2` (for NSGA-II and IBEA the selection decides: a tournament needs as many individuals as its size, 2 by default, and random, Boltzmann, ranking and SUS selection one); SMS-EMOA, AGE-MOEA, NSGA-III and RVEA need at least two objectives; **VAMOS 1.5.3:** GDE3 needs `pop_size >= 4`, as its three DE vectors differ from each other and from the target. The table is `vamos.engine.algorithm.catalog.ALGORITHM_MINIMUMS`. **Development after 1.6.0:** `vamos.algorithms.objective_range(name)` returns the smallest and largest number of objectives of an algorithm (`maximum` is `None` when there is none), and both limits are checked before the run: DE, SHADE, L-SHADE, ILS, SA and VNS take one objective only, and the first three need `pop_size >= 4`. ILS, SA and VNS have no population, so `optimize` rejects `pop_size` for them, and a study applies its shared `pop_size` to its other algorithms. VAMOS 1.1.0 failed later with an error from the parent tournament or from moocore, and AGE-MOEA ran a single-objective problem.
+**VAMOS 1.2.0:** `optimize` and study planning check each built-in algorithm's smallest population and number of objectives before the run and raise `ConfigurationError` (or, when planning, `UnresolvedStudyTaskError` with `INVALID_POPULATION_SIZE` or `UNSUPPORTED_OBJECTIVE_COUNT`) that names the minimum. NSGA-II, IBEA, AGE-MOEA, MOEA/D, NSGA-III and RVEA need `pop_size >= 2` (for NSGA-II and IBEA the selection decides: a tournament needs as many individuals as its size, 2 by default, and random, Boltzmann, ranking and SUS selection one); SMS-EMOA, AGE-MOEA, NSGA-III and RVEA need at least two objectives; **VAMOS 1.5.3:** GDE3 needs `pop_size >= 4`, as its three DE vectors differ from each other and from the target. The table is `vamos.engine.algorithm.catalog.ALGORITHM_MINIMUMS`. **Development after 1.6.0:** `vamos.algorithms.objective_range(name)` returns the smallest and largest number of objectives of an algorithm (`maximum` is `None` when there is none), and both limits are checked before the run: DE, SHADE, L-SHADE, ILS, SA and VNS take one objective only, and the first three need `pop_size >= 4`. ILS, SA and VNS have no population, so `optimize` rejects `pop_size` for them, and a study applies its shared `pop_size` to its other algorithms. `vamos` checks the largest number of objectives too, and `--validate-config` with it. VAMOS 1.1.0 failed later with an error from the parent tournament or from moocore, and AGE-MOEA ran a single-objective problem.
+
+**Development after 1.6.0:** the same checks cover the encodings that an algorithm runs. GDE3, PPS, ToP, DE, SHADE and L-SHADE need real variables. SMPSO needs real or mixed variables, and a mixed problem without a permutation segment. ILS, SA and VNS need permutation or binary variables. The other algorithms run every encoding. With another problem, `optimize` raises `ConfigurationError`, study planning raises `UnresolvedStudyTaskError` with `UNSUPPORTED_ENCODING`, and `vamos` stops with exit code 2 before the run. With several problems, those that the algorithm can run still do, and the others are reported as failed. The table is `vamos.engine.algorithm.catalog.SUPPORTED_ENCODINGS`. In VAMOS 1.6.0 and earlier, `vamos study plan` and `vamos study create` accepted such a pair; its tasks then failed with a `ValueError`, and the study did not say why.
 
 **VAMOS 1.2.0:** with `pop_size`, `NSGAIIIConfig.default()` uses the complete lattice with the most directions that fit in it, for any number of objectives (four divisions, 70 directions, for 100 individuals and five objectives, which used to fail with six divisions and 210 directions); `RVEAConfig.default()` uses the lattice of exactly `pop_size` vectors and otherwise fails at once naming the nearest valid sizes, such as 91 or 105 for three objectives. Without `pop_size`, both still use 12 divisions for three objectives and 6 for four or more.
 
@@ -416,8 +488,10 @@ differences, which `tests/experiment/test_cli_api_parity.py` keeps listed:
 - Result mode: the command line returns `non_dominated` for AGE-MOEA, CCMO,
   CMOEA-MS, C-TAEA, GDE3, IBEA, MOEA/D, PAES, PESA-II, PPS, RVEA, SMS-EMOA, SPEA2 and ToP, where
   `optimize` returns `population`. NSGA-II, NSGA-III and SMPSO agree.
-- NSGA-III: the command line derives the reference directions from the
-  population when the run starts; `optimize` records the lattice's divisions.
+- NSGA-III: both record the divisions of the largest lattice that fits in the
+  population; only `optimize` marks that population as its default
+  (`pop_size_auto`). The command line used to leave the reference directions
+  empty and let the run derive the same lattice when it started.
 - MOEA/D: the command line reads the packaged weight files and records their
   directory, a path inside the installation; `optimize` records the divisions.
   **VAMOS 1.3.0:** with three or more objectives,
@@ -437,6 +511,36 @@ general SBX default, 20). VAMOS 1.2.1 and earlier used 20 on the command line,
 the general SBX default of VAMOS too. Command-line NSGA-III runs on
 real-coded problems therefore follow a different trajectory;
 `--nsga3-crossover-eta 20` reproduces the earlier setting.
+
+**Development after 1.6.0:** this page and the test also list the default
+operators of discrete problems, which differ since VAMOS 1.2.0. Without
+configured operators, `vamos --problem int_alloc` and `optimize("int_alloc")`
+therefore run two different searches:
+
+| Problem | Command line | `optimize` |
+| --- | --- | --- |
+| Binary | HUX (0.9), bit-flip (`1/n`) | uniform crossover (0.9), bit-flip (`1/n`) |
+| Integer | uniform crossover (0.9), `reset` (`1/n`) | SBX (0.9, eta 20), polynomial (`1/n`, eta 20) |
+| Permutation, NSGA-II only | OX (0.9), swap (0.1) | OX (0.9), swap (`2/n`) |
+
+PAES and PESA-II run the operators of `optimize` on both paths, and real and mixed
+problems have the same operators on both. To run the operators of one path on
+the other, name them with their parameters: under `defaults.<algorithm>` of a
+config file, such as `crossover: {method: uniform, prob: 0.9}`, or in Python with
+`.crossover("hux", prob=0.9)`.
+
+With integers of few values, prefer the mutation of the command line. The
+polynomial mutation that `optimize` uses rounds its step to an integer, and with
+eta 20 the step is nearly always below one half. A variable chosen for mutation
+changes in this share of the cases:
+
+| Values of the variable | 0 to 1 | 0 to 2 | 0 to 4 | 0 to 10 | 0 to 20 | 0 to 100 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Polynomial, eta 20 | never | 0.2 % | 5 % | 30 % | 55 % | 88 % |
+
+A value that the population loses then hardly ever comes back. `reset`, which
+draws another value, and `creep`, which moves by a small step, suit such ranges:
+`.crossover("uniform", prob=0.9)` with `.mutation("reset", prob="1/n")`.
 
 When the two must agree, set these options explicitly on both and compare the
 resolved configuration that each run records. Both paths are stable, so their
@@ -460,6 +564,15 @@ SMS-EMOA and IBEA keep `hv_converged` as an alias until VAMOS 2.0. In VAMOS
 `hv` but not `n_gen`, `run()` truncated a fractional budget, and NSGA-III,
 SMS-EMOA and IBEA reported only `hv_converged`, so the CLI never recorded that
 their HV target was reached.
+
+**Development after 1.6.0:** with constraints, only feasible solutions count
+towards the target of `hv`, and of `--hv-threshold`, and without any the
+hypervolume is 0, as in the [indicators of a study](../guide/studies.md). VAMOS 1.6.0
+and earlier measured every solution that the result reports. An infeasible one
+can dominate the whole front, so a run could stop in its first evaluations with
+`hv_reached` true and nothing feasible, and an evaluation count taken from such a
+run is not the effort to reach the target. Runs without constraints, or with
+`constraint_mode="none"`, which ignores them, do not change.
 
 **VAMOS 1.3.0:** `optimize(termination=("max_time", seconds))`
 stops a run of any built-in algorithm once `seconds` of wall-clock time have
@@ -499,6 +612,12 @@ the run. An algorithm's own `run()` and `initialize()` accept `any` with
 combination: the iterations of the first two, the temperatures of the third and
 the generations of the last take different numbers of evaluations.
 
+**Development after 1.6.0:** `optimize` accepts an integral float, such as
+`1e4`, in the three criteria and in the `max_evaluations` of `max_time`, and
+records the integer. VAMOS 1.6.0 and earlier refused `("max_evaluations",
+1e4)`; they ran `("n_gen", 10.0)`, but recorded `10.0`, so `reproduce` refused
+the run.
+
 **VAMOS 1.2.0:** all nine algorithms implement the same
 step-by-step protocol: `initialize(problem, termination, seed)` evaluates the
 initial population; repeat `ask()`, evaluate the returned decision vectors, and
@@ -508,8 +627,20 @@ initial population; repeat `ask()`, evaluate the returned decision vectors, and
 NSGA-II and MOEA/D had no public `initialize`, `should_terminate` or `result`,
 and `tell` of NSGA-III, SMS-EMOA and IBEA always returned `False`.
 
+**Development after 1.6.0:** `tell` takes the same forms in every algorithm: the
+array of objectives, a mapping with `"F"`, or an object with `F`, the last two
+with `"G"` or `G` when the problem has constraints. `F` and `G` need one row per
+decision vector of `ask()`; for a single one, flat values are enough. A result
+with other shapes, or without a `G` that the algorithm needs, raises `ValueError`
+and changes nothing, so `tell` can be called again with the right one. Without a
+pending `ask()` it raises `RuntimeError`. In VAMOS 1.6.0 and earlier, MOEA/D took
+only an object with both `F` and `G`. NSGA-III could take fewer rows than it had
+asked for, MOEA/D more, and PAES any number of constraint values, without an
+error. SMS-EMOA lost the pending solution when the result was malformed.
+
 ### Changes included in 1.0.1
 
+- **SMPSO on mixed problems (development after 1.6.0):** the command line runs them with the `mixed` mutation, as `optimize` does; in VAMOS 1.6.0 and earlier `vamos --algorithm smpso --problem mixed_design` stopped with an error about `polynomial`. A mixed problem with a permutation segment (`perm_idx`) stops before the first evaluation with an error that says so: a particle moves by adding a velocity, which does not keep a permutation. Earlier versions evaluated the initial swarm and then failed on an invalid permutation. The other algorithms for mixed problems accept such a problem.
 - **SMPSO:** `archive_size` controls search leaders, `.external_archive(...)` configures a separate result archive, and explicit `population` mode returns the final swarm. Version 1.0.0 returned the leaders archive without honoring these independent result controls.
 - **AGE-MOEA and RVEA:** constraint-aware survival and constraint-aligned results are included when constraint handling is enabled. Version 1.0.0 did not enforce constraints in survival. `constraint_mode="none"` remains an explicit opt-out.
 - **RVEA:** continue to use a numeric mutation probability such as `1.0 / problem.n_var`. Its variation setup still does not resolve the `"1/n"` shorthand in 1.0.1.
@@ -727,6 +858,13 @@ NSGA-II, IBEA and SMPSO rejected `"1/N"`; MOEA/D and the binary, integer and
 permutation builders replaced an unreadable string such as `"0,5"` with
 `1/n` and clipped numbers to [0, 1]; and `prob_factor` made NSGA-II fail.
 
+**Development after 1.6.0:** the second child of the alternating-edges
+crossover, `crossover("aex")`, follows the same rule as the first with the
+parents swapped: it starts at the first item of the second parent and takes its
+successor there first. In VAMOS 1.6.0 and earlier both children started from the
+first parent, so they differed only where a random item was needed. Runs with
+AEX follow a different trajectory.
+
 **VAMOS 1.2.0:** the typed configurations check their values
 whenever they are built (`builder().build()`, `from_dict()` or the
 constructor) and raise `ConfigurationError`, a `ValueError`, before anything
@@ -753,6 +891,29 @@ probability 1.7 or `eta=-5`, `kappa` at or below 0 (which inverts IBEA's
 selection) and `delta=1.5` ran without warning, and a `result_mode` or
 aggregation typo failed only after the initial population was evaluated.
 
+**Development after 1.6.0:** a mutation without `prob`, such as
+`.mutation("reset")`, and one with `prob_factor` run in every algorithm:
+
+- On binary, integer, permutation and mixed problems, a mutation without `prob`
+  uses `1/n`. For permutations it is `2/n` in the algorithms listed below, as in
+  NSGA-II and IBEA, except in PAES, which always mutates. In VAMOS 1.6.0 and
+  earlier, AGE-MOEA, RVEA, CCMO, C-TAEA, CMOEA-MS, PESA-II and PAES ran such a
+  mutation with probability 0: it never changed a solution. To repeat one of
+  those runs, set `prob=0.0`.
+- On real problems, a mutation without `prob`, such as `.mutation("pm", eta=20)`,
+  uses `1/n` too. In VAMOS 1.6.0 and earlier, AGE-MOEA, RVEA, CCMO, C-TAEA,
+  CMOEA-MS, PESA-II, PAES, PPS and ToP used 0.1 whatever the number of variables,
+  three times `1/n` with 30 of them, and the other algorithms `1/n`. Runs of those
+  nine that state no probability therefore give other results now; set `prob=0.1`
+  to repeat the earlier ones. Runs that state one, and those of every `default()`
+  with the number of variables, which states `1/n`, do not change.
+- `mutation("pm", prob_factor=2.0)` sets the probability to `2 / n_var`. In
+  VAMOS 1.6.0 and earlier it did so only in NSGA-II, IBEA and SMPSO. The other
+  algorithms failed when they built the operator, or, on discrete and mixed
+  problems, ignored the factor.
+- `prob=None` counts as a mutation without `prob` also in NSGA-II, IBEA and
+  SMPSO, where it meant probability 1.
+
 **VAMOS 1.3.0:** `mutation_prob_factor` reaches every algorithm
 whose configuration has it: MOEA/D, NSGA-III, SMS-EMOA, SPEA2, AGE-MOEA and
 RVEA now set the mutation probability to `factor / n_var` (at most 1), as
@@ -760,7 +921,62 @@ NSGA-II and IBEA did. In VAMOS 1.2.0 those six ran with the mutation's own
 `prob`. The fields that still have no effect warn; see
 [stable configuration](../project/stability-and-versioning.md#stable-configuration).
 
+**Development after 1.6.0:** a misspelt option raises `ConfigurationError`,
+with the options that exist, where VAMOS 1.6.0 ran the default without a
+warning:
+
+| Setting | What is checked now | Example that ran the default |
+| --- | --- | --- |
+| MOEA/D's `aggregation` | the names of the parameters of every aggregation; `theta` and `rho` finite and at least 0 | `aggregation("pbi", tetha=50)` ran `theta=5` |
+| MOEA/D's `de` crossover | the options `cr`, `f`, `scheme` and `base`; `f` finite and at least 0 | `crossover("de", factor=0.9)` ran `f=0.5` |
+| SMPSO's mutation | the options `prob`, `eta` and `prob_factor` | `mutation("pm", etta=5)` ran `eta=20` |
+| `initializer`, in every algorithm | the name, its options and their values | `initializer("scatter", base_sise=5)` ran `base_size=20`; an unknown name ran `random` |
+| `SMSEMOAConfig(reference_point=...)` | the names and values, as the builder did | `{"ofset": 0.1}` ran `offset=1.0` |
+
+NumPy numbers count as numbers in all of them: `theta=np.int64(50)` and
+`offset=np.float32(0.1)` ran the default too.
+
+The binary, integer, permutation and mixed operators check their options as
+well, when the run builds them: `mutation("swap", probability=0.5)` ran the
+default probability. NSGA-II, IBEA, AGE-MOEA and RVEA build their operators
+after they evaluate the initial population, and the other algorithms before.
+The real-coded operators already rejected unknown options.
+
+The operators also check their values, where VAMOS 1.6.0 ran an impossible one
+as another value or took steps without a meaning:
+
+| Values | Domain | Examples that ran |
+| --- | --- | --- |
+| SBX's `prob_var`, `whole_arithmetic`'s `alpha`, the `uniform` mutation's `perturb`, and the probabilities of the mixed segments, such as `real_mutation_prob` | [0, 1] | `perturb=2` ran as 1; `real_mutation_prob=7` as 1, and `nan` as 0 |
+| `alpha` and `beta` of the BLX crossovers, `laplace`'s `b`, `fuzzy`'s `d`, `de`'s `F`, `simplex`'s `epsilon`, and every `sigma`, `gamma`, `zeta`, `scale` and `perturbation` | finite, at least 0 | `blx_alpha` with `alpha=-1` |
+| `levy_flight`'s `beta` | (0, 2] | `beta=5` |
+| `power_law`'s `index`, `real_mutation_eta` and `int_mutation_eta` | finite, above 0 | `index=inf` mutated nothing |
+| `creep`'s `step` and `int_mutation_step` | an integer of at least 1 | `step=0` mutated nothing |
+
+A setting of a mixed segment is checked even when the segment runs another
+operator. Numbers written as text, such as `alpha="0.5"`, are rejected too.
+
+**Development after 1.6.0:** with integer variables, MOEA/D, NSGA-III, SMS-EMOA
+and SPEA2 run the SBX crossover with its own `eta`. VAMOS 1.6.0 ran it with the
+`eta` of the polynomial mutation when the mutation was `pm` or `polynomial`. A
+run with the same `eta` in both, as in the default configurations, does not
+change.
+
+**Development after 1.6.0:** the `displacement` mutation of permutations moves any
+segment, the last item included, and always to another place. In VAMOS 1.6.0 and
+earlier the segment never held the last item, and it could go back to where it
+was: with eight items, 19 % of the mutations changed nothing, and the last item
+moved in 19 % of them against 31 % for the first. Runs with this mutation follow a
+different trajectory now.
+
 For a measured first-call/subsequent-call example, follow [Measure backend performance](../tutorials/measure-performance.md).
+
+**Development after 1.6.0:** the `repair` field of every configuration takes the
+name of the operator, as in `dataclasses.replace(config, repair="reflect")`, and
+not only the pair `("reflect", {})` that the builders store. In VAMOS 1.6.0 and
+earlier, IBEA, MOEA/D, NSGA-II, NSGA-III, SMS-EMOA and SPEA2 accepted the name in
+the configuration and failed when the run started. The builders'
+`.repair("reflect")` always worked.
 
 ## Comparative benchmarking
 
@@ -770,6 +986,13 @@ For a measured first-call/subsequent-call example, follow [Measure backend perfo
 ## Live visualization
 
 The visualization surface is **Experimental**. Enable `--live-viz` to stream Pareto fronts during runs (`--live-viz-interval`, `--live-viz-max-points`). Saves a `live_pareto.png` at run end.
+
+**Development after 1.6.0:** `--live-viz` saves the last frame as
+`live_pareto.png` in the directory of each run, next to its `manifest.json`,
+also without a screen (`MPLBACKEND=Agg`). VAMOS 1.6.0 and earlier saved nothing.
+The last frame, here and in the `save_final_path` of `LiveParetoPlot`, is the
+final population whatever the update interval. Before, an interval longer than 1
+left the picture up to that many generations behind.
 
 **VAMOS 1.2.0:** the live window plots the current population,
 dominated and infeasible solutions included, and its title says so. It rescales

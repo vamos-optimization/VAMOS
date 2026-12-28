@@ -5,6 +5,7 @@ from vamos.ux.analysis.mcdm import (
     knee_point_scores,
     reference_point_scores,
     tchebycheff_scores,
+    topsis_scores,
     weighted_sum_scores,
 )
 
@@ -110,3 +111,32 @@ def test_front_without_knee_falls_back_to_the_smallest_f1_extreme(F):
 
     assert result.best_point.tolist() == [0.0, 1.0]
     assert result.scores[result.best_index] == np.min(result.scores)
+
+
+_SCORES = {
+    "weighted_sum": lambda F: weighted_sum_scores(F, np.array([1.0, 0.0])),
+    "tchebycheff": lambda F: tchebycheff_scores(F, np.array([0.5, 0.5])),
+    "reference_point": lambda F: reference_point_scores(F, np.zeros(2)),
+    "knee_point": knee_point_scores,
+    "topsis": lambda F: topsis_scores(F, np.array([0.5, 0.5])),
+}
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+@pytest.mark.parametrize("name", sorted(_SCORES))
+def test_scores_reject_a_front_with_values_that_are_not_finite(name: str, bad: float) -> None:
+    F = np.array([[1.0, 2.0], [0.0, bad], [2.0, 1.0], [bad, 0.0]])
+    with pytest.raises(ValueError, match="2 of its 4 rows have NaN or infinite objectives, the first one row 1"):
+        _SCORES[name](F)
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf])
+def test_scores_reject_weights_and_references_that_are_not_finite(bad: float) -> None:
+    F = np.array([[1.0, 2.0], [2.0, 1.0]])
+    for scores in (weighted_sum_scores, tchebycheff_scores, topsis_scores):
+        with pytest.raises(ValueError, match="weights must contain finite numbers"):
+            scores(F, np.array([1.0, bad]))
+    with pytest.raises(ValueError, match="reference must contain finite numbers"):
+        reference_point_scores(F, np.array([0.0, bad]))
+    with pytest.raises(ValueError, match="reference must contain finite numbers"):
+        tchebycheff_scores(F, np.array([0.5, 0.5]), np.array([0.0, bad]))

@@ -29,8 +29,12 @@ from .base import (
     _SerializableConfig,
     _TrackGenealogyBuilder,
     _validate_operators,
+    _warn_without_effect,
 )
+from .selection import parent_selection
 from .types import RepairConfigValue
+
+_SURVIVAL_RULE = "each generation keeps the best pop_size solutions of the population and its offspring, however many that replaces"
 
 
 def normalize_nsgaii_steady_state(
@@ -101,6 +105,10 @@ class _NSGAIIConfigBuilder(
         return self
 
     def replacement_size(self, value: int) -> _NSGAIIConfigBuilder:
+        """Kept for compatibility: only 1 means something, in steady-state NSGA-II, which sets it by itself.
+
+        Any other configuration warns when it is built: survival decides how many solutions are replaced.
+        """
         if value <= 0:
             raise ValueError("replacement size must be positive.")
         self._cfg["replacement_size"] = value
@@ -186,6 +194,7 @@ class NSGAIIConfig(_SerializableConfig):
 
     def __post_init__(self) -> None:
         super().__post_init__()
+        parent_selection(self.selection, "NSGA-II")
         offspring_size, replacement_size = normalize_nsgaii_steady_state(
             steady_state=bool(self.steady_state),
             offspring_size=self.offspring_size,
@@ -193,6 +202,9 @@ class NSGAIIConfig(_SerializableConfig):
         )
         object.__setattr__(self, "offspring_size", offspring_size)
         object.__setattr__(self, "replacement_size", replacement_size)
+        # Steady-state NSGA-II, under either of its spellings, does replace one solution per offspring.
+        if replacement_size is not None and (offspring_size, replacement_size) != (1, 1):
+            _warn_without_effect("NSGA-II", "replacement_size", _SURVIVAL_RULE, stacklevel=3)
 
     @classmethod
     def default(

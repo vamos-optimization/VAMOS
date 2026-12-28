@@ -344,7 +344,7 @@ def test_wrong_settings_are_rejected(config: dict[str, Any], message: str) -> No
 def test_ils_needs_one_objective_and_its_encodings() -> None:
     with pytest.raises(ConfigurationError, match="at most 1 objective"):
         vamos.optimize("kroa100", algorithm="ils", max_evaluations=100)
-    with pytest.raises(ConfigurationError, match="permutation and binary variables"):
+    with pytest.raises(ConfigurationError, match="permutation or binary variables"):
         vamos.optimize("sphere", algorithm="ils", max_evaluations=100)
     with pytest.raises(ConfigurationError, match="Neighbourhood 'two_opt' moves permutation"):
         vamos.optimize(Knapsack(10), algorithm="ils", algorithm_config=ILSConfig("two_opt"), max_evaluations=100)

@@ -220,8 +220,6 @@ class MaxMinArchive(_BaseArchive):
 class ReferenceDirectionsArchive(_BaseArchive):
     """Bounded archive with NSGA-III-style reference-direction niching."""
 
-    _truncation_draws_random_numbers = True
-
     def __init__(
         self,
         capacity: int,
@@ -248,6 +246,14 @@ class ReferenceDirectionsArchive(_BaseArchive):
             n_con=n_con,
         )
         self._rng = np.random.default_rng(rng_seed)
+
+    def random_state(self) -> dict[str, Any]:
+        """The state of the generator of the random choices of the truncation."""
+        return dict(self._rng.bit_generator.state)
+
+    def restore_random_state(self, state: Any) -> None:
+        """Continue from a generator state that :meth:`random_state` returned."""
+        self._rng.bit_generator.state = state
 
     def _select_subset(
         self,
