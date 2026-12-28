@@ -391,7 +391,9 @@ ones. A study without any run yet can use any environment.
 **Development after 1.6.0:** the error names what changed, for example
 `Expected {'OMP_NUM_THREADS': '1'}; received {'OMP_NUM_THREADS': '4'}`, also in its
 `expected` and `actual` fields. While something differs, `vamos study inspect` gives
-it as a warning and does not suggest `vamos study resume` or `vamos study retry`.
+it as a warning on standard error and does not suggest `vamos study resume` or
+`vamos study retry`. The JSON document of `--json` does not change: it describes the
+stored study, and its `next_actions` can name a command that needs that environment.
 In VAMOS 1.6.0 and earlier the error said only that the environment was
 `compatible` instead of exact, and `inspect` suggested the command that failed.
 

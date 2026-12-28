@@ -11,6 +11,7 @@ import pytest
 import vamos
 from vamos.experiment.artifacts.errors import EnvironmentIncompatibilityError
 from vamos.experiment.cli.run_artifact_cli import run_results
+from vamos.experiment.cli.study import study_main
 from vamos.experiment.cli.study_command import StudyCommandRequest, StudyCommandResult, execute_study_command
 from vamos.experiment.study.errors import ResumeEnvironmentIncompatibilityError
 
@@ -114,18 +115,39 @@ def test_inspect_does_not_suggest_what_would_be_refused(tmp_path: Path, monkeypa
     study = _study(tmp_path / "study", monkeypatch)
     commands = ("vamos study resume STUDY_DIR", "vamos study retry STUDY_DIR --failed")
     before = _inspect(study)
-    assert (before.next_actions, before.warnings) == (commands, ())
+    assert (before.next_actions, before.text_next_actions, before.text_warnings) == (commands, None, ())
 
     monkeypatch.setenv("OMP_NUM_THREADS", "4")
     result = _inspect(study)
 
-    assert len(result.next_actions) == 1 and "restore the environment of the earlier runs" in result.next_actions[0]
-    assert len(result.warnings) == 1 and "OMP_NUM_THREADS (1 in the run, 4 now)" in result.warnings[0]
-    assert (result.status, result.exit_code, result.changed) == ("paused", before.exit_code, False)
-    assert list(result.payload["report"]["next_actions"]) == ["resume", "retry_failed"]  # type: ignore[index]
+    actions = result.text_next_actions
+    assert actions is not None and len(actions) == 1 and "restore the environment of the earlier runs" in actions[0]
+    assert len(result.text_warnings) == 1 and "OMP_NUM_THREADS (1 in the run, 4 now)" in result.text_warnings[0]
 
     monkeypatch.setenv("OMP_NUM_THREADS", "1")
-    assert _inspect(study).next_actions == commands
+    assert _inspect(study) == before
+
+
+def test_the_json_document_does_not_depend_on_the_environment_that_reads_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    study = _study(tmp_path / "study", monkeypatch)
+
+    def inspect(*options: str) -> tuple[str, str]:
+        with pytest.raises(SystemExit) as caught:
+            study_main(["inspect", str(study.root), *options])
+        assert caught.value.code == 6
+        output = capsys.readouterr()
+        return output.out, output.err
+
+    document, _ = inspect("--json")
+    monkeypatch.setenv("OMP_NUM_THREADS", "4")
+
+    assert inspect("--json")[0] == document
+    text, _ = inspect()
+    assert "Next: restore the environment of the earlier runs" in text and "vamos study resume" not in text
+    for options in ((), ("--json",)):
+        assert "Warning: resume and retry need the environment of the earlier runs" in inspect(*options)[1]
 
 
 @pytest.mark.parametrize("run", [False, True])
@@ -138,7 +160,7 @@ def test_inspect_suggests_the_same_without_runs_or_without_work_left(run: bool, 
 
     result = _inspect(study)
     assert result.next_actions == (f"vamos study {'summarize' if run else 'run'} STUDY_DIR",)
-    assert result.warnings == ()
+    assert (result.text_next_actions, result.text_warnings) == (None, ())
 
 
 def test_inspect_still_reports_a_study_whose_run_is_damaged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

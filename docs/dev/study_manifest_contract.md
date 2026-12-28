@@ -921,6 +921,10 @@ with `document_type="vamos.study-command-result"`, `schema_version="1.0.0"`,
 operation, exit code, IDs, status, changed flag, payload, warnings, errors, and
 next actions. Warnings use stderr in both rendering modes; noninteractive JSON
 has no prompts, ANSI text, decorative stdout output, or raw traceback.
+**Development after 1.6.0:** when the current environment would make `resume` or
+`retry` refuse the study, `inspect` says so on stderr, and human mode does not
+suggest them. The JSON document describes only the stored study, so it does not
+depend on the environment that reads it.
 
 ## 21. Typed errors and CLI exits
 

@@ -102,7 +102,8 @@ def _inspect(request: StudyCommandRequest) -> StudyCommandResult:
     snapshot = load_study_projection(_required(request.study_dir, "study_dir"))
     report = project_study(snapshot).report
     result = _report_result("inspect", report, execution_began=False, root=snapshot.root)
-    # What resume and retry would refuse now is not suggested. The report itself holds only the study's stored state.
+    # The text output does not suggest what resume and retry would refuse now. The JSON document holds only the
+    # study's stored state, whatever the environment of the reader.
     refused = {"resume", "resume_to_reconcile"} if report.runnable_work else set()
     refused |= {"retry_failed"} if report.retryable_failed_work else set()
     if report.issues or refused.isdisjoint(report.next_actions):
@@ -114,10 +115,12 @@ def _inspect(request: StudyCommandRequest) -> StudyCommandResult:
     restore = "restore the environment of the earlier runs, then inspect again; or create a new study for the remaining tasks"
     return replace(
         result,
-        warnings=(
+        text_warnings=(
             f"resume and retry need the environment of the earlier runs, and it is not the same: {describe_environment_differences(other[1])}.",
         ),
-        next_actions=tuple(dict.fromkeys(_command_actions(tuple(restore if item in refused else item for item in report.next_actions)))),
+        text_next_actions=tuple(
+            dict.fromkeys(_command_actions(tuple(restore if item in refused else item for item in report.next_actions)))
+        ),
     )
 
 
