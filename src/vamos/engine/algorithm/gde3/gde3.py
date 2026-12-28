@@ -15,14 +15,14 @@ import numpy as np
 from vamos.engine.algorithm.components.evaluation import extract_evaluation_arrays
 from vamos.engine.algorithm.components.hooks import live_should_stop, send_live_generation
 from vamos.engine.algorithm.components.state import record_archive_rows
-from vamos.engine.algorithm.components.termination import capped_offspring_size
+from vamos.engine.algorithm.components.termination import capped_offspring_size, hv_target_reached
 from vamos.foundation.kernel import default_kernel
 from vamos.foundation.observer import RunContext
 
 from .dominance import constraint_violations, gde3_selection
 from .pruning import prune
 from .setup import initialize_gde3_run
-from .state import GDE3State, build_gde3_result, result_objectives
+from .state import GDE3State, build_gde3_result
 
 if TYPE_CHECKING:
     from vamos.engine.hooks.live_viz import LiveVisualization
@@ -149,7 +149,7 @@ class GDE3:
         """Create and evaluate the initial population (``pop_size`` evaluations)."""
         st, live_cb, strategy = initialize_gde3_run(self.cfg, self.kernel, problem, termination, seed, eval_strategy, live_viz)
         self._st, self._live_cb, self._strategy = st, live_cb, strategy
-        st.hv_reached = self._hv_target_reached()
+        st.hv_reached = hv_target_reached(st)
         live_cb.on_start(
             RunContext(problem=problem, algorithm=self, config=self.cfg, algorithm_name="gde3", engine_name=str(self.kernel.name))
         )
@@ -218,7 +218,7 @@ class GDE3:
         next_generation(st, X_trial, F_trial, G_trial)
         st.generation += 1
         # The HV target is checked once per generation, on the rows the result reports.
-        st.hv_reached = st.hv_reached or self._hv_target_reached()
+        st.hv_reached = st.hv_reached or hv_target_reached(st)
         stop_requested = False
         if self._live_cb is not None:
             send_live_generation(self._live_cb, st.generation, st)
@@ -243,8 +243,3 @@ class GDE3:
     def state(self) -> GDE3State | None:
         """The current state of the run."""
         return self._st
-
-    def _hv_target_reached(self) -> bool:
-        st = self._st
-        tracker = None if st is None else st.hv_tracker
-        return bool(st is not None and tracker is not None and tracker.enabled and tracker.reached(result_objectives(st)))

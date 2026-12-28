@@ -255,6 +255,23 @@ def test_batch_plans_creates_and_monitors_a_study(tmp_path: Path, monkeypatch: p
     assert "b1" in batch.progress_markdown(state.progress)
 
 
+@pytest.mark.parametrize("name", ["../b1", "..", "a/../../b1"])
+def test_batch_refuses_a_name_that_leads_out_of_its_folder(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    started: list[Path] = []
+    monkeypatch.setattr(batch, "create_and_start", lambda spec, output: started.append(output))
+    base = tmp_path / "studies"
+    state = batch.BatchState(study_dir=str(base), algorithms=["nsgaii"], problems=["zdt1"], max_evaluations=400, batch_name=name)
+
+    state.check()
+    assert not state.plan_valid
+    assert f"Batch folder name {name!r} leads to " in state.plan_text and "outside the output folder" in state.plan_text
+    state.launch()
+
+    assert started == []
+    assert state.status_kind == "warning"
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_batch_refuses_an_impossible_plan(tmp_path: Path) -> None:
     # RVEA needs one individual per reference vector, and no set of three-objective vectors has 5001: no lattice
     # (4950 or 5050 do), and (VAMOS 1.6.0) the Riesz s-energy set places at most 5000.
@@ -358,7 +375,57 @@ def test_results_explains_a_study_without_completed_runs(tmp_path: Path) -> None
 
     assert state.status_kind == "warning"
     assert "1 failed" in state.status
-    assert "vamos study resume" in state.status
+    assert "vamos study inspect" in state.status
+    assert "vamos study resume" not in state.status  # It would do nothing: no task is pending.
+
+
+_RESUME, _RETRY = "continue it with `vamos study resume`", "retry its failed tasks with `vamos study retry --failed`"
+_WAIT = f"wait for the process that runs it or, if that process has ended, {_RESUME}"
+
+
+@pytest.mark.parametrize(
+    ("outcome", "on_error", "steps"),
+    [
+        ("not run", "fail_fast", "Inspect it with `vamos study inspect` and start it with `vamos study run`."),
+        ("cancelled", "fail_fast", "Inspect it with `vamos study inspect`."),
+        ("killed", "continue", f"Inspect it with `vamos study inspect` and {_WAIT}."),
+        ("interrupted", "continue", f"Inspect it with `vamos study inspect` and {_RESUME}."),
+        ("transient", "continue", f"Inspect it with `vamos study inspect` and {_RETRY}."),
+        ("transient", "fail_fast", f"Inspect it with `vamos study inspect`, {_RESUME} and {_RETRY}."),
+        ("deterministic", "continue", "Inspect it with `vamos study inspect`."),
+        ("deterministic", "fail_fast", f"Inspect it with `vamos study inspect` and {_RESUME}."),
+    ],
+)
+def test_results_advises_the_commands_that_the_state_of_a_study_allows(
+    outcome: str, on_error: Any, steps: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import vamos.experiment.study.execution as execution
+    from vamos.exceptions import ConfigurationError
+
+    errors = {"transient": RuntimeError("transient"), "deterministic": ConfigurationError("not valid")}
+
+    def fail(*_args: Any, **_kwargs: Any) -> Any:
+        raise errors.get(outcome, SystemExit(9))
+
+    monkeypatch.setattr(execution, "_execute_optimization", fail)
+    spec = vamos.StudySpec(problems=["zdt1"], algorithms=["nsgaii"], seeds=[0, 1], pop_size=4, max_evaluations=8, on_error=on_error)
+    study = vamos.create_study(spec, output=tmp_path / "study")
+    if outcome == "cancelled":
+        study.cancel()
+    elif outcome in errors:
+        study.run()
+    elif outcome != "not run":
+        with pytest.raises(SystemExit):
+            study.run()
+        if outcome == "interrupted":
+            vamos.load_study(study.root).retry()  # Without failed tasks, it only records the interruption.
+    state = results.ResultsState(study_dir=str(tmp_path / "study"))
+
+    state.load_data()
+
+    assert state.status_kind == "warning"
+    assert state.status.endswith(f"pending. {steps}")
+    assert ("1 interrupted, 1 pending" in state.status) == ("interrupted" in state.status) == (outcome == "interrupted")
 
 
 def test_compare_page_analyzes_a_study(tmp_path: Path) -> None:
@@ -556,6 +623,88 @@ def test_running_a_default_configuration_run_again_reproduces_it(tmp_path: Path,
     assert np.allclose(np.sort(rerun_F, axis=0), np.sort(run.fun, axis=0))
 
 
+@pytest.mark.parametrize(
+    ("problem", "algorithm"), [("zdt5", "ccmo"), ("int_alloc", "ctaea"), ("mixed_design", "cmoeams"), ("tsp6", "ccmo")]
+)
+def test_a_run_of_an_algorithm_without_a_tuning_space_runs_again(
+    problem: str, algorithm: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vamos.ux.studio.data import load_run_from_directory
+    from vamos.ux.studio.experiment_setup import setup_from_run
+
+    stored = vamos.optimize(problem, algorithm=algorithm, max_evaluations=100, pop_size=10, seed=7, engine="numpy")
+    vamos.save_result(stored, tmp_path / "run")
+    seen: list[dict[str, Any]] = []
+    original = experiment._run_algorithm
+
+    def run_algorithm(problem: Any, **kwargs: Any) -> Any:
+        seen.append({**kwargs, "result": original(problem, **kwargs)})
+        return seen[-1]["result"]
+
+    monkeypatch.setattr(experiment, "_run_algorithm", run_algorithm)
+    state = experiment.ExperimentState()
+
+    state.apply_setup(setup_from_run(load_run_from_directory(tmp_path / "run")))
+    configurator = state.configurator
+    state.run_experiment()
+
+    assert configurator.selected_algorithm == seen[0]["algorithm"] == algorithm
+    assert "runs with its VAMOS default configuration, as that run did." in state.setup_note
+    assert "no operators" not in state.setup_note and "does not offer" not in state.setup_note
+    assert "nothing to customize" in configurator._summary.object and '"pop_size": 10' in configurator._details.object
+    rerun = {tuple(row) for row in np.asarray(seen[0]["result"]["F"]).round(9).tolist()}
+    assert {tuple(row) for row in np.asarray(stored.F).round(9).tolist()} <= rerun
+
+
+def test_running_again_says_that_nsgaiii_sets_its_own_population(tmp_path: Path) -> None:
+    from vamos.ux.studio.data import load_run_from_directory
+    from vamos.ux.studio.experiment_setup import setup_from_run
+
+    notes = {}
+    for algorithm in ("nsgaii", "nsgaiii"):
+        result = vamos.optimize("zdt1", algorithm=algorithm, max_evaluations=100, pop_size=20, seed=7, engine="numpy")
+        vamos.save_result(result, tmp_path / algorithm)
+        state = experiment.ExperimentState()
+        state.apply_setup(setup_from_run(load_run_from_directory(tmp_path / algorithm)))
+        notes[algorithm] = state.setup_note
+        assert state.configurator.effective_pop_size() == {"nsgaii": 20, "nsgaiii": 100}[algorithm]
+
+    assert "population" not in notes["nsgaii"]
+    assert "That run had a population of 20; NSGA-III takes 100 here, one per reference direction." in notes["nsgaiii"]
+
+
+def test_the_form_recovers_after_a_configuration_that_cannot_be_built(monkeypatch: pytest.MonkeyPatch) -> None:
+    from vamos.ux.panel.components import algorithm_config
+
+    def refuse(*_args: Any, **_kwargs: Any) -> Any:
+        raise ValueError("not this population")
+
+    configurator = algorithm_config.AlgorithmConfigurator()
+    with monkeypatch.context() as patch:
+        patch.setattr(algorithm_config, "build_algorithm_form", refuse)
+        configurator.pop_size.value = 50
+    assert configurator._message.visible and "not this population" in configurator._message.object
+    assert (configurator._summary.object, configurator._details.object) == ("", "")
+
+    configurator.pop_size.value = 60
+
+    assert not configurator._message.visible
+    assert '"pop_size": 60' in configurator._details.object
+
+
+def test_a_setup_whose_algorithm_is_not_offered_says_which_one_runs() -> None:
+    from vamos.ux.studio.experiment_setup import ExperimentSetup
+
+    state = experiment.ExperimentState()
+
+    state.apply_setup(
+        ExperimentSetup(problem="zdt5", algorithm="smpso", pop_size=20, algorithm_notes=("SMPSO runs with its default configuration.",))
+    )
+
+    assert state.configurator.selected_algorithm == "nsgaii"
+    assert state.setup_note == "Studio does not offer SMPSO for binary problems, so this page keeps NSGA-II."
+
+
 def test_results_filter_fronts_and_run_a_run_again(tmp_path: Path) -> None:
     spec = vamos.StudySpec(problems=["zdt1"], algorithms=["nsgaii"], seeds=[0, 1], pop_size=8, max_evaluations=40, engine="numpy")
     vamos.create_study(spec, output=tmp_path / "study").run()
@@ -636,9 +785,9 @@ def _three_algorithms_on_five_problems() -> Any:
 
 
 def test_ranking_uses_selected_alpha() -> None:
+    from vamos.foundation.statistics import nemenyi_cd
     from vamos.ux.panel.pages import compare
     from vamos.ux.studio.comparison import HV
-    from vamos.ux.studio.comparison_stats import nemenyi_cd
 
     state = compare.CompareState()
     state.data, state.indicator, state.pivot, state.alpha = _three_algorithms_on_five_problems(), HV, "A", 0.01
@@ -682,18 +831,72 @@ def test_ranking_tab_follows_the_significance_level(tmp_path: Path, monkeypatch:
 
 @pytest.mark.parametrize(("n1", "n2"), [(2, 3), (5, 5), (8, 9), (9, 9), (12, 10), (30, 30)])
 def test_smallest_p_value_is_the_smallest_the_rank_sum_test_gives(n1: int, n2: int) -> None:
+    from vamos.foundation.statistics import rank_sum_test
     from vamos.ux.panel.pages import compare
-    from vamos.ux.studio.comparison_stats import rank_sum_p
 
     smallest = compare.smallest_p_value(n1, n2)
     # SciPy's exact test applies up to eight runs in a sample, the normal approximation beyond, whose
     # smallest p-value is about ten times the exact bound 2 / C(n1 + n2, n1) with nine runs per sample.
-    separated = rank_sum_p(np.arange(n1), np.arange(n1, n1 + n2))
+    separated = rank_sum_test(np.arange(n1), np.arange(n1, n1 + n2))[1]
     rng = np.random.default_rng(0)
-    sampled = [rank_sum_p(rng.random(n1), rng.random(n2) + shift) for shift in (0.0, 0.5, 2.0) for _ in range(5)]
+    sampled = [rank_sum_test(rng.random(n1), rng.random(n2) + shift)[1] for shift in (0.0, 0.5, 2.0) for _ in range(5)]
 
     assert smallest == pytest.approx(separated)
     assert all(p >= smallest * (1 - 1e-9) for p in sampled)
+
+
+def _separated_algorithms(sizes: list[int]) -> Any:
+    """Two algorithms whose runs are fully separated on every problem, with ``sizes`` runs each."""
+    from vamos.ux.studio.comparison import HV, ComparisonData
+
+    problems = tuple(f"p{index}" for index in range(len(sizes)))
+    values = {(problem, name): np.arange(size) + 100.0 * (name == "B") for problem, size in zip(problems, sizes) for name in ("A", "B")}
+    return ComparisonData(Path("study"), problems, ("A", "B"), (), {HV: values})
+
+
+@pytest.mark.parametrize(
+    ("sizes", "correction", "alpha", "significant"),
+    [
+        # Five runs against five give 2 / C(10, 5) = 0.0079 at best.
+        ([5] * 10, "none", 0.05, 10),
+        ([5] * 10, "holm", 0.05, 0),
+        ([5] * 6, "holm", 0.05, 6),
+        ([5] * 10, "bh", 0.05, 10),
+        ([5] * 10, "bh", 0.01, 10),
+        # A single problem with enough runs is not enough for nine others: 10 x 0.0079 = 0.079.
+        ([5, *[3] * 9], "bh", 0.05, 0),
+        ([5, *[3] * 9], "bh", 0.1, 1),
+        # Three runs against three give 0.1 at best, and a p-value equal to the level is not significant.
+        ([3], "none", 0.1, 0),
+        ([3] * 4, "bh", 0.1, 0),
+        ([4] * 4, "bh", 0.05, 4),
+        ([4] * 4, "bh", 0.01, 0),
+    ],
+)
+def test_the_page_says_that_nothing_can_be_significant_only_when_that_is_so(
+    sizes: list[int], correction: str, alpha: float, significant: int
+) -> None:
+    from vamos.ux.panel.pages import compare
+    from vamos.ux.studio.comparison import HV
+
+    state = compare.CompareState()
+    state.data, state.indicator, state.pivot = _separated_algorithms(sizes), HV, "A"
+    state.correction, state.alpha = correction, alpha
+
+    assert sum(item.verdict == "+" for item in state.comparisons()) == significant
+    assert ("no per-problem difference can be significant" in state.power_warning()) == (significant == 0)
+
+
+def test_the_warning_gives_the_smallest_p_value_before_and_after_the_correction() -> None:
+    from vamos.ux.panel.pages import compare
+    from vamos.ux.studio.comparison import HV
+
+    state = compare.CompareState()
+    state.data, state.indicator, state.pivot = _separated_algorithms([5] * 10), HV, "A"
+
+    assert "smallest possible p-value is 0.0079 (0.079 after the correction) for runs without ties, not below 0.05" in state.power_warning()
+    state.correction, state.alpha, state.data = "none", 0.01, _separated_algorithms([4] * 2)
+    assert "smallest possible p-value is 0.029 for runs without ties, not below 0.01" in state.power_warning()
 
 
 def test_study_search_runs_off_the_event_loop(tmp_path: Path) -> None:

@@ -50,6 +50,12 @@ error names the lock, its holder and any staging directories of that
 destination, and says to delete them if that process is no longer running.
 In VAMOS 1.1.0 the error said only that another save owned the destination.
 
+**Development after 1.6.0:** on Windows, an antivirus or an indexer can hold a
+new file open for a moment, which blocks the save. VAMOS now waits up to 1.5
+seconds at each step, for runs and for `create_study`. In VAMOS 1.6.0 and
+earlier the save failed with a `PermissionError`, and the run was lost unless it
+was still in memory.
+
 ## Requested and generated seeds
 
 An explicit seed, including zero, is used unchanged:
@@ -162,6 +168,12 @@ major/minor, material NumPy/SciPy/backend evidence, OS/architecture, BLAS, and
 allowlisted thread controls. Missing material evidence does not qualify as
 exact. Verification never installs or contacts anything.
 
+**Development after 1.6.0:** when the environment is not the same,
+`vamos results verify` and the error of `vamos reproduce` name what changed, for
+example `OMP_NUM_THREADS (1 in the run, 4 now)`. In VAMOS 1.6.0 and earlier they
+said only that it did not match; `verification.environment.findings` compares
+every item in Python.
+
 **Development after 1.6.0:** a saved run also records the processor model, which
 verification does not compare. Check it before comparing the times of runs from
 different machines or cluster nodes:
@@ -220,34 +232,103 @@ failed canonical attempt.
 ### Replayable operators
 
 Replay rebuilds the crossover, mutation, selection, initializer and repair of a
-run only when each has one of the names below. The manifest records the stable
-name, so either spelling of a pair replays the same way. Every other operator,
-such as `blx_alpha`, `pcx`, `gaussian` or `pmx`, is recorded as a component
-that replay cannot rebuild, and `vamos reproduce` refuses the run before
-executing anything.
+run only when each has one of the names below. They are all the operators that
+VAMOS provides, except the two that need something of yours: the `custom`
+initializer, a function, and the `gradient` repair, the functions of the
+constraints. The manifest records the stable name, so every spelling of an
+operator replays the same way. An operator that you register is recorded as a
+component that replay cannot rebuild, and `vamos reproduce` refuses the run
+before executing anything.
+
+**Development after 1.6.0:** the list has every operator. In VAMOS 1.6.0 and
+earlier it had only the default ones: `bitflip`, `clip`,
+`differential_evolution`, `mixed`, `neighborhood`, `order`, `polynomial`,
+`random`, `sbx`, `swap`, `tournament` and `uniform`, with the names `de`, `ox`
+and `pm`. Those versions record any other operator, such as `blx_alpha`, `pmx`
+or `hux`, as unavailable, so their manifests stay out of replay.
 
 | Configuration name | Recorded as |
 | --- | --- |
+| `1point` | `one_point` |
+| `2point` | `two_point` |
+| `aex` | `aex` |
+| `alternating_edges` | `aex` |
+| `arithmetic` | `arithmetic` |
+| `bit_flip` | `bitflip` |
 | `bitflip` | `bitflip` |
+| `blend` | `arithmetic` |
+| `blx_alpha` | `blx_alpha` |
+| `blx_alpha_beta` | `blx_alpha_beta` |
+| `boltzmann` | `boltzmann` |
+| `boundary` | `boundary` |
+| `cauchy` | `cauchy` |
+| `clamp` | `clip` |
 | `clip` | `clip` |
+| `creep` | `creep` |
+| `cx` | `cycle` |
+| `cycle` | `cycle` |
 | `de` | `differential_evolution` |
 | `differential_evolution` | `differential_evolution` |
+| `displacement` | `displacement` |
+| `edge` | `edge` |
+| `edge_recombination` | `edge` |
+| `erx` | `edge` |
+| `fuzzy` | `fuzzy` |
+| `gaussian` | `gaussian` |
+| `halton` | `halton` |
+| `hux` | `hux` |
+| `insert` | `insert` |
+| `inversion` | `inversion` |
+| `laplace` | `laplace` |
+| `levy_flight` | `levy_flight` |
+| `lhs` | `lhs` |
+| `linked_polynomial` | `linked_polynomial` |
+| `midpoint` | `midpoint` |
+| `midpoint_base` | `midpoint` |
 | `mixed` | `mixed` |
 | `neighborhood` | `neighborhood` |
+| `non_uniform` | `non_uniform` |
+| `obl` | `obl` |
+| `one_point` | `one_point` |
+| `opposition` | `obl` |
 | `order` | `order` |
 | `ox` | `order` |
+| `oxd` | `order` |
+| `pcx` | `pcx` |
 | `pm` | `polynomial` |
+| `pmx` | `pmx` |
 | `polynomial` | `polynomial` |
+| `pos` | `position` |
+| `position` | `position` |
+| `position_based` | `position` |
+| `power_law` | `power_law` |
 | `random` | `random` |
+| `random_reset` | `reset` |
+| `ranking` | `ranking` |
+| `reflect` | `reflect` |
+| `resample` | `random` |
+| `reset` | `reset` |
+| `round` | `round` |
 | `sbx` | `sbx` |
+| `scatter` | `scatter` |
+| `scatter_search` | `scatter` |
+| `scramble` | `scramble` |
+| `segment_inversion` | `segment_inversion` |
+| `simplex` | `simplex` |
+| `single_point` | `one_point` |
+| `sobol` | `sobol` |
+| `spx` | `one_point` |
+| `sus` | `sus` |
 | `swap` | `swap` |
 | `tournament` | `tournament` |
+| `two_opt` | `two_opt` |
+| `two_point` | `two_point` |
+| `undx` | `undx` |
 | `uniform` | `uniform` |
-
-These cover the default operators of every built-in algorithm and encoding: SBX
-and polynomial mutation, differential evolution, OX and swap, bit-flip, uniform
-crossover, the mixed operators, tournament or random selection, MOEA/D's
-neighbourhood selection, random initialization and clipping repair.
+| `uniform_reset` | `uniform_reset` |
+| `whole_arithmetic` | `whole_arithmetic` |
+| `wrap` | `wrap` |
+| `wrapping` | `wrap` |
 
 ### Parallel evaluation
 
@@ -257,11 +338,28 @@ execution paths are not declared deterministic, and `vamos reproduce` refuses
 it. The evaluation backend changes only where the objectives are computed, not
 the algorithm's random stream. To check such a run, repeat it serially with the
 same seed and resolved configuration. For built-in algorithms on a built-in
-problem, the serial run returns the same `F` and `X`. On Windows and macOS,
-worker processes start by importing the main module, so a script that calls
-`optimize(..., eval_strategy="multiprocessing")` must run under
+problem, the serial run returns the same `F` and `X`; in VAMOS 1.6.0 and
+earlier, [some problems could differ](../reference/problems.md#one-value-per-solution).
+On Windows and macOS, worker processes start by importing the main module, so a
+script that calls `optimize(..., eval_strategy="multiprocessing")` must run under
 `if __name__ == "__main__":`; see the
 [cookbook recipe](cookbook.md#11-multiprocessing-evaluation).
+
+### Runs that end early
+
+**Development after 1.6.0:** a run that a live callback's `should_stop`, Studio's
+Stop button or the [`stopping.hv_convergence`](../experiment/stopping_and_archive.md)
+block ends before its termination criterion does is recorded with
+`outcome.termination_reason` `callback` or `hv_convergence` and with replayability
+`manual`, for the reason
+`stopped_early`. The resolved configuration does not hold what stopped it, so
+`vamos reproduce` refuses the run before any evaluation; repeat it with the same
+callback or block. After `load_result`, `result.meta["early_stop"]` has the
+reason. A stop at the point where the termination criterion ends the run too does
+not count: the last evaluation of the budget, the last generation of `n_gen` or the
+generation that reaches the target of `hv`. VAMOS 1.6.0 and earlier recorded
+`max_evaluations` and `exact` for these runs, so their replay ran the whole budget
+and did not match.
 
 ## Numerical safety and limits
 

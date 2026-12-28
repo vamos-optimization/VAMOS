@@ -28,9 +28,9 @@ from vamos.engine.algorithm.components.hooks import (
     survivor_genealogy_ids,
     track_offspring_genealogy,
 )
+from vamos.engine.algorithm.components.state import record_archive_rows
 from vamos.engine.algorithm.components.termination import HVTracker, capped_offspring_size
 from vamos.engine.algorithm.components.utils import variation_operator_label
-from vamos.engine.archive.factory import update_archive
 from vamos.foundation.kernel import default_kernel
 
 from .helpers import environmental_selection_indices, selection_fitness_density
@@ -190,7 +190,7 @@ class SPEA2:
         generation = 0
         send_live_generation(live_cb, generation, st, F=st.env_F, X=st.env_X)
         stop_requested = live_should_stop(live_cb)
-        hv_reached = hv_tracker.enabled and hv_tracker.reached(st.env_F)
+        hv_reached = hv_tracker.enabled and hv_tracker.reached(st.hv_points())
 
         while st.n_eval < max_eval and not hv_reached and not stop_requested:
             st.generation = generation
@@ -201,7 +201,7 @@ class SPEA2:
             hv_reached = self.tell(eval_result, problem)
 
             assert st.env_F is not None
-            if hv_tracker.enabled and hv_tracker.reached(st.env_F):
+            if hv_tracker.enabled and hv_tracker.reached(st.hv_points()):
                 hv_reached = True
                 # The batch that reaches the target is the result; the live view gets it too.
                 notify_generation(live_cb, generation + 1, st, F=st.env_F, X=st.env_X)
@@ -386,14 +386,14 @@ class SPEA2:
         st.G = st.env_G
 
         # Update external archive
-        update_archive(st, st.env_X, st.env_F, st.env_G)
+        record_archive_rows(st, offspring_X, F, G)
 
         # Clear pending
         st.pending_offspring = None
 
         # Check HV termination
         if st.hv_tracker is not None and st.hv_tracker.enabled:
-            return st.hv_tracker.reached(st.env_F)
+            return st.hv_tracker.reached(st.hv_points())
 
         return False
 
@@ -407,7 +407,7 @@ class SPEA2:
                 return True
 
         if self._hv_tracker is not None and self._hv_tracker.enabled and self._st.env_F is not None:
-            return self._hv_tracker.reached(self._st.env_F)
+            return self._hv_tracker.reached(self._st.hv_points())
 
         return False
 
@@ -420,7 +420,7 @@ class SPEA2:
             self._hv_tracker is not None
             and self._hv_tracker.enabled
             and self._st.env_F is not None
-            and self._hv_tracker.reached(self._st.env_F)
+            and self._hv_tracker.reached(self._st.hv_points())
         )
         return build_spea2_result(self._st, hv_reached, self.kernel)
 

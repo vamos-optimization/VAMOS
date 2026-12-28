@@ -15,11 +15,12 @@ from vamos.engine.algorithm.registry import (
     resolve_algorithm,
     resolve_builtin_algorithm,
 )
-from vamos.experiment.time_limit import UNBOUNDED_EVALUATIONS, TimeLimit, parse_time_limit
+from vamos.experiment.time_limit import UNBOUNDED_EVALUATIONS, StopRecorder, TimeLimit, parse_time_limit
 from vamos.experiment.types import CheckpointPayload, LiveVisualization, TerminationSpec
 from vamos.foundation.eval import EvaluationBackend
 from vamos.foundation.eval.backends import resolve_eval_strategy
 from vamos.foundation.exceptions import ConfigurationError, InvalidAlgorithmError
+from vamos.foundation.interruption import raise_if_interrupted
 from vamos.foundation.kernel.registry import resolve_kernel
 from vamos.foundation.problem.types import ProblemProtocol
 
@@ -135,6 +136,7 @@ def _run_config(
     *,
     engine: EngineName | None = None,
     built_in_only: bool = False,
+    keep_interrupted: bool = False,
 ) -> OptimizationResult:
     """
     Run a single optimization for the provided problem/config pair.
@@ -145,6 +147,8 @@ def _run_config(
         Internal config with problem, algorithm, and settings.
     engine : EngineName | None, optional
         Override backend engine. If provided, overrides ``config.engine``.
+    keep_interrupted : bool, optional
+        Return the result of a run that Ctrl+C cut short instead of raising; the caller then passes it to ``_finished``.
 
     Returns
     -------
@@ -198,14 +202,18 @@ def _run_config(
     else:
         backend_name = str(cfg_dict.get("eval_strategy", "serial"))
         backend = resolve_eval_strategy(backend_name)
-    time_limit = None if seconds is None else TimeLimit(seconds, cfg.live_viz)
+    live_viz = cfg.live_viz
+    recorder = StopRecorder(live_viz) if live_viz is not None and callable(getattr(live_viz, "should_stop", None)) else None
+    if recorder is not None:
+        live_viz = recorder
+    time_limit = None if seconds is None else TimeLimit(seconds, live_viz)
     try:
         result = run_fn(
             problem=cfg.problem,
             termination=termination,
             seed=cfg.seed,
             eval_strategy=backend,
-            live_viz=cfg.live_viz if time_limit is None else time_limit,
+            live_viz=live_viz if time_limit is None else time_limit,
             **run_kwargs,
         )
     finally:
@@ -222,7 +230,16 @@ def _run_config(
     }
     if time_limit is not None:
         meta["time_limit_reached"] = time_limit.reached
-    return OptimizationResult(result, meta=meta)
+    if recorder is not None and recorder.stopped:
+        meta["early_stop"] = "callback"
+    outcome = OptimizationResult(result, meta=meta)
+    return outcome if keep_interrupted else _finished(outcome)
+
+
+def _finished(result: OptimizationResult) -> OptimizationResult:
+    """``result``, unless Ctrl+C cut its run short: then the ``KeyboardInterrupt`` that carries it."""
+    raise_if_interrupted(result.data, result)
+    return result
 
 
 def _build_algorithm_config(

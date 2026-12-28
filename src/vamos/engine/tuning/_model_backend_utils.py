@@ -7,6 +7,7 @@ conditions directly. A hand-written ``ParamSpace`` translates its condition expr
 from __future__ import annotations
 
 import ast
+import importlib.util
 from typing import Any
 
 import numpy as np
@@ -23,6 +24,9 @@ _OPTUNA_SAMPLERS: dict[str, str] = {
     "qmc": "QMCSampler",
     "gp": "GPSampler",
 }
+# The packages that the `tuning` extra does not install. Optuna imports them only when the sampler
+# proposes its first configuration, after the random ones.
+_SAMPLER_PACKAGES = {"cmaes": "cmaes", "gp": "torch"}
 
 
 def _suggest(trial: Any, parameter: Parameter) -> Any:
@@ -228,6 +232,12 @@ def build_optuna_sampler(name: str, seed: int) -> Any:
     if cls_name is None:
         supported = ", ".join(sorted(_OPTUNA_SAMPLERS))
         raise ValueError(f"Unknown optuna_sampler {name!r}. Choose from: {supported}")
+    package = _SAMPLER_PACKAGES.get(key)
+    if package is not None and importlib.util.find_spec(package) is None:
+        raise RuntimeError(
+            f"optuna_sampler {name!r} requires the package `{package}`, which the `tuning` extra does not install. "
+            f"Install it with `python -m pip install {package}`, or choose another sampler."
+        )
     cls = getattr(samplers, cls_name)
     if key == "tpe":
         return cls(seed=seed, multivariate=True, group=True)

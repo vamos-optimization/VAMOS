@@ -23,6 +23,7 @@ from .jsonio import sha256_file, stored_json_bytes
 from .manifest import build_terminal_manifest
 from .models import ArtifactDescriptor, LoadLimits, RunManifest
 from .paths import windows_path_length_error
+from .sharing import retry_sharing_violation
 
 
 def store_succeeded_run(
@@ -126,7 +127,7 @@ def _store_terminal_run(
         _write_bytes_atomic(staging / "manifest.json", stored_json_bytes(terminal.as_dict()))
         _fsync_directory(staging)
         _reject_existing(destination)
-        os.rename(staging, destination)
+        retry_sharing_violation(lambda: os.rename(staging, destination))
         published = True
         _fsync_directory(parent)
         return terminal
@@ -151,7 +152,7 @@ def _store_result(staging: Path, arrays: Mapping[str, np.ndarray[Any, Any]], lim
     result_path = staging / "result.npz"
     result_temp = staging / ".result.npz.tmp"
     write_result_bundle(result_temp, arrays, limits=limits)
-    os.replace(result_temp, result_path)
+    retry_sharing_violation(lambda: os.replace(result_temp, result_path))
     _check_stored_size(result_path, limit=limits.max_artifact_bytes, limit_name="max_artifact_bytes", role="result_bundle")
     result_descriptor = {
         **_descriptor(
@@ -224,7 +225,7 @@ def _write_bytes_atomic(path: Path, payload: bytes) -> None:
         handle.write(payload)
         handle.flush()
         os.fsync(handle.fileno())
-    os.replace(temp, path)
+    retry_sharing_violation(lambda: os.replace(temp, path))
 
 
 def _check_stored_size(path: Path, *, limit: int, limit_name: str, role: str) -> None:
@@ -322,7 +323,11 @@ def _remove_owned_staging(staging: Path, *, parent: Path, token: str) -> None:
         return
     if resolved_staging_parent != resolved_parent or not staging.name.endswith(expected_name):
         return
-    shutil.rmtree(staging)
+    try:
+        retry_sharing_violation(lambda: shutil.rmtree(staging))
+    except OSError:
+        # A cleanup that fails must not hide the error that stopped the publication.
+        logging.getLogger(__name__).warning("Could not remove owned staging directory %s", staging, exc_info=True)
 
 
 def _fsync_directory(path: Path) -> None:

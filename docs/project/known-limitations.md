@@ -212,8 +212,15 @@ unsupported behavior rather than future compatibility promises.
   that another process runs. These are experimental. Coordination needs a local
   filesystem of one host: network filesystems and workers on several hosts are
   unsupported. After a worker is killed, its task is recovered at once by
-  another worker of the execution or by `resume`; a worker that is alive but
-  stops renewing its lease keeps its task for up to five minutes.
+  another worker of the execution or by `resume`. A worker that is alive but
+  stops renewing its lease, for example a suspended process, keeps its task
+  until the lease has expired, five minutes after its last renewal, and another
+  worker of the execution looks for a task; when no other worker remains, the
+  study waits for that worker to end.
+- VAMOS 1.5.3 cannot load a study whose journal records `lease_reclaimed`.
+  VAMOS 1.6.0 appends that event whenever it recovers the task of a process
+  that ended or whose lease expired, after a crash with or without worker
+  processes; a study without it stays readable by VAMOS 1.5.3.
 - **VAMOS 1.2.0:** study tasks run with serial evaluation only;
   planning and creation reject `eval_strategy="multiprocessing"` or `"dask"`
   with `UNSUPPORTED_EVALUATION_BACKEND`.

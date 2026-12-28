@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 import vamos
+from vamos.experiment.artifacts import sharing
 from vamos.experiment.artifacts.jsonio import sha256_bytes
 from vamos.experiment.optimization_result import OptimizationResult
 from vamos.experiment.study.errors import (
@@ -403,7 +404,7 @@ def test_atomic_replace_retries_sharing_violation(tmp_path: Path, monkeypatch: p
             raise PermissionError(13, "The process cannot access the file because it is being used by another process")
         real_replace(source, target)
 
-    monkeypatch.setattr(writing, "_RETRY_SHARING_VIOLATIONS", True, raising=False)
+    monkeypatch.setattr(sharing, "RETRY_SHARING_VIOLATIONS", True)
     monkeypatch.setattr(os, "replace", busy_then_free)
     monkeypatch.setattr(time, "sleep", lambda seconds: None)
     target = tmp_path / "study-manifest.json"
@@ -424,7 +425,7 @@ def test_atomic_replace_gives_up_after_bounded_retries(tmp_path: Path, monkeypat
         calls.append(os.fspath(target))
         raise PermissionError(13, "busy")
 
-    monkeypatch.setattr(writing, "_RETRY_SHARING_VIOLATIONS", True, raising=False)
+    monkeypatch.setattr(sharing, "RETRY_SHARING_VIOLATIONS", True)
     monkeypatch.setattr(os, "replace", always_busy)
     monkeypatch.setattr(time, "sleep", lambda seconds: None)
 
@@ -434,7 +435,7 @@ def test_atomic_replace_gives_up_after_bounded_retries(tmp_path: Path, monkeypat
     assert list(tmp_path.iterdir()) == []
 
     calls.clear()
-    monkeypatch.setattr(writing, "_RETRY_SHARING_VIOLATIONS", False)
+    monkeypatch.setattr(sharing, "RETRY_SHARING_VIOLATIONS", False)
     with pytest.raises(PermissionError):
         writing.write_bytes_atomic(tmp_path / "task.json", b"x")
     assert len(calls) == 1, "outside Windows a PermissionError is a real permission problem"
@@ -459,8 +460,6 @@ def test_loading_reads_each_study_document_once(tmp_path: Path, monkeypatch: pyt
 
 
 def test_document_read_retries_sharing_violation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from vamos.experiment.study import writing
-
     root = _run_mocked(tmp_path, monkeypatch).root
     real_read_bytes = Path.read_bytes
     refused: list[str] = []
@@ -472,7 +471,7 @@ def test_document_read_retries_sharing_violation(tmp_path: Path, monkeypatch: py
             raise PermissionError(13, "Access is denied")
         return real_read_bytes(self)
 
-    monkeypatch.setattr(writing, "_RETRY_SHARING_VIOLATIONS", True)
+    monkeypatch.setattr(sharing, "RETRY_SHARING_VIOLATIONS", True)
     monkeypatch.setattr(Path, "read_bytes", replaced_meanwhile)
     monkeypatch.setattr(time, "sleep", lambda seconds: None)
 

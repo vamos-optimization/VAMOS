@@ -3,15 +3,20 @@
 C-TAEA (Li, Chen, Fu and Yao, 2019) keeps a convergence archive (CA) and a diversity archive (DA)
 of N solutions, one per weight vector. These functions transcribe jMetal's port (pull request
 jMetal/jMetal#524, classes ``Subregions``, ``NonDominatedSorting``, ``ConvergenceArchiveUpdate``
-and ``DiversityArchiveUpdate``), which follows PlatEMO's implementation where it differs from
-the paper:
+and ``DiversityArchiveUpdate``), except for the ideal point of the Tchebycheff function. The port
+follows PlatEMO's implementation where it differs from the paper, and so do these functions:
 
 - a solution is associated with the weight vector of largest cosine similarity on its raw
   objectives, except in the truncation of the feasible solutions of the CA, where the objectives
   are first normalized with the ideal and nadir points of the set; the paper normalizes before
   every association;
-- the ideal point of each Tchebycheff function is that of the set it is applied to;
 - every tie goes to the solution that comes first.
+
+The ideal point is the paper's: the minimum of each objective in the set that is associated with
+the subregions (its equation 8). In the truncation of the CA, that set is the fronts admitted,
+before any solution is removed; in the DA, the current DA and the offspring. For the infeasible
+solutions that complete the CA, the paper does not name the set, and it is those solutions. The
+port, and VAMOS 1.6.0 and earlier, took the ideal point of the few solutions compared each time.
 
 Archives are handled as row indices into the candidates, in the order the candidates are given
 (the current archive, then the offspring), and every selection is returned in jMetal's order,
@@ -24,6 +29,7 @@ normalized point with a ``NaN``) is associated with the first weight vector. Obj
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
 import numpy as np
@@ -55,11 +61,10 @@ def associate(points: NDArray[Any], weights: NDArray[Any]) -> IndexArray:
     return np.asarray(np.argmax(similarity, axis=1), dtype=int)
 
 
-def tchebycheff_in_own_subregion(points: NDArray[Any], weights: NDArray[Any]) -> FloatArray:
-    """``max_j |f_j - z_j| / w_j`` of each row, with the weight vector of its subregion and the ideal point ``z`` of the rows."""
+def tchebycheff_in_own_subregion(points: NDArray[Any], weights: NDArray[Any], ideal: NDArray[Any]) -> FloatArray:
+    """``max_j |f_j - z_j| / w_j`` of each row, with the weight vector of its subregion and the ideal point ``z``."""
     P = np.asarray(points, dtype=float)
     W = np.asarray(weights, dtype=float)
-    ideal = np.min(P, axis=0)
     return np.asarray(np.max(np.abs(P - ideal) / W[associate(P, W)], axis=1), dtype=float)
 
 
@@ -126,14 +131,14 @@ def _closest_rows(F: FloatArray) -> IndexArray:
     return np.asarray(rows, dtype=int)
 
 
-def worst_of_the_most_crowded_subregion(F: NDArray[Any], weights: NDArray[Any]) -> int:
+def worst_of_the_most_crowded_subregion(F: NDArray[Any], weights: NDArray[Any], ideal: NDArray[Any]) -> int:
     """The row that the truncation of a set of feasible solutions removes.
 
     The rows are associated with the subregions on their normalized objectives; in the most
     crowded subregion (the first in a tie), the rows at the smallest Euclidean distance from
     another one (on the raw objectives) are the candidates, and the one with the largest
-    Tchebycheff value, with its own subregion on the raw objectives and the ideal point of the
-    candidates, is removed (the first in a tie).
+    Tchebycheff value, with its own subregion on the raw objectives and the given ideal point, is
+    removed (the first in a tie).
     """
     objectives = np.asarray(F, dtype=float)
     W = np.asarray(weights, dtype=float)
@@ -141,15 +146,16 @@ def worst_of_the_most_crowded_subregion(F: NDArray[Any], weights: NDArray[Any]) 
     most_crowded = int(np.argmax(np.bincount(regions, minlength=W.shape[0])))
     crowded = np.flatnonzero(regions == most_crowded)
     closest = crowded[_closest_rows(objectives[crowded])]
-    return int(closest[int(np.argmax(tchebycheff_in_own_subregion(objectives[closest], W)))])
+    return int(closest[int(np.argmax(tchebycheff_in_own_subregion(objectives[closest], W, ideal)))])
 
 
 def _select_among_feasible(F: FloatArray, feasible: IndexArray, weights: FloatArray) -> list[int]:
     size = weights.shape[0]
     selected: list[int] = []
     _add_fronts_until_full(feasible, front_ranks(F[feasible]), selected, size)
+    ideal = np.min(F[selected], axis=0)
     while len(selected) > size:
-        del selected[worst_of_the_most_crowded_subregion(F[selected], weights)]
+        del selected[worst_of_the_most_crowded_subregion(F[selected], weights, ideal)]
     return selected
 
 
@@ -160,7 +166,8 @@ def _complete_with_infeasible(
     selected = [int(row) for row in feasible]
     if infeasible.size == 0:
         return selected
-    criteria = np.column_stack([violation[infeasible], tchebycheff_in_own_subregion(F[infeasible], weights)])
+    ideal = np.min(F[infeasible], axis=0)
+    criteria = np.column_stack([violation[infeasible], tchebycheff_in_own_subregion(F[infeasible], weights, ideal)])
     ranks = front_ranks(criteria)
     last = _add_fronts_until_full(infeasible, ranks, selected, size)
     excess = len(selected) - size
@@ -177,7 +184,8 @@ def convergence_archive_update(F: NDArray[Any], violation: NDArray[Any], weights
 
     - If exactly N candidates are feasible (zero violation), they are the new CA.
     - If more are, the fronts of their non-dominated sorting are added until there are at least
-      N, and :func:`worst_of_the_most_crowded_subregion` removes one row at a time until N remain.
+      N, and :func:`worst_of_the_most_crowded_subregion` removes one row at a time until N remain,
+      with the ideal point of the rows added, computed before the first removal.
     - If fewer are, all of them are kept, and the infeasible ones are sorted by non-dominated
       sorting on their violation and their Tchebycheff value (with their own subregion and the
       ideal point of the infeasible rows); the fronts are added until there are at least N, and
@@ -199,10 +207,21 @@ def convergence_archive_update(F: NDArray[Any], violation: NDArray[Any], weights
     return np.asarray(_complete_with_infeasible(objectives, cv, feasible, infeasible, W), dtype=int)
 
 
-def _best_of_the_subregion(F: FloatArray, members: IndexArray, weights: FloatArray) -> int:
-    """The non-dominated member with the smallest Tchebycheff value (the ideal point of those members), the first in a tie."""
-    non_dominated = members[front_ranks(F[members]) == 0]
-    return int(non_dominated[int(np.argmin(tchebycheff_in_own_subregion(F[non_dominated], weights)))])
+def _best_first(F: FloatArray, members: IndexArray, tchebycheff: FloatArray) -> Iterator[int]:
+    """The members of a subregion one by one: each time, of those that no member left dominates, the one with the
+    smallest Tchebycheff value, the first in a tie.
+
+    The dominance between the members is computed once. The number of members left that dominate each one goes
+    down as they are taken, which gives the first front of the rest without sorting it again.
+    """
+    dominates = dominance_matrix(F[members])
+    dominators = dominates.sum(axis=0).astype(np.int64)
+    for _ in range(members.size):
+        non_dominated = np.flatnonzero(dominators == 0)
+        best = non_dominated[int(np.argmin(tchebycheff[members[non_dominated]]))]
+        yield int(members[best])
+        dominators -= dominates[best]
+        dominators[best] = -1
 
 
 def diversity_archive_update(convergence_F: NDArray[Any], F: NDArray[Any], weights: NDArray[Any]) -> IndexArray:
@@ -212,15 +231,18 @@ def diversity_archive_update(convergence_F: NDArray[Any], F: NDArray[Any], weigh
     with the subregions on their raw objectives. In iteration ``itr = 1, 2, ...``, every subregion
     ``i`` in order with fewer than ``itr`` rows of the CA receives up to ``itr`` minus that number
     of candidates of the subregion, each time the best of its non-dominated candidates (see
-    :func:`_best_of_the_subregion`), until the DA has N rows or no candidate is left.
+    :func:`_best_first`) with the ideal point of all the candidates, until the DA has N rows or no
+    candidate is left.
     """
     objectives = np.asarray(F, dtype=float)
     W = np.asarray(weights, dtype=float)
     size = W.shape[0]
     regions = associate(objectives, W)
+    # The ideal point does not change as candidates are taken, so neither do these values.
+    tchebycheff = np.asarray(np.max(np.abs(objectives - np.min(objectives, axis=0)) / W[regions], axis=1), dtype=float)
     in_convergence_archive = np.bincount(associate(np.asarray(convergence_F, dtype=float), W), minlength=size)
     left = np.bincount(regions, minlength=size)
-    available = np.ones(objectives.shape[0], dtype=bool)
+    queues: dict[int, Iterator[int]] = {}
     remaining = int(objectives.shape[0])
     selected: list[int] = []
     iteration = 1
@@ -231,8 +253,9 @@ def diversity_archive_update(convergence_F: NDArray[Any], F: NDArray[Any], weigh
             for _ in range(iteration - int(in_convergence_archive[region])):
                 if not left[region]:
                     break
-                best = _best_of_the_subregion(objectives, np.flatnonzero(available & (regions == region)), W)
-                available[best] = False
+                if region not in queues:
+                    queues[region] = _best_first(objectives, np.flatnonzero(regions == region), tchebycheff)
+                best = next(queues[region])
                 left[region] -= 1
                 remaining -= 1
                 if len(selected) < size:

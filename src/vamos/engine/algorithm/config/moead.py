@@ -11,6 +11,7 @@ from vamos.engine.algorithm.moead.subproblems import normalize_subproblem_order
 from vamos.engine.algorithm.moead.update_criteria import normalize_subproblem_update_criterion
 from vamos.engine.archive import ExternalArchiveConfig
 from vamos.engine.operators.policies.moead import check_de_neighbourhood, normalize_de_base, normalize_de_scheme
+from vamos.engine.operators.policies.operator_options import check_de_options
 from vamos.foundation.encoding import EncodingLike
 from vamos.foundation.exceptions import ConfigurationError
 
@@ -128,7 +129,7 @@ class MOEADConfig(_SerializableConfig):
             raise ValueError(f"subproblem_update_criterion {criterion[0]!r} needs constraint_mode 'feasibility'.")
         object.__setattr__(self, "subproblem_update_criterion", criterion)
         object.__setattr__(self, "subproblem_order", normalize_subproblem_order(self.subproblem_order))
-        object.__setattr__(self, "crossover", _check_de_scheme(self.crossover, self.neighbor_size))
+        object.__setattr__(self, "crossover", _check_de_crossover(self.crossover, self.neighbor_size))
 
     def to_dict(self) -> dict[str, object]:
         payload = super().to_dict()
@@ -394,8 +395,8 @@ def _exact_lattice_divisions(n_obj: int, pop_size: int) -> int | None:
     return divisions if size == pop_size else None
 
 
-def _check_de_scheme(crossover: object, neighbor_size: object) -> object:
-    """The crossover with its DE ``scheme`` and ``base`` in lower case.
+def _check_de_crossover(crossover: object, neighbor_size: object) -> object:
+    """The crossover with its DE ``scheme`` and ``base`` in lower case, after checking the options of a DE crossover.
 
     Both belong to the DE crossover, and its random parents must fit in the neighbourhood: 2 for
     rand/1, 4 for rand/2, one more with ``base="random"``.
@@ -403,6 +404,8 @@ def _check_de_scheme(crossover: object, neighbor_size: object) -> object:
     if not (isinstance(crossover, tuple) and len(crossover) == 2 and isinstance(crossover[1], dict)):
         return crossover
     name, params = crossover
+    if str(name).strip().lower() in _DE_NAMES:
+        check_de_options(name, params)
     options = [key for key in ("scheme", "base") if key in params]
     if not options:
         return crossover

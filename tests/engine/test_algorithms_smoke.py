@@ -71,7 +71,7 @@ def _hv_inside(F: np.ndarray, ref: np.ndarray) -> float:
 
 @pytest.mark.parametrize("name", HV_STOP_ALGORITHMS)
 def test_hv_termination_does_not_stop_before_the_target(name: str) -> None:
-    pop_size, n_var, target = 100, 30, 0.6
+    pop_size, n_var, target = 40, 10, 0.6
     ref = np.array([1.1, 1.1])
     algorithm = _hv_stop_algorithm(name, pop_size, n_var)
     termination = (

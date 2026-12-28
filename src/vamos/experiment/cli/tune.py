@@ -9,8 +9,11 @@ from typing import Any
 
 from vamos.engine.tuning import AlgorithmConfigSpace, Instance, TrialResult, TuningTask, available_model_based_backends
 from vamos.engine.tuning.racing.eval_types import EvalFn
+from vamos.foundation.core.io_utils import folder_inside
+from vamos.foundation.exceptions import ConfigurationError
 
 from ._tune_args import build_parser as _build_parser_impl
+from ._tune_args import check_run_budgets as _check_run_budgets
 from ._tune_args import parse_args as _parse_args_impl
 from ._tune_args import prepare_racing as _prepare_racing
 from ._tune_flow import (
@@ -61,6 +64,9 @@ from ._tune_utils import (
     parse_csv_strings as _parse_csv_strings,
 )
 from ._tune_utils import (
+    problems_label as _problems_label,
+)
+from ._tune_utils import (
     resolve_n_jobs as _resolve_n_jobs,
 )
 from ._tune_utils import (
@@ -100,9 +106,8 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 def _resolve_output_dir(base: Path, run_name: str, *, problems: Sequence[str], algorithm: str, backend: str, seed: int) -> Path:
     ts = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
-    label = "-".join(problems[:3]) + (f"-and-{len(problems) - 3}-more" if len(problems) > 3 else "")
-    suffix = run_name.strip() or f"{label}_{algorithm}_{backend}_seed{seed}_{ts}"
-    out = base.expanduser().resolve() / suffix
+    suffix = run_name.strip() or f"{_problems_label(problems)}_{algorithm}_{backend}_seed{seed}_{ts}"
+    out = folder_inside(base.expanduser().resolve(), suffix, what="--name")
     out.mkdir(parents=True, exist_ok=True)
     return out
 
@@ -176,9 +181,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if requested_backend in MODEL_BACKENDS and not bool(availability.get(requested_backend, False)):
         fallback = str(args.backend_fallback)
         if fallback == "error":
-            raise RuntimeError(
-                f"Requested backend '{requested_backend}' is not available. "
-                f"Install optional dependencies or use --backend-fallback racing/random."
+            raise ConfigurationError(
+                f"Requested backend '{requested_backend}' is not available.",
+                suggestion="Install its optional dependencies, or use --backend-fallback racing or random.",
             )
         effective_backend = fallback
         logger.warning(
@@ -211,6 +216,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
     _prepare_racing(args, n_blocks=len(train_instances) * len(train_seeds), logger=logger)
+    population = smoke_profile["fixed_parameters"]["pop_size"] if smoke_profile is not None else int(args.pop_size)
+    _check_run_budgets(args, param_space, pop_size=population)
 
     warm_start_enabled = bool(args.multi_fidelity) and bool(args.fidelity_warm_start)
     if warm_start_enabled and not _supports_warm_start(str(args.algorithm)):

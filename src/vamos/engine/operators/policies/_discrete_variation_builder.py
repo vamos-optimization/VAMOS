@@ -29,6 +29,7 @@ from vamos.engine.operators.policies.discrete_operator_maps import (
     PermCrossoverOp,
     PermMutationOp,
 )
+from vamos.engine.operators.policies.operator_options import check_discrete_options
 from vamos.engine.variation.helpers import apply_mutation_prob_factor, resolve_prob_expression
 from vamos.engine.variation.protocol import RepairConfigValue
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
@@ -171,8 +172,10 @@ def _build_binary_operators(
         raise ValueError(f"Unsupported {algorithm_label} mutation '{mut_method}' for binary encoding.")
 
     cross_fn = crossover_map[cross_method]
+    check_discrete_options("crossover", cross_method, cross_fn, cross_params)
     cross_prob = float(cross_params.get("prob", 0.9))
     mut_fn = mutation_map[mut_method]
+    check_discrete_options("mutation", mut_method, mut_fn, mut_params)
     mut_prob = resolve_prob_expression(mut_params.get("prob"), n_var, 1.0 / max(1, n_var))
 
     def crossover(parents: NDArray[np.generic], _rng: np.random.Generator = rng) -> NDArray[np.generic]:
@@ -204,16 +207,18 @@ def _build_integer_operators(
         raise ValueError(f"Unsupported {algorithm_label} mutation '{mut_method}' for integer encoding.")
 
     cross_fn = crossover_map[cross_method]
+    check_discrete_options("crossover", cross_method, cross_fn, cross_params)
     cross_prob = float(cross_params.get("prob", 0.9))
     mut_fn = mutation_map[mut_method]
+    check_discrete_options("mutation", mut_method, mut_fn, mut_params)
     mut_prob = resolve_prob_expression(mut_params.get("prob"), n_var, 1.0 / max(1, n_var))
     step = int(mut_params.get("step", 1))
 
     if cross_fn is integer_sbx_crossover:
-        eta = float(cross_params.get("eta", 20.0))
+        cross_eta = float(cross_params.get("eta", 20.0))
 
         def crossover(parents: NDArray[np.generic], _rng: np.random.Generator = rng) -> NDArray[np.generic]:
-            return integer_sbx_crossover(parents, cross_prob, eta, xl, xu, _rng)
+            return integer_sbx_crossover(parents, cross_prob, cross_eta, xl, xu, _rng)
 
     else:
 
@@ -227,10 +232,10 @@ def _build_integer_operators(
             return X_child
 
     elif mut_fn is integer_polynomial_mutation:
-        eta = float(mut_params.get("eta", 20.0))
+        mut_eta = float(mut_params.get("eta", 20.0))
 
         def mutation(X_child: NDArray[np.generic], _rng: np.random.Generator = rng) -> NDArray[np.generic]:
-            integer_polynomial_mutation(X_child, mut_prob, eta, xl, xu, _rng)
+            integer_polynomial_mutation(X_child, mut_prob, mut_eta, xl, xu, _rng)
             return X_child
 
     elif mut_fn is gaussian_integer_mutation:
@@ -266,8 +271,10 @@ def _build_permutation_operators(
         raise ValueError(f"Unsupported {algorithm_label} mutation '{mut_method}' for permutation encoding.")
 
     cross_fn = crossover_map[cross_method]
+    check_discrete_options("crossover", cross_method, cross_fn, cross_params)
     cross_prob = float(cross_params.get("prob", 0.9))
     mut_fn = mutation_map[mut_method]
+    check_discrete_options("mutation", mut_method, mut_fn, mut_params)
     mut_prob = resolve_prob_expression(mut_params.get("prob"), n_var, 1.0 / max(1, n_var))
 
     def crossover(parents: NDArray[np.generic], _rng: np.random.Generator = rng) -> NDArray[np.generic]:
@@ -297,6 +304,8 @@ def _build_mixed_operators(
         raise ValueError(f"Unsupported {algorithm_label} crossover '{cross_method}' for mixed encoding.")
     if mut_method not in {"mixed", "gaussian"}:
         raise ValueError(f"Unsupported {algorithm_label} mutation '{mut_method}' for mixed encoding.")
+    check_discrete_options("crossover", cross_method, mixed_crossover, cross_params)
+    check_discrete_options("mutation", mut_method, mixed_mutation, mut_params)
 
     cross_prob = float(cross_params.get("prob", 0.9))
     mut_prob = resolve_prob_expression(mut_params.get("prob"), n_var, 1.0 / max(1, n_var))

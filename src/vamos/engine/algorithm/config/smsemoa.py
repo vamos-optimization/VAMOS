@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, ClassVar, Literal, TypeAlias
 
 from vamos.engine.algorithm.components.constraint_handling import FRONT_TECHNIQUES, TechniqueParameter
 from vamos.engine.archive import ExternalArchiveConfig
+from vamos.foundation.checks import check_finite, check_options
 from vamos.foundation.encoding import EncodingLike
+from vamos.foundation.exceptions import ConfigurationError
 
 from .base import (
     DEFAULT_POP_SIZE,
@@ -32,12 +35,33 @@ from .base import (
     _TrackGenealogyBuilder,
     _validate_operators,
 )
+from .selection import parent_selection
 from .types import RepairConfigValue
 
 ReferencePointRule: TypeAlias = Literal["relative", "jmetal"]
 
 # The default rule goes unrecorded, so that configurations without a rule keep their 1.0 form.
 _REFERENCE_POINT_RULES = ("relative", "jmetal")
+#: The parent selections that SMS-EMOA runs: random parents, as its paper, or a tournament on rank and crowding distance.
+SMSEMOA_SELECTIONS = ("random", "tournament")
+
+
+def reference_point_rule(reference: Mapping[str, object]) -> ReferencePointRule:
+    """The rule of a reference point configuration, ``"relative"`` unless it says ``"jmetal"``.
+
+    Raises ``ConfigurationError`` for another rule, an unknown option or an invalid value.
+    """
+    check_options("reference_point", reference, ("vector", "offset", "adaptive", "rule"))
+    rule, offset, adaptive = reference.get("rule", "relative"), reference.get("offset"), reference.get("adaptive")
+    if rule != "relative" and rule != "jmetal":
+        raise ConfigurationError(f"reference_point rule must be one of {', '.join(map(repr, _REFERENCE_POINT_RULES))}; got {rule!r}.")
+    if rule == "jmetal" and (reference.get("vector") is not None or offset is not None or adaptive is False):
+        raise ConfigurationError("The 'jmetal' reference_point rule takes no vector, offset or adaptive=False.")
+    if offset is not None:
+        check_finite("reference_point offset", offset, minimum=0.0)
+    if adaptive not in (None, True, False):
+        raise ConfigurationError(f"reference_point adaptive must be True or False; got {adaptive!r}.")
+    return rule
 
 
 @dataclass(frozen=True)
@@ -60,6 +84,11 @@ class SMSEMOAConfig(_SerializableConfig):
     # Fields added after 1.0 go last, so that the constructor keeps the positions of its parameters.
     constraint_handling: tuple[str, dict[str, TechniqueParameter]] | None = None
     live_callback_mode: LiveCallbackMode = "population"
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        parent_selection(self.selection, "SMS-EMOA", methods=SMSEMOA_SELECTIONS)
+        reference_point_rule(self.reference_point or {})
 
     @classmethod
     def default(

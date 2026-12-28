@@ -153,7 +153,7 @@ class IBEA:
 
             # Update archive
             if st.archive_manager is not None:
-                record_archive_rows(st, st.X, st.F, st.G)
+                record_archive_rows(st, X_off, F_off, G_off)
 
             # Live callback
             send_live_generation(live_cb, st.generation, st)
@@ -203,7 +203,7 @@ class IBEA:
         survivor_genealogy_ids(st, selected)
 
     def _generate_offspring(self, st: IBEAState) -> np.ndarray[Any, Any]:
-        """Generate offspring using tournament selection and variation."""
+        """Generate offspring with the configured parent selection and variation."""
         if st.variation is None:
             raise RuntimeError("IBEA variation pipeline is not initialized.")
         variation = st.variation
@@ -215,8 +215,7 @@ class IBEA:
         request_size = capped_offspring_size(st.n_eval, self._max_eval, st.offspring_size, "IBEA")
         parent_count = int(np.ceil(request_size / children_per_group) * parents_per_group)
 
-        sel_method, _ = self.cfg["selection"]
-        mating_pairs = build_mating_pool(self.kernel, ranks, crowd, st.pressure, st.rng, parent_count, parents_per_group, sel_method)
+        mating_pairs = build_mating_pool(self.kernel, ranks, crowd, st.pressure, st.rng, parent_count, parents_per_group, st.sel_method)
         parent_idx = mating_pairs.reshape(-1)
         X_parents = variation.gather_parents(st.X, parent_idx)
         X_off = variation.produce_offspring(X_parents, st.rng)
@@ -341,7 +340,7 @@ class IBEA:
 
         # Update archive
         if st.archive_manager is not None:
-            record_archive_rows(st, st.X, st.F, st.G)
+            record_archive_rows(st, X_off, F, G)
 
         # Live callback
         if self._live_cb is not None:

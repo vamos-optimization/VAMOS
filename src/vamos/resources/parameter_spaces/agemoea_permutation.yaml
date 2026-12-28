@@ -22,7 +22,7 @@ parameters:
     default: ox
     role: operator
     global_sub_parameters:
-      crossover_probability: {type: real, default: 1.0, range: [0.6, 1.0], role: operator_rate}
+      crossover_probability: {type: real, default: 0.9, range: [0.6, 1.0], role: operator_rate}
     values: [ox, pmx, edge, cycle, position, aex]
   mutation:
     type: categorical

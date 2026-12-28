@@ -7,6 +7,7 @@ import moocore
 import numpy as np
 
 from vamos.foundation.quality_indicators.hypervolume import hypervolume as hv_fn
+from vamos.foundation.quality_indicators.pareto import finite_order
 
 from .backend import DecisionArray, FloatArray, IndexArray, KernelBackend, NumericArray, RealArray
 from .numpy_backend import NumPyKernel as _NumPyKernel
@@ -46,7 +47,7 @@ class MooCoreKernel(KernelBackend):
     def nsga2_ranking(self, F: RealArray) -> tuple[IndexArray, FloatArray]:
         ranks = cast(
             IndexArray,
-            moocore.pareto_rank(np.asarray(F, dtype=np.float64, order="C")),
+            moocore.pareto_rank(finite_order(np.asarray(F, dtype=np.float64, order="C"))),
         )
         fronts = _fronts_from_ranks(ranks)
         crowding = _compute_crowding(F, fronts)
@@ -145,7 +146,7 @@ class MooCoreKernel(KernelBackend):
         return_indices: bool = False,
     ) -> tuple[DecisionArray, FloatArray] | tuple[DecisionArray, FloatArray, IntArray]:
         X_comb, F_comb, total = self._combine(X_a, F_a, X_b, F_b)
-        ranks = cast(IndexArray, moocore.pareto_rank(F_comb))
+        ranks = cast(IndexArray, moocore.pareto_rank(finite_order(F_comb)))
         order = np.argsort(ranks, kind="mergesort")
         keep = self._ensure_keep_buffer(target_size)
         taken = 0

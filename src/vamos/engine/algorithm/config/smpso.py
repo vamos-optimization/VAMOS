@@ -7,6 +7,8 @@ from typing import Any, ClassVar
 
 from vamos.engine.algorithm.components.constraint_handling import PAIRWISE_TECHNIQUES, TechniqueParameter
 from vamos.engine.archive import ExternalArchiveConfig
+from vamos.engine.operators.policies.operator_options import POLYNOMIAL_MUTATION_OPTIONS
+from vamos.foundation.checks import check_options
 from vamos.foundation.encoding import EncodingLike
 
 from .base import (
@@ -52,6 +54,12 @@ class SMPSOConfig(_SerializableConfig):
     live_callback_mode: LiveCallbackMode = "population"
     #: The techniques that judge the violation of a single solution, the only ones this algorithm takes.
     constraint_handling_techniques: ClassVar[tuple[str, ...]] = PAIRWISE_TECHNIQUES
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        name, params = self.mutation
+        if name.strip().lower() in {"pm", "polynomial"}:
+            check_options(f"{name} mutation", params, POLYNOMIAL_MUTATION_OPTIONS)
 
     @classmethod
     def default(

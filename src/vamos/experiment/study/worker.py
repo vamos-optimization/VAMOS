@@ -38,14 +38,20 @@ class _OwnerChannel:
     """Lines from the owner on standard input, read from the descriptor itself.
 
     A daemon thread blocked in a buffered read would keep the stream's lock at interpreter shutdown.
+
+    The channel keeps the pipe to itself and leaves the null device as standard input. A program that a task starts
+    inherits standard input: with the pipe, it could take the owner's messages, and on Windows it waited for this read.
     """
 
     def __init__(self) -> None:
         self._pending = b""
+        self._descriptor = os.dup(0)  # The programs that a task starts do not inherit it.
+        with open(os.devnull, "rb") as nothing:
+            os.dup2(nothing.fileno(), 0)
 
     def readline(self) -> bytes:
         while b"\n" not in self._pending:
-            chunk = os.read(0, 65536)
+            chunk = os.read(self._descriptor, 65536)
             if not chunk:
                 line, self._pending = self._pending, b""
                 return line
@@ -82,8 +88,7 @@ class _Control:
     def _watch_cancellation(self) -> None:
         while not self._finished.wait(0.25):
             if pending_cancellation(self.participant.root, self.execution_id) is not None:
-                # Cancel the task in progress now rather than after its optimization. An algorithm that handles
-                # SIGINT itself returns early instead, and the request discards that partial result.
+                # Cancel the task in progress now rather than after its optimization; NSGA-II ends its generation first.
                 if not self._finished.is_set():
                     _thread.interrupt_main()
                 return

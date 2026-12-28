@@ -9,8 +9,6 @@ import math
 from pathlib import Path
 from typing import Any
 
-from vamos.ux.analysis.stats import holm_adjust
-
 
 def ensure_dir(path: Path) -> Path:
     path.mkdir(parents=True, exist_ok=True)
@@ -21,9 +19,7 @@ def import_pandas() -> Any:
     try:
         import pandas as pd
     except ImportError as exc:  # pragma: no cover - optional dependency
-        raise ImportError(
-            "Benchmark reporting requires pandas. Install via 'pip install pandas' or the 'analysis'/'examples' extras."
-        ) from exc
+        raise ImportError('Benchmark reporting requires pandas. Install it with pip install "vamos-optimization[analysis]".') from exc
     return pd
 
 
@@ -90,7 +86,6 @@ __all__ = [
     "ensure_dir",
     "import_pandas",
     "higher_is_better",
-    "holm_adjust",
     "min_rank_sum_p_value",
     "format_cell",
     "dump_stats_summary",
