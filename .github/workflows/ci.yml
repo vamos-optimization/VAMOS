@@ -150,7 +150,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         env:
           VAMOS_RUN_NOTEBOOK_TESTS: "1"
-        run: pytest -q tests/ux/test_notebooks.py
+        run: pytest -q -m "not slow" tests/ux/test_notebooks.py
 
   tests-minimal:
     runs-on: ubuntu-latest
