@@ -33,7 +33,7 @@ def edge_recombination_crossover(X_parents: PermPop, prob: float, rng: RNG) -> P
 
 
 def order_crossover(X_parents: PermPop, prob: float, rng: RNG) -> PermPop:
-    """Davis's order crossover (OX) of consecutive pairs of parents.
+    """Order crossover (OX) of consecutive pairs of parents, with two cuts, as Larrañaga et al. (1999) describe it.
 
     Each child keeps a segment of one parent in place, between two distinct positions, both included. After the segment
     and around the end, it takes the other items in the order in which the other parent has them from that same position.

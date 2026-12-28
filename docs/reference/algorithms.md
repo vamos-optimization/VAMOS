@@ -77,15 +77,17 @@ lower bounds.
 
 **Development after 1.6.0:** the order crossover (`ox`, also `order` and `oxd`),
 the default one of every permutation problem and of the permutation segments of
-mixed ones, is that of Davis (1985). Each child keeps a segment of one parent in
-place and takes the other items from the other parent, starting for both after
-the segment. With the segment 4567 of 123456789 and the other parent 937826514,
-the child is 382456719. VAMOS 1.6.0 and earlier read the other parent from its
-first position, which gave 821456793 with the same segment, and the segment never
-reached the last position. The items of the other parent lost their positions, so
-problems in which the position matters, such as assignments and schedules, were
-searched worse. Every run with this crossover follows a different trajectory now,
-and no option brings the former one back.
+mixed ones, is the one with two cuts that Larrañaga et al. (1999, section 4.3.3)
+describe. They credit it to Davis (1985), but the crossover of that paper has a
+single cut and keeps the start of one parent. Each child keeps a segment of one
+parent in place and takes the other items from the other parent, starting for
+both after the segment. With the segment 4567 of 123456789 and the other parent
+937826514, the child is 382456719. VAMOS 1.6.0 and earlier read the other parent
+from its first position, which gave 821456793 with the same segment, and the
+segment never reached the last position. The items of the other parent lost their
+positions, so problems in which the position matters, such as assignments and
+schedules, were searched worse. Every run with this crossover follows a different
+trajectory now, and no option brings the former one back.
 
 **Development after 1.6.0:** closed tours change too. In both rules the items
 outside the segment follow each other around the tour as in the other parent, but
