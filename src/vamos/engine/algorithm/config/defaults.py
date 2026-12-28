@@ -73,6 +73,9 @@ _DEFAULT_FACTORIES: dict[str, Callable[..., AlgorithmConfigProtocol]] = {
     "cro": CROConfig.default,
 }
 
+# The algorithms for several objectives whose output is not their final population.
+_OWN_OUTPUT = ("smpso", "pps")
+
 # The built-in algorithm each configuration class configures.
 _CONFIG_ALGORITHMS: dict[type, str] = {
     NSGAIIConfig: "nsgaii",
@@ -142,12 +145,13 @@ def build_default_algorithm_config(
 def default_result_mode(algorithm: str) -> ResultMode:
     """The ``result_mode`` of a run whose caller sets none, for the command line and ``optimize``.
 
-    ``"population"``, except for SMPSO, whose swarm is not elitist (its result is the leaders archive, as in
-    ``SMPSOConfig.default()``), and for an algorithm for one objective, which gives its best solution: its
-    population stays in ``result.data["population"]``.
+    ``"population"``, except for the algorithms whose output is another set, as in the ``default()`` of their
+    configurations: SMPSO, whose swarm is not elitist, gives its leaders archive, and PPS the feasible solutions
+    that it keeps apart from its population, the output of its paper. An algorithm for one objective gives its
+    best solution. The population stays in ``result.data["population"]``.
     """
     key = algorithm.lower()
-    return "non_dominated" if key == "smpso" or ALGORITHM_MAX_OBJECTIVES.get(key) == 1 else "population"
+    return "non_dominated" if key in _OWN_OUTPUT or ALGORITHM_MAX_OBJECTIVES.get(key) == 1 else "population"
 
 
 def _with_result_mode(config: AlgorithmConfigProtocol, result_mode: str) -> AlgorithmConfigProtocol:
