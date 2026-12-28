@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 import vamos
+import vamos.engine.algorithm.ctaea.archives as archives
 from vamos.algorithms import CTAEAConfig
 from vamos.engine.algorithm.catalog import initial_evaluations
 from vamos.engine.algorithm.ctaea import (
@@ -262,6 +263,42 @@ def test_the_diversity_archive_measures_from_the_ideal_point_of_all_its_candidat
     # The middle and the last subregions have no solution of the convergence archive, so each receives its best
     # candidate in the first iteration, and the first subregion receives its own in the second.
     assert diversity_archive_update(in_first_subregion, _FOUR_POINTS, weights).tolist() == [3, 1, 0]
+
+
+@pytest.mark.parametrize("n_obj", [2, 3])
+@pytest.mark.parametrize("subregions", ["one", "few", "all"])
+def test_the_diversity_archive_of_any_spread_matches_the_plain_loops(subregions: str, n_obj: int) -> None:
+    """Candidates that share one subregion, a few or all of them, on a coarse grid with equal rows and tied values."""
+    weights = ctaea_weight_vectors(12, n_obj)
+    size = weights.shape[0]
+    spread = {"one": 0.0, "few": 0.15, "all": 1.0}[subregions]
+    for seed in range(20):
+        rng = np.random.default_rng(seed)
+        directions = np.clip(weights[1] + spread * rng.normal(size=(3 * size, n_obj)), 0.01, None)
+        candidates = np.ceil(8 * directions * rng.uniform(0.3, 2.0, size=(3 * size, 1))) / 8
+        convergence, F = candidates[:size], candidates[size:]
+
+        expected = reference.diversity_update(convergence.tolist(), F.tolist(), weights.tolist(), ideal_of="set")
+
+        assert diversity_archive_update(convergence, F, weights).tolist() == expected
+
+
+def test_the_diversity_archive_compares_the_solutions_of_a_subregion_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Sorting the subregion again for every solution taken made C-TAEA slow when few subregions hold all the candidates."""
+    weights = ctaea_weight_vectors(20, 2)
+    rng = np.random.default_rng(0)
+    first, last = rng.uniform(0.0, 0.01, size=(2, 20))
+    values = rng.uniform(1.0, 2.0, size=(2, 20))
+    F = np.vstack([np.column_stack([first, values[0]]), np.column_stack([values[1], last])])
+    assert set(associate(F, weights).tolist()) == {0, 19}
+    compared = []
+    original = archives.dominance_matrix
+    monkeypatch.setattr(archives, "dominance_matrix", lambda points: (compared.append(len(points)), original(points))[1])
+
+    # The convergence archive is in a middle subregion, so both ends give solutions to the diversity archive.
+    assert len(diversity_archive_update(np.ones((20, 2)), F, weights)) == 20
+
+    assert compared == [20, 20]
 
 
 def test_tournament_rule_on_fixed_draws() -> None:
