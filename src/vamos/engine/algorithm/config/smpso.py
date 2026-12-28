@@ -76,7 +76,7 @@ class SMPSOConfig(_SerializableConfig):
         """
         mut_prob = 1.0 / n_var if n_var else 0.1
         size = DEFAULT_POP_SIZE if pop_size is None else pop_size
-        table = "mixed" if encoding is not None and normalize_encoding(encoding) == "mixed" else "real"
+        table: EncodingLike = "mixed" if encoding is not None and normalize_encoding(encoding) == "mixed" else "real"
         _, mutation = _encoding_operators(table, mut_prob, real=(("sbx", {}), ("polynomial", {"prob": mut_prob, "eta": 20.0})))
         return cls.builder().pop_size(size).archive_size(size).mutation(mutation[0], **mutation[1]).build()
 
