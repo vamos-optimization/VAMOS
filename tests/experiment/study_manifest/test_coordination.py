@@ -69,7 +69,8 @@ def _time(text: str) -> datetime:
 
 def _leases(root: Path) -> list[Path]:
     directory = root / "coordination" / "leases"
-    return sorted(directory.iterdir()) if directory.exists() else []
+    # A heartbeat writes its renewal to a temporary file of this folder and then renames it.
+    return sorted(directory.glob("*.json"))
 
 
 def test_sa_056_sequential_run_leases_each_claim_and_never_holds_the_lock_while_optimizing(

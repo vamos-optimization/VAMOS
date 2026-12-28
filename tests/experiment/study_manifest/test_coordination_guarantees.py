@@ -40,7 +40,8 @@ def _result(reconstructed: Any) -> OptimizationResult:
 
 def _leases(root: Path) -> list[Path]:
     directory = root / "coordination" / "leases"
-    return sorted(directory.iterdir()) if directory.exists() else []
+    # A heartbeat writes its renewal to a temporary file of this folder and then renames it.
+    return sorted(directory.glob("*.json"))
 
 
 def _canonical(root: Path) -> dict[str, bytes | None]:
