@@ -316,9 +316,10 @@ execution paths are not declared deterministic, and `vamos reproduce` refuses
 it. The evaluation backend changes only where the objectives are computed, not
 the algorithm's random stream. To check such a run, repeat it serially with the
 same seed and resolved configuration. For built-in algorithms on a built-in
-problem, the serial run returns the same `F` and `X`. On Windows and macOS,
-worker processes start by importing the main module, so a script that calls
-`optimize(..., eval_strategy="multiprocessing")` must run under
+problem, the serial run returns the same `F` and `X`; in VAMOS 1.6.0 and
+earlier, [some problems could differ](../reference/problems.md#one-value-per-solution).
+On Windows and macOS, worker processes start by importing the main module, so a
+script that calls `optimize(..., eval_strategy="multiprocessing")` must run under
 `if __name__ == "__main__":`; see the
 [cookbook recipe](cookbook.md#11-multiprocessing-evaluation).
 

@@ -5,6 +5,7 @@ from typing import Any
 import numpy as np
 
 from vamos.foundation.problem._output import objective_output
+from vamos.foundation.problem._rounding import weighted_row_sums
 from vamos.foundation.problem.base import Problem
 
 
@@ -39,7 +40,7 @@ class IntegerResourceAllocationProblem(Problem):
         if X.ndim != 2 or X.shape[1] != self.n_var:
             raise ValueError(f"Expected decision matrix of shape (N, {self.n_var}).")
         X_int = np.clip(np.rint(X), self.xl, self.xu).astype(int, copy=False)
-        cost = X_int @ self.task_cost
+        cost = weighted_row_sums(X_int, self.task_cost)
         reward = self.task_reward * np.sqrt(X_int)
         total_reward = reward.sum(axis=1)
         F = objective_output(out, len(X), self.n_obj)
@@ -82,7 +83,7 @@ class IntegerJobAssignmentProblem(Problem):
             raise ValueError(f"Expected decision matrix of shape (N, {self.n_var}).")
         X_int = np.clip(np.rint(X), self.xl, self.xu).astype(int, copy=False)
         mismatch = (X_int != self.preferences).astype(float)
-        mismatch_cost = mismatch @ self.mismatch_penalty
+        mismatch_cost = weighted_row_sums(mismatch, self.mismatch_penalty)
 
         # Diversity: penalize dominance of a single job type.
         counts = np.stack([(X_int == t).sum(axis=1) for t in range(self.n_job_types)], axis=1)
