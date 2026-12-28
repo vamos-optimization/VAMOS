@@ -11,6 +11,7 @@ import os
 import subprocess
 import sys
 import time
+from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
 from typing import Any
 
@@ -69,6 +70,30 @@ def _sibling(root: Path) -> str:
         other.close()
 
 
+class _Clock(datetime):
+    """The clock of the leases, which a test moves forward, so that a machine that stops for a moment ends no lease."""
+
+    ahead = timedelta(0)
+
+    @classmethod
+    def now(cls, tz: tzinfo | None = None) -> datetime:  # type: ignore[override]
+        return datetime.now(tz) + cls.ahead
+
+
+def _renewed_after(lease_file: Path, moment: str) -> dict[str, Any]:
+    """The lease once a heartbeat has renewed it later than ``moment``."""
+    deadline = time.monotonic() + 60.0
+    while time.monotonic() < deadline:
+        time.sleep(0.05)
+        try:
+            lease = json.loads(lease_file.read_bytes())
+        except OSError:  # Windows refuses to open the file while the heartbeat replaces it.
+            continue
+        if lease["heartbeat_at"] > moment:
+            return dict(lease)
+    raise AssertionError("no heartbeat renewed the lease in 60 seconds")
+
+
 @pytest.mark.parametrize("heartbeat", [True, False], ids=["renewed", "silent"])
 def test_a_heartbeat_keeps_a_live_workers_lease_and_a_silent_one_is_reclaimed_after_it_expires(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, heartbeat: bool
@@ -77,7 +102,8 @@ def test_a_heartbeat_keeps_a_live_workers_lease_and_a_silent_one_is_reclaimed_af
     from vamos.experiment.study import leases
     from vamos.experiment.study.scheduler import Participation
 
-    monkeypatch.setattr(leases, "LEASE_SECONDS", 2.0)
+    monkeypatch.setattr(leases, "datetime", _Clock)
+    monkeypatch.setattr(_Clock, "ahead", timedelta(0))
     monkeypatch.setattr(leases, "HEARTBEAT_SECONDS", 0.2)
     if not heartbeat:
         monkeypatch.setattr(Participation, "start_keeper", lambda self: None)
@@ -88,9 +114,12 @@ def test_a_heartbeat_keeps_a_live_workers_lease_and_a_silent_one_is_reclaimed_af
     def execute(reconstructed: Any, *, root: Path) -> OptimizationResult:
         if not seen:
             (lease_file,) = _leases(root)
-            seen["granted"] = json.loads(lease_file.read_bytes())
-            time.sleep(3.0)  # The task outlives its lease: only heartbeats keep the lease active.
-            seen["before_sibling"] = json.loads(lease_file.read_bytes())
+            seen["granted"] = kept = json.loads(lease_file.read_bytes())
+            for _ in range(2):  # The task outlives its lease: only heartbeats keep the lease active.
+                _Clock.ahead += timedelta(seconds=0.6 * leases.LEASE_SECONDS)
+                if heartbeat:
+                    kept = _renewed_after(lease_file, _Clock.now(UTC).isoformat())
+            seen["before_sibling"] = kept if heartbeat else json.loads(lease_file.read_bytes())
             seen["sibling"] = _sibling(root)
         return _result(reconstructed)
 
