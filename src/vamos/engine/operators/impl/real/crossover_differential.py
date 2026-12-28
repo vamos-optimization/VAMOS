@@ -7,6 +7,8 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from vamos.foundation.checks import check_finite
+
 from ._crossover_base import Crossover
 from .utils import ArrayLike, _check_nvars, _ensure_bounds
 
@@ -45,7 +47,7 @@ class DifferentialCrossover(Crossover):
     """
 
     def __init__(self, F: float = 0.5, CR: float = 0.9, *, lower: ArrayLike, upper: ArrayLike) -> None:
-        self.F = float(F)
+        self.F = check_finite("DifferentialCrossover F", F, minimum=0.0)
         self.CR = float(CR)
         self.lower, self.upper = _ensure_bounds(lower, upper)
 
@@ -88,7 +90,7 @@ class DEMatingCrossover(Crossover):
         allow_inplace: bool = False,
     ) -> None:
         _ = prob_crossover, workspace, allow_inplace
-        self.F = float(F)
+        self.F = check_finite("DEMatingCrossover F", F, minimum=0.0)
         self.CR = float(CR)
         self.lower, self.upper = _ensure_bounds(lower, upper)
 

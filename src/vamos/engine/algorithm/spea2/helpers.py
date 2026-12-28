@@ -74,6 +74,15 @@ def dominance_matrix(
     return dom, feas, cv
 
 
+def _pairwise_distances(F: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
+    """Euclidean distances between the rows of ``F``. Two rows with the same infinite value do not differ in that objective."""
+    if bool(np.isfinite(F).all()):
+        return np.asarray(np.linalg.norm(F[:, None, :] - F[None, :, :], axis=2), dtype=float)
+    with np.errstate(invalid="ignore"):
+        difference = np.where(F[:, None, :] == F[None, :, :], 0.0, F[:, None, :] - F[None, :, :])
+    return np.asarray(np.linalg.norm(difference, axis=2), dtype=float)
+
+
 def spea2_fitness(
     F: np.ndarray[Any, Any], dom: np.ndarray[Any, Any], k: int | None = None
 ) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
@@ -106,7 +115,7 @@ def spea2_fitness(
     k = min(max(1, int(k)), n - 1) if n > 1 else 1
 
     raw_fitness = strength_raw_fitness(dom)
-    dist = np.linalg.norm(F[:, None, :] - F[None, :, :], axis=2)
+    dist = _pairwise_distances(F)
 
     if n == 1:
         density = np.array([0.0], dtype=float)
@@ -129,7 +138,7 @@ def strength_raw_fitness(dom: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
 
 def knn_density(F: np.ndarray[Any, Any], k: int = 1) -> np.ndarray[Any, Any]:
     """Compute k-th nearest neighbor distance for each solution (higher is better)."""
-    return _kth_neighbour_distance(np.linalg.norm(F[:, None, :] - F[None, :, :], axis=2), k)
+    return _kth_neighbour_distance(_pairwise_distances(F), k)
 
 
 def _kth_neighbour_distance(dist: np.ndarray[Any, Any], k: int) -> np.ndarray[Any, Any]:
@@ -275,7 +284,7 @@ def environmental_selection_indices(
     ids, through the selection.
     """
     n = F.shape[0]
-    dist = np.linalg.norm(F[:, None, :] - F[None, :, :], axis=2)
+    dist = _pairwise_distances(F)
     kth_distance = _kth_neighbour_distance(dist, int(k_neighbors) if k_neighbors is not None else 1)
     dom, _, _ = dominance_matrix(F, G, constraint_mode)
     raw_fitness = strength_raw_fitness(dom)

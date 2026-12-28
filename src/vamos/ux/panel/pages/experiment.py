@@ -128,15 +128,27 @@ class ExperimentState(param.Parameterized):
         if setup.seed is not None:
             self.seed = setup.seed
             notes.append("The seed is that run's; change it to run another replicate.")
-        if setup.algorithm is not None:
-            if setup.algorithm in self.configurator.algorithm.options.values():
-                self.configurator.algorithm.value = setup.algorithm
-            else:
-                notes.append(f"{algorithm_label(setup.algorithm)} has no operators for this problem's encoding.")
-        if setup.pop_size is not None:
-            self.configurator.pop_size.value = setup.pop_size
-        self.configurator.mode.value = DEFAULTS_MODE
+        notes += self._apply_algorithm(setup)
         self.setup_note = " ".join([f"Loaded from {setup.source}." if setup.source else "", *notes]).strip()
+
+    def _apply_algorithm(self, setup: ExperimentSetup) -> list[str]:
+        """Choose the algorithm and population of ``setup`` with the default configuration, and say what differs."""
+        configurator = self.configurator
+        offered = setup.algorithm in configurator.algorithm.options.values()
+        if offered:
+            configurator.algorithm.value = setup.algorithm
+        if setup.pop_size is not None:
+            configurator.pop_size.value = setup.pop_size
+        configurator.mode.value = DEFAULTS_MODE
+        current = algorithm_label(configurator.selected_algorithm)
+        if setup.algorithm is not None and not offered:
+            encoding = get_problem_specs()[self.problem_name].encoding
+            return [f"Studio does not offer {algorithm_label(setup.algorithm)} for {encoding} problems, so this page keeps {current}."]
+        notes = list(setup.algorithm_notes)
+        population = configurator.effective_pop_size()
+        if setup.pop_size is not None and population != setup.pop_size:
+            notes.append(f"That run had a population of {setup.pop_size}; {current} takes {population} here, one per reference direction.")
+        return notes
 
     @param.depends("current_gen", "generation_history")
     def generation_view(self) -> pn.pane.Plotly | pn.pane.Markdown:

@@ -17,8 +17,9 @@ from vamos.engine.algorithm.components.constraint_handling import (
     normalize_constraint_handling,
 )
 from vamos.engine.algorithm.config.types import CrossoverName, InitializerName, MutationName, RepairName, SelectionName
-from vamos.engine.algorithm.config.validation import OPERATOR_PAIR_FIELDS, did_you_mean, operator_pair, validate_config_fields
+from vamos.engine.algorithm.config.validation import OPERATOR_PAIR_FIELDS, operator_pair, validate_config_fields
 from vamos.engine.archive import ExternalArchiveConfig
+from vamos.foundation.checks import did_you_mean
 from vamos.foundation.encoding import EncodingLike
 from vamos.foundation.exceptions import ConfigurationError
 
@@ -117,9 +118,6 @@ def _validate_operators(cfg: dict[str, Any]) -> None:
         val = cfg.get(key)
         if val is not None and isinstance(val, tuple) and len(val) >= 1:
             _validate_operator_name(str(val[0]), key)
-    init = cfg.get("initializer")
-    if isinstance(init, dict) and "type" in init:
-        _validate_operator_name(str(init["type"]), "initializer")
 
 
 class _ConfigBuilderState:

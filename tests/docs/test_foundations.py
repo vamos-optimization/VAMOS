@@ -521,14 +521,11 @@ def test_ccmo_generation_figure_agrees_with_vamos() -> None:
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="the figures' script runs under Node.js")
 def test_ctaea_generation_figure_agrees_with_vamos() -> None:
-    from vamos.engine.algorithm.ctaea.archives import (
-        associate,
-        convergence_archive_update,
-        diversity_archive_update,
-        front_ranks,
-        tchebycheff_in_own_subregion,
-        worst_of_the_most_crowded_subregion,
-    )
+    """The lesson and its figure show the published release, VAMOS 1.6.0, whose archives took the ideal point of the
+    solutions compared each time. Since then it is that of the whole set, as in the paper, so the archives are checked
+    against the plain loops with the old rule. A release that updates the lesson must update the figure's rule too."""
+    from tests.engine import _ctaea_reference as published
+    from vamos.engine.algorithm.ctaea.archives import associate, front_ranks, tchebycheff_in_own_subregion
     from vamos.engine.algorithm.ctaea.mating import mating_proportions, tournament_winners
     from vamos.engine.algorithm.ctaea.weights import ctaea_weight_vectors
 
@@ -537,6 +534,7 @@ def test_ctaea_generation_figure_agrees_with_vamos() -> None:
         f"process.stdout.write(JSON.stringify({json.dumps(seeds)}.map((seed) => globalThis.VamosFoundations.ctaeaGeneration(seed, 6, 2))));"
     )
     W = ctaea_weight_vectors(6, 2)
+    weights = W.tolist()
     cases = set()
     for run in runs:
         assert np.array_equal(np.array(run["W"]), W)
@@ -554,9 +552,11 @@ def test_ctaea_generation_figure_agrees_with_vamos() -> None:
         DA: list[int] = []
         for history in run["history"]:
             candidates = CA + history["offspring"]
-            CA = [candidates[i] for i in convergence_archive_update(F(candidates), cv(candidates), W)]
+            kept = published.convergence_update(F(candidates).tolist(), cv(candidates).tolist(), weights, ideal_of="compared")
+            CA = [candidates[i] for i in kept]
             candidates = DA + history["offspring"]
-            DA = [candidates[i] for i in diversity_archive_update(F(CA), F(candidates), W)]
+            kept = published.diversity_update(F(CA).tolist(), F(candidates).tolist(), weights, ideal_of="compared")
+            DA = [candidates[i] for i in kept]
             assert (CA, DA) == (history["CA"], history["DA"])
         for rec in run["records"]:
             # Restricted mating selection: the shares, then the tournaments replayed with their draws.
@@ -580,15 +580,17 @@ def test_ctaea_generation_figure_agrees_with_vamos() -> None:
             cases.add("more" if n_feasible > 6 else "fewer" if n_feasible < 6 else "exact")
             for removal in ca["removals"]:
                 rows = removal["rows"]
-                assert rows[worst_of_the_most_crowded_subregion(F(rows), W)] == removal["removed"]
+                worst = published.worst_of_the_most_crowded_subregion(list(range(len(rows))), F(rows).tolist(), weights, None)
+                assert rows[worst] == removal["removed"]
                 low, high = F(rows).min(axis=0), F(rows).max(axis=0)
                 regions = associate((F(rows) - low) / (high - low), W)
                 assert removal["region"] == regions.tolist() and removal["counts"] == np.bincount(regions, minlength=6).tolist()
                 assert removal["crowded"] == int(np.argmax(removal["counts"]))
-                np.testing.assert_allclose(removal["tch"], tchebycheff_in_own_subregion(F(removal["closest"]), W), rtol=1e-12)
+                closest = F(removal["closest"])
+                np.testing.assert_allclose(removal["tch"], tchebycheff_in_own_subregion(closest, W, closest.min(axis=0)), rtol=1e-12)
             if ca["infeasible"]:
                 rows = ca["infeasible"]["rows"]
-                tch = tchebycheff_in_own_subregion(F(rows), W)
+                tch = tchebycheff_in_own_subregion(F(rows), W, F(rows).min(axis=0))
                 np.testing.assert_allclose(ca["infeasible"]["tch"], tch, rtol=1e-12)
                 ranks = front_ranks(np.column_stack([cv(rows), tch]))
                 assert ca["infeasible"]["fronts"] == [[r for r, k in zip(rows, ranks) if k == level] for level in range(ranks.max() + 1)]
@@ -597,7 +599,8 @@ def test_ctaea_generation_figure_agrees_with_vamos() -> None:
             assert da["caCounts"] == np.bincount(associate(F(ca["kept"]), W), minlength=6).tolist()
             assert [t["chosen"] for t in da["trace"]] == da["kept"]
             for t in da["trace"]:
-                np.testing.assert_allclose(t["tch"], tchebycheff_in_own_subregion(F(t["nd"]), W), rtol=1e-12)
+                best = F(t["nd"])
+                np.testing.assert_allclose(t["tch"], tchebycheff_in_own_subregion(best, W, best.min(axis=0)), rtol=1e-12)
     assert cases == {"more", "fewer", "exact"}
 
     # The numbers that the lesson quotes for its example.
@@ -855,7 +858,9 @@ def test_discrete_operator_ports_agree_with_vamos() -> None:
         s1, s2, sk = (json.dumps(v.tolist()) for v in (p1, p2, keep))
         pmx, ox, inverted, inserted = p1.copy(), p1.copy(), p1.copy(), p1.copy()
         perm_cx._pmx_into(p1, p2, pmx, a, b)
-        perm_cx._order_crossover_into(p1, p2, ox, a, b)
+        # The lesson documents the published release. Up to VAMOS 1.6.0, P2's items were taken from its first position on.
+        rest = p2[~np.isin(p2, p1[a:b])]
+        ox[np.arange(b, a + m) % m] = rest
         perm_mut._inversion_row_mutation(inverted, _Draws(a, b - 1))
         perm_mut._insert_row_mutation(inserted, _Draws(b, a))
         check(f"[O.pmxChild({s1}, {s2}, {a}, {b})]", [pmx])

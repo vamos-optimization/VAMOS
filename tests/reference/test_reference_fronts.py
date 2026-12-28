@@ -29,11 +29,34 @@ def _load(name: str) -> np.ndarray:
 
 def _dominated_by(A: np.ndarray, B: np.ndarray, chunk: int = 256) -> np.ndarray:
     """Mask of the rows of B that some row of A dominates (minimization)."""
+    A = A[np.lexsort(A.T[::-1])]
+    # Only the rows of A up to ``reach`` are no worse than a row of B in the first objective.
+    reach = np.searchsorted(A[:, 0], B[:, 0], side="right")
+    if A.shape[1] == 2:
+        best = np.concatenate([[np.inf], np.minimum.accumulate(A[:, 1])])
+        better_first = np.searchsorted(A[:, 0], B[:, 0], side="left")
+        return np.asarray((best[reach] < B[:, 1]) | (best[better_first] <= B[:, 1]))
     mask = np.zeros(B.shape[0], dtype=bool)
-    for start in range(0, B.shape[0], chunk):
-        block = B[start : start + chunk, None, :]
-        mask[start : start + chunk] = np.any(np.all(A[None, :, :] <= block, axis=2) & np.any(A[None, :, :] < block, axis=2), axis=1)
+    order = np.argsort(B[:, 0])
+    for start in range(0, order.size, chunk):
+        rows = order[start : start + chunk]
+        block, candidates = B[rows], A[: reach[rows].max()]
+        no_worse = candidates[:, 0] <= block[:, :1]
+        for j in range(1, A.shape[1]):
+            no_worse &= candidates[:, j] <= block[:, j : j + 1]
+        i, k = np.nonzero(no_worse)
+        mask[rows[i[np.any(candidates[k] < block[i], axis=1)]]] = True
     return mask
+
+
+@pytest.mark.parametrize("m", [2, 3, 5])
+def test_dominated_by_matches_its_definition(m: int) -> None:
+    rng = np.random.default_rng(m)
+    for size in (1, 7, 60, 600):
+        A, B = (rng.integers(0, 6, (size, m)).astype(float) for _ in range(2))  # Few values, so ties are common.
+        for left, right in ((A, B), (A, A)):
+            expected = [any(np.all(a <= b) and np.any(a < b) for a in left) for b in right[:80]]
+            np.testing.assert_array_equal(_dominated_by(left, right)[:80], expected)
 
 
 def _wfg_position(f1: np.ndarray) -> np.ndarray:
@@ -394,6 +417,46 @@ def test_classic_fronts_are_not_dominated_by_random_feasible_designs(name: str) 
     assert not _dominated_by(feasible, front).any()
 
 
+def _osyczka2_pareto_set() -> np.ndarray:
+    """Designs on the five pieces of Osyczka2's Pareto set (Deb 2001), from the least f1 to the least f2."""
+    t = np.linspace(0.0, 1.0, 20_001)
+    one, zero = np.ones_like(t), np.zeros_like(t)
+    # The third and the fourth piece have the same objectives at x1 = 4.0565 and x3 = 3.7317.
+    x1, x3 = 5.0 + t * (4.05654301243128 - 5.0), 3.73168475605747 + t * (1.0 - 3.73168475605747)
+    pieces = [
+        [5 * one, one, 5 - 4 * t, zero, 5 * one, zero],
+        [5 * one, one, 5 - 4 * t, zero, one, zero],
+        [x1, (x1 - 2) / 3, one, zero, one, zero],
+        [zero, 2 * one, x3, zero, one, zero],
+        [t, 2 - t, one, zero, one, zero],
+    ]
+    return np.vstack([np.column_stack(piece) for piece in pieces])
+
+
+def test_osyczka2_front_is_exact() -> None:
+    # jMetal's front, which VAMOS 1.6.0 and earlier packaged, lay above the exact one by up to 1.5 % of the range of f2.
+    problem = make_problem_selection("osyczka2").instantiate()
+    X, front = _osyczka2_pareto_set(), _load("osyczka2")
+    F, G = _evaluate(problem, X)
+    assert np.all(G <= 1e-12)
+    # A feasible design reaches every point, from one end of the front to the other, without gaps.
+    np.testing.assert_allclose(np.interp(front[:, 0], F[:, 0], F[:, 1]), front[:, 1], rtol=0, atol=1e-5)
+    np.testing.assert_allclose(front[[0, -1]], [[-274.0, 76.0], [-42.0, 4.0]])
+    steps = np.linalg.norm(np.diff(front, axis=0) / np.ptp(front, axis=0), axis=1)
+    assert len(front) == 1000 and steps.max() < 0.002
+
+    # No feasible design around the Pareto set or on a grid with x4 = x6 = 0 dominates a point.
+    rng = np.random.default_rng(1)
+    near = np.clip(X[rng.integers(len(X), size=50_000)] + rng.normal(0.0, 0.1, (50_000, 6)), problem.xl, problem.xu)
+    axes = np.meshgrid(np.linspace(0, 5, 41), np.linspace(0, 2, 17), np.linspace(1, 5, 17), [0.0], np.linspace(1, 5, 17), [0.0])
+    F, G = _evaluate(problem, np.vstack([near, np.column_stack([axis.ravel() for axis in axes])]))
+    feasible = F[np.all(G <= 0.0, axis=1)]
+    assert len(feasible) > 10_000
+    reached = np.interp(feasible[:, 0], front[:, 0], front[:, 1], left=np.inf, right=front[-1, 1])
+    # Between two points of the sample the front is below their chord by less than this.
+    assert np.all(feasible[:, 1] >= reached - 0.002)
+
+
 # jMetal's CRE and RCM fronts. Uniform random designs of many of these problems are almost never feasible (those
 # with equality constraints never are), so their fronts cannot be checked this way. Where the feasible set is
 # easy to sample, 50 000 random designs on it are added.
@@ -525,6 +588,62 @@ def test_sampled_reference_fronts_are_not_dominated_by_random_designs(name: str,
     assert front.shape[1] == problem.n_obj
     dominated = _dominated_by(out["F"], front)
     assert not dominated.any(), f"{dominated.mean():.1%} of {name} is dominated by random designs"
+
+
+def _zcat_positions(k: int, front: np.ndarray) -> np.ndarray:
+    """The position variables of the rows of ZCAT13's or ZCAT16's front, from all their objectives but the last."""
+    m = front.shape[1]
+    F = front / np.arange(1.0, m + 1.0) ** 2
+    if k == 16:
+        return np.arcsin(np.clip(F[:, :1], 0.0, 1.0)) * 2.0 / np.pi
+    # ZCAT13: f1 has the sum of the sines of all the variables; fj, that of the first m - j and the cosine of the next.
+    Y = np.empty((len(F), m - 1))
+    sines = (1.0 - F[:, 0]) * (m - 1)
+    for j in range(2, m):
+        cosine_term = (1.0 - F[:, j - 1]) * (m - j + 1)
+        Y[:, m - j] = np.arcsin(np.clip((sines - cosine_term) / np.sqrt(2.0), -1.0, 1.0)) + np.pi / 4.0
+        sines = sines - np.sin(Y[:, m - j])
+    Y[:, 0] = np.arcsin(np.clip(sines, 0.0, 1.0))
+    return Y * 2.0 / np.pi
+
+
+def _zcat_objectives(k: int, positions: np.ndarray, m: int) -> np.ndarray:
+    problem = make_problem_selection(f"zcat{k}", n_obj=m).instantiate()
+    Y = np.full((len(positions), problem.n_var), 0.2210)  # Distance zero.
+    Y[:, : positions.shape[1]] = positions
+    out = {"F": np.empty((len(Y), m))}
+    problem.evaluate(problem.xl + Y * (problem.xu - problem.xl), out)
+    return out["F"]
+
+
+@pytest.mark.parametrize(
+    ("k", "m", "intervals"),
+    [
+        *[(13, m, [(0.0, 0.1826), (0.3561, 0.5826), (0.7561, 1.0)]) for m in (2, 3, 4, 6)],
+        (16, 2, None),
+        *[(16, m, None) for m in (3, 4, 6)],
+    ],
+)
+def test_zcat13_and_zcat16_fronts_cover_their_pareto_sets(k: int, m: int, intervals: list[tuple[float, float]] | None) -> None:
+    # Up to VAMOS 1.6.0, ZCAT13 had the intervals of ZCAT12, and ZCAT16 those of two objectives with any number of them.
+    front = _load(f"zcat{k}.{m}d")
+    positions = _zcat_positions(k, front)
+
+    # y1 is optimal when no other value, with the same y2, y3..., is better.
+    grid = np.linspace(0.0, 1.0, 4_001)
+    others = np.full((grid.size, 0 if k == 16 else m - 2), 0.5)
+    F = _zcat_objectives(k, np.column_stack([grid, others]), m)
+    optimal = grid[~_dominated_by(F, F)]
+    if intervals is not None:
+        ends = np.flatnonzero(np.diff(optimal) > 0.001)
+        found = list(zip(optimal[[0, *(ends + 1)]], optimal[[*ends, -1]], strict=True))
+        np.testing.assert_allclose(found, intervals, atol=5e-4)
+    y1 = np.sort(positions[:, 0])
+    assert np.abs(y1[:, None] - optimal[None]).min(axis=1).max() < 6e-4
+    assert np.abs(y1[:, None] - optimal[None]).min(axis=0).max() < 0.012
+
+    # A design at distance zero reaches every point. ZCAT16's file for two objectives is the authors', with six decimals.
+    np.testing.assert_allclose(_zcat_objectives(k, positions, m), front, rtol=0, atol=5e-4 if (k, m) == (16, 2) else 1e-6)
 
 
 CEC2009_CF = tuple(range(2, 11))

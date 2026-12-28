@@ -67,6 +67,13 @@ exit code 8 before writing its config. Its closing `Re-run:` line adds a free
 `--seed` to the command. VAMOS 1.1.0 always used seed 42, so a second run, or
 its own `Re-run:` command, optimized and then failed when saving.
 
+**Development after 1.6.0:** a `--budget` or `--pop-size` below 1, or a negative
+`--seed`, stops quickstart with exit code 2. VAMOS 1.6.0 and earlier used the
+default value instead, without a warning. A config that `--validate-config`
+refuses, for example with an unknown problem, a population of 1 or
+`--algorithm smpso --problem zdt5`, also stops it with exit code 2, and no longer
+leaves a file that cannot be run.
+
 Results helpers
 ---------------
 
@@ -78,6 +85,10 @@ Summarize recent runs:
 ```bash
 vamos summarize --results results
 ```
+
+**Development after 1.6.0:** `evals_per_sec` also has a value for the runs of a study and
+of `save_result`, from their evaluations and time. Without runs, `--format json` prints
+`[]`, and the sentence that says so goes to standard error.
 
 Show only the latest run:
 
@@ -221,6 +232,26 @@ run can print a lower hypervolume than a shorter one. To compare runs of
 different commands, compute the hypervolume against one fixed reference point,
 as in [Compute hypervolume](cookbook.md#19-compute-hypervolume).
 
+**Development after 1.6.0:** the command computes the exact hypervolume only
+where it takes seconds, because its cost grows exponentially with the number of
+objectives. With MooCore, which the `compute` extra installs, that means any
+front with up to five objectives, and at most 1000 points with six, 200 with
+seven, 100 with eight, 75 with nine, 50 with ten, 20 with 11 to 15 and 10 with
+more. For a larger front it prints
+`Hypervolume, approximate (reference [...]): ...`, or the column `HV approx` in
+the summary table. That value comes from `HVApproxIndicator` with
+`samples=100000` (see
+[Hypervolume, exact and approximate](../topics/analysis.md#hypervolume-exact-and-approximate));
+do not compare it with an exact one. One command uses the same method for all
+its runs of a problem. Without MooCore the exact value is computed for any front
+with up to three objectives, and for at most 100 points with four, 50 with five,
+20 with six or seven and 5 with more; otherwise the command says that it did not
+compute the hypervolume. It does the same above 31 objectives, MooCore's limit.
+VAMOS 1.6.0 always computed the exact value after saving the results. With the
+default population of 100 the command did not end in 100 seconds with 12
+objectives, nor in 60 with six and no MooCore, and above 31 objectives it ended
+with an error. The saved results were complete in every case.
+
 Run a predefined continuous problem set with one compatible algorithm:
 
 ```bash
@@ -296,6 +327,13 @@ A population with no exact Das-Dennis lattice for the problem's objectives,
 such as 100 on three objectives, is rejected before optimizing, and the error
 names the nearest valid sizes (91 or 105).
 
+**Development after 1.6.0:** Ctrl+C during an NSGA-II run saves what it has
+found, marked `interrupted` in its manifest and in `vamos summarize`, and then
+stops the command with a nonzero status: no other algorithm or problem runs. A
+second Ctrl+C stops at once and saves nothing, and so does the first one with
+`--eval-strategy multiprocessing`. The other algorithms always stop at once.
+VAMOS 1.6.0 and earlier went on with the next run and ended with status 0.
+
 **VAMOS 1.6.0:** such a population runs the Riesz s-energy set
 of seed 0, from the number of objectives to 5000 individuals, as `optimize`
 does. MOEA/D's weights without a `weight_vectors` option are those of
@@ -347,10 +385,15 @@ Key flags
 - `--population-size`, `--offspring-population-size`
 - `--max-evaluations`
 - `--hv-threshold` and `--hv-reference-front` (**VAMOS 1.3.0:** a CSV path, or `jmetal` for jMetal's packaged front of ZDT and DTLZ, see [Reference fronts](../reference/problems.md#reference-fronts))
-- `--selection-pressure`, `--external-archive-size`
+- `--selection-pressure`
+- `--external-archive-size` and `--external-archive-pruning`: the [external archive](../reference/algorithms.md#results-and-cardinality) of NSGA-II, SMPSO and SPEA2. The other algorithms run without one. **Development after 1.6.0:** a warning says so also when the size comes from a config file (`external_archive_size` in `defaults` or `problems.<name>`) or with `--algorithm both`, and when a pruning comes without a size. In VAMOS 1.6.0 and earlier only the option with a single algorithm warned.
 - `--eval-strategy`: serial | multiprocessing (with `--n-workers`) | dask (Experimental; with `--dask-address`, see [Dask](../scaling/dask.md))
 - `--live-viz` with `--live-viz-interval`, `--live-viz-max-points`
-- `--plot`: save Pareto front plots after runs
+- `--plot`: save Pareto front plots after runs, as `pareto_front_<date>-<time>.png`
+  in the problem's folder of `--output-root`. **Development after 1.6.0:** it works
+  with Matplotlib 3.9 or later; in VAMOS 1.6.0 and earlier, `--plot` and
+  `vamos quickstart`, which plots unless `--no-plot` is given, saved the runs and
+  then failed with `AttributeError`
 - Variation overrides per algorithm (examples):
   - `--nsgaii-crossover sbx --nsgaii-crossover-prob 1.0 --nsgaii-mutation polynomial --nsgaii-mutation-prob 1/n`
   - `--moead-crossover sbx --moead-mutation polynomial --moead-aggregation pbi`
@@ -394,11 +437,12 @@ defaults:
   engine: numpy
   population_size: 120
   max_evaluations: 20000
-  hv_threshold: 0.8
   moead:
     crossover: {method: sbx, prob: 1.0, eta: 20}
     mutation: {method: pm, prob: "1/n", eta: 20}
 problems:
+  zdt1:
+    hv_threshold: 0.8
   bin_knapsack:
     algorithm: nsgaii
     n_var: 30
@@ -409,7 +453,20 @@ problems:
 ```
 
 The `moead` block applies only when MOEA/D is selected, for example with
-`--algorithm moead`.
+`--algorithm moead`. `hv_threshold` is in the block of `zdt1` because it needs a
+reference front, and `bin_knapsack` has none: in `defaults` it would apply to
+both, and `bin_knapsack` would stop with an error that asks for
+`hv_reference_front`.
+
+**Development after 1.6.0:** an option on the command line wins over every value
+of the file, those of `problems.<name>` included. With the file above,
+`--problem bin_knapsack --population-size 40 --seed 3` runs 40 solutions with
+seed 3 and keeps the other settings of the block. An operator option changes only
+the parameter that it names, as explained below for `defaults`. In VAMOS
+1.6.0 and earlier a problem block won over the options without a warning: that
+command ran 150 solutions, `--algorithm smsemoa` still ran NSGA-II, and a sweep of
+`--seed` over a block with a `seed` repeated the same run. The folder of the run
+and `manifest.json` say which algorithm, seed and settings ran.
 
 **VAMOS 1.2.0:** a key repeated in the same mapping of a YAML or
 JSON config file is an error; VAMOS 1.1.0 kept the last value without warning.
@@ -431,6 +488,13 @@ the command line makes: an unknown `algorithm` printed `No runs were executed`
 and exited with code 0, an unknown `engine` or pruning policy stopped the run
 with a traceback, `experiment` in a problem block was ignored, and `--validate-config` accepted most of them.
 
+**Development after 1.6.0:** the numbers of a config file are checked in the same
+way, in `defaults` and in `problems.<name>`. An option that takes an integer
+accepts any whole number, such as `200`, `200.0` or `"200"`. A list, a mapping,
+`true` or `40.5` stops the command, and `--validate-config`, with exit code 2 and
+an error that names the key. In VAMOS 1.6.0 and earlier `--validate-config`
+accepted some of them, such as `seed: 3.0`, and the run stopped with a traceback.
+
 **VAMOS 1.2.0:** an operator that names the algorithm's default
 operator keeps the default parameters it does not set. With NSGA-II,
 `crossover: {method: sbx, eta: 5}` is SBX with probability 0.9 and eta 5, and
@@ -444,6 +508,30 @@ operator override replaced the default operator, so changing only `eta` also
 lowered the SBX probability from 1.0 to 0.9, and the saved configuration did
 not record it.
 
+**Development after 1.6.0:** the operators under `defaults.<algorithm>` reach
+the run as they are written, like those under `problems.<name>`, and a
+command-line option changes only the parameter that it names:
+
+- `--nsgaii-mutation-eta 30` keeps the operator, the probability and the other
+  parameters of the file.
+- An option that names the operator of the file, such as `--nsgaii-crossover sbx`,
+  keeps the parameters that the file gives it.
+- An option that names another operator discards the parameters of the file's one.
+- A mutation probability, such as `--nsgaii-mutation-prob 0.5`, also takes the
+  place of a `prob_factor` or `mutation_prob_factor` of the file.
+
+In VAMOS 1.6.0 and earlier, the `defaults` blocks of NSGA-II, MOEA/D, SMS-EMOA,
+NSGA-III, AGE-MOEA and RVEA lost two kinds of crossover and mutation parameters
+without a warning, and the operator ran with its own defaults:
+
+- a mutation probability written as a number: `prob: 0.3` ran as `1/n`, whereas
+  `prob: "1/n"` and `prob: "0.3"` were applied;
+- a parameter without a command-line option, such as `f` and `cr` of `de`, those
+  of `pcx`, or the `sigma` of `gaussian`.
+
+`manifest.json` records the values that each run used. A misspelt parameter under
+`defaults`, or a probability outside `[0, 1]`, now stops the command; it was lost too.
+
 **VAMOS 1.2.0:** every field of an algorithm block reaches the
 algorithm configuration, in `defaults` and in `problems.<name>` (which wins).
 Examples include MOEA/D's `neighbor_size`, `delta`, `replace_limit` and
@@ -455,6 +543,14 @@ SMS-EMOA's `reference_point` and `eliminate_duplicates`, SMPSO's
 validated as in the Python configurations: an out-of-domain value in any
 problem stops the command before any run, and fields that conflict with each
 other stop it, with exit code 2, when the configuration is built.
+
+NSGA-II generates as many offspring as its population unless
+`offspring_population_size` says otherwise, so `bin_knapsack` in the first
+example of this section runs with 150 of each. **Development after 1.6.0:** the
+size follows a `population_size` of `problems.<name>`. In VAMOS 1.6.0 and earlier
+it kept the population of `defaults`, or of `--population-size`: that problem ran
+with 150 solutions and 120 offspring. To repeat such a run, set
+`offspring_population_size` in the problem's block.
 
 **VAMOS 1.5.0:** RVEA's block takes `reference_vectors`, and
 MOEA/D's `weight_vectors` and NSGA-III's `reference_directions` take
@@ -485,6 +581,12 @@ ran with 20. For NSGA-II, MOEA/D, SMS-EMOA, NSGA-III, AGE-MOEA and RVEA, a
 `defaults` block also lost every field that no command-line option reads (a
 command-line option reads crossover and mutation, plus NSGA-II's repair and
 MOEA/D's aggregation), its `selection` and `repair` included.
+
+**Development after 1.6.0:** a mutation probability of `problems.<name>`, such as
+`mutation: {method: pm, prob: 0.5}`, wins over a `mutation_prob_factor` of
+`defaults`. In VAMOS 1.6.0 and earlier the factor stayed and set the probability
+of that problem too, without a warning. Within one block, the factor takes the
+place of `prob`, as before.
 
 **VAMOS 1.2.0:** `hv_threshold` (or `--hv-threshold`) stops only
 NSGA-II early. With another algorithm the run logs a warning and uses its full
@@ -535,6 +637,17 @@ list` names the encoding of real-valued problems `real` for all of them (some
 said `continuous`), and `vamos zoo run` no longer prints `HV: None`: it
 computes no hypervolume, which needs a reference point.
 
+**Development after 1.6.0:** a value that a command cannot use, or a file or folder
+that it cannot read or write, ends any command with a message and exit code 2. Add
+`--traceback` to see where the error was raised. In VAMOS 1.6.0 and earlier many of
+these errors were a traceback with exit code 1, for example `--n-var 1` with ZDT1,
+an `--output-root` that is a file, a mistake in the config of `vamos ablation`, or
+an unknown engine in `vamos zoo run`. `vamos profile` checks `--seed` and the folder
+of `--output` before it measures, and `vamos tune` checks `--seed` and `--n-jobs`
+before it writes anything. `vamos tune` also checks that the evaluations per run of every
+stage it runs cover the initial population
+([Budgets that do not cover the population](../topics/tuning.md#budgets-that-do-not-cover-the-population)).
+
 **VAMOS 1.2.0:** `vamos profile` runs each engine once untimed, to
 pay one-time costs such as Numba compilation, then `--repeats` timed runs
 (default 3). It reports their median, which the speedups use, and their range.
@@ -583,6 +696,11 @@ infeasible solutions, so its values for constrained problems are not valid.
   seeds of every experiment of the suite, also with `--smoke`. Any other key,
   or an invalid value, stops the command with exit code 2. VAMOS 1.1.0 ignored
   `max_evaluations`, `seeds` and unknown keys without a warning.
+- **Development after 1.6.0:** `offspring_population_size` applies to NSGA-II,
+  the only algorithm with that setting; the command says which algorithms run
+  without it. `--smoke` works with every algorithm and with every suite. In
+  VAMOS 1.6.0 and earlier, both stopped with `UNRESOLVED_TASK` when the
+  algorithms included one other than `nsgaii`, `moead` and `smpso`.
 - An unknown suite name exits with code 2 and suggests the closest names.
 - Every study of the suite is planned before the first one runs. If a
   `study-NNNN` directory of the suite already exists under `--output`, the
@@ -593,6 +711,18 @@ infeasible solutions, so its values for constrained problems are not valid.
   is given, so it can recompute the indicators of a finished benchmark. Without
   studies of the suite under `--output` it exits with code 2. VAMOS 1.1.0 left
   `metrics.csv` as the run wrote it, which could disagree with the tables.
+- **Development after 1.6.0:** a `--metrics` name that the report cannot use
+  stops the command with exit code 2 before any run. Valid names are `hv`,
+  `hv_approx`, `igd`, `igd_plus`, `epsilon_additive`, `epsilon_multiplicative`
+  and `avg_hausdorff`, any of their aliases (such as `HV`, `igd+` or `eps`), and
+  the measures of each run `time_ms`, `runtime_ms`, `evals`, `evaluations`,
+  `evals_per_sec` and `n_feasible`. If every metric given needs MooCore and it
+  is not installed, the command stops in the same way, and so it does without
+  pandas, which the report needs and the `analysis` extra installs. VAMOS 1.6.0
+  ran the whole suite first. Then it ended with a traceback, also with `HV` in
+  capitals, or left the unknown metric out and exited with code 0. The runs of
+  such a benchmark are complete: `--only-report` with valid names, and with
+  pandas installed, reports them.
 - The report draws its figures without `pyplot`, so it no longer switches the
   process-wide matplotlib backend to `Agg`, and its plots work with every
   matplotlib version that VAMOS supports (3.7 or newer).
@@ -605,6 +735,11 @@ infeasible solutions, so its values for constrained problems are not valid.
   `+` if it is significantly better. Runs with the same seed are independent,
   so they are not paired. VAMOS 1.1.0 paired them in a signed-rank test, which
   cannot reach p < 0.05 with five seeds, so its tables carried no marks.
+  **Development after 1.6.0:** the names in the captions, the columns and the
+  rows are escaped, so the tables compile as they are written, with
+  `\usepackage{booktabs}` in the document. In VAMOS 1.6.0 and earlier the `_`
+  of names such as `ZDT_small`, `igd_plus` or `cec2009_uf1` stopped LaTeX with
+  "Missing $ inserted".
 - Few runs cannot show a significant difference: without ties, the smallest
   two-sided p-value of the exact test is 0.1 with three runs per algorithm and
   0.0079 with five. When such a pair cannot reach `alpha`, the table caption
@@ -625,7 +760,16 @@ In `lab/wilcoxon/Wilcoxon-<indicator>.csv`, each cell holds one character per
 problem, from a rank-sum test of the row algorithm against the column
 algorithm: `+` means the row algorithm is significantly better, `o`
 significantly worse, and `-` no significant difference. There, unlike in the
-LaTeX tables, `-` does not mean worse.
+LaTeX tables, `-` does not mean worse. The problems are in the order in which
+they first appear in `lab/QualityIndicatorSummary.csv`.
+
+**Development after 1.6.0:** the direction comes from the statistic of the test,
+as in the LaTeX tables. VAMOS 1.6.0 and earlier compared the medians, which can
+tie or point the other way when the test is significant. A tie, for example when
+both algorithms end more than half of their runs without feasible solutions, was
+always written as `+`. A `?` marks a problem in which one of the two algorithms
+has no value of the indicator. Earlier versions wrote nothing there, so the
+marks of the following problems moved one place to the left.
 
 Tuning quick notes (`vamos tune`)
 ---------------------------------

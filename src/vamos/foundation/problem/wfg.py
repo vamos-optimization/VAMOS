@@ -9,6 +9,7 @@ from typing import Any
 
 import numpy as np
 
+from vamos.foundation.problem._rounding import weighted_row_sums
 from vamos.foundation.problem.base import Problem
 
 
@@ -72,7 +73,7 @@ def _transformation_param_deceptive(y: np.ndarray[Any, Any], a: float = 0.35, b:
 
 
 def _reduction_weighted_sum(y: np.ndarray[Any, Any], w: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
-    return _correct_to_01(np.dot(y, w) / w.sum())
+    return _correct_to_01(weighted_row_sums(y, w) / w.sum())
 
 
 def _reduction_weighted_sum_uniform(y: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:

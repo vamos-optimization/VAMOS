@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import numpy as np
@@ -63,6 +63,11 @@ def resolve_n_jobs(n_jobs: int) -> int:
     if n_jobs < 1:
         raise ValueError("n_jobs must be >= 1 or -1.")
     return int(n_jobs)
+
+
+def problems_label(names: Sequence[str]) -> str:
+    """The names of the tuned problems, for a directory or a study: the first three and how many more."""
+    return "-".join(names[:3]) + (f"-and-{len(names) - 3}-more" if len(names) > 3 else "")
 
 
 def parse_ref_point(raw: str | None, n_obj: int) -> list[float]:

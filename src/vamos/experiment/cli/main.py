@@ -259,6 +259,13 @@ def main() -> None:
         if exc.suggestion:
             print(f"Suggestion: {exc.suggestion}", file=sys.stderr)
         raise SystemExit(2) from None
+    except (ValueError, OSError) as exc:
+        # A value that the code rejects, or a file or folder that cannot be read or written.
+        if show_traceback:
+            raise
+        print(f"Error: {exc}", file=sys.stderr)
+        print("Add --traceback to the command to see where the error was raised.", file=sys.stderr)
+        raise SystemExit(2) from None
 
 
 if __name__ == "__main__":

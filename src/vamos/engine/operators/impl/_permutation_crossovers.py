@@ -10,7 +10,6 @@ from ._permutation_common import (
     PermPop,
     PermVec,
     ensure_distinct_indices,
-    ensure_valid_segment,
     trim_offspring,
     two_cut_points,
     validate_permutation_population,
@@ -34,6 +33,11 @@ def edge_recombination_crossover(X_parents: PermPop, prob: float, rng: RNG) -> P
 
 
 def order_crossover(X_parents: PermPop, prob: float, rng: RNG) -> PermPop:
+    """Order crossover (OX) of consecutive pairs of parents, with two cuts, as Larrañaga et al. (1999) describe it.
+
+    Each child keeps a segment of one parent in place, between two distinct positions, both included. After the segment
+    and around the end, it takes the other items in the order in which the other parent has them from that same position.
+    """
     X_parents = validate_permutation_population(X_parents, label="X_parents")
     Np, D = X_parents.shape
     if Np == 0 or D < 2:
@@ -57,12 +61,12 @@ def order_crossover(X_parents: PermPop, prob: float, rng: RNG) -> PermPop:
     cut_high = np.maximum(cuts[:, 0], cuts[:, 1])
 
     for row, pair_idx in enumerate(active_idx):
-        lo, hi = ensure_valid_segment(length=D, lo=int(cut_low[row]), hi=int(cut_high[row]))
+        first, last = int(cut_low[row]), int(cut_high[row])
         p1, p2 = parents[pair_idx, 0], parents[pair_idx, 1]
         child1 = parents[pair_idx, 0].copy()
         child2 = parents[pair_idx, 1].copy()
-        _order_crossover_into(p1, p2, child1, lo, hi)
-        _order_crossover_into(p2, p1, child2, lo, hi)
+        _order_crossover_into(p1, p2, child1, first, last)
+        _order_crossover_into(p2, p1, child2, first, last)
         parents[pair_idx, 0], parents[pair_idx, 1] = child1, child2
 
     return trim_offspring(parents.reshape(Np, D), n_original)
@@ -72,21 +76,14 @@ def alternating_edges_crossover(X_parents: PermPop, prob: float, rng: RNG) -> Pe
     return _pairwise_crossover(X_parents, prob, rng, _alternating_edges_children)
 
 
-def _order_crossover_into(donor: PermVec, filler: PermVec, out: PermVec, cut1: int, cut2: int) -> None:
-    if cut1 == cut2:
-        cut2 = cut1 + 1
-    n = donor.size
-    cut2 = min(cut2, n)
-    out.fill(-1)
-    out[cut1:cut2] = donor[cut1:cut2]
+def _order_crossover_into(donor: PermVec, filler: PermVec, out: PermVec, first: int, last: int) -> None:
+    n, after = donor.size, last + 1
+    out[first:after] = donor[first:after]
     used = np.zeros(n, dtype=bool)
-    rows = donor[cut1:cut2]
-    if rows.size:
-        used[rows] = True
-
-    filtered = filler[~used[filler]]
-    fill_positions = np.concatenate([np.arange(cut2, n), np.arange(0, cut1)])
-    out[fill_positions] = filtered
+    used[donor[first:after]] = True
+    # Reading the other parent from the position after the segment, and not from its first one, keeps many items in place.
+    wrapped = np.concatenate([filler[after:], filler[:after]])
+    out[np.arange(after, first + n) % n] = wrapped[~used[wrapped]]
 
 
 def _pairwise_crossover(
@@ -244,10 +241,13 @@ def _edge_recombination_single(adj_template: Adjacency, parent_a: PermVec, paren
 
 
 def _alternating_edges_children(p1: PermVec, p2: PermVec, rng: RNG) -> tuple[PermVec, PermVec]:
-    return _alternating_edges_child(p1, p2, rng, prefer_parent_a=True), _alternating_edges_child(p2, p1, rng, prefer_parent_a=False)
+    # Each child starts from its own parent (Grefenstette et al., 1985). The second child used to start
+    # at P1's first item and take P1's edge first, like the first child, so the two were nearly always twins.
+    return _alternating_edges_child(p1, p2, rng), _alternating_edges_child(p2, p1, rng)
 
 
-def _alternating_edges_child(parent_a: PermVec, parent_b: PermVec, rng: RNG, *, prefer_parent_a: bool) -> PermVec:
+def _alternating_edges_child(parent_a: PermVec, parent_b: PermVec, rng: RNG) -> PermVec:
+    """Start at ``parent_a``'s first item and take successors from ``parent_a`` and ``parent_b`` in turn."""
     n = parent_a.size
     child = np.empty(n, dtype=parent_a.dtype)
     if n == 0:
@@ -259,8 +259,8 @@ def _alternating_edges_child(parent_a: PermVec, parent_b: PermVec, rng: RNG, *, 
     pos_b[parent_b] = np.arange(n, dtype=int)
     used = np.zeros(n, dtype=bool)
 
-    current = int(parent_a[0]) if prefer_parent_a else int(parent_b[0])
-    take_from_a = prefer_parent_a
+    current = int(parent_a[0])
+    take_from_a = True
     child[0] = current
     used[current] = True
 

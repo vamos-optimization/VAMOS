@@ -52,16 +52,6 @@ def result_rows(state: GDE3State) -> np.ndarray[Any, Any]:
     return first_front(np.asarray(state.F, dtype=np.float64), np.asarray(state.C, dtype=np.float64))
 
 
-def result_objectives(state: GDE3State) -> np.ndarray[Any, Any]:
-    """The objective values of the rows the result reports, which an ``("hv", ...)`` target measures."""
-    archive = get_external_archive_contents(state)
-    if archive is not None and not wants_population_result(state):
-        return np.asarray(archive[1])
-    if wants_population_result(state):
-        return np.asarray(state.F)
-    return np.asarray(np.asarray(state.F)[result_rows(state)])
-
-
 def build_gde3_result(state: GDE3State) -> dict[str, Any]:
     """The result of a GDE3 run.
 
@@ -100,4 +90,4 @@ def build_gde3_result(state: GDE3State) -> dict[str, Any]:
     return apply_final_archive_subset(result, state)
 
 
-__all__ = ["GDE3State", "build_gde3_result", "result_objectives", "result_rows"]
+__all__ = ["GDE3State", "build_gde3_result", "result_rows"]

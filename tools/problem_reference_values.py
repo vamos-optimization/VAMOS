@@ -66,6 +66,7 @@ JMETAL: dict[str, tuple[str, str]] = {
     **{f"lsmop{i}": (f"lsmop.LSMOP{i}", "5,300,3") for i in range(5, 9)},
     **{f"zcat{i}": (f"zcat.ZCAT{i}", "2,30,false,1,false,false") for i in range(1, 21)},
     **{f"re{n}": (f"re.RE{n}", "") for n in (21, 22, 23, 24, 25, 31, 32, 33, 34, 35, 36, 37, 42, 61)},
+    # RWA5 only in 7.8: since 7.9 jMetal multiplies its small coefficients by ten, as the authors' C code does.
     **{f"rwa{i}": (f"rwa.RWA{i}", "") for i in (2, 3, 4, 5, 7, 8)},
 }
 # The same, for problems that jMetal's main branch defines as VAMOS does: LIR-CMOP, DAS-CMOP, C3-DTLZ4,
@@ -147,7 +148,10 @@ EXCLUDED = {
     **{f"ctp{k}": _CTP_GENERATOR for k in range(2, 8)},
     **{f"lsmop{i}": _LSMOP_LINKAGE for i in (1, 2, 3, 4, 9)},
     "rwa1": _RWA_C_FACTOR,
-    "rwa6": _RWA_C_FACTOR,
+    "rwa6": (
+        "The authors' C code (evo-mx/MO-RWA) and jMetal 7.8 use d = 2.5 in the removal rate; VAMOS uses d = 1, so its "
+        "third objective is 2.5 times theirs."
+    ),
     "rwa9": (
         "The authors' C code and jMetal 7.8 define RWA9 with 6 variables and compute a2, b2 and d2 as products of them "
         "(a2 = l1 * w1 * l2 * w2, about 2500, where the regression uses a2 - 11); VAMOS has the 10 variables."

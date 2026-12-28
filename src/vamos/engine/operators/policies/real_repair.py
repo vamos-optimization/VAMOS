@@ -6,8 +6,9 @@ from typing import Any, cast
 
 import numpy as np
 
+from vamos.engine.config.variation import ensure_operator_tuple
 from vamos.engine.operators.impl.registry import get_operator_registry
-from vamos.engine.variation.protocol import RepairConfigValue, RepairName, RepairOperator
+from vamos.engine.variation.protocol import RepairConfigValue, RepairOperator
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
 
 __all__ = ["apply_policy_repair", "resolve_policy_repair"]
@@ -24,11 +25,8 @@ def resolve_policy_repair(
             return None
         raise ValueError("Repair operators are only supported for real encoding.")
 
-    if repair_cfg == "auto":
-        method: RepairName = "clip"
-        params: dict[str, Any] = {}
-    else:
-        method, params = repair_cfg
+    # A name, a (name, params) pair or a mapping with the name: the forms that every algorithm takes.
+    method, params = ensure_operator_tuple("clip" if repair_cfg == "auto" else repair_cfg, key="repair")
 
     try:
         op_cls = cast(type[Any], get_operator_registry().get(method.lower()))

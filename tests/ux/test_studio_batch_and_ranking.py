@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -124,6 +126,22 @@ def test_a_method_that_cannot_rank_a_front_reports_it() -> None:
     assert "cannot rank" in ranking.warnings[0]
 
 
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+@pytest.mark.parametrize("method", ["weighted_sum", "tchebycheff", "knee", "topsis"])
+def test_solutions_with_values_that_are_not_finite_are_left_out_of_the_ranking(method: str) -> None:
+    lost = _front("B", [[np.nan, 0.0]])
+    front = replace(_front("A", [[0.0, np.inf], [1.0, 2.0], [1.1, 1.1], [2.0, 1.0]]), constraints=np.zeros((4, 1)))
+
+    ranking = rank_fronts([lost, front], method=method, top_k=5)
+
+    assert [row["f1"] for row in ranking.rows][0] == 1.1
+    assert sorted(row["f1"] for row in ranking.rows) == [1.0, 1.1, 2.0]
+    assert np.isfinite([row["Score"] for row in ranking.rows]).all()
+    assert ranking.warnings == [
+        f"{name}: left out 1 of {size} solutions, with NaN or infinite objectives." for name, size in (("B", 1), ("A", 4))
+    ]
+
+
 def test_ranking_reports_a_front_without_knee() -> None:
     f1 = np.linspace(0.0, 1.0, 5)
     fronts = [_front("A", np.column_stack([f1, 1.0 - f1**2]).tolist())]
@@ -189,3 +207,16 @@ def test_every_algorithm_offered_for_an_encoding_runs_in_a_batch(encoding: str, 
 
     assert failed == {}
     assert len(rows) == len(algorithms)
+
+
+@pytest.mark.parametrize("encoding", sorted(_BATCH_PROBLEM_BY_ENCODING))
+def test_an_algorithm_that_studio_does_not_offer_for_an_encoding_cannot_run_it(encoding: str) -> None:
+    import vamos
+    from vamos.ux.studio.algorithm_catalog import algorithms_for_encoding, studio_algorithms
+
+    offered = algorithms_for_encoding(encoding)
+
+    assert {"nsgaii", "ccmo", "ctaea", "cmoeams"} <= set(offered)
+    for algorithm in set(studio_algorithms()) - set(offered):
+        with pytest.raises(ValueError, match="encoding"):
+            vamos.optimize(_BATCH_PROBLEM_BY_ENCODING[encoding], algorithm=algorithm, max_evaluations=24, pop_size=8, seed=0)

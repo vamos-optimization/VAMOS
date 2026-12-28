@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
+from vamos.foundation.checks import did_you_mean
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.kernel.local_moves import neighborhoods
-
-from .validation import did_you_mean
 
 
 def check_name(algorithm: str, field: str, value: object, options: tuple[str, ...]) -> None:

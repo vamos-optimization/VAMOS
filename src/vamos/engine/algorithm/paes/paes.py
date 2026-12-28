@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from numpy.typing import NDArray
 
+from vamos.engine.algorithm.components.evaluation import extract_evaluation_arrays
 from vamos.engine.algorithm.components.hooks import live_should_stop, send_live_generation
 from vamos.engine.algorithm.components.lifecycle import evaluate_batch
 from vamos.engine.algorithm.components.state import record_archive_rows
@@ -77,20 +78,6 @@ def _send_final_live_generation(st: PAESState, live_cb: LiveVisualization) -> No
         return
     st.live_final_steps = st.steps
     send_live_generation(live_cb, st.generation + 1, st)
-
-
-def _evaluated_rows(eval_result: Any, n_obj: int) -> tuple[NDArray[np.float64], NDArray[Any] | None]:
-    """The objective and constraint values ``tell`` receives: an array, an object with ``F`` (and ``G``) or a mapping."""
-    if hasattr(eval_result, "F"):
-        F, G = eval_result.F, getattr(eval_result, "G", None)
-    elif isinstance(eval_result, dict):
-        F, G = eval_result["F"], eval_result.get("G")
-    else:
-        F, G = eval_result, None
-    values = np.asarray(F, dtype=np.float64)
-    if values.size != n_obj:
-        raise ValueError(f"PAES evaluates one mutant at a time: tell() needs {n_obj} objective values, got shape {values.shape}.")
-    return values.reshape(n_obj), None if G is None else np.asarray(G, dtype=np.float64).reshape(-1)
 
 
 class PAES:
@@ -213,11 +200,16 @@ class PAES:
         st = self._st
         if st.pending_offspring is None:
             raise RuntimeError("No pending offspring. Call ask() first.")
-        F, G = _evaluated_rows(eval_result, st.F.shape[1])
-        if st.G is not None and G is None:
-            raise ValueError("PAES's problem has constraints: tell() needs the mutant's constraint values G.")
+        F, G = extract_evaluation_arrays(
+            eval_result,
+            st.constraint_mode,
+            0 if st.G is None else st.G.shape[1],
+            algorithm="PAES",
+            n_rows=1,
+            n_obj=st.F.shape[1],
+        )
         X, st.pending_offspring = st.pending_offspring, None
-        _take(st, X, F, G)
+        _take(st, X, F.reshape(-1), None if G is None else G.reshape(-1))
         if _advance_step(st):
             if self._live_cb is not None:
                 send_live_generation(self._live_cb, st.generation, st)
