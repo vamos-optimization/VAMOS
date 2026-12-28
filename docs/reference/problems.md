@@ -381,6 +381,31 @@ without changing its sign and searched `[-1, 1]` for variables 2 to n.
 **VAMOS 1.1.0:** CF1 declares its constraint, stores `G = -c(x)` so
 that `G <= 0` is feasible, and uses the CEC2009 domain `[0, 1]^n`.
 
+## One value per solution
+
+**Development after 1.6.0:** the objectives and constraints of a solution of a
+built-in problem do not depend on its row or on how many solutions are evaluated
+with it. A run evaluated in several processes, whose workers get parts of the
+population, therefore returns the same `F` and `X` as the serial one, and equal
+solutions have equal values.
+
+In VAMOS 1.6.0 and earlier, the last bits of some values changed with the block:
+
+- In `bin_feat`, `bin_knapsack`, `bin_qubo`, `int_alloc`, `int_jobs` and `wfg1`,
+  even among equal solutions of one block, so that one could dominate another.
+  Runs with `eval_strategy="multiprocessing"` or `"dask"` usually ended with other
+  solutions than the serial run. The values of these six problems are now rounded
+  in another way, so a run with the same seed can also end with other solutions
+  than in 1.6.0.
+- In `cec2009_uf1`–`cec2009_uf10`, `cec2009_cf1`–`cec2009_cf10`,
+  `lircmop1`–`lircmop4` and `mixed_design`, only when a solution was evaluated
+  alone. The values of larger blocks have not changed. Algorithms that evaluate
+  one solution at a time, such as MOEA/D, can give slightly different results in
+  these problems.
+
+`ml_tuning` could not be evaluated in several processes: the run ended with an
+error.
+
 ## Binary, integer, mixed and permutation examples
 
 These examples are useful for checking representations and operators. The

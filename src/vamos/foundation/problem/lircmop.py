@@ -12,6 +12,7 @@ from typing import Any
 
 import numpy as np
 
+from vamos.foundation.problem._rounding import row_sums_by_column
 from vamos.foundation.problem.base import Problem
 
 # Number of constraints of each problem.
@@ -77,8 +78,8 @@ class LIRCMOPProblem(Problem):
         odd = np.arange(2, self.n_var, 2)
         even = np.arange(1, self.n_var, 2)
         if self.variant <= 4:
-            g1 = np.sum((X[:, odd] - np.sin(0.5 * np.pi * x0)) ** 2, axis=1)
-            g2 = np.sum((X[:, even] - np.cos(0.5 * np.pi * x0)) ** 2, axis=1)
+            g1 = row_sums_by_column((X[:, odd] - np.sin(0.5 * np.pi * x0)) ** 2)
+            g2 = row_sums_by_column((X[:, even] - np.cos(0.5 * np.pi * x0)) ** 2)
         else:
             g1 = np.sum((X[:, odd] - np.sin(0.5 * (odd + 1) / self.n_var * np.pi * x0)) ** 2, axis=1)
             g2 = np.sum((X[:, even] - np.cos(0.5 * (even + 1) / self.n_var * np.pi * x0)) ** 2, axis=1)
