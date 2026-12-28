@@ -105,7 +105,7 @@ def test_tournament_decisions_match_jmetal_on_fixed_draws(case: dict[str, Any]) 
 
 @pytest.mark.parametrize("case", ARCHIVE_CASES, ids=[case["label"] for case in ARCHIVE_CASES])
 def test_archive_updates_match_jmetal(case: dict[str, Any]) -> None:
-    """Everything but the ideal point of the removals, which is the paper's in VAMOS: see the next test."""
+    """Everything but the removals and the second parent's archive, which are the paper's in VAMOS: see the next test."""
     weights = np.asarray(case["weights"], dtype=float)
     convergence_F, convergence_cv = _block(case, "convergence")
     diversity_F, _ = _block(case, "diversity")
@@ -125,33 +125,35 @@ def test_archive_updates_match_jmetal(case: dict[str, Any]) -> None:
     diversity = np.asarray(case["diversity_update"])
 
     proportions = mating_proportions(candidates[convergence], diversity_candidates[diversity])
-    shares = [proportions.convergence_share, proportions.diversity_share, proportions.non_dominated_share_of_convergence_archive]
+    port_second = reference.port_second_parent_share(candidates[convergence].tolist())
+    shares = [proportions.convergence_share, proportions.diversity_share, port_second]
     np.testing.assert_allclose(shares, case["proportions"], rtol=0.0, atol=1e-12)
 
 
 @pytest.mark.parametrize("case", ARCHIVE_CASES, ids=[case["label"] for case in ARCHIVE_CASES])
-def test_archive_updates_differ_from_jmetal_only_in_the_ideal_point(case: dict[str, Any]) -> None:
-    """Plain loops give jMetal's archives with its ideal point, and VAMOS's with the paper's."""
+def test_archive_updates_differ_from_jmetal_only_in_the_rules_of_the_removals(case: dict[str, Any]) -> None:
+    """Plain loops give jMetal's archives with the rules of the port, and VAMOS's with its own."""
     weights, violation = case["weights"], case["convergence"]["violation"] + case["offspring"]["violation"]
     candidates = case["convergence"]["F"] + case["offspring"]["F"]
     diversity_candidates = case["diversity"]["F"] + case["offspring"]["F"]
 
-    def updates(ideal_of: str) -> tuple[list[int], list[int]]:
-        convergence = reference.convergence_update(candidates, violation, weights, ideal_of=ideal_of)
+    def updates(*, port: bool, normalize: bool = False) -> tuple[list[int], list[int]]:
+        convergence = reference.convergence_update(candidates, violation, weights, port=port, normalize=normalize)
         new_archive = [candidates[row] for row in convergence]
-        return convergence, reference.diversity_update(new_archive, diversity_candidates, weights, ideal_of=ideal_of)
+        return convergence, reference.diversity_update(new_archive, diversity_candidates, weights, port=port)
 
     rows = list(range(len(candidates)))
     assert reference.worst_of_the_most_crowded_subregion(rows, candidates, weights, None) == case["worst"]
-    assert updates("compared") == (case["convergence_update"], case["diversity_update"])
+    assert updates(port=True) == (case["convergence_update"], case["diversity_update"])
 
     F, W = np.asarray(candidates, dtype=float), np.asarray(weights, dtype=float)
     ideal = F.min(axis=0)
-    worst = reference.worst_of_the_most_crowded_subregion(rows, candidates, weights, ideal.tolist())
-    assert worst_of_the_most_crowded_subregion(F, W, ideal) == worst
-    convergence = convergence_archive_update(F, np.asarray(violation, dtype=float), W)
-    diversity = diversity_archive_update(F[convergence], np.asarray(diversity_candidates, dtype=float), W)
-    assert (convergence.tolist(), diversity.tolist()) == updates("set")
+    for normalize in (False, True):
+        worst = reference.worst_of_the_most_crowded_subregion(rows, candidates, weights, ideal.tolist(), normalize=normalize)
+        assert worst_of_the_most_crowded_subregion(F, W, ideal, normalize=normalize) == worst
+        convergence = convergence_archive_update(F, np.asarray(violation, dtype=float), W, normalize=normalize)
+        diversity = diversity_archive_update(F[convergence], np.asarray(diversity_candidates, dtype=float), W)
+        assert (convergence.tolist(), diversity.tolist()) == updates(port=False, normalize=normalize)
 
 
 def test_fixture_exercises_every_branch_of_the_convergence_archive() -> None:
@@ -250,10 +252,37 @@ def test_the_ideal_point_does_not_move_during_the_truncation() -> None:
     weights = ctaea_weight_vectors(3, 2)
     F = np.array([[0.0, 7.0], [2.0, 3.0], [4.0, 2.0], [6.0, 1.0], [12.0, 0.0]])
 
-    # The ideal point of the five is (0, 0). The first subregion is crowded with rows 0 and 1, whose values are
-    # 7 / 1 = 7 and 3 / 0.5 = 6: row 0 goes. Then it is crowded with rows 1 and 2, whose values are 6 and 4 / 0.5 = 8:
-    # row 2 goes. From the ideal point of the four left, (2, 0), they would be 6 and 4, and row 1 would go.
-    assert convergence_archive_update(F, np.zeros(5), weights).tolist() == [1, 3, 4]
+    # The ideal point of the five is (0, 0). On normalized objectives, the first subregion is crowded with rows 0 and 1,
+    # whose values are 7 / 1 = 7 and 3 / 0.5 = 6: row 0 goes. Then it is crowded with rows 1 and 2, whose values are 6
+    # and 4 / 0.5 = 8: row 2 goes. From the ideal point of the four left, (2, 0), they would be 6 and 4, and row 1 would go.
+    assert convergence_archive_update(F, np.zeros(5), weights, normalize=True).tolist() == [1, 3, 4]
+
+
+def test_the_truncation_associates_the_objectives_as_they_are_unless_normalize() -> None:
+    """Normalized with their own extremes, solutions far from the front decide the subregions of those close to it."""
+    weights = ctaea_weight_vectors(3, 2)
+    F = np.array([[0.0, 7.0], [1.0, 3.0], [3.0, 2.0], [4.0, 0.0]])
+
+    # Rows 0 and 1 share the first subregion, whose weight vector is (1e-6, 1): their values, from the ideal point
+    # (0, 0), are 7 and 1 / 1e-6, and row 1 goes.
+    assert associate(F, weights).tolist() == [0, 0, 1, 2]
+    assert convergence_archive_update(F, np.zeros(4), weights).tolist() == [0, 2, 3]
+    # Divided by (4, 7), rows 2 and 3 share the last one. Their values are those of the objectives as they are,
+    # 3 / 0.5 = 6 and 4 / 1 = 4, and row 2 goes.
+    assert associate(F / [4.0, 7.0], weights).tolist() == [0, 1, 2, 2]
+    assert convergence_archive_update(F, np.zeros(4), weights, normalize=True).tolist() == [0, 1, 3]
+
+
+@pytest.mark.parametrize("normalize", [False, True])
+def test_the_truncation_removes_one_of_two_equal_solutions_first(normalize: bool) -> None:
+    """Their distance is zero, the smallest one."""
+    weights = ctaea_weight_vectors(4, 2)
+    F = np.array([[0.0, 4.0], [4.0, 0.0], [1.0, 3.0], [1.4, 2.4], [1.4, 2.4]])
+    assert associate(F, weights).tolist() == [0, 3, 1, 1, 1]
+
+    # The value of row 2, 3 / (2 / 3) = 4.5, is worse than that of the equal ones, 1.4 / (1 / 3) = 4.2, but row 2 is
+    # not among the closest solutions. Without that distance it was, and it went.
+    assert convergence_archive_update(F, np.zeros(5), weights, normalize=normalize).tolist() == [0, 1, 2, 3]
 
 
 def test_the_diversity_archive_measures_from_the_ideal_point_of_all_its_candidates() -> None:
@@ -278,7 +307,7 @@ def test_the_diversity_archive_of_any_spread_matches_the_plain_loops(subregions:
         candidates = np.ceil(8 * directions * rng.uniform(0.3, 2.0, size=(3 * size, 1))) / 8
         convergence, F = candidates[:size], candidates[size:]
 
-        expected = reference.diversity_update(convergence.tolist(), F.tolist(), weights.tolist(), ideal_of="set")
+        expected = reference.diversity_update(convergence.tolist(), F.tolist(), weights.tolist())
 
         assert diversity_archive_update(convergence, F, weights).tolist() == expected
 
@@ -329,10 +358,24 @@ def test_mating_proportions_split_the_union_in_halves() -> None:
 
     proportions = mating_proportions(convergence, diversity)
 
-    # Non-dominated in the union: (1, 4), (2, 2), (0.5, 5) and (4, 1); in the CA alone: (1, 4) and (2, 2).
+    # Non-dominated in the union: (1, 4), (2, 2), (0.5, 5) and (4, 1), two of each archive.
     assert (proportions.convergence_share, proportions.diversity_share) == (2 / 6, 2 / 6)
-    assert proportions.non_dominated_share_of_convergence_archive == 2 / 3
     assert not proportions.first_parent_from_convergence_archive
+
+
+def test_the_second_parent_comes_from_each_archive_in_proportion_to_its_non_dominated_solutions_of_the_union() -> None:
+    convergence = np.array([[1.0, 4.0], [2.0, 2.0], [4.0, 1.0], [6.0, 6.0]])
+    diversity = np.array([[0.5, 5.0], [1.0, 1.0], [5.0, 0.5], [7.0, 7.0]])
+
+    proportions = mating_proportions(convergence, diversity)
+
+    # (1, 1) dominates the convergence archive, whose first three solutions do not dominate each other.
+    assert (proportions.convergence_share, proportions.diversity_share) == (0.0, 3 / 8)
+    assert proportions.second_parent_from_convergence_archive == 0.0
+    # With (1, 1) in the convergence archive, one of the three non-dominated solutions of the union is there.
+    assert mating_proportions(
+        np.vstack([diversity[1:2], convergence[1:]]), np.delete(diversity, 1, axis=0)
+    ).second_parent_from_convergence_archive == pytest.approx(1 / 3)
 
 
 def test_convergence_archive_keeps_the_feasible_and_completes_with_the_least_violating() -> None:
@@ -375,7 +418,7 @@ def test_crossover_receives_the_second_parent_first(monkeypatch: pytest.MonkeyPa
         first = state.X[ctaea_tournament(state.F, feasible, n, rng)]
     else:
         first = state.diversity_X[ctaea_tournament(state.diversity_F, diversity_feasible, n, rng)]
-    from_convergence = rng.random(n) < proportions.non_dominated_share_of_convergence_archive
+    from_convergence = rng.random(n) < proportions.second_parent_from_convergence_archive
     in_convergence = state.X[ctaea_tournament(state.F, feasible, n, rng)]
     in_diversity = state.diversity_X[ctaea_tournament(state.diversity_F, diversity_feasible, n, rng)]
     second = np.where(from_convergence[:, None], in_convergence, in_diversity)

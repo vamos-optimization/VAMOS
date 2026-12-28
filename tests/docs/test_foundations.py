@@ -521,9 +521,10 @@ def test_ccmo_generation_figure_agrees_with_vamos() -> None:
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="the figures' script runs under Node.js")
 def test_ctaea_generation_figure_agrees_with_vamos() -> None:
-    """The lesson and its figure show the published release, VAMOS 1.6.0, whose archives took the ideal point of the
-    solutions compared each time. Since then it is that of the whole set, as in the paper, so the archives are checked
-    against the plain loops with the old rule. A release that updates the lesson must update the figure's rule too."""
+    """The lesson and its figure show the published release, VAMOS 1.6.0, which followed jMetal's port in the ideal
+    point and the subregions of the archive updates and in the archive of the second parent. Those rules have changed
+    since then, so the figure is checked against the plain loops with the port's. A release that updates the lesson must
+    update the figure's rules too."""
     from tests.engine import _ctaea_reference as published
     from vamos.engine.algorithm.ctaea.archives import associate, front_ranks, tchebycheff_in_own_subregion
     from vamos.engine.algorithm.ctaea.mating import mating_proportions, tournament_winners
@@ -552,26 +553,27 @@ def test_ctaea_generation_figure_agrees_with_vamos() -> None:
         DA: list[int] = []
         for history in run["history"]:
             candidates = CA + history["offspring"]
-            kept = published.convergence_update(F(candidates).tolist(), cv(candidates).tolist(), weights, ideal_of="compared")
+            kept = published.convergence_update(F(candidates).tolist(), cv(candidates).tolist(), weights, port=True)
             CA = [candidates[i] for i in kept]
             candidates = DA + history["offspring"]
-            kept = published.diversity_update(F(CA).tolist(), F(candidates).tolist(), weights, ideal_of="compared")
+            kept = published.diversity_update(F(CA).tolist(), F(candidates).tolist(), weights, port=True)
             DA = [candidates[i] for i in kept]
             assert (CA, DA) == (history["CA"], history["DA"])
         for rec in run["records"]:
             # Restricted mating selection: the shares, then the tournaments replayed with their draws.
             shares = mating_proportions(F(rec["CA"]), F(rec["DA"]))
+            second_share = published.port_second_parent_share(F(rec["CA"]).tolist())
             assert [rec["shares"][key] for key in ("rhoC", "rhoD", "PC")] == [
                 shares.convergence_share,
                 shares.diversity_share,
-                shares.non_dominated_share_of_convergence_archive,
+                second_share,
             ]
             assert (rec["firstFrom"] == "CA") == shares.first_parent_from_convergence_archive
             archives = {"first": rec[rec["firstFrom"]], "caGames": rec["CA"], "daGames": rec["DA"]}
             for name, archive in archives.items():
                 winners = tournament_winners(F(archive), cv(archive) == 0.0, np.array([t["draws"] for t in rec[name]]))
                 assert [archive[i] for i in winners] == [t["winner"] for t in rec[name]]
-            assert rec["fromCA"] == [u < shares.non_dominated_share_of_convergence_archive for u in rec["uniforms"]]
+            assert rec["fromCA"] == [u < second_share for u in rec["uniforms"]]
             second = [(rec["caGames"] if c else rec["daGames"])[i]["winner"] for i, c in enumerate(rec["fromCA"])]
             assert [solutions[c]["parents"] for c in rec["children"]] == [[s, t["winner"]] for s, t in zip(second, rec["first"])]
             # The CA update: its case, each removal from the most crowded subregion, or the ranking of the infeasible candidates.
