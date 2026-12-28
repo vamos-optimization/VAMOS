@@ -401,7 +401,13 @@ The current backend families are:
 - `racing` — built-in racing that progressively allocates experiments and can
   eliminate weak candidates; since VAMOS 1.2.0, the CLI runs
   its statistical race unless `--multi-fidelity` is given;
-- `optuna` — current CLI default; requires the tuning extra;
+- `optuna` — current CLI default; requires the tuning extra. In Python,
+  `ModelBasedTuner(optuna_sampler=...)` chooses its sampler: `tpe` (the default),
+  `random`, `nsgaii`, `nsgaiii`, `qmc`, `cmaes` or `gp`. The last two need a
+  package that the extra does not install, `cmaes` and `torch`. **Development
+  after 1.6.0:** without it the tuner stops before the first evaluation and names
+  the package; before, it failed with `ModuleNotFoundError` after one or ten
+  evaluations;
 - `bohb_optuna`, `smac3`, and `bohb` — optional model-based backends from the
   tuning extra;
 - `irace` — iterated racing with the R package irace, run through `Rscript`.
