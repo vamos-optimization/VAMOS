@@ -13,8 +13,7 @@ affected and how to repeat the earlier runs. The next two sections are its summa
 
 ## Before you upgrade
 
-- **Finish your unfinished studies with the version that made them.** VAMOS 2.0 loads them, but runs their pending tasks
-  with its own code, and the tasks of a default configuration that changed fail for good.
+- **Finish your unfinished studies with the version that made them.** VAMOS 2.0 loads them and refuses to resume them.
 - **Delete the configuration fields without effect:** `replacement_size` of NSGA-II, `pop_size_auto` and `enforce_ref_dirs`
   of NSGA-III, `track_genealogy` of AGE-MOEA and RVEA, and `selection` of SPEA2. The runs stay the same.
 - **Replace three names:** `hv_converged` by `hv_reached`, the selection method `knee` by `balanced_sum`, and the seven

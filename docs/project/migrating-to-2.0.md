@@ -317,10 +317,10 @@ Runs and studies saved by any 1.x release keep loading. `load_run`, `verify_run`
 `vamos results inspect`, `vamos results verify` and `vamos study inspect` read them as before. Repeating a run
 exactly still needs the VAMOS version that made it.
 
-**Finish a study with the version that made it.** VAMOS 2.0 runs the pending tasks of a 1.x study with its own code, so one
-study would mix both versions. A task of a default configuration that changed, such as MOEA/D's, fails instead, and
-`retry` refuses it in both versions, because the failure is permanent. If you have upgraded already, install the earlier version
-in another environment and resume the study there.
+**Finish a study with the version that made it.** VAMOS 2.0 refuses to resume a study that VAMOS 1.x started, because all the
+runs of a study use one environment. If you have upgraded already, install the earlier version in another environment and
+resume the study there. A study that was created and never started can run, but with the code of VAMOS 2.0, and its tasks with
+a default configuration that changed, such as MOEA/D's, fail for good: create it again from its specification instead.
 
 In the other direction, do not count on VAMOS 1.x to read what VAMOS 2.0 saves. It cannot open a run with one objective,
 from `vamos`, `save_result` or a study.
