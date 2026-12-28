@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from .moead_kernels import MOEADSteadyStateKernels
     from .paes_kernels import PAESKernels
     from .pesa2_kernels import PESA2Kernels
+    from .settlement import SingleObjectiveKernels
 
 FloatArray: TypeAlias = NDArray[np.float64]
 RealArray: TypeAlias = NDArray[np.floating[Any]]
@@ -411,13 +412,7 @@ class KernelBackend(ABC):
         return None
 
     def paes_kernels(self) -> PAESKernels | None:
-        """
-        Optional compiled PAES step: its default mutation, its comparisons and its grid.
-
-        ``None`` means PAES keeps its NumPy reference path. A backend that returns
-        kernels guarantees the same mutants and decisions as that path for the
-        same draws (VAMOS 1.5.3).
-        """
+        """Optional compiled PAES mutation, comparisons and grid: the NumPy reference's mutants and decisions (VAMOS 1.5.3)."""
         return None
 
     def pesa2_kernels(self) -> PESA2Kernels | None:
@@ -426,6 +421,10 @@ class KernelBackend(ABC):
 
     def move_loop(self, build: Callable[..., Callable[..., Any]], functions: tuple[Callable[..., Any], ...]) -> Callable[..., Any] | None:
         """Optional compiled ``build(*functions)``, as ``local_descent.descent_loop``: same moves, same values (Development after 1.6.0)."""
+        return None
+
+    def single_objective_kernels(self) -> SingleObjectiveKernels | None:
+        """Optional compiled steps of the algorithms for one objective, with their references' results (Development after 1.6.0)."""
         return None
 
     # -------- Evolutionary kernels --------

@@ -348,6 +348,7 @@ def _validate_execution_shape(
         n_obj=n_obj,
         weight_vectors=config.get("weight_vectors"),
         internal_population_size=config.get("internal_population_size"),
+        occupancy=config.get("occupancy"),
     )
     if budget < initial:
         if algorithm.lower() in WEIGHT_VECTOR_POPULATIONS:
@@ -359,6 +360,8 @@ def _validate_execution_shape(
             expected = f"integer >= the {initial} evaluations of the initial internal population of {algorithm}"
         elif initial == population:
             expected = f"integer >= resolved initial population size ({population})"
+        elif initial < population:
+            expected = f"integer >= the {initial} evaluations of the initial population of {algorithm}"
         else:
             expected = f"integer >= the {initial} evaluations of the initial populations of {algorithm} ({population} individuals each)"
         raise UnresolvedStudyTaskError(

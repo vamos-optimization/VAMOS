@@ -91,6 +91,7 @@ class InvalidAlgorithmError(ConfigurationError):
             "cmaes",
             "pso",
             "ga",
+            "cro",
             "lshade",
             "moead",
             "nsgaii",

@@ -105,10 +105,11 @@ def _validate_budget_covers_initial_population(parser: argparse.ArgumentParser, 
         return
     block = (getattr(args, "experiment_defaults", None) or {}).get(algorithm)
     internal_size = block.get("internal_population_size") if isinstance(block, dict) else None
-    needed = initial_evaluations(algorithm, population, internal_population_size=internal_size)
+    occupancy = block.get("occupancy") if isinstance(block, dict) else None
+    needed = initial_evaluations(algorithm, population, internal_population_size=internal_size, occupancy=occupancy)
     if needed < population or algorithm in INTERNAL_POPULATION_STARTS:
         # PAES starts from one solution and PESA-II from its internal population, whatever the size of their archive
-        # (VAMOS 1.5.3).
+        # (VAMOS 1.5.3), and CRO leaves squares of its reef empty.
         if args.max_evaluations < needed:
             parser.error(f"--max-evaluations must be at least {needed}, the evaluations of the initial population of {algorithm}.")
         return
@@ -215,5 +216,6 @@ def finalize_args(
     args.cmaes_variation = defaults.get("cmaes", {})
     args.pso_variation = defaults.get("pso", {})
     args.ga_variation = defaults.get("ga", {})
+    args.cro_variation = defaults.get("cro", {})
 
     return args

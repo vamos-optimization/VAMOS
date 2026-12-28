@@ -28,6 +28,7 @@ ALGORITHM_VARIANT_GROUPS: dict[str, set[str]] = {
     "cmaes": {"cmaes"},
     "pso": {"pso"},
     "ga": {"ga"},
+    "cro": {"cro"},
 }
 
 
@@ -107,6 +108,7 @@ VARIANT_TO_CANONICAL: dict[str, str] = {
     "cmaes": "cmaes",
     "pso": "pso",
     "ga": "ga",
+    "cro": "cro",
 }
 
 

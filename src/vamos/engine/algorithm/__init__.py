@@ -33,6 +33,7 @@ Algorithms
 - CMAES: Evolution strategy with covariance matrix adaptation (CMA-ES), for one objective
 - PSO: Particle swarm optimization, for one objective
 - GA: Genetic algorithm, for one objective
+- CRO: Coral reefs optimization, for one objective
 
 Usage
 -----
@@ -63,6 +64,7 @@ if TYPE_CHECKING:
     from vamos.engine.algorithm.ccmo import CCMO
     from vamos.engine.algorithm.cmaes import CMAES
     from vamos.engine.algorithm.cmoeams import CMOEAMS
+    from vamos.engine.algorithm.cro import CRO
     from vamos.engine.algorithm.ctaea import CTAEA
     from vamos.engine.algorithm.de import DE
     from vamos.engine.algorithm.ga import GA
@@ -114,6 +116,7 @@ _ALGORITHM_EXPORTS = {
     "CMAES": ("vamos.engine.algorithm.cmaes", "CMAES"),
     "PSO": ("vamos.engine.algorithm.pso", "PSO"),
     "GA": ("vamos.engine.algorithm.ga", "GA"),
+    "CRO": ("vamos.engine.algorithm.cro", "CRO"),
 }
 
 __all__ = [
@@ -145,6 +148,7 @@ __all__ = [
     "CMAES",
     "PSO",
     "GA",
+    "CRO",
     # Protocols and enums
     "AlgorithmProtocol",
     "InteractiveAlgorithmProtocol",

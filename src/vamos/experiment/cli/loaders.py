@@ -46,6 +46,7 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
     cmaes_defaults: SpecBlock = {}
     pso_defaults: SpecBlock = {}
     ga_defaults: SpecBlock = {}
+    cro_defaults: SpecBlock = {}
     if config_path:
         raw = load_experiment_spec(config_path)
         if raw is None:
@@ -127,6 +128,7 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
         cmaes_defaults = _algo_defaults("cmaes")
         pso_defaults = _algo_defaults("pso")
         ga_defaults = _algo_defaults("ga")
+        cro_defaults = _algo_defaults("cro")
     return SpecDefaults(
         spec=spec,
         problem_overrides=problem_overrides,
@@ -158,4 +160,5 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
         cmaes_defaults=cmaes_defaults,
         pso_defaults=pso_defaults,
         ga_defaults=ga_defaults,
+        cro_defaults=cro_defaults,
     )
