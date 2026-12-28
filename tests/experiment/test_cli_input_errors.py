@@ -60,6 +60,7 @@ def _error(command: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.Capture
         (TUNE.replace("--n-jobs 1", "--n-jobs 0"), "--n-jobs must be >= 1, or -1"),
         (f"{TUNE} --seed -1", "--seed and --split-seed must be >= 0."),
         (f"{TUNE} --split-seed -1", "--seed and --split-seed must be >= 0."),
+        ("profile --budget 300 --engines numpy --repeats 1 --seed -1", "argument --seed/-s: must be a non-negative integer, got -1"),
         ("profile --budget 100 --engines numpy --repeats 1 --output none/p.csv", "--output: cannot write 'none/p.csv'"),
         ("profile --budget 100 --engines numpy --repeats 1 --output .", "--output: cannot write '.'"),
     ],

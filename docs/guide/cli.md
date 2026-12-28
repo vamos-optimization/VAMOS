@@ -634,9 +634,9 @@ that it cannot read or write, ends any command with a message and exit code 2. A
 `--traceback` to see where the error was raised. In VAMOS 1.6.0 and earlier many of
 these errors were a traceback with exit code 1, for example `--n-var 1` with ZDT1,
 an `--output-root` that is a file, a mistake in the config of `vamos ablation`, or
-an unknown engine in `vamos zoo run`. `vamos profile` checks the folder of
-`--output` before it measures, and `vamos tune` checks `--seed` and `--n-jobs`
-before it writes anything. It also checks that the evaluations per run of every
+an unknown engine in `vamos zoo run`. `vamos profile` checks `--seed` and the folder
+of `--output` before it measures, and `vamos tune` checks `--seed` and `--n-jobs`
+before it writes anything. `vamos tune` also checks that the evaluations per run of every
 stage it runs cover the initial population
 ([Budgets that do not cover the population](../topics/tuning.md#budgets-that-do-not-cover-the-population)).
 
