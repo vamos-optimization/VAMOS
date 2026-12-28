@@ -373,6 +373,45 @@ def test_validation_chooses_no_champion_when_every_candidate_failed(tmp_path: Pa
     assert (tmp_path / "validation_metrics.csv").exists()
 
 
+def test_validation_champions_are_chosen_by_the_validation_scores(tmp_path: Path):
+    from vamos.engine.tuning import TrialResult
+    from vamos.experiment.cli._tune_flow import run_validation_stage
+
+    # Scores by validation seed. The best trained candidate (x = 0.9) wins nothing on validation.
+    by_seed = {
+        0.9: [1.0, 1.0, 1.0, 1.0, 1.0],
+        0.1: [0.0, 0.0, 5.0, 5.0, 5.0],  # best median
+        0.2: [3.0, 3.0, 3.0, 3.0, 3.0],  # best 25th percentile
+        0.3: [0.0, 0.0, 0.0, 20.0, 20.0],  # best mean
+    }
+    inputs = _validation_inputs(tmp_path)
+    inputs["validation_seeds"] = list(range(5))
+    inputs["args"].validation_topk = 4
+    inputs["task"].aggregator = lambda vals: float(np.median(vals))
+    inputs["history"] = [TrialResult(trial_id=i, config={"x": x}, score=9.0 - i) for i, x in enumerate(by_seed)]
+
+    champions = run_validation_stage(eval_fn=lambda config, ctx: by_seed[config["x"]][ctx.seed], **inputs)
+
+    assert champions == {"champion_global": {"x": 0.1}, "champion_robust": {"x": 0.2}, "champion_fast": {"x": 0.3}}
+
+
+def test_validation_ties_keep_the_better_aggregated_score_and_then_the_search_order(tmp_path: Path):
+    from vamos.engine.tuning import TrialResult
+    from vamos.experiment.cli._tune_flow import run_validation_stage
+
+    # x = 0.1 and x = 0.2 tie on everything; x = 0.9 ties them on the 25th percentile and the mean, with a lower median.
+    by_seed = {0.9: [2.0, 2.0, 2.0, 2.0, 7.0], 0.1: [2.0, 2.0, 3.0, 4.0, 4.0], 0.2: [2.0, 2.0, 3.0, 4.0, 4.0]}
+    inputs = _validation_inputs(tmp_path)
+    inputs["validation_seeds"] = list(range(5))
+    inputs["args"].validation_topk = 3
+    inputs["task"].aggregator = lambda vals: float(np.median(vals))
+    inputs["history"] = [TrialResult(trial_id=i, config={"x": x}, score=9.0 - i) for i, x in enumerate(by_seed)]
+
+    champions = run_validation_stage(eval_fn=lambda config, ctx: by_seed[config["x"]][ctx.seed], **inputs)
+
+    assert champions == {"champion_global": {"x": 0.1}, "champion_robust": {"x": 0.1}, "champion_fast": {"x": 0.1}}
+
+
 def test_validation_counts_failed_runs_with_the_failure_score(tmp_path: Path):
     from vamos.experiment.cli._tune_flow import run_validation_stage
 
