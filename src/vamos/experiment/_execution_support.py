@@ -37,6 +37,7 @@ _VARIATION_FIELDS = (
     "cmaes",
     "pso",
     "ga",
+    "cro",
 )
 
 
@@ -71,6 +72,7 @@ class VariationConfigs:
     cmaes: VariationConfig | None = None
     pso: VariationConfig | None = None
     ga: VariationConfig | None = None
+    cro: VariationConfig | None = None
 
     @classmethod
     def from_namespace(cls, args: Namespace) -> VariationConfigs:

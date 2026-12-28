@@ -37,3 +37,4 @@ class SpecDefaults:
     cmaes_defaults: SpecBlock
     pso_defaults: SpecBlock
     ga_defaults: SpecBlock
+    cro_defaults: SpecBlock

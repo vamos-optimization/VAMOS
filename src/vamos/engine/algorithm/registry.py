@@ -214,6 +214,12 @@ def _build_ga(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) 
     return GA(dict(cfg), kernel=kernel)
 
 
+def _build_cro(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) -> AlgorithmLike:
+    from .cro import CRO
+
+    return CRO(dict(cfg), kernel=kernel)
+
+
 def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("nsgaii", _build_nsgaii)
     registry.register("nsgaiii", _build_nsgaiii)
@@ -242,6 +248,7 @@ def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("cmaes", _build_cmaes)
     registry.register("pso", _build_pso)
     registry.register("ga", _build_ga)
+    registry.register("cro", _build_cro)
 
 
 def get_builtin_algorithm_names() -> tuple[str, ...]:
@@ -261,6 +268,7 @@ def get_builtin_algorithm_names() -> tuple[str, ...]:
         "cmaes",
         "pso",
         "ga",
+        "cro",
         "lshade",
         "moead",
         "nsgaii",

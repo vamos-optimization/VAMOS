@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Literal, NamedTuple
+from typing import Literal, NamedTuple, cast
 
 from vamos.foundation.encoding import normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError, InvalidAlgorithmError
@@ -37,6 +37,7 @@ ENABLED_ALGORITHMS = (
     "cmaes",
     "pso",
     "ga",
+    "cro",
 )
 
 OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
@@ -60,7 +61,7 @@ OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
 # DE draws, like GDE3, three vectors different from each other and from the target. L-SHADE's paper shrinks its
 # population to four vectors, the fewest its strategy takes, and SHADE has the same strategy. CMA-ES moves towards the
 # better half of its population, so it needs two solutions, and a particle of PSO learns from another one. GA
-# needs as many as its tournament, 2 by default. The algorithms of POPULATION_FREE_ALGORITHMS have no population: they
+# needs as many as its tournament, 2 by default, and a coral of CRO can give a larva on its own. The algorithms of POPULATION_FREE_ALGORITHMS have no population: they
 # follow one solution.
 ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "nsgaii": {"pop_size": 2, "n_obj": 1},
@@ -90,6 +91,7 @@ ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "cmaes": {"pop_size": 2, "n_obj": 1},
     "pso": {"pop_size": 2, "n_obj": 1},
     "ga": {"pop_size": 2, "n_obj": 1},
+    "cro": {"pop_size": 1, "n_obj": 1},
 }
 
 # The largest number of objectives of the algorithms that have one; the others take any number from their minimum up.
@@ -104,6 +106,7 @@ ALGORITHM_MAX_OBJECTIVES: dict[str, int] = {
     "cmaes": 1,
     "pso": 1,
     "ga": 1,
+    "cro": 1,
 }
 
 # Built-in algorithms without a population: they follow one solution, and their configuration has no pop_size.
@@ -125,6 +128,9 @@ SINGLE_SOLUTION_STARTS: tuple[str, ...] = ("paes", "cmaes", *POPULATION_FREE_ALG
 # Built-in algorithms that start from an internal population of their own size, whatever their
 # pop_size: PESA-II, whose pop_size is the size of its archive (VAMOS 1.5.3).
 INTERNAL_POPULATION_STARTS: tuple[str, ...] = ("pesa2",)
+
+# Built-in algorithms that start with fewer solutions than their pop_size: CRO, whose reef has empty squares.
+PARTLY_EMPTY_STARTS: tuple[str, ...] = ("cro",)
 
 # The encodings of the built-in algorithms that run only some: the differential evolution of ToP, PPS, GDE3,
 # DE, SHADE and L-SHADE, the normal distribution of CMA-ES and the velocities of PSO need real variables; those of
@@ -190,6 +196,7 @@ _LABELS = {
     "cmaes": "CMA-ES",
     "pso": "PSO",
     "ga": "GA",
+    "cro": "CRO",
 }
 
 
@@ -277,6 +284,7 @@ def initial_evaluations(
     *,
     weight_vectors: object = None,
     internal_population_size: object = None,
+    occupancy: object = None,
 ) -> int:
     """Evaluations that ``algorithm`` spends on its initial population(s) of ``pop_size``.
 
@@ -291,8 +299,16 @@ def initial_evaluations(
     configuration. C-TAEA with one that names a file or a lattice runs one individual per vector,
     exactly ``pop_size``. ``internal_population_size`` is the option of that name of PESA-II's
     configuration.
+
+    Development after 1.6.0: ``occupancy`` is the option of that name of the configuration of CRO, the share of the
+    ``pop_size`` squares of its reef that starts with a solution, 0.7 when not given.
     """
     key = algorithm.strip().lower()
+    if key in PARTLY_EMPTY_STARTS:
+        from vamos.engine.algorithm.config.cro import REEF_OCCUPANCY, initial_corals
+
+        given = isinstance(occupancy, (int, float)) and not isinstance(occupancy, bool) and 0 < occupancy <= 1
+        return initial_corals(float(cast(float, occupancy)) if given else REEF_OCCUPANCY, int(pop_size))
     if key in WEIGHT_VECTOR_POPULATIONS and n_obj is not None and n_obj >= 2 and pop_size >= 1:
         from vamos.engine.algorithm.ctaea.weights import has_weight_vector_source, weight_vector_count
 
