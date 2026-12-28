@@ -268,12 +268,11 @@ def test_one_name_per_operator_and_parameter(name: str) -> None:
 
 @pytest.mark.parametrize("name", SPACE_NAMES)
 def test_the_mutation_probability_is_a_factor_of_one_over_n(name: str) -> None:
-    # M7, except where the default is a constant probability per solution: the permutation mutations of
-    # the algorithms other than NSGA-II, and the segments of the mixed operators. The default mixed
-    # mutation takes the factor: its probability is 1/n.
+    # M7, except where the default is a constant probability per solution: the permutation mutations and the
+    # segments of the mixed operators. The default mixed mutation takes the factor: its probability is 1/n.
     space = grammar(name)
     names = set(space.names())
-    if (space.encoding == "permutation" and space.algorithm != "nsgaii") or space.algorithm == "gde3":
+    if space.encoding == "permutation" or space.algorithm == "gde3":
         # GDE3 (VAMOS 1.5.3) varies by DE/rand/1/bin alone and has no mutation.
         assert "mutation_probability_factor" not in names
         return
@@ -282,4 +281,4 @@ def test_the_mutation_probability_is_a_factor_of_one_over_n(name: str) -> None:
     assert "mutation_probability_factor" in names and "mutation_prob" not in names
     factor = space.parameter("mutation_probability_factor")
     assert factor.range == (0.25, 3.0)
-    assert factor.default == (2.0 if name == "nsgaii_permutation" else 1.0)
+    assert factor.default == 1.0

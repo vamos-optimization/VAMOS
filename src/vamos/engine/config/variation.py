@@ -148,10 +148,10 @@ def encoding_operators(encoding: str, mutation_prob: float | str = "1/n") -> tup
     if normalized == "binary":
         return ("uniform", {"prob": 0.9}), ("bitflip", {"prob": mutation_prob})
     if normalized == "integer":
-        return ("sbx", {"prob": 0.9, "eta": 20.0}), ("polynomial", {"prob": mutation_prob, "eta": 20.0, "min_step": 1})
+        return ("sbx", {"prob": 0.9, "eta": 20.0}), ("pm", {"prob": mutation_prob, "eta": 20.0, "min_step": 1})
     if normalized == "mixed":
         return ("mixed", {"prob": 0.9}), ("mixed", {"prob": mutation_prob})
-    return ("sbx", {"prob": 0.9, "eta": 20.0}), ("polynomial", {"prob": mutation_prob, "eta": 20.0})
+    return ("sbx", {"prob": 0.9, "eta": 20.0}), ("pm", {"prob": mutation_prob, "eta": 20.0})
 
 
 def resolve_default_variation_config(

@@ -42,5 +42,5 @@ parameters:
     default: swap
     role: operator
     global_sub_parameters:
-      mutation_probability_factor: {type: real, default: 2.0, range: [0.25, 3.0], role: operator_rate}
+      mutation_prob: {type: real, default: 0.1, range: [0.01, 0.5], role: operator_rate}
     values: [swap, insert, scramble, inversion, displacement, two_opt]

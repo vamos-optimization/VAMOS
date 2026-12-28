@@ -62,7 +62,9 @@ command line and `optimize` now share [one table](../reference/algorithms.md#the
   `.mutation("polynomial", prob="1/n", eta=20.0)`. The integer tuning spaces gain `polynomial_mutation_min_step`, 0 or 1
   (the default); an assignment saved by VAMOS 1.x builds the mutation it built.
 - **Permutations with NSGA-II:** `optimize` swaps two positions in 1 solution of 10, as the command line and the other
-  algorithms do, and no longer with probability `2/n`. For the earlier search, write `.mutation("swap")`.
+  algorithms do, and no longer with probability `2/n`. For the earlier search, write `.mutation("swap")`. The tuning space
+  `nsgaii_permutation` tunes `mutation_prob`, as the other permutation spaces do, and no longer
+  `mutation_probability_factor`, which a saved assignment may still have.
 - **The command line on integer and binary variables** takes the operators of `optimize`: SBX and the polynomial
   mutation for integers, and uniform crossover for binary variables. For the earlier search, name the operators in the
   config file:
