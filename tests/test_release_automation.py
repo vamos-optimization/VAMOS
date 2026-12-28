@@ -429,7 +429,7 @@ def test_notebook_execution_dependencies_include_a_pinned_kernel() -> None:
 
 @pytest.mark.parametrize(
     ("package", "minimum"),
-    [("pytest", "9.1.1"), ("nbconvert", "7.17.1"), ("panel", "1.9.4"), ("bokeh", "3.9.2"), ("pymdown-extensions", "12.1")],
+    [("pytest", "9.1.1"), ("nbconvert", "7.17.1"), ("panel", "1.9.6"), ("bokeh", "3.9.2"), ("pymdown-extensions", "12.1")],
 )
 def test_ci_constraints_use_reviewed_security_fixed_tooling(package: str, minimum: str) -> None:
     constraints = (ROOT / "constraints" / "ci.txt").read_text(encoding="utf-8")
@@ -441,6 +441,16 @@ def test_ci_constraints_use_reviewed_security_fixed_tooling(package: str, minimu
         specifiers = list(requirement.specifier)
         assert len(specifiers) == 1 and specifiers[0].operator == "=="
         assert Version(specifiers[0].version) >= Version(minimum)
+
+
+@pytest.mark.parametrize("extra", ["studio", "all"])
+def test_studio_does_not_accept_panel_versions_with_published_faults(extra: str) -> None:
+    """Panel fixed them in 1.9.6, 1.10.2 and 1.11.2, and an upgrade of VAMOS keeps any Panel that it accepts."""
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    (panel,) = [item for item in map(Requirement, project["optional-dependencies"][extra]) if item.name == "panel"]
+    faulty, fixed = ["1.9.4", "1.9.5", "1.10.0", "1.10.1", "1.11.0", "1.11.1"], ["1.9.6", "1.10.2", "1.11.2", "1.12.0"]
+
+    assert list(panel.specifier.filter(faulty + fixed)) == fixed
 
 
 def test_version_documents_and_license_policy(tmp_path: Path) -> None:
