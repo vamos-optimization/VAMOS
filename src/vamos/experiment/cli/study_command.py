@@ -6,9 +6,11 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from vamos.experiment.artifacts.compatibility import describe_environment_differences, reuse_current_environment
 from vamos.experiment.study.errors import StudyError, StudyInfrastructureError
 from vamos.experiment.study.loading import load_study_projection
 from vamos.experiment.study.projection import project_study
+from vamos.experiment.study.recovery import first_run_of_another_environment
 from vamos.experiment.study.report_models import StudyReport
 from vamos.study_artifacts import create_study, load_study, plan_study
 
@@ -99,7 +101,27 @@ def _run(request: StudyCommandRequest) -> StudyCommandResult:
 def _inspect(request: StudyCommandRequest) -> StudyCommandResult:
     snapshot = load_study_projection(_required(request.study_dir, "study_dir"))
     report = project_study(snapshot).report
-    return _report_result("inspect", report, execution_began=False, root=snapshot.root)
+    result = _report_result("inspect", report, execution_began=False, root=snapshot.root)
+    # The text output does not suggest what resume and retry would refuse now. The JSON document holds only the
+    # study's stored state, whatever the environment of the reader.
+    refused = {"resume", "resume_to_reconcile"} if report.runnable_work else set()
+    refused |= {"retry_failed"} if report.retryable_failed_work else set()
+    if report.issues or refused.isdisjoint(report.next_actions):
+        return result
+    with reuse_current_environment():
+        other = first_run_of_another_environment(snapshot)
+    if other is None:
+        return result
+    restore = "restore the environment of the earlier runs, then inspect again; or create a new study for the remaining tasks"
+    return replace(
+        result,
+        text_warnings=(
+            f"resume and retry need the environment of the earlier runs, and it is not the same: {describe_environment_differences(other[1])}.",
+        ),
+        text_next_actions=tuple(
+            dict.fromkeys(_command_actions(tuple(restore if item in refused else item for item in report.next_actions)))
+        ),
+    )
 
 
 def _resume(request: StudyCommandRequest) -> StudyCommandResult:

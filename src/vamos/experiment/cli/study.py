@@ -21,8 +21,7 @@ def study_main(argv: Sequence[str] | None = None) -> None:
     result = execute_study_command(request)
     if request.json_output:
         print(json.dumps(result.as_dict(), sort_keys=True, separators=(",", ":"), allow_nan=False))
-        for warning in result.warnings:
-            print(f"Warning: {warning}", file=sys.stderr)
+        _print_warnings(result)
     else:
         _render_human(result)
     if result.exit_code:
@@ -148,9 +147,13 @@ def _render_human(result: StudyCommandResult) -> None:
         print("Cancellation requested: the process that runs the study cancels it at its next safe point.")
     _render_counts(payload)
     _render_summary(payload)
-    for action in result.next_actions:
+    for action in result.next_actions if result.text_next_actions is None else result.text_next_actions:
         print(f"Next: {action}")
-    for warning in result.warnings:
+    _print_warnings(result)
+
+
+def _print_warnings(result: StudyCommandResult) -> None:
+    for warning in (*result.warnings, *result.text_warnings):
         print(f"Warning: {warning}", file=sys.stderr)
 
 

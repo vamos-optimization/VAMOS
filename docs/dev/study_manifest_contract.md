@@ -504,7 +504,8 @@ because every load path is relative.
 
 Resume requires the persisted built-in component IDs and complete resolved
 inputs to remain supported. A materially different implementation environment
-is refused by default with `ResumeEnvironmentIncompatibilityError`. A future
+is refused by default with `ResumeEnvironmentIncompatibilityError`, whose
+`expected` and `actual` hold only the material values that differ, by name. A future
 execution Goal may implement one explicit `accept_environment_change` option;
 it may proceed only after full component/spec validation and must record both
 environment fingerprints in an event. It never changes task or plan identity.
@@ -921,6 +922,10 @@ with `document_type="vamos.study-command-result"`, `schema_version="1.0.0"`,
 operation, exit code, IDs, status, changed flag, payload, warnings, errors, and
 next actions. Warnings use stderr in both rendering modes; noninteractive JSON
 has no prompts, ANSI text, decorative stdout output, or raw traceback.
+**Development after 1.6.0:** when the current environment would make `resume` or
+`retry` refuse the study, `inspect` says so on stderr, and human mode does not
+suggest them. The JSON document describes only the stored study, so it does not
+depend on the environment that reads it.
 
 ## 21. Typed errors and CLI exits
 

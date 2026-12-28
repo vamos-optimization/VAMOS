@@ -375,6 +375,28 @@ its first journal event and before its root checkpoint recorded that event
 loads and resumes like one stopped at any later event. VAMOS 1.2.1 and earlier
 rejected it with `CHECKPOINT_JOURNAL_INCONSISTENCY`.
 
+**The same environment.** All the runs of a study use one environment, so
+`resume()` and `retry()` run nothing unless the current one is the environment of
+its earlier runs, failed ones included: the same VAMOS, Python (major and minor version),
+NumPy, SciPy, engine package and BLAS, the same operating system and machine
+architecture, and the same values of `OMP_NUM_THREADS`, `MKL_NUM_THREADS`,
+`OPENBLAS_NUM_THREADS` and `NUMEXPR_NUM_THREADS`. Another terminal with another
+`OMP_NUM_THREADS`, or an upgrade of VAMOS or NumPy, is enough for a
+`ResumeEnvironmentIncompatibilityError` (exit code 7). To finish a study, keep its
+Python environment until the last task has run, and set the thread variables in
+the script or job that starts it. If the environment is lost, create a new study
+for the remaining tasks; `load_study` and `summarize()` still read the finished
+ones. A study without any run yet can use any environment.
+
+**Development after 1.6.0:** the error names what changed, for example
+`Expected {'OMP_NUM_THREADS': '1'}; received {'OMP_NUM_THREADS': '4'}`, also in its
+`expected` and `actual` fields. While something differs, `vamos study inspect` gives
+it as a warning on standard error and does not suggest `vamos study resume` or
+`vamos study retry`. The JSON document of `--json` does not change: it describes the
+stored study, and its `next_actions` can name a command that needs that environment.
+In VAMOS 1.6.0 and earlier the error said only that the environment was
+`compatible` instead of exact, and `inspect` suggested the command that failed.
+
 `resume()` does nothing when no task is pending or interrupted. `retry()` needs
 a failed task that can be retried. On a study whose tasks all succeeded, it
 raises `RetryNotAllowedError` (a `StudyError`) with reason
