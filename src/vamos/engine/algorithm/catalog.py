@@ -31,6 +31,9 @@ ENABLED_ALGORITHMS = (
     "shade",
     "lshade",
     "ils",
+    "sa",
+    "vns",
+    "tabu",
 )
 
 OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
@@ -52,8 +55,8 @@ OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
 # objective its selection is DE's (VAMOS 1.5.3).
 # PESA-II draws its parents with replacement from an archive of at least one, for any number of objectives.
 # DE draws, like GDE3, three vectors different from each other and from the target. L-SHADE's paper shrinks its
-# population to four vectors, the fewest its strategy takes, and SHADE has the same strategy. ILS has no
-# population: it follows one solution.
+# population to four vectors, the fewest its strategy takes, and SHADE has the same strategy. The
+# algorithms of POPULATION_FREE_ALGORITHMS have no population: they follow one solution.
 ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "nsgaii": {"pop_size": 2, "n_obj": 1},
     "moead": {"pop_size": 2, "n_obj": 1},
@@ -76,13 +79,16 @@ ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "shade": {"pop_size": 4, "n_obj": 1},
     "lshade": {"pop_size": 4, "n_obj": 1},
     "ils": {"pop_size": 1, "n_obj": 1},
+    "sa": {"pop_size": 1, "n_obj": 1},
+    "vns": {"pop_size": 1, "n_obj": 1},
+    "tabu": {"pop_size": 1, "n_obj": 1},
 }
 
 # The largest number of objectives of the algorithms that have one; the others take any number from their minimum up.
-ALGORITHM_MAX_OBJECTIVES: dict[str, int] = {"de": 1, "shade": 1, "lshade": 1, "ils": 1}
+ALGORITHM_MAX_OBJECTIVES: dict[str, int] = {"de": 1, "shade": 1, "lshade": 1, "ils": 1, "sa": 1, "vns": 1, "tabu": 1}
 
 # Built-in algorithms without a population: they follow one solution, and their configuration has no pop_size.
-POPULATION_FREE_ALGORITHMS: tuple[str, ...] = ("ils",)
+POPULATION_FREE_ALGORITHMS: tuple[str, ...] = ("ils", "sa", "vns", "tabu")
 
 # Built-in algorithms that evaluate several populations of pop_size before their first
 # generation: CCMO initializes its two populations.
@@ -93,8 +99,8 @@ INITIAL_POPULATIONS: dict[str, int] = {"ccmo": 2}
 WEIGHT_VECTOR_POPULATIONS: tuple[str, ...] = ("ctaea",)
 
 # Built-in algorithms that start from a single evaluated solution, whatever their pop_size: PAES,
-# whose pop_size is the size of its archive (VAMOS 1.5.3), and ILS, which has none.
-SINGLE_SOLUTION_STARTS: tuple[str, ...] = ("paes", "ils")
+# whose pop_size is the size of its archive (VAMOS 1.5.3), and those without a population.
+SINGLE_SOLUTION_STARTS: tuple[str, ...] = ("paes", *POPULATION_FREE_ALGORITHMS)
 
 # Built-in algorithms that start from an internal population of their own size, whatever their
 # pop_size: PESA-II, whose pop_size is the size of its archive (VAMOS 1.5.3).
@@ -102,8 +108,8 @@ INTERNAL_POPULATION_STARTS: tuple[str, ...] = ("pesa2",)
 
 # The encodings of the built-in algorithms that run only some: the differential evolution of ToP, PPS, GDE3,
 # DE, SHADE and L-SHADE needs real variables; SMPSO's velocities also move the real, integer and categorical
-# variables of a mixed problem, but not a permutation segment; ILS has local searches for permutations and
-# binary strings. The other algorithms run every encoding.
+# variables of a mixed problem, but not a permutation segment; the algorithms of
+# POPULATION_FREE_ALGORITHMS move permutations and binary strings. The other algorithms run every encoding.
 SUPPORTED_ENCODINGS: dict[str, tuple[str, ...]] = {
     "smpso": ("real", "mixed"),
     "top": ("real",),
@@ -113,6 +119,9 @@ SUPPORTED_ENCODINGS: dict[str, tuple[str, ...]] = {
     "shade": ("real",),
     "lshade": ("real",),
     "ils": ("permutation", "binary"),
+    "sa": ("permutation", "binary"),
+    "vns": ("permutation", "binary"),
+    "tabu": ("permutation", "binary"),
 }
 # The part of an algorithm that decides its encodings, for the message about a problem that it cannot run.
 _DIFFERENTIAL_EVOLUTION = "differential evolution needs"
@@ -150,6 +159,9 @@ _LABELS = {
     "shade": "SHADE",
     "lshade": "L-SHADE",
     "ils": "ILS",
+    "sa": "SA",
+    "vns": "VNS",
+    "tabu": "Tabu search",
 }
 
 
@@ -243,8 +255,8 @@ def initial_evaluations(
     ``2 * pop_size`` for CCMO, which initializes two populations; for C-TAEA, whose ``pop_size``
     is the requested number of weight vectors, the number of vectors it generates for ``n_obj``
     objectives (91 for 100 and three objectives), or ``pop_size`` when ``n_obj`` is not given;
-    1 for PAES (VAMOS 1.5.3) and ILS, which start from one solution; for PESA-II, its
-    ``internal_population_size``, 10 when not given (VAMOS 1.5.3); and ``pop_size``
+    1 for PAES (VAMOS 1.5.3) and ``POPULATION_FREE_ALGORITHMS``, which start from one solution;
+    for PESA-II, its ``internal_population_size``, 10 when not given (VAMOS 1.5.3); and ``pop_size``
     for the other algorithms. The budget must cover them.
 
     VAMOS 1.5.3: ``weight_vectors`` is the option of that name of the algorithm's
@@ -278,10 +290,10 @@ DERIVED_POPULATIONS: tuple[str, ...] = ("moead", "nsgaiii", "rvea", "lshade")
 def quick_population(algorithm: str, pop_size: int, n_obj: int) -> int | None:
     """The population of a run whose caller gave none, from the quick default ``pop_size``.
 
-    ``None`` for ILS, which has none, and for MOEA/D, NSGA-III and RVEA, whose default configurations size it
-    from their reference directions or weight vectors, and L-SHADE, whose default is 18 vectors per variable; for PPS, which needs one weight vector per
-    subproblem, the largest population up to ``pop_size`` that has them; and ``pop_size`` for
-    the other algorithms.
+    ``None`` for ``POPULATION_FREE_ALGORITHMS``, which have none, and for MOEA/D, NSGA-III and RVEA, whose default
+    configurations size it from their reference directions or weight vectors, and L-SHADE, whose default is
+    18 vectors per variable; for PPS, which needs one weight vector per subproblem, the largest population up
+    to ``pop_size`` that has them; and ``pop_size`` for the other algorithms.
 
     VAMOS 1.6.0: every population from ``n_obj`` to 5000 has weight vectors, the Riesz s-energy set
     when no lattice has it, so PPS takes ``pop_size`` itself (200 with three objectives, where VAMOS 1.5.3

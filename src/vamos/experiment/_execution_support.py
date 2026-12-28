@@ -31,6 +31,9 @@ _VARIATION_FIELDS = (
     "shade",
     "lshade",
     "ils",
+    "sa",
+    "vns",
+    "tabu",
 )
 
 
@@ -59,6 +62,9 @@ class VariationConfigs:
     shade: VariationConfig | None = None
     lshade: VariationConfig | None = None
     ils: VariationConfig | None = None
+    sa: VariationConfig | None = None
+    vns: VariationConfig | None = None
+    tabu: VariationConfig | None = None
 
     @classmethod
     def from_namespace(cls, args: Namespace) -> VariationConfigs:
@@ -84,6 +90,9 @@ class VariationConfigs:
             shade=getattr(args, "shade_variation", None),
             lshade=getattr(args, "lshade_variation", None),
             ils=getattr(args, "ils_variation", None),
+            sa=getattr(args, "sa_variation", None),
+            vns=getattr(args, "vns_variation", None),
+            tabu=getattr(args, "tabu_variation", None),
         )
 
     def as_storage_dict(self) -> dict[str, VariationConfig | None]:
@@ -109,6 +118,9 @@ class VariationConfigs:
             "shade_variation": self.shade,
             "lshade_variation": self.lshade,
             "ils_variation": self.ils,
+            "sa_variation": self.sa,
+            "vns_variation": self.vns,
+            "tabu_variation": self.tabu,
         }
 
     def has_any(self) -> bool:

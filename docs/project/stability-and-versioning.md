@@ -83,7 +83,7 @@ first such addition, `ctaea` with its `CTAEAConfig` the second, `top` with
 its `ToPConfig` the third and `cmoeams` with its `CMOEAMSConfig` the fourth.
 Until a later release lists them here, they are not part of the stable surface,
 although `vamos.algorithms` exports `CCMOConfig`, `CTAEAConfig`, `ToPConfig`
-and `CMOEAMSConfig`. **VAMOS 1.5.3:** `pps` with its `PPSConfig` is the fifth, `paes` with its `PAESConfig` the sixth, `gde3` with its `GDE3Config` the seventh, and `pesa2` with its `PESA2Config` the eighth. **Development after 1.6.0:** `de` with its `DEConfig`, `ils` with its `ILSConfig`, `shade` with its `SHADEConfig` and `lshade` with its `LSHADEConfig`, for one objective, are the ninth to the twelfth.
+and `CMOEAMSConfig`. **VAMOS 1.5.3:** `pps` with its `PPSConfig` is the fifth, `paes` with its `PAESConfig` the sixth, `gde3` with its `GDE3Config` the seventh, and `pesa2` with its `PESA2Config` the eighth. **Development after 1.6.0:** `de` with its `DEConfig`, `ils` with its `ILSConfig`, `shade` with its `SHADEConfig`, `lshade` with its `LSHADEConfig`, `sa` with its `SAConfig`, `vns` with its `VNSConfig` and `tabu` with its `TabuConfig`, for one objective, are the ninth to the fifteenth.
 
 For these entry points:
 
@@ -134,7 +134,8 @@ stable contract.
 `trace=True` also has `trace.json`. The other runs keep the three files. The
 names that this adds (`optimize`'s `trace`, the `any` termination, the
 `incumbent`, `trace` and `optimum_gap` of a result, `KnownOptimum`,
-`TourLengthProblem`, `objective_range` and `ObjectiveRange`) are not stable until a release lists them
+`TourLengthProblem`, `QuadraticAssignmentProblem`, `objective_range` and
+`ObjectiveRange`) are not stable until a release lists them
 here.
 
 ### Canonical single-owner study lifecycle

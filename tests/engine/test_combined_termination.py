@@ -14,7 +14,7 @@ from vamos.engine.algorithm.components.termination import parse_termination
 from vamos.engine.hooks.live_viz import NoOpLiveVisualization
 from vamos.exceptions import ConfigurationError
 
-# ILS, for permutations and binary variables, is tested in test_ils.py.
+# ILS and SA, for permutations and binary variables, are tested in test_ils.py and test_sa.py.
 SINGLE_OBJECTIVE = tuple(name for name in ENABLED_ALGORITHMS if runs_on(name, n_obj=1, encoding="real"))
 BI_OBJECTIVE = tuple(name for name in ENABLED_ALGORITHMS if runs_on(name, n_obj=2, encoding="real"))
 

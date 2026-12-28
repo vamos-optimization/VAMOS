@@ -313,6 +313,9 @@ def _effective_run(
         getattr(args, "lshade_variation", None), _override_mapping(override, "lshade")
     )
     effective_args.ils_variation = merge_variation_overrides(getattr(args, "ils_variation", None), _override_mapping(override, "ils"))
+    effective_args.sa_variation = merge_variation_overrides(getattr(args, "sa_variation", None), _override_mapping(override, "sa"))
+    effective_args.vns_variation = merge_variation_overrides(getattr(args, "vns_variation", None), _override_mapping(override, "vns"))
+    effective_args.tabu_variation = merge_variation_overrides(getattr(args, "tabu_variation", None), _override_mapping(override, "tabu"))
     effective_args.effective_problem_override = override
     return effective_selection, effective_config, effective_args, override
 

@@ -8,8 +8,8 @@ the 20 MODAct problems bring them to 280; **VAMOS 1.5.2:** the 23
 [reformulated RCM problems](#reformulated-rcm-problems) bring them to 303.
 **VAMOS 1.5.3:** the 102 [HPA problems](#hpa-human-powered-aircraft-design)
 bring them to 405. **Development after 1.6.0:** 12
-[functions](#functions-of-one-objective) and five [tours](#tours-of-one-objective)
-of one objective bring them to 422. The named selection helpers are
+[functions](#functions-of-one-objective), five [tours](#tours-of-one-objective)
+and six [assignments](#quadratic-assignment) of one objective bring them to 428. The named selection helpers are
 [stable public APIs](../project/stability-and-versioning.md). A synthetic or
 engineering benchmark is a test model, not a validated model of your application.
 
@@ -464,7 +464,7 @@ before.
 
 ## Problems with one objective
 
-**Development after 1.6.0.** These problems have one objective, no constraints and a known optimum, which gives a run its `optimum_gap`. They suit [DE](../algorithms/de.md), [SHADE](../algorithms/shade.md), [L-SHADE](../algorithms/lshade.md), [ILS](../algorithms/ils.md) and the multi-objective algorithms that [accept one objective](../guide/single-objective.md).
+**Development after 1.6.0.** These problems have one objective, no constraints and a known optimum or best known value, which gives a run its `optimum_gap`. They suit [DE](../algorithms/de.md), [SHADE](../algorithms/shade.md), [L-SHADE](../algorithms/lshade.md), [ILS](../algorithms/ils.md), [SA](../algorithms/sa.md), [VNS](../algorithms/vns.md), [tabu search](../algorithms/tabu.md) and the multi-objective algorithms that [accept one objective](../guide/single-objective.md).
 
 ### Functions of one objective
 
@@ -514,6 +514,39 @@ print(result.X.shape, result.F.shape)  # (1, 30) (1, 1)
 ```
 
 `kroa100` to `kroe100`, without the prefix, are still the [two-objective formulation](#what-the-objectives-actually-mean) with unrounded distances.
+
+### Quadratic assignment
+
+`qap_tai12a`, `qap_tai15a`, `qap_tai17a`, `qap_tai20a`, `qap_tai25a` and `qap_tai30a` place as many units as their number in the same number of locations. `x[i]` is the location of unit `i`, and the only objective, the cost, adds the flow between two units times the distance between their locations over **every ordered pair**, so each pair counts twice. They are the random symmetric instances of [Taillard][qap] (1991) with the names of [QAPLIB][qaplib], which VAMOS builds with the generator of the paper; the assignments that QAPLIB publishes, minus one, are solutions of them. The moves of `swap` are evaluated from the rows of the two units they exchange.
+
+| Key | Best known cost | Proved optimal |
+| --- | ---: | --- |
+| `qap_tai12a` | 224416 | Yes |
+| `qap_tai15a` | 388214 | Yes |
+| `qap_tai17a` | 491812 | Yes |
+| `qap_tai20a` | 703482 | Yes |
+| `qap_tai25a` | 1167256 | Yes |
+| `qap_tai30a` | 1818146 | No |
+
+[ILS](../algorithms/ils.md), [SA](../algorithms/sa.md), [VNS](../algorithms/vns.md) and [tabu search](../algorithms/tabu.md) use swaps on these problems unless their configuration names another neighbourhood. Do not choose `"two_opt"`, which is for tours: it never changes the location of the first unit.
+
+`QuadraticAssignmentProblem.taillard(n)` builds the instance of any size, and your own matrices give any other problem:
+
+```python
+import numpy as np
+
+from vamos import optimize
+from vamos.algorithms import TabuConfig
+from vamos.problems import QuadraticAssignmentProblem
+
+flows, distances = np.random.default_rng(1).integers(0, 100, size=(2, 15, 15))
+problem = QuadraticAssignmentProblem(flows, distances)
+result = optimize(problem, algorithm="tabu", algorithm_config=TabuConfig(neighborhood="swap"), max_evaluations=20_000, engine="numpy", seed=1)
+print(result.X.shape, result.F.shape)  # (1, 15) (1, 1)
+```
+
+[qap]: https://doi.org/10.1016/S0167-8191(05)80147-4
+[qaplib]: https://coral.ise.lehigh.edu/data-sets/qaplib/
 
 ## Application-inspired benchmarks
 

@@ -40,6 +40,9 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
     shade_defaults: SpecBlock = {}
     lshade_defaults: SpecBlock = {}
     ils_defaults: SpecBlock = {}
+    sa_defaults: SpecBlock = {}
+    vns_defaults: SpecBlock = {}
+    tabu_defaults: SpecBlock = {}
     if config_path:
         raw = load_experiment_spec(config_path)
         if raw is None:
@@ -115,6 +118,9 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
         shade_defaults = _algo_defaults("shade")
         lshade_defaults = _algo_defaults("lshade")
         ils_defaults = _algo_defaults("ils")
+        sa_defaults = _algo_defaults("sa")
+        vns_defaults = _algo_defaults("vns")
+        tabu_defaults = _algo_defaults("tabu")
     return SpecDefaults(
         spec=spec,
         problem_overrides=problem_overrides,
@@ -140,4 +146,7 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
         shade_defaults=shade_defaults,
         lshade_defaults=lshade_defaults,
         ils_defaults=ils_defaults,
+        sa_defaults=sa_defaults,
+        vns_defaults=vns_defaults,
+        tabu_defaults=tabu_defaults,
     )

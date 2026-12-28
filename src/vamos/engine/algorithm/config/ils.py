@@ -5,15 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Any, Literal, Self, get_args
 
-from vamos.foundation.checks import did_you_mean
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError
-from vamos.foundation.kernel.local_moves import neighborhoods
 from vamos.foundation.problem.incremental import default_neighborhood
 
 from .base import _ConfigBuilderState, _InitializerBuilder, _SerializableConfig, _validate_operators
+from .trajectory import Improvement, check_name, check_neighborhood, check_same_encoding
 
-ILSImprovement = Literal["first", "best"]
 ILSAcceptance = Literal["better", "random_walk"]
 
 #: The perturbations: the encodings each one takes and its default strength, ``None`` when it has no strength.
@@ -52,17 +50,17 @@ class ILSConfig(_SerializableConfig):
     """
 
     neighborhood: str | None = None
-    improvement: ILSImprovement = "first"
+    improvement: Improvement = "first"
     perturbation: tuple[str, dict[str, Any]] | None = None
     acceptance: ILSAcceptance = "better"
     initializer: dict[str, Any] | None = None
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        _check_name("improvement", self.improvement, get_args(ILSImprovement))
-        _check_name("acceptance", self.acceptance, get_args(ILSAcceptance))
+        check_name("ILS", "improvement", self.improvement, get_args(Improvement))
+        check_name("ILS", "acceptance", self.acceptance, get_args(ILSAcceptance))
         if self.neighborhood is not None:
-            _check_name("neighborhood", self.neighborhood, tuple(neighborhoods()))
+            check_neighborhood("ILS", "neighborhood", self.neighborhood)
             if self.perturbation is None:
                 object.__setattr__(self, "perturbation", (_PERTURBATION_FOR[self.neighborhood], {}))
         if self.perturbation is None:
@@ -70,12 +68,8 @@ class ILSConfig(_SerializableConfig):
         object.__setattr__(self, "perturbation", _perturbation(self.perturbation))
         if self.neighborhood is None:
             return
-        moves, change = neighborhoods()[self.neighborhood].encodings, ILS_PERTURBATIONS[self.perturbation[0]][0]
-        if not set(moves) & set(change):
-            raise ConfigurationError(
-                f"ILS's neighborhood '{self.neighborhood}' moves {' or '.join(moves)} solutions and its perturbation "
-                f"'{self.perturbation[0]}' changes {' or '.join(change)} ones."
-            )
+        name = self.perturbation[0]
+        check_same_encoding("ILS", self.neighborhood, "perturbation", name, ILS_PERTURBATIONS[name][0])
 
     @classmethod
     def default(cls, encoding: EncodingLike | None = None) -> ILSConfig:
@@ -97,17 +91,12 @@ class ILSConfig(_SerializableConfig):
         return _ILSConfigBuilder()
 
 
-def _check_name(field: str, value: object, options: tuple[str, ...]) -> None:
-    if value not in options:
-        raise ConfigurationError(f"ILS's {field} must be one of {', '.join(options)}; got {value!r}.{did_you_mean(value, options)}")
-
-
 def _perturbation(value: object) -> tuple[str, dict[str, Any]]:
     """The perturbation with its strength written out, when it has one."""
     if not (isinstance(value, tuple) and len(value) == 2 and isinstance(value[1], dict)):
         raise ConfigurationError(f"ILS's perturbation must be a pair (name, parameters); got {value!r}.")
     name, params = value
-    _check_name("perturbation", name, tuple(ILS_PERTURBATIONS))
+    check_name("ILS", "perturbation", name, tuple(ILS_PERTURBATIONS))
     default = ILS_PERTURBATIONS[name][1]
     accepted = {} if default is None else {"strength": default}
     unknown = sorted(str(key) for key in params if key not in accepted)
@@ -131,7 +120,7 @@ class _ILSConfigBuilder(_ConfigBuilderState, _InitializerBuilder):
         self._cfg["neighborhood"] = name
         return self
 
-    def improvement(self, rule: ILSImprovement) -> Self:
+    def improvement(self, rule: Improvement) -> Self:
         """Which improving move the local search makes: the ``"first"`` one, by default, or the ``"best"``."""
         self._cfg["improvement"] = rule
         return self
@@ -151,4 +140,4 @@ class _ILSConfigBuilder(_ConfigBuilderState, _InitializerBuilder):
         return ILSConfig(**self._cfg)
 
 
-__all__ = ["ILSAcceptance", "ILSConfig", "ILSImprovement", "ILS_PERTURBATIONS"]
+__all__ = ["ILSAcceptance", "ILSConfig", "ILS_PERTURBATIONS"]

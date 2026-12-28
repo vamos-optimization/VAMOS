@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any, Literal, overload
 
 import numpy as np
 
 from vamos.foundation.rng import require_generator
 
-from ._numba_local_descent import numba_local_descent
 from ._numba_moead_steady_state import numba_moead_steady_state_kernels
+from ._numba_move_loop import numba_move_loop
 from ._numba_paes import numba_paes_kernels
 from ._numba_pesa2 import numba_pesa2_kernels
 from ._numba_ranking import compute_crowding_numba, fast_non_dominated_sort_ranks, nsga2_survival_split
@@ -27,7 +27,6 @@ from .backend import (
     SelectionKernels,
     VariationKernels,
 )
-from .local_descent import Descent, DescentFunctions
 from .moead_kernels import MOEADSteadyStateKernels
 from .numba_ops import tournament_winners_numba
 from .numpy_backend import NumPyKernel as _NumPyKernel
@@ -137,8 +136,8 @@ class NumbaKernel(KernelBackend):
             return None
         return numba_paes_kernels()
 
-    def local_descent(self, functions: DescentFunctions) -> Descent | None:
-        return numba_local_descent(functions)
+    def move_loop(self, build: Callable[..., Callable[..., Any]], functions: tuple[Callable[..., Any], ...]) -> Callable[..., Any]:
+        return numba_move_loop(build, functions)
 
     def pesa2_kernels(self) -> PESA2Kernels | None:
         # Comparisons and the grid only, no arithmetic that could differ from NumPy's: always compiled.

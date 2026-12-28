@@ -16,7 +16,7 @@ import pytest
 
 import vamos
 import vamos.api
-from vamos.algorithms import available_algorithms
+from vamos.algorithms import TabuConfig, available_algorithms
 from vamos.engine.hooks import live_viz as engine_live_viz
 from vamos.ux.visualization import live_viz as ux_live_viz
 
@@ -66,8 +66,11 @@ class _StopAfterTwo(vamos.StoppableLiveVisualization):
 #: The runs of the algorithms that do not take ZDT1; the others run it with a population of 20.
 _OTHER_RUNS: dict[str, dict[str, Any]] = {
     **{name: {"problem": "sphere", "pop_size": 20, "max_evaluations": 2000} for name in ("de", "shade", "lshade")},
-    # A descent of ILS, its generation, takes more than the 4850 moves of a whole neighbourhood.
+    # A descent of ILS or VNS, its generation, takes more than the 4850 moves of a whole neighbourhood.
     "ils": {"problem": "tsp_kroa100", "max_evaluations": 400_000},
+    "vns": {"problem": "tsp_kroa100", "max_evaluations": 900_000},
+    "tabu": {"problem": "tsp_kroa100", "algorithm_config": TabuConfig("swap", 1, 2), "max_evaluations": 80_000},
+    "sa": {"problem": "tsp_kroa100", "max_evaluations": 30_000},
 }
 
 

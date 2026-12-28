@@ -4,7 +4,7 @@ description: Optimize one objective with VAMOS, read the best solution of the wh
 
 # Optimize one objective
 
-**Development after 1.6.0:** `optimize` records the best solution of a run with one objective, can stop at a target or when the search stagnates, and can keep how the best solution improved. Four algorithms are for one objective only: [DE](../algorithms/de.md), [SHADE](../algorithms/shade.md) and [L-SHADE](../algorithms/lshade.md), for real variables, and [ILS](../algorithms/ils.md), for permutations and binary variables. DE runs with the parameters you give it, SHADE learns them during the run, and L-SHADE also shrinks its population as the budget is spent. These functions also work with the twelve multi-objective ones that accept one objective. `vamos.algorithms.objective_range(name)` gives the smallest and largest number of objectives of each one.
+**Development after 1.6.0:** `optimize` records the best solution of a run with one objective, can stop at a target or when the search stagnates, and can keep how the best solution improved. Seven algorithms are for one objective only. [DE](../algorithms/de.md), [SHADE](../algorithms/shade.md) and [L-SHADE](../algorithms/lshade.md) are for real variables: DE runs with the parameters you give it, SHADE learns them during the run, and L-SHADE also shrinks its population as the budget is spent. [ILS](../algorithms/ils.md), [VNS](../algorithms/vns.md), [SA](../algorithms/sa.md) and [tabu search](../algorithms/tabu.md) are for permutations and binary variables, and follow one solution: ILS descends to a local optimum, changes it and descends again, VNS does the same with a change that grows until the solution improves, SA accepts worse solutions less and less often, and tabu search makes the best move that does not undo a recent one. These functions also work with the twelve multi-objective ones that accept one objective. `vamos.algorithms.objective_range(name)` gives the smallest and largest number of objectives of each one.
 
 ## Run and read the best solution
 
@@ -66,7 +66,7 @@ print(result.meta["stopped_by"], result.data["evaluations"])
 | Criterion | Value | The run stops |
 | --- | --- | --- |
 | `max_evaluations` | A count | At exactly that number of evaluations. |
-| `n_gen` | A count | After that many generations of `pop_size` evaluations, the initial population included. ILS, which has no population, and L-SHADE, whose population shrinks, reject it. |
+| `n_gen` | A count | After that many generations of `pop_size` evaluations, the initial population included. ILS, SA, VNS and tabu search, which have no population, and L-SHADE, whose population shrinks, reject it. |
 | `max_time` | Seconds | When the time has passed. The run is then [not reproducible](../reference/algorithms.md). |
 | `hv` | `target_value` and `reference_point` | When the hypervolume reaches the target. |
 | `target` | A number | When a feasible solution has an objective of at most that value. |
@@ -74,7 +74,7 @@ print(result.meta["stopped_by"], result.data["evaluations"])
 
 - `target` and `stagnation` need one objective. The others combine with any number of objectives.
 - One of `max_evaluations`, `n_gen` and `max_time` is required, so that the run always ends.
-- The target, the stagnation and the time are checked after each generation, so the run ends with the generation that met them. ILS also checks them inside a generation, which is a whole descent. The incumbent and the trace still give the exact evaluation.
+- The target, the stagnation and the time are checked after each generation, so the run ends with the generation that met them. ILS, VNS, SA and tabu search also check them inside a generation, which can be long. The incumbent and the trace still give the exact evaluation.
 - `result.meta["stopped_by"]` names the criterion that stopped the run, or `callback` when your live callback did. The saved run keeps it in `outcome.termination_reason`.
 
 A run without `max_time` is as reproducible as one with a fixed budget.

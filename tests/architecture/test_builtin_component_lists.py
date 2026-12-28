@@ -15,17 +15,23 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def _factory_builder_names() -> set[str]:
-    """The algorithms ``engine.algorithm.factory.build_algorithm`` builds without a configuration."""
-    from vamos.engine.algorithm import factory
+    """The algorithms ``engine.algorithm.factory.build_algorithm`` builds without a configuration.
+
+    One builder makes all those without a population, so they are not in its table.
+    """
+    from vamos.engine.algorithm import catalog, factory
 
     tree = ast.parse(inspect.getsource(factory.build_algorithm))
+    assert any(isinstance(node, ast.Name) and node.id == "POPULATION_FREE_ALGORITHMS" for node in ast.walk(tree))
     builders = next(
         node.value
         for node in ast.walk(tree)
         if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == "builders"
     )
     assert isinstance(builders, ast.Dict)
-    return {key.value for key in builders.keys if isinstance(key, ast.Constant) and isinstance(key.value, str)}
+    return {key.value for key in builders.keys if isinstance(key, ast.Constant) and isinstance(key.value, str)} | set(
+        catalog.POPULATION_FREE_ALGORITHMS
+    )
 
 
 def _algorithm_lists() -> dict[str, set[str]]:

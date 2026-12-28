@@ -29,10 +29,12 @@ from .paes import PAESConfig
 from .pesa2 import PESA2Config
 from .pps import PPSConfig
 from .rvea import RVEAConfig
+from .sa import SAConfig
 from .shade import LSHADEConfig, SHADEConfig
 from .smpso import SMPSOConfig
 from .smsemoa import SMSEMOAConfig
 from .spea2 import SPEA2Config
+from .tabu import TabuConfig
 from .top import ToPConfig
 from .types import (
     AlgorithmConfigMapping,
@@ -40,6 +42,7 @@ from .types import (
     ProbabilityExpression,
     ProbabilityValue,
 )
+from .vns import VNSConfig
 
 __all__ = [
     # NSGA-II
@@ -83,6 +86,12 @@ __all__ = [
     "LSHADEConfig",
     # ILS
     "ILSConfig",
+    # SA
+    "SAConfig",
+    # VNS
+    "VNSConfig",
+    # Tabu search
+    "TabuConfig",
     # Plugin/custom
     "GenericAlgorithmConfig",
     # Typing helpers

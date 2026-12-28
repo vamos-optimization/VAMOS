@@ -22,12 +22,15 @@ from .paes import PAESConfig
 from .pesa2 import PESA2Config
 from .pps import PPSConfig
 from .rvea import RVEAConfig
+from .sa import SAConfig
 from .shade import LSHADEConfig, SHADEConfig
 from .smpso import SMPSOConfig
 from .smsemoa import SMSEMOAConfig
 from .spea2 import SPEA2Config
+from .tabu import TabuConfig
 from .top import ToPConfig
 from .types import AlgorithmConfigProtocol
+from .vns import VNSConfig
 
 DefaultConfigBuilder = Callable[[int | None, int | None, int | None, str | None], AlgorithmConfigProtocol]
 
@@ -53,6 +56,9 @@ _DEFAULT_FACTORIES: dict[str, Callable[..., AlgorithmConfigProtocol]] = {
     "shade": SHADEConfig.default,
     "lshade": LSHADEConfig.default,
     "ils": ILSConfig.default,
+    "sa": SAConfig.default,
+    "vns": VNSConfig.default,
+    "tabu": TabuConfig.default,
 }
 
 # The built-in algorithm each configuration class configures.
@@ -78,6 +84,9 @@ _CONFIG_ALGORITHMS: dict[type, str] = {
     SHADEConfig: "shade",
     LSHADEConfig: "lshade",
     ILSConfig: "ils",
+    SAConfig: "sa",
+    VNSConfig: "vns",
+    TabuConfig: "tabu",
 }
 
 

@@ -22,6 +22,9 @@ ALGORITHM_VARIANT_GROUPS: dict[str, set[str]] = {
     "shade": {"shade"},
     "lshade": {"lshade"},
     "ils": {"ils"},
+    "sa": {"sa"},
+    "vns": {"vns"},
+    "tabu": {"tabu"},
 }
 
 
@@ -95,6 +98,9 @@ VARIANT_TO_CANONICAL: dict[str, str] = {
     "shade": "shade",
     "lshade": "lshade",
     "ils": "ils",
+    "sa": "sa",
+    "vns": "vns",
+    "tabu": "tabu",
 }
 
 
@@ -113,6 +119,9 @@ PERMUTATION_COMPATIBLE_ALGORITHMS: set[str] = {
     "paes",
     "pesa2",
     "ils",
+    "sa",
+    "vns",
+    "tabu",
 }
 
 

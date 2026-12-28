@@ -1,4 +1,4 @@
-"""Internal builder for ILS, which follows one solution and has no population."""
+"""Internal builder for the algorithms that follow one solution and have no population."""
 
 from __future__ import annotations
 
@@ -6,39 +6,47 @@ from typing import TYPE_CHECKING, Any, cast
 
 from vamos.engine.algorithm._builder_common import finalize_algorithm, resolve_problem_encoding
 from vamos.engine.algorithm.catalog import check_encoding
-from vamos.engine.algorithm.config import AlgorithmConfigProtocol, ILSConfig
+from vamos.engine.algorithm.config import AlgorithmConfigProtocol
+from vamos.engine.algorithm.config.defaults import build_default_algorithm_config
 from vamos.engine.config.variation import ensure_operator_tuple
 from vamos.foundation.kernel.backend import KernelBackend
 from vamos.foundation.problem.types import ProblemProtocol
 
 if TYPE_CHECKING:
-    from vamos.engine.algorithm.ils import ILS
+    from vamos.engine.algorithm.components.trajectory import TrajectoryAlgorithm
+
+# The settings written as a pair (name, parameters).
+_OPERATORS = ("perturbation",)
 
 
-class _DefaultILS:
+class _Default:
     """The default configuration of an encoding, as the builder that ``finalize_algorithm`` expects."""
 
-    def __init__(self, config: ILSConfig) -> None:
+    def __init__(self, config: AlgorithmConfigProtocol) -> None:
         self._config = config
 
-    def build(self) -> ILSConfig:
+    def build(self) -> AlgorithmConfigProtocol:
         return self._config
 
 
-def build_ils_algorithm(
-    *, kernel: KernelBackend, problem: ProblemProtocol, ils_variation: dict[str, Any] | None
-) -> tuple[ILS, AlgorithmConfigProtocol]:
-    """ILS with the default configuration of the problem's encoding for what the ``ils`` block does not set."""
+def build_trajectory_algorithm(
+    algorithm: str, *, kernel: KernelBackend, problem: ProblemProtocol, variation: dict[str, Any] | None
+) -> tuple[TrajectoryAlgorithm[Any], AlgorithmConfigProtocol]:
+    """``algorithm`` with the default configuration of the problem's encoding for what its block does not set."""
     encoding = resolve_problem_encoding(problem)
-    check_encoding("ils", encoding)
-    block = dict(ils_variation or {})
-    if block.get("perturbation") is not None:
-        block["perturbation"] = ensure_operator_tuple(block["perturbation"], key="perturbation")
-    default = ILSConfig.default(encoding if encoding == "binary" else "permutation")
+    check_encoding(algorithm, encoding)
+    block = dict(variation or {})
+    for key in _OPERATORS:
+        if block.get(key) is not None:
+            block[key] = ensure_operator_tuple(block[key], key=key)
+    default = build_default_algorithm_config(
+        algorithm, pop_size=None, n_var=None, n_obj=1, encoding=encoding if encoding == "binary" else "permutation"
+    )
+    assert default is not None
     return cast(
-        "tuple[ILS, AlgorithmConfigProtocol]",
-        finalize_algorithm(algorithm_name="ils", builder=_DefaultILS(default), kernel=kernel, block=block),
+        "tuple[TrajectoryAlgorithm[Any], AlgorithmConfigProtocol]",
+        finalize_algorithm(algorithm_name=algorithm, builder=_Default(default), kernel=kernel, block=block),
     )
 
 
-__all__ = ["build_ils_algorithm"]
+__all__ = ["build_trajectory_algorithm"]

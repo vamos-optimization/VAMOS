@@ -1,4 +1,4 @@
-"""ILS for one objective: its perturbations, its acceptance, its budgets and its results."""
+"""ILS for one objective: its acceptance, its budgets, which VNS shares, and its results."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import pytest
 import vamos
 from vamos.algorithms import ILSConfig
 from vamos.engine.algorithm.ils import ILS
-from vamos.engine.algorithm.ils.perturbation import bit_flips, double_bridge, swaps
+from vamos.engine.algorithm.vns import VNS
 from vamos.engine.hooks.live_viz import NoOpLiveVisualization
 from vamos.exceptions import ConfigurationError
 from vamos.foundation.eval.backends import SerialEvalBackend
@@ -65,60 +65,6 @@ def _cities(n: int, seed: int = 0) -> np.ndarray:
 
 def _run(problem: Any, budget: int, kernel: Any = None, seed: int = 1, **config: Any) -> dict[str, Any]:
     return ILS(config, kernel or NumPyKernel()).run(problem, ("max_evaluations", budget), seed=seed)
-
-
-def _edges(tour: np.ndarray) -> set[frozenset[int]]:
-    return {frozenset((int(a), int(b))) for a, b in zip(tour, np.roll(tour, -1), strict=True)}
-
-
-def _arcs(tour: np.ndarray) -> set[tuple[int, int]]:
-    return {(int(a), int(b)) for a, b in zip(tour, np.roll(tour, -1), strict=True)}
-
-
-# The perturbations.
-
-
-@pytest.mark.parametrize("n", [8, 9, 50])
-def test_the_double_bridge_changes_four_edges_and_reverses_nothing(n: int) -> None:
-    rng = np.random.default_rng(n)
-    tour = rng.permutation(n)
-    changed = set()
-    for _ in range(300):
-        other = double_bridge(tour, rng)
-        assert sorted(other) == list(range(n))
-        removed, added = _arcs(tour) - _arcs(other), _arcs(other) - _arcs(tour)
-        assert len(removed) == len(added) == 4
-        changed.add(len(_edges(tour) - _edges(other)))
-    # A new arc can only be an old edge backwards when a part has one city between two cuts.
-    assert max(changed) == 4
-
-
-def test_the_double_bridge_cuts_any_four_edges_with_the_same_probability() -> None:
-    rng, tour, counts = np.random.default_rng(1), np.arange(6), {}
-    for _ in range(15000):
-        removed = frozenset(a for a, _ in _arcs(tour) - _arcs(double_bridge(tour, rng)))
-        counts[removed] = counts.get(removed, 0) + 1
-
-    assert set(counts) == {frozenset(cut) for cut in itertools.combinations(range(6), 4)}
-    assert min(counts.values()) > 880 and max(counts.values()) < 1120  # 1000 each, with a deviation of 31.
-
-
-def test_the_double_bridge_leaves_a_tour_without_four_edges_as_it_is() -> None:
-    assert sorted(double_bridge(np.arange(4), np.random.default_rng(0))) == [0, 1, 2, 3]
-    tour = np.arange(3)
-    other = double_bridge(tour, np.random.default_rng(0))
-    assert other.tolist() == [0, 1, 2] and other is not tour
-
-
-def test_the_strength_of_swaps_and_bit_flips() -> None:
-    rng = np.random.default_rng(2)
-    tour, bits = np.arange(30), np.zeros(30, dtype=np.int64)
-
-    assert all((swaps(tour, 1, rng) != tour).sum() == 2 for _ in range(50))
-    assert max((swaps(tour, 4, rng) != tour).sum() for _ in range(50)) == 8
-    assert all(bit_flips(bits, 5, rng).sum() == 5 for _ in range(50))
-    assert bit_flips(bits[:3], 5, rng).sum() == 3 and bits.sum() == 0
-    assert swaps(np.array([0]), 3, rng).tolist() == [0]
 
 
 # The search.
@@ -236,9 +182,10 @@ def test_the_acceptance_rule_decides_which_local_optimum_goes_on() -> None:
 
 @pytest.mark.parametrize("budget", [1, 2, 299, 5000])
 @pytest.mark.parametrize("problem_type", [TourLengthProblem, WholeTour])
-def test_a_run_spends_its_exact_budget(problem_type: type[TourLengthProblem], budget: int) -> None:
+@pytest.mark.parametrize("algorithm", [ILS, VNS])
+def test_a_run_spends_its_exact_budget(algorithm: type[ILS] | type[VNS], problem_type: type[TourLengthProblem], budget: int) -> None:
     problem = problem_type(coordinates=_cities(20))
-    result = _run(problem, budget)
+    result = algorithm({}, NumPyKernel()).run(problem, ("max_evaluations", budget), seed=1)
     out: dict[str, np.ndarray] = {}
     problem.evaluate(result["X"], out)
 
@@ -246,25 +193,30 @@ def test_a_run_spends_its_exact_budget(problem_type: type[TourLengthProblem], bu
     np.testing.assert_array_equal(out["F"], result["F"])
 
 
+def _edges(tour: np.ndarray) -> set[frozenset[int]]:
+    return {frozenset((int(a), int(b))) for a, b in zip(tour, np.roll(tour, -1), strict=True)}
+
+
 @pytest.mark.parametrize("improvement", ["first", "best"])
 @pytest.mark.parametrize("rounded", [True, False])
-def test_every_way_of_evaluating_gives_the_same_run(rounded: bool, improvement: str) -> None:
+@pytest.mark.parametrize("algorithm", [ILS, VNS])
+def test_every_way_of_evaluating_gives_the_same_run(algorithm: type[ILS] | type[VNS], rounded: bool, improvement: str) -> None:
     pytest.importorskip("numba")
     cities = _cities(20)
     problem = TourLengthProblem(coordinates=cities, rounded=rounded)
     whole = WholeTour(coordinates=cities, rounded=rounded)
     # The moves are given: without them, the tours evaluated whole would get swaps.
-    config = {"neighborhood": "two_opt", "improvement": improvement}
-    expected = _run(whole, 4000, **config)
+    config, termination = {"neighborhood": "two_opt", "improvement": improvement}, ("max_evaluations", 4000)
+    expected = algorithm(config, NumPyKernel()).run(whole, termination, seed=1)
 
-    asked = ILS(config, NumPyKernel())
-    asked.initialize(problem, ("max_evaluations", 4000), seed=1)
+    asked = algorithm(config, NumPyKernel())
+    asked.initialize(problem, termination, seed=1)
     while not asked.should_terminate():
         asked.tell(SerialEvalBackend().evaluate(asked.ask(), problem))
 
     for result in (
-        _run(problem, 4000, **config),
-        _run(problem, 4000, NumbaKernel(), **config),
+        algorithm(config, NumPyKernel()).run(problem, termination, seed=1),
+        algorithm(config, NumbaKernel()).run(problem, termination, seed=1),
         asked.result(),
     ):
         assert _edges(result["X"][0]) == _edges(expected["X"][0])

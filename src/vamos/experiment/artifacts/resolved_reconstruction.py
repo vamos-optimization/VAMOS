@@ -24,11 +24,14 @@ from vamos.engine.algorithm.config import (
     PESA2Config,
     PPSConfig,
     RVEAConfig,
+    SAConfig,
     SHADEConfig,
     SMPSOConfig,
     SMSEMOAConfig,
     SPEA2Config,
+    TabuConfig,
     ToPConfig,
+    VNSConfig,
 )
 from vamos.engine.algorithm.config.types import AlgorithmConfigProtocol, EngineName
 from vamos.experiment.types import TerminationSpec
@@ -54,6 +57,9 @@ _CONFIG_TYPES = {
     "shade": SHADEConfig,
     "lshade": LSHADEConfig,
     "ils": ILSConfig,
+    "sa": SAConfig,
+    "vns": VNSConfig,
+    "tabu": TabuConfig,
     "ctaea": CTAEAConfig,
     "ibea": IBEAConfig,
     "moead": MOEADConfig,

@@ -11,7 +11,8 @@ or None when VAMOS has none; `REFERENCE_FRONT_SOURCES` lists the sources. All th
 
 **Development after 1.6.0:** `KnownOptimum(value, source, proven=True)` is the optimal or best known objective
 value of a problem with one objective. `TourLengthProblem(coordinates=...)` is the travelling salesman problem with the
-length of the tour as its only objective, for your own cities.
+length of the tour as its only objective, for your own cities, and `QuadraticAssignmentProblem(flows, distances)` the
+quadratic assignment problem, for your own matrices.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from vamos.foundation.problem.dascmop import DASCMOPProblem
 from vamos.foundation.problem.dtlz import DTLZ1Problem, DTLZ2Problem, DTLZ3Problem, DTLZ4Problem, DTLZ7Problem
 from vamos.foundation.problem.lircmop import LIRCMOPProblem
 from vamos.foundation.problem.optimum import KnownOptimum
+from vamos.foundation.problem.qap import QuadraticAssignmentProblem
 from vamos.foundation.problem.real_world.engineering import WeldedBeamDesignProblem
 from vamos.foundation.problem.real_world.feature_selection import FeatureSelectionProblem
 from vamos.foundation.problem.real_world.hyperparam import HyperparameterTuningProblem
@@ -111,6 +113,7 @@ __all__ = [
     "FeatureSelectionProblem",
     "HyperparameterTuningProblem",
     "KnownOptimum",
+    "QuadraticAssignmentProblem",
     "TourLengthProblem",
     "WeldedBeamDesignProblem",
     "REFERENCE_FRONT_SOURCES",

@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 
 import vamos
+from vamos.engine.algorithm.catalog import POPULATION_FREE_ALGORITHMS
 from vamos.experiment import unified
 from vamos.experiment.artifacts.specs import RunSpecInputs, build_run_specs
 from vamos.experiment.cli.main import _run_standard_cli
@@ -51,7 +52,15 @@ ENCODINGS = {
 REAL_ONLY = {"gde3", "pps", "top"}
 REAL_AND_MIXED = {"smpso"}
 # The algorithms for one objective have a problem of their encoding, which the others leave out.
-ONE_OBJECTIVE = {"de": "sphere", "shade": "sphere", "lshade": "sphere", "ils": "tsp_kroa100"}
+ONE_OBJECTIVE = {
+    "de": "sphere",
+    "shade": "sphere",
+    "lshade": "sphere",
+    "ils": "tsp_kroa100",
+    "sa": "tsp_kroa100",
+    "vns": "tsp_kroa100",
+    "tabu": "tsp_kroa100",
+}
 
 # A value that depends on the problem, such as a lattice's divisions, or on the installation.
 VARIES = "varies"
@@ -71,6 +80,9 @@ KNOWN_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
     "shade": {},
     "lshade": {},
     "ils": {},
+    "sa": {},
+    "vns": {},
+    "tabu": {},
     # SMS-EMOA's command line leaves out the reference point vector that optimize records as null.
     "smsemoa": {**_RESULT_MODE, "algorithm.config.reference_point.vector": (ABSENT, None)},
     # VAMOS 1.6.0: both build MOEA/D's weights from the population, the lattice or the Riesz s-energy
@@ -132,7 +144,7 @@ def _api_config(problem: str, algorithm: str, monkeypatch: pytest.MonkeyPatch) -
 
     monkeypatch.setattr(unified, "_run_config", built)
     # ILS has no population: optimize rejects pop_size, and the command line, whose option has a default, ignores it.
-    sizes = {} if algorithm == "ils" else {"pop_size": POPULATIONS[problem]}
+    sizes = {} if algorithm in POPULATION_FREE_ALGORITHMS else {"pop_size": POPULATIONS[problem]}
     with pytest.raises(_Built) as captured:
         vamos.optimize(problem, algorithm=algorithm, max_evaluations=BUDGET, seed=SEED, engine="numpy", **sizes)
     return dict(captured.value.config.to_dict())

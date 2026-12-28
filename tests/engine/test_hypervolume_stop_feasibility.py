@@ -67,12 +67,13 @@ def test_the_feasible_solutions_of_a_run_that_stops_have_the_target(algorithm: s
 @pytest.mark.parametrize("algorithm", ONE_OBJECTIVE)
 def test_the_target_of_one_objective_needs_a_feasible_solution(algorithm: str, least: float, target: float) -> None:
     # The infeasible solutions have the lowest objectives, so they would reach the target first.
-    problem = one_objective_problem(algorithm, least)
+    # A generation of tabu search, when a run looks at its target, takes 500 evaluations here.
+    problem, budget = one_objective_problem(algorithm, least), 5 * BUDGET
     facts = {"n_var": problem.n_var, "n_obj": 1, "encoding": problem.encoding, "result_mode": "non_dominated"}
     config = build_algorithm_config(algorithm, **facts, **population(algorithm, 20))
-    termination = ("hv", {"target_value": target, "reference_point": [1.0], "max_evaluations": BUDGET})
+    termination = ("hv", {"target_value": target, "reference_point": [1.0], "max_evaluations": budget})
     result = optimize(problem, algorithm=algorithm, algorithm_config=config, termination=termination, seed=2, engine="numpy")
     assert result.data["hv_reached"] is (least < 1.0)
-    assert (result.data["evaluations"] == BUDGET) is (least > 1.0)
+    assert (result.data["evaluations"] == budget) is (least > 1.0)
     if least < 1.0:
         assert least <= result.F.min() <= 1.0 - target

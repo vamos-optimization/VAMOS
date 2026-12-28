@@ -26,11 +26,14 @@ from vamos.engine.algorithm.config import (
     PESA2Config,
     PPSConfig,
     RVEAConfig,
+    SAConfig,
     SHADEConfig,
     SMPSOConfig,
     SMSEMOAConfig,
     SPEA2Config,
+    TabuConfig,
     ToPConfig,
+    VNSConfig,
 )
 from vamos.engine.hooks.config_parse import check_hook_archive_field, check_hook_reference_point
 from vamos.engine.hooks.hv_convergence import HVConvergenceConfig, check_hv_convergence_field, coerce_hv_convergence_field
@@ -73,6 +76,9 @@ _ALGORITHM_BLOCKS: dict[str, type] = {
     "shade": SHADEConfig,
     "lshade": LSHADEConfig,
     "ils": ILSConfig,
+    "sa": SAConfig,
+    "vns": VNSConfig,
+    "tabu": TabuConfig,
 }
 
 _OPERATOR_SPEC_KEYS = ("crossover", "mutation", "selection", "repair", "aggregation")

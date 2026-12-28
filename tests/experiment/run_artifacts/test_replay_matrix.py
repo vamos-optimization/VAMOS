@@ -24,11 +24,14 @@ from vamos.engine.algorithm.config import (
     PESA2Config,
     PPSConfig,
     RVEAConfig,
+    SAConfig,
     SHADEConfig,
     SMPSOConfig,
     SMSEMOAConfig,
     SPEA2Config,
+    TabuConfig,
     ToPConfig,
+    VNSConfig,
 )
 
 
@@ -154,6 +157,12 @@ _ALGORITHMS: tuple[tuple[str, str, Callable[[], Any], dict[str, int]], ...] = (
     # ILS: no population; the default configuration, and every other option.
     ("ils", "tsp_kroa100", ILSConfig.default, {}),
     ("ils", "tsp_krob100", lambda: ILSConfig("insertion", "best", ("swap", {"strength": 2}), "random_walk"), {}),
+    ("tabu", "tsp_kroa100", TabuConfig.default, {}),
+    ("tabu", "qap_tai12a", lambda: TabuConfig("swap", 5, 9, aspiration_age=40), {}),
+    ("vns", "tsp_kroa100", VNSConfig.default, {}),
+    ("vns", "tsp_krob100", lambda: VNSConfig("insertion", "first", "swap", k_min=2, k_max=6, k_step=2), {}),
+    ("sa", "tsp_kroa100", SAConfig.default, {}),
+    ("sa", "tsp_krob100", lambda: SAConfig("swap", initial_temperature=500.0, cooling=0.5, size_factor=0.01, min_acceptance=0.5), {}),
 )
 
 
