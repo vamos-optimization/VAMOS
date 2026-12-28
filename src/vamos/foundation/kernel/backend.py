@@ -8,6 +8,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 if TYPE_CHECKING:
+    from .local_descent import Descent, DescentFunctions
     from .moead_kernels import MOEADSteadyStateKernels
     from .paes_kernels import PAESKernels
     from .pesa2_kernels import PESA2Kernels
@@ -422,6 +423,10 @@ class KernelBackend(ABC):
 
     def pesa2_kernels(self) -> PESA2Kernels | None:
         """Optional compiled PESA-II archive comparisons and grid, with the NumPy reference's decisions (VAMOS 1.5.3)."""
+        return None
+
+    def local_descent(self, functions: DescentFunctions) -> Descent | None:
+        """Optional compiled ``local_descent.descend``, with its evaluations, moves and values (Development after 1.6.0)."""
         return None
 
     # -------- Evolutionary kernels --------
