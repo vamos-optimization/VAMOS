@@ -9,7 +9,7 @@ from typing import Any
 
 from vamos.engine.tuning import AlgorithmConfigSpace, Instance, TrialResult, TuningTask, available_model_based_backends
 from vamos.engine.tuning.racing.eval_types import EvalFn
-from vamos.foundation.core.io_utils import folder_inside
+from vamos.experiment.folders import folder_inside
 from vamos.foundation.exceptions import ConfigurationError
 
 from ._tune_args import build_parser as _build_parser_impl

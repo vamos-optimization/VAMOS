@@ -28,10 +28,11 @@ from vamos.experiment._optimize_inputs import (
     problem_label_of,
     with_run_inputs,
 )
+from vamos.experiment.algorithm_run import RunRequest
 from vamos.experiment.artifacts.specs import RunSpecInputs, build_run_specs, custom_problem_code, is_registry_problem
 from vamos.experiment.auto import _compute_max_evaluations, _compute_pop_size, _resolve_problem, _select_algorithm
 from vamos.experiment.optimization_result import OptimizationResult, StudyResult
-from vamos.experiment.optimize import _build_algorithm_config, _finished, _OptimizeConfig, _run_config
+from vamos.experiment.optimize import _build_algorithm_config, _finished, _run_config
 from vamos.experiment.runtime.catalog import resolve_engine_details
 from vamos.experiment.types import CheckpointPayload, LiveVisualization, TerminationSpec
 from vamos.foundation.encoding import normalize_encoding
@@ -413,7 +414,7 @@ def _run_single(
             effective_max_evaluations,
         )
 
-    config = _OptimizeConfig(
+    config = RunRequest(
         problem=problem_instance,
         algorithm=algorithm,
         algorithm_config=algo_cfg,

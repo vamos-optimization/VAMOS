@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import argparse
 
-from vamos.foundation.core.experiment_config import ExperimentConfig
+from vamos.experiment.experiment_config import ExperimentConfig
 from vamos.foundation.version import get_version
 
 from .args_algorithms import add_algorithm_arguments

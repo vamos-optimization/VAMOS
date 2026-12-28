@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from .catalog import ENABLED_ALGORITHMS, SUPPORTED_ENCODINGS
-
 ALGORITHM_VARIANT_GROUPS: dict[str, set[str]] = {
     "nsgaii": {"nsgaii", "nsgaii_permutation", "nsgaii_mixed", "nsgaii_binary", "nsgaii_integer", "nsgaii_constrained"},
     "moead": {"moead", "moead_permutation", "moead_mixed", "moead_binary", "moead_integer", "moead_constrained"},
@@ -112,12 +110,6 @@ VARIANT_TO_CANONICAL: dict[str, str] = {
 }
 
 
-# From the catalogue, so that every algorithm that ``--algorithm both`` chooses for a permutation problem can run it.
-PERMUTATION_COMPATIBLE_ALGORITHMS: set[str] = {
-    name for name in ENABLED_ALGORITHMS if name not in SUPPORTED_ENCODINGS or "permutation" in SUPPORTED_ENCODINGS[name]
-}
-
-
 def canonical_algorithm_name(name: str) -> str:
     return VARIANT_TO_CANONICAL.get(str(name).lower(), str(name).lower())
 
@@ -125,6 +117,5 @@ def canonical_algorithm_name(name: str) -> str:
 __all__ = [
     "ALGORITHM_VARIANT_GROUPS",
     "VARIANT_TO_CANONICAL",
-    "PERMUTATION_COMPATIBLE_ALGORITHMS",
     "canonical_algorithm_name",
 ]

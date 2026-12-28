@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from vamos.foundation.core.experiment_config import ExperimentConfig
+from vamos.experiment.experiment_config import ExperimentConfig
 from vamos.foundation.eval import EvaluationBackend
 from vamos.foundation.eval.backends import resolve_eval_strategy
 

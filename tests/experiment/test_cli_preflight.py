@@ -10,7 +10,7 @@ import pytest
 
 from vamos.experiment.cli import preflight
 from vamos.experiment.cli.parser import parse_args
-from vamos.foundation.core.experiment_config import ExperimentConfig
+from vamos.experiment.experiment_config import ExperimentConfig
 
 
 @pytest.mark.parametrize("spelling", ["numba", "NUMBA", "Numba", "moocore", "MOOCORE", "MooCore"])

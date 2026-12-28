@@ -3,7 +3,7 @@ from importlib import resources
 import numpy as np
 
 import vamos.resources as data_module
-from vamos.foundation.core.hv_stop import build_hv_stop_config
+from vamos.experiment.hv_stop import build_hv_stop_config
 from vamos.foundation.problem.tsplib import load_tsplib_coords
 from vamos.resources import reference_front_path, weight_path
 

@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 
 from vamos.exceptions import ConfigurationError
-from vamos.foundation.core import io_utils
-from vamos.foundation.core.io_utils import folder_inside
+from vamos.experiment import folders
+from vamos.experiment.folders import folder_inside
 
 
 @pytest.mark.parametrize("name", ["a", "a/b", "a/../b", "..a", "a..", "run 1", "."])
@@ -48,11 +48,11 @@ def test_a_name_with_a_null_character_is_refused(tmp_path: Path) -> None:
 def test_windows_refuses_the_characters_that_it_does_not_allow_in_a_folder(
     name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(io_utils, "_WINDOWS", True)
+    monkeypatch.setattr(folders, "_WINDOWS", True)
     with pytest.raises(ConfigurationError, match="has a character that the name of a folder cannot have"):
         folder_inside(tmp_path, name, what="Name")
 
-    monkeypatch.setattr(io_utils, "_WINDOWS", False)
+    monkeypatch.setattr(folders, "_WINDOWS", False)
     assert folder_inside(tmp_path, name, what="Name") == tmp_path / name
 
 

@@ -169,7 +169,7 @@ def _cli_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *, stops: bool) ->
 def test_a_live_view_that_stops_a_command_line_run_is_the_reason(tmp_path: Path) -> None:
     from vamos.experiment.cli.orchestration import run_from_args
     from vamos.experiment.cli.parser import parse_args
-    from vamos.foundation.core.experiment_config import ExperimentConfig
+    from vamos.experiment.experiment_config import ExperimentConfig
 
     config = ExperimentConfig(
         population_size=POP_SIZE, offspring_population_size=POP_SIZE, max_evaluations=BUDGET, output_root=str(tmp_path)

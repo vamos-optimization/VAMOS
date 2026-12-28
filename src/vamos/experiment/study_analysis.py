@@ -13,7 +13,6 @@ import numpy as np
 from numpy.typing import NDArray
 
 from vamos.experiment.study.report_models import StudySummaryRow
-from vamos.foundation.core.hv_stop import compute_hv_reference
 from vamos.foundation.kernel.numpy_backend import _fast_non_dominated_sort
 from vamos.foundation.quality_indicators.hypervolume import hypervolume
 from vamos.foundation.quality_indicators.moocore_indicators import (
@@ -23,6 +22,7 @@ from vamos.foundation.quality_indicators.moocore_indicators import (
     get_indicator,
     has_moocore,
 )
+from vamos.foundation.quality_indicators.reference_points import compute_hv_reference
 from vamos.run_artifacts import load_result
 from vamos.study_artifacts import StudySummary
 

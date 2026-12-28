@@ -9,10 +9,10 @@ from datetime import datetime
 from pathlib import Path
 
 from vamos.engine.config.spec import EXPERIMENT_SPEC_VERSION
+from vamos.experiment.experiment_config import ExperimentConfig
+from vamos.experiment.folders import ensure_dir
 from vamos.experiment.runner_utils import run_output_dir
 from vamos.experiment.runtime.catalog import resolve_engine
-from vamos.foundation.core.experiment_config import ExperimentConfig
-from vamos.foundation.core.io_utils import ensure_dir
 from vamos.foundation.problem.registry import available_problem_names, make_problem_selection
 
 from .quickstart_templates import QuickstartTemplate

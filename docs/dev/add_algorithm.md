@@ -8,7 +8,7 @@ Add an algorithm when VAMOS needs a new search/update lifecycle. A new crossover
 2. Implement the lifecycle under `src/vamos/engine/algorithm/<name>/`. Reuse shared builders/components without importing orchestration or CLI modules into `engine`.
 3. Add a typed config under `src/vamos/engine/algorithm/config/` when the algorithm has a supported declarative configuration. Its serialized form must contain every choice needed by execution and exact replay.
 4. Add a builder with the registry signature `(config_mapping, kernel) -> AlgorithmLike`, then register the canonical lower-case name in `_register_algorithms(...)` and `get_builtin_algorithm_names()`.
-5. The command line and `vamos.optimize` build the algorithm from its `default()` configuration; `configure_algorithm` in `src/vamos/engine/algorithm/_block_config.py` applies the fields that a command-line block sets, and needs a change only for an option that is not a field of the configuration. Validate encoding, reference directions, population size, operator choices, and backend capability before entering the run loop. If the algorithm runs permutation problems, add it to `PERMUTATION_COMPATIBLE_ALGORITHMS` in `src/vamos/engine/algorithm/variants.py`, which the command line and the experiment runner check before a run.
+5. The command line and `vamos.optimize` build the algorithm from its `default()` configuration; `configure_algorithm` in `src/vamos/engine/algorithm/_block_config.py` applies the fields that a command-line block sets, and needs a change only for an option that is not a field of the configuration. Validate encoding, reference directions, population size, operator choices, and backend capability before entering the run loop. An algorithm that does not take every encoding names those it takes in `SUPPORTED_ENCODINGS` in `src/vamos/engine/algorithm/catalog.py`, which `vamos.optimize`, studies and the command line check before a run. **Development after 1.6.0:** they all run it through `prepare_run` in `src/vamos/experiment/algorithm_run.py`, and `GENEALOGY_ALGORITHMS`, the algorithms that accept `--track-genealogy`, are those whose configuration has a `track_genealogy` field.
 6. Export a stable config through `vamos.algorithms` only if public callers need it. Update CLI/spec parsing, artifact reconstruction, and public API snapshots whenever the public/resolved configuration surface changes.
 7. Add the name to every list of built-in algorithms; `tests/architecture/test_builtin_component_lists.py` keeps them equal:
    - `ENABLED_ALGORITHMS`, `ALGORITHM_MINIMUMS` and `_LABELS` in `src/vamos/engine/algorithm/catalog.py`;
@@ -30,6 +30,8 @@ Use `VariationPipeline` from `src/vamos/engine/variation/` for shared operator o
 ## Package plugin workflow
 
 External packages may expose a builder using the `vamos.algorithms` entry-point group. Discovery is lazy through `vamos.algorithms.available_algorithms()`, `resolve_algorithm(...)`, or explicit plugin discovery. A plugin is not automatically eligible for exact replay.
+
+**Development after 1.6.0:** a run that gives no configuration passes the builder the mapping `pop_size`, `offspring_size`, `n_var`, `n_obj` and `encoding`, from `vamos.optimize` and from the command line alike. In VAMOS 1.x `optimize` left out `offspring_size` and `encoding`, so read the keys that you need and ignore the others.
 
 ```toml
 [project.entry-points."vamos.algorithms"]
@@ -67,6 +69,8 @@ Add the focused algorithm tests and apply the full tier from `/AGENTS.md` before
 ```agent-docs
 path: src/vamos/engine/algorithm/registry.py
 path: src/vamos/engine/algorithm/_block_config.py
+path: src/vamos/engine/algorithm/catalog.py
+path: src/vamos/experiment/algorithm_run.py
 path: src/vamos/engine/algorithm/config
 path: src/vamos/engine/variation
 path: src/vamos/engine/archive/config.py

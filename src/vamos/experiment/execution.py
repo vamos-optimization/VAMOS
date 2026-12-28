@@ -10,9 +10,8 @@ import numpy as np
 from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, runs_on
 from vamos.engine.algorithm.config.types import AlgorithmConfigProtocol
 from vamos.engine.algorithm.registry import get_algorithms_registry
-from vamos.engine.algorithm.variants import PERMUTATION_COMPATIBLE_ALGORITHMS
 from vamos.engine.archive import ExternalArchiveConfig
-from vamos.engine.config.spec import ExperimentSpec, SpecBlock
+from vamos.engine.config.spec import ExperimentSpec
 from vamos.engine.hooks import (
     HookManager,
     HookManagerConfig,
@@ -24,25 +23,27 @@ from vamos.experiment._execution_support import (
     LiveVizAdapter,
     VariationConfigs,
 )
+from vamos.experiment._optimize_inputs import with_run_inputs
+from vamos.experiment.algorithm_run import RunRequest, prepare_run
+from vamos.experiment.experiment_config import ExperimentConfig
 from vamos.experiment.final_hypervolume import attach_hypervolume, log_method, result_front
 from vamos.experiment.observers.console import ConsoleObserver
 from vamos.experiment.observers.storage import StorageObserver
+from vamos.experiment.run_configuration import run_configuration
 from vamos.experiment.runner_abstractions import EvaluatorSpec, resolve_evaluator, resolve_termination
-from vamos.experiment.runner_utils import run_output_dir, validate_problem
+from vamos.experiment.runner_utils import run_output_dir
 from vamos.experiment.runtime.catalog import (
     EXPERIMENT_BACKENDS,
     EXPERIMENT_TYPES,
     resolve_engine,
 )
-from vamos.experiment.time_limit import StopRecorder
-from vamos.foundation.core.execution import execute_algorithm
-from vamos.foundation.core.experiment_config import ExperimentConfig
-from vamos.foundation.core.hv_stop import compute_hv_reference
 from vamos.foundation.encoding import normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError, OptimizationError
 from vamos.foundation.interruption import interruption
 from vamos.foundation.observer import Observer, RunContext
 from vamos.foundation.problem.registry import ProblemSelection
+from vamos.foundation.problem.validation import validate_problem
+from vamos.foundation.quality_indicators.reference_points import compute_hv_reference
 
 
 def _logger() -> logging.Logger:
@@ -122,123 +123,84 @@ def run_single(
     selection: ProblemSelection,
     config: ExperimentConfig,
     *,
-    algorithm: Any,
-    cfg_data: AlgorithmConfigProtocol,
-    problem: Any | None = None,
+    algorithm_config: AlgorithmConfigProtocol | None = None,
     external_archive: ExternalArchiveConfig | None = None,
     selection_pressure: int = 2,
     variations: VariationConfigs | None = None,
     hv_stop_config: dict[str, Any] | None = None,
     evaluator: Any | None = None,
     termination: tuple[str, Any] | None = None,
-    config_source: str | None = None,
     config_spec: ExperimentSpec | None = None,
-    problem_override: SpecBlock | None = None,
     track_genealogy: bool = False,
     live_viz: LiveVisualization | None = None,
     cli_request: Mapping[str, Any] | None = None,
 ) -> Metrics:
-    problem = problem or selection.instantiate()
+    """Run one algorithm on one problem as the command line does: with its messages, its hooks and its saved artifact.
 
-    # 1. Build Context
-    ctx = RunContext(
-        problem=problem,
-        algorithm=algorithm,
-        config=config,
-        selection=selection,
-        algorithm_name=algorithm_name,
-        engine_name=engine_name,
-    )
-
+    ``algorithm_config`` replaces the configuration that the sizes of ``config``, ``variations`` and the other
+    options make (:func:`~vamos.experiment.run_configuration.run_configuration`).
+    """
+    problem = selection.instantiate()
+    validate_problem(problem)
+    if algorithm_config is None:
+        algorithm_config = run_configuration(
+            algorithm_name,
+            problem,
+            config,
+            block=None if variations is None else variations.block(algorithm_name),
+            external_archive=external_archive,
+            selection_pressure=selection_pressure,
+            track_genealogy=track_genealogy,
+        )
+    else:
+        algorithm_config = with_run_inputs(algorithm_config, config.seed, problem.n_obj)
+    termination_spec = resolve_termination(termination, config, hv_stop_config=hv_stop_config, algorithm_name=algorithm_name)
     output_dir = run_output_dir(selection, algorithm_name, engine_name, config.seed, config)
-    termination_spec = resolve_termination(
-        termination,
-        config,
-        hv_stop_config=hv_stop_config,
-        algorithm_name=algorithm_name,
-    )
-    termination_kind, termination_payload = termination_spec
-    hv_enabled = termination_kind == "hv"
-    hv_termination = termination_payload if hv_enabled else None
-    if hv_enabled and isinstance(hv_termination, dict):
-        hv_stop_config = hv_termination
 
-    # 2. Build Observers
-    observers: list[Observer] = []
-
-    # Console
-    observers.append(ConsoleObserver())
-
-    # Storage
-    _variations = variations or VariationConfigs()
-    storage = StorageObserver(
-        output_dir=output_dir,
-        config_source=config_source,
-        config_spec=config_spec,
-        problem_override=problem_override,
-        cli_request=cli_request,
-        hv_stop_config=hv_stop_config,
-        selection_pressure=selection_pressure,
-        external_archive=external_archive,
-        variations=_variations.as_storage_dict(),
-        termination=termination_spec,
-    )
-    observers.append(storage)
-
-    # Hooks
+    observers: list[Observer] = [
+        ConsoleObserver(),
+        StorageObserver(output_dir, config_spec=config_spec, cli_request=cli_request, termination=termination_spec),
+    ]
     hook_mgr = build_hook_manager(config_spec, selection.spec.key, seed=config.seed)
     if hook_mgr is not None:
         observers.append(hook_mgr)
-
-    # User Viz (LiveVisualization uses RunContext)
     if live_viz:
         observers.append(live_viz)
-
     main_observer = CompositeObserver(observers)
-    stop_recorder = StopRecorder(LiveVizAdapter(main_observer))
-
-    # 3. Notify Start
-    main_observer.on_start(ctx)
 
     eval_strategy = resolve_evaluator(evaluator, config)
-    owns_eval_strategy = _evaluator_creates_backend(evaluator)
-
-    kernel_backend = getattr(algorithm, "kernel", None)
-
-    if hv_enabled and not isinstance(hv_termination, dict):
-        hv_enabled = False
-        hv_termination = None
-
-    validate_problem(problem)
-    encoding = normalize_encoding(getattr(problem, "encoding", "real"))
-    if encoding == "permutation":
-        permutation_algorithms = PERMUTATION_COMPATIBLE_ALGORITHMS
-        if algorithm_name not in permutation_algorithms:
-            supported = ", ".join(sorted(permutation_algorithms))
-            raise ConfigurationError(
-                f"Algorithm '{algorithm_name}' does not support permutation encoding.",
-                suggestion=f"Use one of: {supported}.",
-                details={"algorithm": algorithm_name, "encoding": "permutation", "supported": sorted(permutation_algorithms)},
-            )
-
-    # 4. Execute
     try:
-        exec_result = execute_algorithm(
-            algorithm,
-            problem,
-            termination=termination_spec,
-            seed=config.seed,
-            eval_strategy=eval_strategy,
-            live_viz=stop_recorder,
+        run = prepare_run(
+            RunRequest(
+                problem=problem,
+                algorithm=algorithm_name,
+                algorithm_config=algorithm_config,
+                termination=termination_spec,
+                seed=config.seed,
+                engine=engine_name,
+                eval_strategy=eval_strategy,
+                live_viz=LiveVizAdapter(main_observer),
+            )
         )
+        main_observer.on_start(
+            RunContext(
+                problem=problem,
+                algorithm=run.algorithm,
+                config=config,
+                selection=selection,
+                algorithm_name=algorithm_name,
+                engine_name=engine_name,
+            )
+        )
+        outcome = run.execute()
     finally:
         # Release only what resolution built here (for example the Dask client opened for --dask-address). A backend
         # instance the caller supplies, directly, in an EvaluatorSpec or through its own resolver, stays open.
-        if owns_eval_strategy:
+        if _evaluator_creates_backend(evaluator):
             eval_strategy.close()
 
-    payload = exec_result.payload
-    total_time_ms = exec_result.elapsed_ms
+    payload = outcome.payload
+    total_time_ms = outcome.elapsed_ms
     F = payload.get("F")
     if F is None:
         raise RuntimeError(
@@ -246,16 +208,15 @@ def run_single(
         )
     actual_evaluations = int(payload.get("evaluations", config.max_evaluations))
 
-    # Termination reason determination
+    hv_termination = termination_spec[1] if termination_spec[0] == "hv" and isinstance(termination_spec[1], dict) else None
     termination_reason = "max_evaluations"
     if hook_mgr is not None and hook_mgr.should_stop():
         termination_reason = "hv_convergence"
-    elif stop_recorder.stopped:
+    elif outcome.callback_stopped:
         termination_reason = "callback"
-    if hv_enabled and payload.get("hv_reached"):
+    if hv_termination is not None and payload.get("hv_reached"):
         termination_reason = "hv_threshold"
 
-    # 5. Build Final Stats / Metrics
     front = result_front(payload)
     spread = np.ptp(front[:, 0]) if front.size else None
     evals_per_sec = actual_evaluations / max(1e-9, total_time_ms / 1000.0)
@@ -273,23 +234,22 @@ def run_single(
         "termination": termination_reason,
         "eval_strategy": getattr(config, "eval_strategy", "serial"),
         "n_workers": getattr(config, "n_workers", None),
-        "config": cfg_data,
-        "_kernel_backend": kernel_backend,
-        "backend_device": kernel_backend.device() if kernel_backend else "external",
-        "backend_capabilities": sorted(set(kernel_backend.capabilities())) if kernel_backend else [],
-        "output_dir": output_dir,  # Needed?
-        "payload": payload,  # Pass payload for StorageObserver to extract archives etc.
+        "config": algorithm_config,
+        "_kernel_backend": run.kernel,
+        "backend_device": run.kernel.device(),
+        "backend_capabilities": sorted(set(run.kernel.capabilities())),
+        "output_dir": output_dir,
+        "payload": payload,  # StorageObserver saves its archives and the other arrays.
     }
 
     if hook_mgr is not None:
         metrics["hook_metadata"] = hook_mgr.metadata_payload()
 
-    if hv_enabled and hv_termination:
+    if hv_termination:
         metrics["hv_threshold_fraction"] = hv_termination.get("threshold_fraction")
         metrics["hv_reference_point"] = hv_termination.get("reference_point")
         metrics["hv_reference_front"] = hv_termination.get("reference_front_path")
 
-    # 6. Notify End
     main_observer.on_end(F, metrics)
 
     if payload.get("interrupted") is True:
@@ -299,7 +259,7 @@ def run_single(
             f"What it had found is saved in {output_dir}, marked as interrupted.",
             metrics,
         )
-    return metrics  # Return metrics for benchmark aggregation
+    return metrics
 
 
 def _print_summary(results: Iterable[Metrics], hv_ref_point: np.ndarray[Any, Any], *, hv_label: str = "HV") -> None:
@@ -380,10 +340,7 @@ def execute_problem_suite(
     run_single_fn: Callable[..., Metrics],
     hv_stop_config: dict[str, Any] | None = None,
     variations: VariationConfigs | None = None,
-    config_source: str | None = None,
     config_spec: ExperimentSpec | None = None,
-    problem_override: SpecBlock | None = None,
-    track_genealogy: bool = False,
     live_viz_factory: Callable[..., LiveVisualization | None] | None = None,
     plotter: Callable[..., Any] | None = None,
     failures: list[str] | None = None,
@@ -430,9 +387,7 @@ def execute_problem_suite(
                     variations=_variations,
                     hv_stop_config=hv_stop_config if algorithm_name == "nsgaii" else None,
                     evaluator=evaluator,
-                    config_source=config_source,
                     config_spec=config_spec,
-                    problem_override=problem_override,
                     track_genealogy=_track_genealogy,
                     live_viz=live_viz,
                     cli_request=getattr(args, "cli_request", None),

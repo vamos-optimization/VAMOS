@@ -10,7 +10,6 @@ from typing import Any
 import numpy as np
 
 from vamos.engine.algorithm.config.types import AlgorithmConfigProtocol
-from vamos.engine.archive import ExternalArchiveConfig
 from vamos.engine.config.spec import ExperimentSpec
 from vamos.experiment.artifacts import save_result
 from vamos.experiment.artifacts.specs import RunSpecInputs, build_run_specs
@@ -37,25 +36,13 @@ class StorageObserver(Observer):
         self,
         output_dir: str,
         *,
-        config_source: str | None = None,
         config_spec: ExperimentSpec | None = None,
-        problem_override: Mapping[str, Any] | None = None,
         cli_request: Mapping[str, Any] | None = None,
-        hv_stop_config: Mapping[str, Any] | None = None,
-        selection_pressure: int = 2,
-        external_archive: ExternalArchiveConfig | None = None,
-        variations: Mapping[str, Any] | None = None,
         termination: tuple[str, Any],
     ) -> None:
         self.output_dir = Path(output_dir)
-        self.config_source = config_source
         self.config_spec = config_spec
-        self.problem_override = problem_override
         self.cli_request = cli_request
-        self.hv_stop_config = hv_stop_config
-        self.selection_pressure = selection_pressure
-        self.external_archive = external_archive
-        self.variations = dict(variations or {})
         self.termination = termination
         self._ctx: RunContext | None = None
         self._started_at: str | None = None

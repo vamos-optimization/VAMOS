@@ -9,7 +9,7 @@ from typing import Any
 
 from vamos.engine.tuning.ablation import AblationVariant
 from vamos.experiment._execution_support import VariationConfigs
-from vamos.foundation.core.io_utils import folder_inside
+from vamos.experiment.folders import folder_inside
 
 
 def as_mapping(value: object, name: str) -> dict[str, Any]:

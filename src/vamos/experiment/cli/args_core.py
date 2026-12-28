@@ -8,8 +8,8 @@ from vamos.engine.algorithm.catalog import (
     OPTIONAL_ALGORITHMS,
 )
 from vamos.engine.algorithm.registry import get_algorithms_registry
+from vamos.experiment.experiment_config import ExperimentConfig
 from vamos.experiment.runtime.catalog import DEFAULT_PROBLEM, EXPERIMENT_BACKENDS
-from vamos.foundation.core.experiment_config import ExperimentConfig
 from vamos.foundation.problem.registry import available_problem_names
 
 from .defaults import spec_default

@@ -11,7 +11,7 @@ from typing import Any
 import panel as pn
 import param
 
-from vamos.foundation.core.io_utils import folder_inside
+from vamos.experiment.folders import folder_inside
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.ux.panel.components.background import BackgroundWork
 from vamos.ux.panel.pages.experiment import problem_options

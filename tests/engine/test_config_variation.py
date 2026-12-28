@@ -9,14 +9,16 @@ import pytest
 
 import vamos
 from vamos import algorithms
-from vamos.engine.algorithm.factory import build_algorithm
+from vamos.engine.algorithm.registry import resolve_algorithm
 from vamos.engine.config.variation import (
     merge_variation_overrides,
     normalize_operator_tuple,
     normalize_variation_config,
     resolve_default_variation_config,
 )
-from vamos.foundation.core.experiment_config import ExperimentConfig
+from vamos.experiment.experiment_config import ExperimentConfig
+from vamos.experiment.run_configuration import run_configuration
+from vamos.foundation.kernel.registry import resolve_kernel
 from vamos.foundation.problem.registry import make_problem_selection
 
 
@@ -77,9 +79,8 @@ _SBX_ALGORITHMS = ["nsgaii", "spea2", "smsemoa", "ibea", "nsgaiii", "agemoea", "
 def _build(algorithm: str, variation: dict[str, object] | None = None) -> tuple[Any, Any, Any]:
     problem = make_problem_selection("zdt1", n_var=6).instantiate()
     config = ExperimentConfig(population_size=8, offspring_population_size=8, max_evaluations=16, seed=1)
-    variations = None if variation is None else {algorithm: variation}
-    built, cfg = build_algorithm(algorithm, "numpy", problem, config, variations=variations)
-    return problem, built, cfg
+    cfg = run_configuration(algorithm, problem, config, block=variation)
+    return problem, resolve_algorithm(algorithm)(dict(cfg.to_dict()), resolve_kernel("numpy")), cfg
 
 
 @pytest.mark.parametrize("algorithm", _SBX_ALGORITHMS)

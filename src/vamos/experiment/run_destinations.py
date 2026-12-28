@@ -9,9 +9,9 @@ from collections.abc import Sequence
 from vamos.engine.algorithm.registry import get_algorithms_registry
 from vamos.experiment.artifacts.errors import OutputCollisionError
 from vamos.experiment.execution import planned_engines_and_algorithms
+from vamos.experiment.experiment_config import ExperimentConfig
 from vamos.experiment.runner_utils import run_output_dir
 from vamos.experiment.runtime.catalog import resolve_engine
-from vamos.foundation.core.experiment_config import ExperimentConfig
 from vamos.foundation.problem.registry import ProblemSelection
 
 

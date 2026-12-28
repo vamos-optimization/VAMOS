@@ -9,8 +9,8 @@ import pytest
 import vamos
 from vamos.engine.algorithm.registry import ALGORITHMS
 from vamos.experiment import cli, runner
-from vamos.foundation.core.experiment_config import ExperimentConfig
-from vamos.foundation.core.hv_stop import build_hv_stop_config
+from vamos.experiment.experiment_config import ExperimentConfig
+from vamos.experiment.hv_stop import build_hv_stop_config
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.problem.registry import make_problem_selection
 from vamos.foundation.problem.tsp import TSPProblem
@@ -493,13 +493,13 @@ def _count_optimizations(monkeypatch):
     from vamos.experiment import execution
 
     calls = []
-    real = execution.execute_algorithm
+    real = execution.prepare_run
 
     def counting(*args, **kwargs):
         calls.append(1)
         return real(*args, **kwargs)
 
-    monkeypatch.setattr(execution, "execute_algorithm", counting)
+    monkeypatch.setattr(execution, "prepare_run", counting)
     return calls
 
 

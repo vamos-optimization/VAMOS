@@ -375,15 +375,16 @@ def test_runs_with_the_new_options_replay_exactly(algorithm: str, config: Any, n
 
 
 def test_the_command_line_builder_reads_rvea_reference_vectors() -> None:
-    from vamos.engine.algorithm.factory import build_algorithm
-    from vamos.foundation.core.experiment_config import ExperimentConfig
+    from vamos.experiment.algorithm_run import RunRequest, prepare_run
+    from vamos.experiment.experiment_config import ExperimentConfig
+    from vamos.experiment.run_configuration import run_configuration
 
     problem = DTLZ2Problem(n_var=12, n_obj=3)
     config = ExperimentConfig(population_size=100)
-    variations = {"rvea": {"reference_vectors": str(weight_path("W3D_100.dat"))}}
+    block = {"reference_vectors": str(weight_path("W3D_100.dat"))}
 
-    algorithm, resolved = build_algorithm("rvea", "numpy", problem, config, variations=variations)
-    result = algorithm.run(problem, termination=("max_evaluations", 200), seed=1)
+    resolved = run_configuration("rvea", problem, config, block=block)
+    result = prepare_run(RunRequest(problem, "rvea", resolved, ("max_evaluations", 200), seed=1)).execute().payload
 
     file = str(weight_path("W3D_100.dat"))
     assert resolved.reference_vectors == {"path": file, "divisions": None, "sha256": vector_digest(read_weight_vectors(file, 3))}

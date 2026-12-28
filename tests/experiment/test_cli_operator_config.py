@@ -14,8 +14,8 @@ from typing import Any
 
 import pytest
 
+from vamos.experiment import execution
 from vamos.experiment.cli.main import _run_standard_cli
-from vamos.experiment.services import orchestrator
 
 # Algorithm name and the prefix of its operator options.
 FLAGS = {"nsgaii": "nsgaii", "moead": "moead", "smsemoa": "smsemoa", "nsgaiii": "nsga3", "agemoea": "agemoea", "rvea": "rvea"}
@@ -43,11 +43,11 @@ def build(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Build:
     ) -> dict[str, Any]:
         found: list[dict[str, Any]] = []
 
-        def built(*_args: Any, cfg_data: Any, selection: Any = None, **_kwargs: Any) -> None:
-            found.append(dict(cfg_data.to_dict()))
+        def built(request: Any, **_kwargs: Any) -> None:
+            found.append(dict(request.algorithm_config.to_dict()))
             raise _Built
 
-        monkeypatch.setattr(orchestrator, "execute_run_single", built)
+        monkeypatch.setattr(execution, "prepare_run", built)
         population = "21" if algorithm == "rvea" else "20"
         argv = [f"--algorithm={selected or algorithm}", f"--problem={on}", f"--population-size={population}", "--max-evaluations=100"]
         if algorithm == "rvea":

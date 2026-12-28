@@ -17,10 +17,10 @@ import vamos
 from vamos.experiment.artifacts.models import deep_thaw
 from vamos.experiment.optimization_result import OptimizationResult
 from vamos.experiment.study.errors import InvalidStudySpecError, MalformedStudyError, StudyRunVerificationError
-from vamos.foundation.core.hv_stop import near_nadir_reference
 from vamos.foundation.problem.resolver import resolve_reference_front_path
 from vamos.foundation.quality_indicators import get_indicator
 from vamos.foundation.quality_indicators.pareto import pareto_filter
+from vamos.foundation.quality_indicators.reference_points import near_nadir_reference
 
 pytest.importorskip("moocore")
 

@@ -7,9 +7,10 @@ import pytest
 from vamos import optimize
 from vamos.engine.algorithm.components.weight_vectors import _generate_weights
 from vamos.engine.algorithm.config import NSGAIIIConfig
-from vamos.engine.algorithm.factory import build_algorithm
 from vamos.engine.algorithm.nsgaiii import NSGAIII, associate, nsgaiii_survival
-from vamos.foundation.core.experiment_config import ExperimentConfig
+from vamos.experiment.algorithm_run import RunRequest, prepare_run
+from vamos.experiment.experiment_config import ExperimentConfig
+from vamos.experiment.run_configuration import run_configuration
 from vamos.foundation.kernel.numba_backend import NumbaKernel
 from vamos.foundation.kernel.numpy_backend import NumPyKernel
 from vamos.foundation.problem.dtlz import DTLZ2Problem
@@ -199,9 +200,9 @@ def test_generated_reference_directions_are_complete_and_symmetric(pop_size: int
 
 def test_cli_builder_nsgaiii_keeps_every_axis() -> None:
     problem = DTLZ2Problem(n_var=12, n_obj=3)
-    algorithm, _ = build_algorithm("nsgaiii", "numpy", problem, ExperimentConfig())
+    config = run_configuration("nsgaiii", problem, ExperimentConfig())
 
-    result = algorithm.run(problem, termination=("max_evaluations", 100), seed=0)
+    result = prepare_run(RunRequest(problem, "nsgaiii", config, ("max_evaluations", 100), seed=0)).execute().payload
 
     directions = np.asarray(result["reference_directions"])
     assert directions.shape == (91, 3)

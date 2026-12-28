@@ -16,10 +16,9 @@ import pytest
 
 import vamos
 from vamos.engine.algorithm.catalog import POPULATION_FREE_ALGORITHMS
-from vamos.experiment import unified
+from vamos.experiment import execution, unified
 from vamos.experiment.artifacts.specs import RunSpecInputs, build_run_specs
 from vamos.experiment.cli.main import _run_standard_cli
-from vamos.experiment.services import orchestrator
 from vamos.foundation.problem.registry import make_problem_selection
 
 BUDGET = 600
@@ -73,10 +72,10 @@ class _Built(Exception):
 
 
 def _cli_config(problem: str, algorithm: str, output: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
-    def built(*_args: Any, cfg_data: Any, **_kwargs: Any) -> None:
-        raise _Built(cfg_data)
+    def built(request: Any, **_kwargs: Any) -> None:
+        raise _Built(request.algorithm_config)
 
-    monkeypatch.setattr(orchestrator, "execute_run_single", built)
+    monkeypatch.setattr(execution, "prepare_run", built)
     argv = [
         f"--problem={problem}",
         f"--algorithm={algorithm}",

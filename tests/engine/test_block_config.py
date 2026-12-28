@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -9,11 +10,11 @@ import pytest
 
 from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, runs_on
 from vamos.engine.algorithm.config.defaults import build_algorithm_config
-from vamos.engine.algorithm.factory import build_algorithm
 from vamos.engine.archive import ExternalArchiveConfig
 from vamos.engine.config.variation import encoding_operators
 from vamos.exceptions import ConfigurationError
-from vamos.foundation.core.experiment_config import ExperimentConfig
+from vamos.experiment.experiment_config import ExperimentConfig
+from vamos.experiment.run_configuration import run_configuration
 from vamos.foundation.problem.registry import make_problem_selection
 
 _PROBLEMS = {"real": "zdt1", "binary": "bin_knapsack", "integer": "int_alloc", "permutation": "tsp6", "mixed": "mixed_design"}
@@ -22,8 +23,7 @@ _PROBLEMS = {"real": "zdt1", "binary": "bin_knapsack", "integer": "int_alloc", "
 def _config(algorithm: str, problem: str = "zdt1", block: dict[str, Any] | None = None, *, pop_size: int = 40, **options: Any) -> Any:
     instance = make_problem_selection(problem).instantiate()
     run = ExperimentConfig(population_size=pop_size, offspring_population_size=options.pop("offspring_size", None))
-    variations = None if block is None else {algorithm: block}
-    return build_algorithm(algorithm, "numpy", instance, run, variations=variations, **options)[1]
+    return run_configuration(algorithm, instance, run, block=block, **options)
 
 
 @pytest.mark.parametrize("problem", sorted({*_PROBLEMS.values(), "sphere", "tsp_kroa100"}))
@@ -132,13 +132,12 @@ def test_genealogy_is_refused_by_an_algorithm_that_records_none() -> None:
         _config("rvea", track_genealogy=True)
 
 
-def test_a_default_run_of_the_command_line_is_the_run_of_optimize() -> None:
+def test_a_default_run_of_the_command_line_is_the_run_of_optimize(tmp_path: Path) -> None:
     import vamos
+    from vamos.experiment.runner import run_single
 
     for problem in ("bin_knapsack", "int_alloc", "tsp6"):
-        instance = make_problem_selection(problem).instantiate()
-        algorithm, _ = build_algorithm("nsgaii", "numpy", instance, ExperimentConfig(population_size=20))
-        ours: Any = algorithm
-        run = ours.run(instance, ("max_evaluations", 100), seed=4)
+        config = ExperimentConfig(output_root=str(tmp_path), population_size=20, max_evaluations=100, seed=4)
+        run = run_single("numpy", "nsgaii", make_problem_selection(problem), config)
         result = vamos.optimize(problem, algorithm="nsgaii", pop_size=20, max_evaluations=100, seed=4, engine="numpy")
         assert np.array_equal(run["X"], result.X) and np.array_equal(run["F"], result.F), problem

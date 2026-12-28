@@ -97,3 +97,16 @@ command line and `optimize` now share [one table](../reference/algorithms.md#the
   population, infeasible solutions included.
 - **One objective:** AGE-MOEA, C-TAEA, NSGA-III, RVEA and SMS-EMOA stop with an error, as with `optimize`. Use an
   algorithm for one objective, such as `de`, `cmaes` or `ga`, or one that takes any number, such as `nsgaii`.
+- **One objective, the best solution:** a run saves the best solution that it evaluated, its `incumbent`, as `optimize`
+  does. The rest of the artifact is the same.
+- **Permutations:** an algorithm of an installed plugin runs permutation problems, as with `optimize`. The command line
+  rejected it.
+
+## Algorithm plugins
+
+`optimize` and the command line run an algorithm along one path, so the builder of a plugin receives the same mapping
+from both when the caller gives no configuration: `pop_size`, `offspring_size`, `n_var`, `n_obj` and `encoding`.
+`optimize` left out `offspring_size` and `encoding`. A builder that rejects unknown keys must accept these two.
+
+A problem whose `encoding` is `mixed` stops with a `ConfigurationError` when its `mixed_spec` is missing or incomplete,
+before the run starts. `optimize` stopped with the `ValueError` or the `KeyError` of an operator.

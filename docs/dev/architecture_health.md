@@ -104,7 +104,6 @@ The canonical environment, path inventory, diagnostic fingerprint schema, baseli
 
 ## Known architecture debt
 - `engine.algorithm`, `engine.operators`, `engine.variation`, `engine.config`, `engine.archive` and `engine.hooks` form one import cycle: the algorithm-specific variation in `engine/operators/policies/` uses internals of `engine/algorithm`, and `engine/variation` uses those policies. Each module import is acyclic, but no order exists between the subpackages. Moving the policies next to their algorithms, and what they share below both, would break the cycle; it is a large refactoring with no effect for users, so it waits until `engine/operators/policies` changes for another reason.
-- `foundation/core` holds experiment configuration and execution (`experiment_config`, `execution`, `hv_stop`), which belong to experiment. `engine/algorithm/factory.py` and the command-line run path depend on them, so moving them comes with one execution path for the command line and `vamos.optimize`, planned for 2.0.
 
 ## Logging/Printing Policy
 - No `print()` in library code (allowed only in CLI/UI).

@@ -246,30 +246,37 @@ def test_sbx_offspring_record_two_parents(algorithm):
 
 
 @pytest.mark.parametrize("algorithm", _GENEALOGY_ALGORITHMS)
-def test_build_algorithm_passes_track_genealogy(algorithm):
-    from vamos.engine.algorithm.factory import build_algorithm
-    from vamos.foundation.core.experiment_config import ExperimentConfig
+def test_a_command_line_run_tracks_genealogy(algorithm):
+    from vamos.experiment.algorithm_run import RunRequest, prepare_run
+    from vamos.experiment.experiment_config import ExperimentConfig
+    from vamos.experiment.run_configuration import run_configuration
 
     problem = ZDT1Problem(n_var=6)
     config = ExperimentConfig(population_size=20, offspring_population_size=20, max_evaluations=60)
 
-    instance, _cfg = build_algorithm(algorithm, "numpy", problem, config, track_genealogy=True)
-    result = instance.run(problem, termination=("max_evaluations", 60), seed=1)
+    resolved = run_configuration(algorithm, problem, config, track_genealogy=True)
+    result = prepare_run(RunRequest(problem, algorithm, resolved, ("max_evaluations", 60), seed=1)).execute().payload
 
-    # In VAMOS 1.1.0 only NSGA-II received track_genealogy from build_algorithm.
+    # In VAMOS 1.1.0 only NSGA-II received track_genealogy from the command line.
     assert "genealogy" in result
 
 
+def test_the_algorithms_with_genealogy_are_those_whose_configuration_has_the_option():
+    from vamos.engine.algorithm.config.defaults import GENEALOGY_ALGORITHMS
+
+    assert sorted(GENEALOGY_ALGORITHMS) == sorted(_GENEALOGY_ALGORITHMS)
+
+
 @pytest.mark.parametrize("algorithm", ["agemoea", "rvea"])
-def test_build_algorithm_rejects_genealogy_where_it_is_not_tracked(algorithm):
-    from vamos.engine.algorithm.factory import build_algorithm
-    from vamos.foundation.core.experiment_config import ExperimentConfig
+def test_a_command_line_run_rejects_genealogy_where_it_is_not_tracked(algorithm):
+    from vamos.experiment.experiment_config import ExperimentConfig
+    from vamos.experiment.run_configuration import run_configuration
     from vamos.foundation.exceptions import ConfigurationError
 
     config = ExperimentConfig(population_size=20, offspring_population_size=20, max_evaluations=60)
 
     with pytest.raises(ConfigurationError, match="track_genealogy"):
-        build_algorithm(algorithm, "numpy", ZDT1Problem(n_var=6), config, track_genealogy=True)
+        run_configuration(algorithm, ZDT1Problem(n_var=6), config, track_genealogy=True)
 
 
 @pytest.mark.parametrize("max_evaluations", [20, 60])

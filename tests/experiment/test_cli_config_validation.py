@@ -106,7 +106,7 @@ _VARIATION_FLAG_PREFIXES = [
 
 def _parse(monkeypatch, *argv):
     from vamos.experiment import cli
-    from vamos.foundation.core.experiment_config import ExperimentConfig
+    from vamos.experiment.experiment_config import ExperimentConfig
 
     monkeypatch.setattr(sys, "argv", ["prog", *argv])
     return cli.parse_args(ExperimentConfig())

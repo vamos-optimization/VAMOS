@@ -12,9 +12,9 @@ import pytest
 import vamos
 from vamos.experiment.profiler import runner
 from vamos.experiment.profiler.cli import main
-from vamos.foundation.core.hv_stop import near_nadir_reference
 from vamos.foundation.problem.resolver import resolve_reference_front_path
 from vamos.foundation.quality_indicators.hypervolume import hypervolume
+from vamos.foundation.quality_indicators.reference_points import near_nadir_reference
 
 
 class _FakeResult:

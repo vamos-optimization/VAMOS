@@ -9,10 +9,10 @@ from functools import partial
 from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
 from vamos.engine.config.spec import EXPERIMENT_SPEC_VERSION
 from vamos.experiment.artifacts.errors import RunArtifactError
+from vamos.experiment.experiment_config import ExperimentConfig
 from vamos.experiment.presentation import run_experiments_from_args
 from vamos.experiment.runner_utils import problem_output_dir
 from vamos.experiment.runtime.catalog import EXPERIMENT_BACKENDS
-from vamos.foundation.core.experiment_config import ExperimentConfig
 from vamos.foundation.problem.registry import available_problem_names, make_problem_selection
 
 from .orchestration import check_run_settings

@@ -10,19 +10,18 @@ from typing import TypeVar, cast
 
 from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
 from vamos.engine.algorithm.config.base import normalize_constraint_mode
+from vamos.engine.algorithm.config.defaults import GENEALOGY_ALGORITHMS
 from vamos.engine.algorithm.config.validation import validate_config_fields
-from vamos.engine.algorithm.factory import GENEALOGY_ALGORITHMS
 from vamos.engine.archive import ExternalArchiveConfig, normalize_prune_policy
 from vamos.engine.config.spec import ExperimentSpec, ProblemOverrides, SpecBlock
 from vamos.engine.config.variation import VariationOverrides, merge_variation_overrides
 from vamos.engine.hooks import LiveVisualization
 from vamos.experiment._execution_support import VariationConfigs
 from vamos.experiment.cli.preflight import check_algorithm_problems
-from vamos.experiment.execution import build_hook_manager, execute_problem_suite, raise_run_failures, selected_algorithms
+from vamos.experiment.execution import build_hook_manager, execute_problem_suite, raise_run_failures, run_single, selected_algorithms
+from vamos.experiment.experiment_config import ExperimentConfig
+from vamos.experiment.hv_stop import build_hv_stop_config
 from vamos.experiment.run_destinations import check_run_destinations, planned_run_dirs
-from vamos.experiment.services.orchestrator import run_single
-from vamos.foundation.core.experiment_config import ExperimentConfig
-from vamos.foundation.core.hv_stop import build_hv_stop_config
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.problem.registry import ProblemSelection, make_problem_selection
 from vamos.foundation.problem.resolver import resolve_problem_selections
@@ -212,7 +211,7 @@ def check_run_settings(args: Namespace, config: ExperimentConfig) -> None:
 
 def _effective_run(
     args: Namespace, config: ExperimentConfig, selection: ProblemSelection, overrides: ProblemOverrides
-) -> tuple[ProblemSelection, ExperimentConfig, Namespace, SpecBlock]:
+) -> tuple[ProblemSelection, ExperimentConfig, Namespace]:
     """The selection, configuration and arguments one problem runs with, after its ``problems.<name>`` overrides."""
     override_raw = overrides.get(selection.spec.key)
     override: SpecBlock = override_raw if isinstance(override_raw, dict) else {}
@@ -284,8 +283,7 @@ def _effective_run(
     for name in ENABLED_ALGORITHMS:
         variation = merge_variation_overrides(getattr(args, f"{name}_variation", None), _override_mapping(override, name))
         setattr(effective_args, f"{name}_variation", variation)
-    effective_args.effective_problem_override = override
-    return effective_selection, effective_config, effective_args, override
+    return effective_selection, effective_config, effective_args
 
 
 def run_from_args(
@@ -298,7 +296,6 @@ def run_from_args(
     selections = list(resolve_problem_selections(args))
     multiple = len(selections) > 1
     overrides: ProblemOverrides = getattr(args, "problem_overrides", {}) or {}
-    config_source = getattr(args, "config_path", None)
     config_spec: ExperimentSpec | None = getattr(args, "config_spec", None)
     _check_effective_settings(args, config, selections, overrides)
     # With several problems, a failed run is reported after the whole series instead of stopping it.
@@ -308,7 +305,7 @@ def run_from_args(
     # Every destination is checked before the first run, so a taken one never costs a finished optimization.
     check_run_destinations([path for run in runs for path in planned_run_dirs(run[2], run[0], run[1])])
 
-    for idx, (effective_selection, effective_config, effective_args, override) in enumerate(runs, start=1):
+    for idx, (effective_selection, effective_config, effective_args) in enumerate(runs, start=1):
         if multiple:
             _logger().info("%s", "\n" + "#" * 80)
             _logger().info(
@@ -343,10 +340,7 @@ def run_from_args(
             run_single_fn=run_single,
             hv_stop_config=hv_stop_config,
             variations=variations,
-            config_source=config_source,
             config_spec=config_spec,
-            problem_override=override,
-            track_genealogy=effective_args.track_genealogy,
             live_viz_factory=live_viz_factory,
             plotter=plotter,
             failures=failures,

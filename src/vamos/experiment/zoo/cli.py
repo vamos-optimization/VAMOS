@@ -4,8 +4,8 @@ import argparse
 import logging
 from pathlib import Path
 
+from vamos.experiment.experiment_config import ExperimentConfig
 from vamos.experiment.runner import run_experiment
-from vamos.foundation.core.experiment_config import ExperimentConfig
 from vamos.foundation.problem import modact_fronts
 from vamos.foundation.problem.registry_info import get_problem_info, list_problems
 from vamos.resources import user_reference_fronts_dir

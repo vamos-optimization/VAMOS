@@ -10,7 +10,7 @@ from vamos.engine.config.loader import load_experiment_spec
 from vamos.engine.tuning.ablation import AblationVariant, build_ablation_plan
 from vamos.experiment._execution_support import VariationConfigs
 from vamos.experiment.ablation import run_ablation_plan, write_ablation_csv
-from vamos.foundation.core.experiment_config import ExperimentConfig
+from vamos.experiment.experiment_config import ExperimentConfig
 from vamos.foundation.exceptions import ConfigurationError
 
 from .ablation_parse import as_mapping, as_sequence, normalize_variants, parse_budget_overrides

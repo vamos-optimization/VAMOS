@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from vamos.foundation.core.experiment_config import ExperimentConfig
+    from vamos.experiment.experiment_config import ExperimentConfig
 
 
 def _configure_cli_logging(level: int = logging.INFO) -> None:
@@ -154,7 +154,7 @@ def _dispatch_subcommand(argv: list[str]) -> bool:
 
 
 def _build_runtime_config(*, args: argparse.Namespace, default_config: ExperimentConfig) -> ExperimentConfig:
-    from vamos.foundation.core.experiment_config import ExperimentConfig
+    from vamos.experiment.experiment_config import ExperimentConfig
 
     return ExperimentConfig(
         title=default_config.title,
@@ -174,8 +174,8 @@ def _build_runtime_config(*, args: argparse.Namespace, default_config: Experimen
 def _run_standard_cli(argv: Sequence[str] | None = None) -> int:
     from vamos.experiment.cli import parse_args
     from vamos.experiment.cli.preflight import run_preflight_checks
+    from vamos.experiment.experiment_config import ExperimentConfig
     from vamos.experiment.presentation import run_experiments_from_args
-    from vamos.foundation.core.experiment_config import ExperimentConfig
 
     default_config = ExperimentConfig()
     args = parse_args(default_config, argv=argv)
