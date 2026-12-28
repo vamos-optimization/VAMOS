@@ -87,6 +87,15 @@ Studio's optional dependencies are installed from PyPI:
 python -m pip install "vamos-optimization[studio]==1.6.0"
 ```
 
+**Development after 1.6.0:** the extra requires Panel 1.9.6, 1.10.2, 1.11.2 or
+later, because earlier ones have security faults that reach Studio. With them, a
+link made by someone else can run a script in your open Studio page
+([GHSA-2qjx-pj4r-pgfg](https://github.com/holoviz/panel/security/advisories/GHSA-2qjx-pj4r-pgfg)),
+and with Panel 1.9.4 a request without the access token can stop the server
+([GHSA-wfhv-r23p-8x9w](https://github.com/holoviz/panel/security/advisories/GHSA-wfhv-r23p-8x9w)).
+VAMOS 1.6.0 and earlier accept any Panel from 1.9.4 on, so update it there with
+`python -m pip install --upgrade panel`.
+
 The packaged command and its intended study-root argument are:
 
 ```bash
