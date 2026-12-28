@@ -14,8 +14,9 @@ from vamos.experiment.artifacts.paths import (
 
 from .errors import StudyInfrastructureError, UnsafeStudyPathError
 
-# The longest path that an execution writes below the study: tasks/<64-digit task hash>/attempts/<attempt UUID>.json.
-LONGEST_WRITTEN_PATH = len("tasks/") + 64 + len("/attempts/") + 36 + len(".json")
+# The length of the longest path that an execution writes below the study,
+# tasks/<64-digit task hash>/attempts/<attempt UUID>.json.
+LONGEST_WRITTEN_PATH = 6 + 64 + 10 + 36 + 5
 
 
 def validate_study_relative_path(value: object, *, role: str, operation: str = "load study") -> str:
