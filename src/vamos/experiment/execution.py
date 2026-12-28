@@ -39,6 +39,7 @@ from vamos.foundation.core.experiment_config import ExperimentConfig
 from vamos.foundation.core.hv_stop import compute_hv_reference
 from vamos.foundation.encoding import normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError, OptimizationError
+from vamos.foundation.interruption import interruption
 from vamos.foundation.observer import Observer, RunContext
 from vamos.foundation.problem.registry import ProblemSelection
 from vamos.foundation.quality_indicators.hypervolume import hypervolume
@@ -291,6 +292,13 @@ def run_single(
     # 6. Notify End
     main_observer.on_end(F, metrics)
 
+    if payload.get("interrupted") is True:
+        # The partial result is saved and marked; nothing after this run may take it for a finished one.
+        raise interruption(
+            f"Ctrl+C stopped {algorithm_name} after {actual_evaluations} of {config.max_evaluations} evaluations. "
+            f"What it had found is saved in {output_dir}, marked as interrupted.",
+            metrics,
+        )
     return metrics  # Return metrics for benchmark aggregation
 
 

@@ -296,6 +296,13 @@ A population with no exact Das-Dennis lattice for the problem's objectives,
 such as 100 on three objectives, is rejected before optimizing, and the error
 names the nearest valid sizes (91 or 105).
 
+**Development after 1.6.0:** Ctrl+C during an NSGA-II run saves what it has
+found, marked `interrupted` in its manifest and in `vamos summarize`, and then
+stops the command with a nonzero status: no other algorithm or problem runs. A
+second Ctrl+C stops at once and saves nothing, and so does the first one with
+`--eval-strategy multiprocessing`. The other algorithms always stop at once.
+VAMOS 1.6.0 and earlier went on with the next run and ended with status 0.
+
 **VAMOS 1.6.0:** such a population runs the Riesz s-energy set
 of seed 0, from the number of objectives to 5000 individuals, as `optimize`
 does. MOEA/D's weights without a `weight_vectors` option are those of

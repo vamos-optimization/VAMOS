@@ -408,6 +408,28 @@ while `vamos study inspect` or `summarize` reads the study, changes nothing:
 the command reports `interrupted` and points to `vamos study inspect` without
 claiming that the study was cancelled.
 
+**Development after 1.6.0:** Ctrl+C also cancels a study whose task runs
+NSGA-II in the study's own process. In VAMOS 1.6.0 and earlier it did not:
+NSGA-II ended early, the study recorded its shortened run as succeeded and went
+on with the other tasks. `vamos bench`, `vamos ablation`, `vamos tune` and
+`vamos profile` did the same. With `--workers`, the study was cancelled. `bench`
+and `ablation` now stop at the cancelled study, whatever the algorithm; they
+used to go on with the next one. To find shortened runs in a study that you
+already have:
+
+```python
+from vamos import load_study
+
+for row in load_study("studies/example").summarize().rows:
+    if row.termination_reason == "interrupted":
+        print(row.problem_label, row.contender, row.seed, f"{row.evaluations} of {row.evaluation_budget}")
+```
+
+The CSV of `vamos study summarize` has the same `termination_reason` column, and
+each run's `manifest.json` has `outcome.interrupted`. Leave those runs out of
+any comparison; a study cannot repeat a succeeded task, so run them again in a
+new study.
+
 Retry is explicit and bounded by `max_attempts_per_task`. VAMOS does not mutate the immutable study plan or silently substitute current convenience defaults.
 
 A retry creates new attempt evidence for the same planned task; it does not quietly turn the study into a different experimental matrix. When analyzing a retried study, retain the selected-attempt and run provenance recorded by the summary.

@@ -17,6 +17,7 @@ from vamos.experiment._execution_support import VariationConfigs
 from vamos.experiment.study.writing import fsync_directory
 from vamos.experiment.study_analysis import SummarySource, derive_summary_rows
 from vamos.foundation.exceptions import ConfigurationError, _suggest_names
+from vamos.foundation.interruption import interruption
 from vamos.study_artifacts import Study, StudyPlanReport, StudyReport, StudySpec, StudySummary, create_study, plan_study
 
 # Settings of the ablation itself; every other key of a variant's configuration
@@ -133,6 +134,8 @@ def run_ablation_plan(
         if (planned.plan_id, planned.task_ids) != (created.plan_id, tuple(item.task_id for item in created.plan.tasks)):
             raise AssertionError("ablation planning and creation identities differ")
         completed = created.run()
+        if completed.status == "cancelled":
+            raise interruption(f"The ablation was cancelled in {destination}; the variants left were not run.")
         executions.append(
             AblationStudy(
                 variant=first.variant.name,
