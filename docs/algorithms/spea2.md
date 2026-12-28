@@ -66,19 +66,17 @@ The second command reruns the same protocol and requires Matplotlib. Use a new f
 
 
     def run_spea2(budget=400):
+        from dataclasses import replace
+
         from vamos.algorithms import SPEA2Config
         from vamos.problems import ZDT1
 
         problem = ZDT1(n_var=10)
-        config = (
-            SPEA2Config.builder()
-            .pop_size(40)
-            .archive_size(40)
-            .crossover("sbx", prob=1.0, eta=20.0)
-            .mutation("pm", prob=1.0 / problem.n_var, eta=20.0)
-            .selection("tournament")
-            .result_mode("population")
-            .build()
+        # 40 individuals and an archive of 40; the mutation changes one variable per child on average.
+        config = replace(
+            SPEA2Config.default(pop_size=40, n_var=problem.n_var),
+            crossover=("sbx", {"prob": 1.0, "eta": 20.0}),
+            result_mode="population",
         )
         return execute_example(problem, "spea2", config, budget)
 
