@@ -17,27 +17,12 @@ from vamos.experiment.time_limit import parse_time_limit
 from vamos.foundation.problem.builder import FunctionalProblem
 from vamos.foundation.problem.registry import get_problem_specs, make_problem_selection
 
-from .component_support import BUILT_IN_ALGORITHMS, BUILT_IN_BACKENDS
+from .component_support import BUILT_IN_ALGORITHMS, BUILT_IN_BACKENDS, BUILT_IN_OPERATORS, OPERATOR_SYNONYMS
 from .jsonio import normalize_json
 from .manifest import RESOLVED_SPEC_VERSION
 
-_OPERATOR_ALIASES = {
-    "bitflip": "bitflip",
-    "clip": "clip",
-    "de": "differential_evolution",
-    "differential_evolution": "differential_evolution",
-    "mixed": "mixed",
-    "neighborhood": "neighborhood",
-    "order": "order",
-    "ox": "order",
-    "pm": "polynomial",
-    "polynomial": "polynomial",
-    "random": "random",
-    "sbx": "sbx",
-    "swap": "swap",
-    "tournament": "tournament",
-    "uniform": "uniform",
-}
+# Configuration name of an operator -> the name that the specification records.
+_OPERATOR_ALIASES = {**{name: name for name in BUILT_IN_OPERATORS}, **OPERATOR_SYNONYMS}
 
 
 @dataclass(frozen=True, slots=True)

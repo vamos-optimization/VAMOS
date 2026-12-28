@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Literal
 
-from vamos.experiment.artifacts.compatibility import compare_current_environment
+from vamos.experiment.artifacts.compatibility import compare_current_environment, environment_differences
 from vamos.experiment.artifacts.persistence import load_run
 from vamos.experiment.artifacts.reconstruction import reconstruct_resolved_run
+from vamos.experiment.artifacts.reports import CompatibilityReport
 
 from .cancellation import cancel_loaded
 from .coordination import clear_cancellation, pending_cancellation
@@ -18,10 +20,14 @@ from .errors import (
 )
 from .journal_sync import Selection
 from .loading import reload_study
-from .models import Study, TaskRecord
+from .models import AttemptRecord, Study, TaskRecord
 from .reconciliation import reconcile_study
 
 _Operation = Literal["resume", "retry"]
+
+
+def _logger() -> logging.Logger:
+    return logging.getLogger(__name__)
 
 
 def resume_study(snapshot: Study, *, retry_failed: bool = False, workers: int | None = None) -> Study:
@@ -94,16 +100,42 @@ def _select_tasks(
     include_pending: bool,
     include_interrupted: bool,
 ) -> set[str]:
+    """The requested tasks that can run. The others are left as they are, and refused only when none can run."""
     _validate_operation_state(study, operation)
-    selected: list[TaskRecord] = []
-    for task in study.tasks:
-        if (
-            (include_pending and task.state == "pending")
-            or (include_failed and task.state == "failed")
-            or (include_interrupted and task.state == "interrupted")
-        ):
-            selected.append(task)
-    for task in selected:
+    requested = [
+        task
+        for task in study.tasks
+        if (include_pending and task.state == "pending")
+        or (include_failed and task.state == "failed")
+        or (include_interrupted and task.state == "interrupted")
+    ]
+    selected = {task.task_id for task in requested if _can_run(task)}
+    if selected:
+        left_out = len(requested) - len(selected)
+        if left_out:
+            _logger().warning(
+                "Study %s: %d of the %d tasks to %s cannot run again and stay as they are.",
+                study.study_id,
+                left_out,
+                len(requested),
+                operation,
+            )
+        return selected
+    if operation == "retry" and not requested:
+        # No failed task: an interrupted one without attempts left is what remains to explain.
+        requested = [task for task in study.tasks if task.state == "interrupted"]
+    _refuse_tasks(study, requested, operation)
+    return set()
+
+
+def _can_run(task: TaskRecord) -> bool:
+    """Whether the task never ran, or its failure or interruption allows another attempt and one is left."""
+    return task.state == "pending" or task.retryability.retryable
+
+
+def _refuse_tasks(study: Study, requested: list[TaskRecord], operation: _Operation) -> None:
+    """Raise the reason why none of the requested tasks can run; a retry without any is refused if a task ended."""
+    for task in requested:
         if task.retryability.attempts_remaining < 1:
             raise RetryLimitError(
                 operation=f"{operation} study task",
@@ -128,7 +160,7 @@ def _select_tasks(
                 actual=task.retryability.category,
                 action="Create a new study after correcting deterministic configuration or integrity.",
             )
-    if operation == "retry" and not selected:
+    if operation == "retry":
         terminal = next((task for task in study.tasks if task.state in {"succeeded", "skipped", "cancelled"}), None)
         if terminal is not None:
             raise RetryNotAllowedError(
@@ -142,33 +174,44 @@ def _select_tasks(
                 actual=terminal.state,
                 action="Successful, skipped, and cancelled tasks have no force-retry operation in v1.",
             )
-    return {task.task_id for task in selected}
 
 
-def _verify_resume_environment(study: Study, selected: set[str], operation: _Operation) -> None:
+def first_run_of_another_environment(study: Study) -> tuple[AttemptRecord, CompatibilityReport] | None:
+    """The first run of the study that the current environment would not repeat exactly, if there is one.
+
+    While there is, ``resume`` and ``retry`` refuse the study: its runs would mix two environments.
+    """
     # Every earlier run is compared: its backend, and so its evidence, is its own. load_study has just verified
     # every artifact of every run, so a run is read from its manifest only, and the operation reuses one capture.
     for attempt in study.attempts:
-        if attempt.run_reference is None:
-            continue
-        run_id = attempt.run_reference.get("run_id")
+        run_id = attempt.run_reference.get("run_id") if attempt.run_reference is not None else None
         if not isinstance(run_id, str):
             continue
         stored = load_run(study.root / "runs" / run_id, verify="manifest", limits=study.run_limits)
         report = compare_current_environment(stored.manifest, stored.environment)
         if report.level != "exact":
-            raise ResumeEnvironmentIncompatibilityError(
-                operation=f"{operation} study",
-                reason="RESUME_ENVIRONMENT_INCOMPATIBLE",
-                study_id=study.study_id,
-                task_id=attempt.task_id,
-                current_state=study.status,
-                expected_state="exact prior material environment",
-                path=f"runs/{run_id}/environment.json",
-                expected="exact material compatibility",
-                actual=report.level,
-                action="Use the runtime and dependency build recorded by the prior canonical run.",
-            )
+            return attempt, report
+    return None
+
+
+def _verify_resume_environment(study: Study, selected: set[str], operation: _Operation) -> None:
+    other = first_run_of_another_environment(study)
+    if other is not None:
+        attempt, report = other
+        differences = environment_differences(report)
+        raise ResumeEnvironmentIncompatibilityError(
+            operation=f"{operation} study",
+            reason="RESUME_ENVIRONMENT_INCOMPATIBLE",
+            study_id=study.study_id,
+            task_id=attempt.task_id,
+            current_state=study.status,
+            expected_state="exact prior material environment",
+            path=f"runs/{(attempt.run_reference or {}).get('run_id')}/environment.json",
+            expected={name: then for name, (then, _) in differences.items()},
+            actual={name: now for name, (_, now) in differences.items()},
+            action="All the runs of a study use one environment. Restore the expected one to run the remaining tasks, "
+            "or create a new study for them in the current one; the finished runs stay readable.",
+        )
     for plan_task in study.plan.tasks:
         if plan_task.task_id not in selected:
             continue

@@ -42,12 +42,9 @@ def build_smpso_algorithm(
     track_genealogy: bool = False,
 ) -> tuple[SMPSO, AlgorithmConfigProtocol]:
     encoding = resolve_problem_encoding(problem)
-    mut_cfg = merge_variation_overrides(
-        {
-            "mutation": ("polynomial", {"prob": 1.0 / problem.n_var, "eta": 20.0}),
-        },
-        smpso_variation,
-    )
+    # Polynomial mutation for real variables and the mixed mutation for mixed ones, as with ``optimize``.
+    default_mutation = SMPSOConfig.default(n_var=problem.n_var, encoding=encoding).mutation
+    mut_cfg = merge_variation_overrides({"mutation": default_mutation}, smpso_variation)
     builder = SMPSOConfig.builder()
     builder.pop_size(pop_size)
     ext_capacity = external_archive.capacity if external_archive is not None and external_archive.capacity is not None else None
@@ -56,7 +53,7 @@ def build_smpso_algorithm(
     apply_operator_config(
         builder,
         method_name="mutation",
-        operator_cfg=mut_cfg.get("mutation", ("polynomial", {"prob": 1.0 / problem.n_var, "eta": 20.0})),
+        operator_cfg=mut_cfg.get("mutation", default_mutation),
         key="mutation",
     )
     if "inertia" in mut_cfg:

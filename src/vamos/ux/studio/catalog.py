@@ -11,9 +11,9 @@ from vamos.foundation.problem.resolver import resolve_reference_front_path
 from vamos.ux.studio.algorithm_catalog import (
     algorithm_label,
     algorithms_for_encoding,
-    config_space_for,
     population_is_derived,
     studio_algorithms,
+    supports_encoding,
 )
 from vamos.ux.studio.algorithm_form import FormParameter, build_algorithm_form, choice_label, format_config_value
 
@@ -37,7 +37,7 @@ class ProblemEntry:
 
 @dataclass(frozen=True)
 class AlgorithmEntry:
-    """A built-in algorithm and the problem encodings it has operators for."""
+    """A built-in algorithm and the problem encodings it runs."""
 
     key: str
     label: str
@@ -107,12 +107,12 @@ def filter_problems(entries: list[ProblemEntry], *, encoding: str | None = None,
 
 
 def algorithm_entries() -> list[AlgorithmEntry]:
-    """Every built-in algorithm, with the encodings that have a configuration space."""
+    """Every built-in algorithm, with the encodings it runs."""
     return [
         AlgorithmEntry(
             key=name,
             label=algorithm_label(name),
-            encodings=tuple(encoding for encoding in ENCODINGS if config_space_for(name, encoding) is not None),
+            encodings=tuple(encoding for encoding in ENCODINGS if supports_encoding(name, encoding)),
         )
         for name in studio_algorithms()
     ]

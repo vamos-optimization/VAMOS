@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, cast
 
 from vamos.engine.algorithm._builder_common import apply_optional_operator_config, finalize_algorithm, resolve_problem_encoding
+from vamos.engine.algorithm.catalog import check_encoding
 from vamos.engine.algorithm.config import AlgorithmConfigProtocol, GDE3Config
 from vamos.foundation.kernel.backend import KernelBackend
 from vamos.foundation.problem.types import ProblemProtocol
@@ -26,8 +27,7 @@ def build_gde3_algorithm(
     operator, and ``cr``, ``f`` and the other fields of :class:`GDE3Config` apply as given.
     """
     encoding = resolve_problem_encoding(problem)
-    if encoding != "real":
-        raise ValueError(f"GDE3's differential evolution needs real variables; the problem's encoding is {encoding!r}.")
+    check_encoding("gde3", encoding)
     block = gde3_variation or {}
     builder = GDE3Config.builder()
     builder.pop_size(pop_size)

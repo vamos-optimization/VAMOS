@@ -6,6 +6,7 @@ The normative schema is [the canonical run-artifact contract](run_artifact_contr
 
 - `src/vamos/experiment/artifacts/models.py`, `manifest.py`, and `specs.py`: typed/validated schema model.
 - `storage.py` and `persistence.py`: atomic, non-destructive publication and public save/load behavior.
+- `sharing.py`: the retries for files that another process holds open on Windows, which studies use too.
 - `reader.py`, `bundle.py`, `bundle_safety.py`, and `paths.py`: bounded inert reads, integrity, NumPy safety, and path confinement.
 - `verification.py`, `compatibility.py`, and `component_support.py`: inert verification and environment/component classification.
 - `reconstruction.py`, `replay.py`, `comparison.py`, and `lineage.py`: supported built-in reconstruction, exact execution/comparison, and provenance.

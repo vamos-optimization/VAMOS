@@ -87,6 +87,15 @@ Studio's optional dependencies are installed from PyPI:
 python -m pip install "vamos-optimization[studio]==1.6.0"
 ```
 
+**Development after 1.6.0:** the extra requires Panel 1.9.6, 1.10.2, 1.11.2 or
+later, because earlier ones have security faults that reach Studio. With them, a
+link made by someone else can run a script in your open Studio page
+([GHSA-2qjx-pj4r-pgfg](https://github.com/holoviz/panel/security/advisories/GHSA-2qjx-pj4r-pgfg)),
+and with Panel 1.9.4 a request without the access token can stop the server
+([GHSA-wfhv-r23p-8x9w](https://github.com/holoviz/panel/security/advisories/GHSA-wfhv-r23p-8x9w)).
+VAMOS 1.6.0 and earlier accept any Panel from 1.9.4 on, so update it there with
+`python -m pip install --upgrade panel`.
+
 The packaged command and its intended study-root argument are:
 
 ```bash
@@ -159,6 +168,9 @@ vamos studio --address 0.0.0.0 --allow-remote-binding --no-browser --allow-webso
   same study at once now start one runner, and the other is told that a
   runner is already starting; Studio reads only the heartbeat and outcome of
   the runner it started last.
+  **Development after 1.6.0:** a batch folder name that leads out of the studies
+  folder, such as `../b1`, makes the plan invalid. In VAMOS 1.6.0 and earlier the
+  batch ran there, and the page did not list it.
 - **Statistical Comparison** tests whether the algorithms of a study differ and
   exports the evidence as LaTeX tables, CSV, and a SAES 2 file.
 - **Explore Results** loads a study, overlays the fronts of each problem,
@@ -188,7 +200,7 @@ importing the backends.
 The **Problems** tab lists every registered problem with its encoding, its
 default numbers of variables and objectives, whether you can choose the number
 of objectives, whether VAMOS ships its reference front for that number of
-objectives, and the algorithms that have operators for its encoding. Filter by
+objectives, and the algorithms that run its encoding. Filter by
 encoding or search by key, name or description, and select a problem to read
 its description.
 
@@ -198,6 +210,14 @@ the same tuning configuration space that Customize offers and `vamos tune`
 explores. Defaults are shown for the selected problem when its encoding
 matches, and otherwise for the first registered problem of that encoding,
 because some defaults depend on the problem's dimensions.
+
+**Development after 1.6.0:** Studio offers CCMO, C-TAEA and
+CMOEA-MS for binary, integer, permutation and mixed problems too. VAMOS runs
+them there with its default operators, but has a tuning space for their real
+variables only, so for the other encodings these pages have nothing to
+customize and say so. VAMOS 1.6.0 and earlier listed an algorithm only where it
+has a tuning space, and **Run again** opened a run of these three on such a
+problem with NSGA-II.
 
 **Open in Run Experiment** opens the selected problem, or the algorithm with
 that problem, in Run Experiment.
@@ -218,6 +238,9 @@ Experiment, which says what it could not carry over:
   run exactly.
 - Run Experiment always uses the NumPy engine and an evaluation budget of at
   least 100 evaluations.
+- NSGA-III takes its population from its reference directions, so a run with
+  another population runs again with that one. **Development after 1.6.0:** the
+  page says so.
 
 The seed is the run's own. For a NumPy run with the default configuration and
 a budget of at least 100 evaluations, made with the same VAMOS version, Run
@@ -346,6 +369,10 @@ normalized by that front (lower is better). One algorithm is the pivot.
   **Attainment** (empirical attainment surfaces of two-objective problems)
   show the data behind the tests; **Cost** shows the median runtime.
 
+[Statistical methods](../reference/statistics.md) gives the conventions and
+references of these tests. **Development after 1.6.0:** an A12 of 0.71 is
+large, as 0.29 is; VAMOS 1.6.0 called it medium.
+
 The exports are a LaTeX table of medians and interquartile ranges with the
 marks, a LaTeX ranking table, the comparisons as CSV, and the data file that
 [SAES](https://pypi.org/project/SAES/) 2 reads.
@@ -384,6 +411,15 @@ ten times larger with nine runs per sample. VAMOS 1.1.0 used the exact test's
 bound for every run count, so with more runs the warning could be missing. The
 LaTeX comparison caption escapes the pivot's name.
 
+**Development after 1.6.0:** that warning applies the chosen
+correction to the smallest p-values that the run counts allow, and shows both.
+VAMOS 1.6.0 and earlier divided the significance level by the number of
+comparisons, which is right for Holm but not for Benjamini-Hochberg: with five
+runs per algorithm and ten comparisons, the page said that no difference could
+be significant and marked the ten as significant. The warning now also appears
+when the smallest p-value equals the significance level, as with three runs
+per algorithm at α = 0.1.
+
 ## Data-only exploration
 
 Explore Results reads `vamos.run-manifest` and StudyManifest artifacts through
@@ -393,6 +429,12 @@ reconstruct components, or invoke replay. Use the explicit stable
 the canonical studies at or below the chosen folder. A study that cannot be
 loaded is reported as an error; synthetic demo fronts appear only after you
 choose **Load demo data**, and are labelled as such.
+
+**Development after 1.6.0:** for a study without completed runs,
+the page names the commands that its state allows, the next actions of
+`vamos study inspect`: `vamos study retry --failed` when only failed tasks that
+can be retried are left, for example. VAMOS 1.6.0 and earlier always advised
+`vamos study resume`, which does not retry failed tasks.
 
 **VAMOS 1.2.0:** Find studies, and the study lists of Batch
 Comparison and Statistical Comparison, search in the background, look at most

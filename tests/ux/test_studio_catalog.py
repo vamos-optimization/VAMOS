@@ -55,7 +55,10 @@ def test_algorithms_list_the_encodings_they_have_operators_for() -> None:
     encodings = {entry.key: entry.encodings for entry in algorithm_entries()}
 
     assert encodings["nsgaii"] == ("real", "binary", "integer", "permutation", "mixed")
-    assert "permutation" not in encodings["smpso"]
+    assert encodings["smpso"] == ("real", "mixed")
+    assert encodings["gde3"] == ("real",)
+    # Algorithms with a tuning space for real problems only.
+    assert encodings["ccmo"] == encodings["ctaea"] == encodings["cmoeams"] == encodings["nsgaii"]
     assert representative_problem("permutation") is not None
 
 
@@ -69,6 +72,20 @@ def test_parameter_rows_show_vamos_defaults_and_allowed_values() -> None:
     assert rows["External archive"]["VAMOS default"] == "none (VAMOS default)"
     assert any(str(row["Parameter"]).startswith("↳ ") for row in parameter_rows("nsgaii", zdt1))
     assert all("VAMOS default" not in str(row["Allowed values"]) for row in rows.values())
+
+
+def test_the_catalog_says_when_an_algorithm_has_nothing_to_customize() -> None:
+    from vamos.ux.panel.pages.catalog import CatalogState
+
+    state = CatalogState()
+    state.algorithm = "ccmo"
+    with_space = [str(pane.object) for pane in state.algorithm_details() if hasattr(pane, "object")]
+    state.algorithm_encoding = "binary"
+    without = [str(pane.object) for pane in state.algorithm_details() if hasattr(pane, "object")]
+
+    assert "under **Customize**" in with_space[0]
+    assert "CCMO on binary problems" in without[0] and "Customize" not in without[0]
+    assert "no tuning space for CCMO on binary problems" in without[1]
 
 
 def test_population_rule_follows_reference_directions() -> None:
@@ -121,7 +138,7 @@ def test_setup_from_a_default_configuration_run(tmp_path: Path) -> None:
 
     assert (setup.problem, setup.n_var, setup.n_obj, setup.algorithm) == ("zdt1", 30, 2, "nsgaii")
     assert (setup.pop_size, setup.max_evaluations, setup.seed) == (8, 40, 3)
-    assert "default configuration, as that run did" in " ".join(setup.notes)
+    assert "default configuration, as that run did" in " ".join(setup.algorithm_notes)
 
 
 def test_setup_from_a_customized_run_points_to_exact_reproduction(tmp_path: Path) -> None:
@@ -135,6 +152,6 @@ def test_setup_from_a_customized_run_points_to_exact_reproduction(tmp_path: Path
     setup = setup_from_run(run)
 
     assert (setup.problem, setup.n_var, setup.seed) == ("zdt1", 6, 5)
-    notes = " ".join(setup.notes)
+    notes = " ".join(setup.algorithm_notes)
     assert "cannot load into the form" in notes
     assert f"vamos reproduce {stored.root.resolve()}" in notes

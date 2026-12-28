@@ -120,7 +120,7 @@ A contender gives `algorithm` and its configuration in one of two forms:
 
 A contender with neither runs the algorithm's default configuration. Each task's resolved specification records the configuration it runs, so a replay needs neither the contender's name nor the parameter space. Summary rows name each task's contender in `contender`, which is the algorithm's name in the list form; the plan orders contenders by name. Studio, its comparison and SAES export, `study_summary_to_dataframe` and the ablation and benchmark tables group runs by contender and show its name as given, so `tuned` and `TUNED`, or `nsgaii` and `NSGA-II`, stay two contenders; `"auto"` keeps the name of the algorithm it resolved.
 
-Contender names are presentation, like problem labels. Two contenders that resolve to the same configuration are one task, which planning refuses with `DUPLICATE_CANONICAL_TASK`. A name may be its own algorithm's name but not another algorithm's, nor `auto` in any case, which names the list form's automatic selection (`CONTENDER_NAME_COLLISION`). With contenders, `algorithm_configs` is refused, since each contender carries its configuration, and `"auto"` as an algorithm stays in the list form. Planning also refuses an unknown algorithm (`UNKNOWN_ALGORITHM`), a space that is not a built-in space of the contender's algorithm or of the problem's encoding (`UNKNOWN_PARAMETER_SPACE`, `UNRESOLVED_TASK`), and values that are not a configuration of the space (`INVALID_PARAMETER_VALUES`). As with `algorithm_configs`, a configuration can use only the operators that exact replay supports: a parameter-space configuration with BLX-α crossover is refused with `UNAVAILABLE_COMPONENT`.
+Contender names are presentation, like problem labels. Two contenders that resolve to the same configuration are one task, which planning refuses with `DUPLICATE_CANONICAL_TASK`. A name may be its own algorithm's name but not another algorithm's, nor `auto` in any case, which names the list form's automatic selection (`CONTENDER_NAME_COLLISION`). With contenders, `algorithm_configs` is refused, since each contender carries its configuration, and `"auto"` as an algorithm stays in the list form. Planning also refuses an unknown algorithm (`UNKNOWN_ALGORITHM`), a space that is not a built-in space of the contender's algorithm or of the problem's encoding (`UNKNOWN_PARAMETER_SPACE`, `UNRESOLVED_TASK`), and values that are not a configuration of the space (`INVALID_PARAMETER_VALUES`). As with `algorithm_configs`, a configuration can use only [the operators that exact replay supports](run-artifacts.md#replayable-operators); another one is refused with `UNAVAILABLE_COMPONENT`. **Development after 1.6.0:** they are all the operators of VAMOS, so every configuration of a built-in space can be a contender. VAMOS 1.6.0 and earlier refused those with an operator that no algorithm has by default, such as BLX-α crossover, and cannot run a study that has one.
 
 In VAMOS 1.5.3 an algorithm could appear once in a study, with one configuration from `algorithm_configs`. VAMOS 1.5.3 and earlier cannot load a study whose specification uses contenders.
 
@@ -168,7 +168,7 @@ VAMOS 1.5.3 executes a durable study sequentially under a single mutating owner.
 
 **VAMOS 1.2.0:** a study executes tasks with serial evaluation only. `StudySpec` still accepts `eval_strategy="multiprocessing"` or `"dask"`, but `plan_study` and `create_study` now reject them with `UNSUPPORTED_EVALUATION_BACKEND`, and reject negative seeds with `INVALID_STUDY_SPEC`; nothing is published. In 1.1.0 those plans were reported `ready` and every task then failed. Use `vamos.optimize(..., eval_strategy=...)` for parallel evaluation of a single run.
 
-On Windows without long paths enabled, keep the output path short: the staging directory and the `tasks/<task hash>/` folders add about 130 characters to it. **VAMOS 1.2.0:** when the path length makes creation fail, the `actual` field of the `ATOMIC_PUBLICATION_FAILED` error says so; see [Troubleshooting](troubleshooting.md#saving-fails-on-windows-with-a-long-path).
+On Windows without long paths enabled, keep the output path short: the staging directory and the `tasks/<task hash>/` folders add about 130 characters to it. **VAMOS 1.2.0:** when the path length makes creation fail, the `actual` field of the `ATOMIC_PUBLICATION_FAILED` error says so; see [Troubleshooting](troubleshooting.md#saving-fails-on-windows-with-a-long-path). **Development after 1.6.0:** a study that is moved to a path too long to run there is refused before anything changes, and reading it says that the path is the problem.
 
 ## 4. Inspect operational state before interpreting results
 
@@ -375,11 +375,45 @@ its first journal event and before its root checkpoint recorded that event
 loads and resumes like one stopped at any later event. VAMOS 1.2.1 and earlier
 rejected it with `CHECKPOINT_JOURNAL_INCONSISTENCY`.
 
+**The same environment.** All the runs of a study use one environment, so
+`resume()` and `retry()` run nothing unless the current one is the environment of
+its earlier runs, failed ones included: the same VAMOS, Python (major and minor version),
+NumPy, SciPy, engine package and BLAS, the same operating system and machine
+architecture, and the same values of `OMP_NUM_THREADS`, `MKL_NUM_THREADS`,
+`OPENBLAS_NUM_THREADS` and `NUMEXPR_NUM_THREADS`. Another terminal with another
+`OMP_NUM_THREADS`, or an upgrade of VAMOS or NumPy, is enough for a
+`ResumeEnvironmentIncompatibilityError` (exit code 7). To finish a study, keep its
+Python environment until the last task has run, and set the thread variables in
+the script or job that starts it. If the environment is lost, create a new study
+for the remaining tasks; `load_study` and `summarize()` still read the finished
+ones. A study without any run yet can use any environment.
+
+**Development after 1.6.0:** the error names what changed, for example
+`Expected {'OMP_NUM_THREADS': '1'}; received {'OMP_NUM_THREADS': '4'}`, also in its
+`expected` and `actual` fields. While something differs, `vamos study inspect` gives
+it as a warning on standard error and does not suggest `vamos study resume` or
+`vamos study retry`. The JSON document of `--json` does not change: it describes the
+stored study, and its `next_actions` can name a command that needs that environment.
+In VAMOS 1.6.0 and earlier the error said only that the environment was
+`compatible` instead of exact, and `inspect` suggested the command that failed.
+
 `resume()` does nothing when no task is pending or interrupted. `retry()` needs
 a failed task that can be retried. On a study whose tasks all succeeded, it
 raises `RetryNotAllowedError` (a `StudyError`) with reason
 `TERMINAL_TASK_NOT_RETRYABLE`, and `vamos study retry` exits with code 4.
 Check `retryable_failed_work` first, as above.
+
+**Development after 1.6.0:** a task that cannot run again no longer keeps the
+others from running. `resume()` and `retry()` run the requested tasks that can,
+log a warning with the number of tasks left as they are, and refuse the
+operation only when none of them can run. A task cannot run again when its
+failure is deterministic or when it has used its `max_attempts_per_task`
+attempts. In VAMOS 1.6.0 and earlier, one such task made `retry()` refuse the
+whole study with `NONRETRYABLE_FAILURE` or `RETRY_LIMIT_REACHED`, although
+`retryable_task_ids` named tasks to retry, and one task that ended the process
+in every attempt kept `resume()` from running the pending ones. After such a
+`resume()` the study stays `paused`, because that task never got a result, and
+`inspect()` no longer suggests resuming it.
 
 The CLI equivalents are:
 
@@ -407,6 +441,28 @@ cancelled or failed study. VAMOS 1.2.1 and earlier told `vamos study run` users 
 while `vamos study inspect` or `summarize` reads the study, changes nothing:
 the command reports `interrupted` and points to `vamos study inspect` without
 claiming that the study was cancelled.
+
+**Development after 1.6.0:** Ctrl+C also cancels a study whose task runs
+NSGA-II in the study's own process. In VAMOS 1.6.0 and earlier it did not:
+NSGA-II ended early, the study recorded its shortened run as succeeded and went
+on with the other tasks. `vamos bench`, `vamos ablation`, `vamos tune` and
+`vamos profile` did the same. With `--workers`, the study was cancelled. `bench`
+and `ablation` now stop at the cancelled study, whatever the algorithm; they
+used to go on with the next one. To find shortened runs in a study that you
+already have:
+
+```python
+from vamos import load_study
+
+for row in load_study("studies/example").summarize().rows:
+    if row.termination_reason == "interrupted":
+        print(row.problem_label, row.contender, row.seed, f"{row.evaluations} of {row.evaluation_budget}")
+```
+
+The CSV of `vamos study summarize` has the same `termination_reason` column, and
+each run's `manifest.json` has `outcome.interrupted`. Leave those runs out of
+any comparison; a study cannot repeat a succeeded task, so run them again in a
+new study.
 
 Retry is explicit and bounded by `max_attempts_per_task`. VAMOS does not mutate the immutable study plan or silently substitute current convenience defaults.
 
@@ -472,6 +528,12 @@ each recovery as a `lease_reclaimed` event. A request to cancel that the owner
 could not honor before it died is honored by the next `resume()`, and so is a
 `cancel()` after it died: the study is cancelled even when the runs it left
 complete every task, as the owner would have done. Those runs are kept.
+
+**Development after 1.6.0:** `vamos study inspect` names `vamos study resume` for a
+`running` study, in case its process has ended: a killed process cannot record
+that. In VAMOS 1.6.0 and earlier it only said to wait for the owner, however long
+the process had been dead. If the process is still running, `resume` is refused
+with exit code 5 and changes nothing.
 
 Coordination needs a local filesystem on one host. The study keeps
 operational files under `coordination/`: the study lock, one lease per running

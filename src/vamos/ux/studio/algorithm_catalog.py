@@ -7,6 +7,7 @@ from vamos.engine.algorithm.config.types import AlgorithmConfigProtocol
 from vamos.engine.tuning.grammar import ParameterSpace, builtin_parameter_space, builtin_parameter_space_names
 from vamos.engine.tuning.racing import bridge_spaces
 from vamos.engine.tuning.racing.config_space import AlgorithmConfigSpace
+from vamos.foundation.encoding import normalize_encoding
 from vamos.ux.studio.services import _build_algorithm_config
 
 ALGORITHM_LABELS: dict[str, str] = {
@@ -42,6 +43,9 @@ _CROSSOVER_PREFIXES = ("blx", "wa_", "laplace_", "fuzzy_", "pcx_", "undx_", "sim
 _MUTATION_PREFIXES = ("nonuniform_", "gaussian_", "cauchy_", "uniform_", "levy_", "power_", "creep_")
 # Algorithms whose default configuration takes its population from its reference directions.
 _REFERENCE_DIRECTION_ALGORITHMS = {"nsgaiii"}
+# The encodings of the algorithms that move real variables: by differential evolution, or with a swarm that also runs
+# mixed problems. The others vary the solutions with the operators of any encoding.
+_LIMITED_ENCODINGS = {"smpso": ("real", "mixed"), "top": ("real",), "pps": ("real",), "gde3": ("real",)}
 
 
 def studio_algorithms() -> tuple[str, ...]:
@@ -82,8 +86,13 @@ def config_space_for(algorithm: str, encoding: str | None) -> AlgorithmConfigSpa
     return space if isinstance(space, AlgorithmConfigSpace) else None
 
 
+def supports_encoding(algorithm: str, encoding: str | None) -> bool:
+    """Whether ``algorithm`` runs problems of ``encoding``, with or without a tuning space for them."""
+    return algorithm not in _LIMITED_ENCODINGS or normalize_encoding(encoding) in _LIMITED_ENCODINGS[algorithm]
+
+
 def algorithms_for_encoding(encoding: str | None) -> tuple[str, ...]:
-    return tuple(name for name in studio_algorithms() if config_space_for(name, encoding) is not None)
+    return tuple(name for name in studio_algorithms() if supports_encoding(name, encoding))
 
 
 def population_is_derived(algorithm: str, n_obj: int | None) -> bool:
@@ -161,4 +170,5 @@ __all__ = [
     "grammar_for",
     "population_is_derived",
     "studio_algorithms",
+    "supports_encoding",
 ]

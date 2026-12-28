@@ -9,6 +9,7 @@ from vamos.foundation.eval.backends import (
 )
 from vamos.foundation.eval.population import evaluate_population_with_constraints
 from vamos.foundation.exceptions import ConfigurationError, EvaluationError
+from vamos.foundation.problem.registry import make_problem_selection
 
 
 class DummyProblem:
@@ -309,10 +310,17 @@ class _InlineFuture:
 class _FakeDaskClient:
     """Runs submitted tasks inline and re-raises their exceptions from gather, as dask.distributed does."""
 
-    def scheduler_info(self):
-        return {"workers": {"tcp://worker": {}}}
+    def __init__(self, n_workers=1):
+        self.n_workers = n_workers
+        self.submitted = 0
+
+    def scheduler_info(self, n_workers=5):
+        # Some Dask versions, such as 2026.1, list only five workers by default; every version lists all of them with -1.
+        shown = self.n_workers if n_workers == -1 else min(n_workers, self.n_workers)
+        return {"workers": {f"tcp://worker-{i}": {} for i in range(shown)}}
 
     def submit(self, fn, *args):
+        self.submitted += 1
         return _InlineFuture(fn, args)
 
     def gather(self, futures):
@@ -343,6 +351,16 @@ def test_dask_backend_propagates_problem_evaluation_error(fallback_to_serial):
     # The problem's own error is not wrapped as a scheduler failure, and it is not evaluated again in serial.
     assert "DaskEvalBackend evaluation failed" not in str(excinfo.value)
     assert problem.calls == 1
+
+
+@pytest.mark.parametrize(("n_workers", "chunks"), [(1, 1), (5, 5), (12, 12), (40, 24)])
+def test_dask_backend_sends_a_chunk_to_every_worker(n_workers, chunks):
+    problem = make_problem_selection("zdt1", n_var=4).instantiate()
+    X = np.random.default_rng(1).random((24, 4))
+    client = _FakeDaskClient(n_workers)
+    found = DaskEvalBackend(client=client).evaluate(X, problem)
+    np.testing.assert_array_equal(found.F, SerialEvalBackend().evaluate(X, problem).F)
+    assert client.submitted == chunks
 
 
 class _ClosingSpyBackend(SerialEvalBackend):

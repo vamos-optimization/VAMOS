@@ -8,11 +8,13 @@ The **two-archive evolutionary algorithm for constrained multi-objective optimiz
 
 **New in VAMOS 1.2.0.** C-TAEA follows jMetal's port (pull request [jMetal/jMetal#524](https://github.com/jMetal/jMetal/pull/524)), which follows PlatEMO's implementation where it differs from the paper, and its weight vectors, archive updates, mating proportions and tournament are checked against that port's own classes.
 
+**Development after 1.6.0:** the [ideal point of the Tchebycheff function](#the-ideal-point) is the paper's, no longer the port's. Every run of C-TAEA gives other results than in VAMOS 1.6.0 and earlier.
+
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/ctaea.md) · [Constraints](../reference/constraints.md)
 
 ## Run an example
 
-Use **C1-DTLZ1** with three objectives and 7 variables (one constraint), the paper's configuration (100 requested weight vectors, which give **91**, SBX with probability 1.0 and distribution index 20, polynomial mutation with probability `1/n` and distribution index 20), **200 generations of 91 evaluations**, **NumPy** and **seed 42**.
+Use **C1-DTLZ1** with three objectives and 7 variables (one constraint), the paper's configuration (100 requested weight vectors, which give **91**, SBX with probability 1.0 and distribution index 20, polynomial mutation with probability `1/n` and distribution index 20), **300 generations of 91 evaluations**, **NumPy** and **seed 42**.
 
 ```python
 import numpy as np
@@ -26,20 +28,20 @@ result = optimize(
     problem,
     algorithm="ctaea",
     algorithm_config=config,
-    max_evaluations=91 * 200,
+    max_evaluations=91 * 300,
     engine="numpy",
     seed=42,
 )
 archive = result.data["population"]
 diversity = result.data["diversity_archive"]
-print(result.data["evaluations"])  # 18200
+print(result.data["evaluations"])  # 27300
 print(result.data["weights"].shape)  # (91, 3)
 print(archive["F"].shape)  # (91, 3)
 print(bool(np.all(archive["G"] <= 0)))  # True
-print(int(np.sum(np.any(diversity["G"] > 0, axis=1))))  # 87
+print(bool(np.any(diversity["G"] > 0)))  # True
 ```
 
-`result.data["population"]` is the whole CA, which is the result of PlatEMO's implementation and of jMetal, and `result.X` and `result.F` hold its feasible non-dominated solutions (all 91 here). `result.data["diversity_archive"]` is the DA: 87 of its 91 solutions are infeasible, because it ignores the constraints. `result.data["weights"]` holds the weight vectors, which a stored run keeps as its reference directions.
+`result.data["population"]` is the whole CA, which is the result of PlatEMO's implementation and of jMetal, and `result.X` and `result.F` hold its feasible non-dominated solutions (all 91 here). `result.data["diversity_archive"]` is the DA: part of its 91 solutions is infeasible, because it ignores the constraints. How many changes with the computer: the last bit of an operation can differ, and over 300 generations that leads to another run. The same seed gives the same results only [in the same environment](../guide/getting-started.md). `result.data["weights"]` holds the weight vectors, which a stored run keeps as its reference directions.
 
 ## How it works
 
@@ -51,7 +53,7 @@ print(int(np.sum(np.any(diversity["G"] > 0, axis=1))))  # 87
 - if more are, the fronts of their non-dominated sorting are added until the archive is full, and then one solution at a time is removed until it fits: in the most crowded subregion (on objectives normalized with the ideal and nadir points of the set), among the solutions at the smallest distance from another one, the one with the largest Tchebycheff value;
 - if fewer are, all of them are kept, and the infeasible ones are sorted by non-dominated sorting on their violation and their Tchebycheff value; the fronts are added until the archive is full, and the solutions of the last front with the largest violation are left out.
 
-**Diversity archive.** The candidates are the DA and the offspring, and the constraints play no part. In iteration `itr = 1, 2, ...`, each subregion in turn with fewer than `itr` solutions of the CA receives candidates of its own until it has `itr` counting the CA's, each time the non-dominated one with the smallest Tchebycheff value; the iterations stop when the DA is full or no candidate is left.
+**Diversity archive.** The candidates are the DA and the offspring, and the constraints play no part. In iteration `itr = 1, 2, ...`, each subregion in turn with fewer than `itr` solutions of the CA receives candidates of its own until it has `itr` counting the CA's, each time the non-dominated one with the smallest Tchebycheff value; the iterations stop when the DA is full or no candidate is left. **Development after 1.6.0:** the candidates of a subregion are compared once, not again for each one taken. The archive is the same, and 10,000 evaluations on Osyczka2 take 1.5 s instead of 21 s.
 
 **Mating selection.** The first parent of every offspring of a generation comes from the CA when the share of non-dominated solutions of `CA + DA` that belong to the CA is larger than that of the DA, and from the DA otherwise. The second parent comes from the CA with a probability equal to the share of non-dominated solutions of the CA, and from the DA otherwise. Each parent wins a binary tournament in its archive: a feasible solution beats an infeasible one; of two feasible ones, the first wins unless the second dominates it; of two infeasible ones, a third solution drawn at random wins.
 
@@ -62,6 +64,36 @@ from vamos.algorithms import CTAEAConfig
 
 config = CTAEAConfig.builder().pop_size(100).crossover("sbx", prob=1.0, eta=20.0).mutation("pm", prob="1/n", eta=20.0).build()
 ```
+
+### The ideal point
+
+The Tchebycheff value of a solution is its largest distance to the ideal point `z`, `|f_i − z_i|`, divided by the component of the weight vector of its subregion. **Development after 1.6.0:** `z` is the paper's, the minimum of each objective in the set of solutions that is associated with the subregions (its equation 8):
+
+- in the truncation of the CA, the fronts added, computed once before the first solution is removed;
+- in the DA, the current DA and the offspring;
+- for the infeasible solutions that complete the CA, those infeasible solutions. The paper does not name that set, and this has not changed.
+
+VAMOS 1.6.0 and earlier, as jMetal's port, took the minimum of the few solutions compared each time, often two, in the truncation and in the DA. Their values then said little about how close each one was to its weight vector. The authors' C code does a third thing: it keeps the minimum of everything evaluated in the run. Measured in jMetal on nine problems with 31 seeds, the paper's rule and the authors' give results of the same quality (Mann–Whitney with Holm's correction).
+
+C-TAEA therefore gives other results on every problem. These are the medians before and after, with 100 requested solutions and the default operators. Both indicators use the objectives scaled to the range of the packaged front; the hypervolume, with reference point 1.1, is a fraction of the front's:
+
+| Problem | Evaluations | Seeds | Hypervolume, 1.6.0 | Now | Mann–Whitney p | IGD+, 1.6.0 | Now | Mann–Whitney p |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| DTLZ2, 3 objectives | 15,015 | 51 | 0.907 | 0.928 | 3e-18 | 2.90e-2 | 2.35e-2 | 3e-18 |
+| C2-DTLZ2, 3 objectives | 15,015 | 51 | 0.917 | 0.920 | 0.01 | 2.57e-2 | 2.33e-2 | 2e-17 |
+| C3-DTLZ4, 3 objectives | 68,250 | 30 | 0.959 | 0.967 | 3e-11 | 2.96e-2 | 2.43e-2 | 3e-11 |
+| C1-DTLZ1, 3 objectives | 45,500 | 30 | 0.954 | 0.950 | 0.88 | 3.27e-2 | 3.03e-2 | 3e-6 |
+| Srinivas | 10,000 | 51 | 0.9914 | 0.9920 | 0.003 | 3.15e-3 | 3.18e-3 | 0.73 |
+| MW3 | 30,000 | 30 | 0.9883 | 0.9883 | 0.91 | 3.40e-3 | 3.20e-3 | 0.27 |
+| ZDT1 | 10,000 | 200 | 0.885 | 0.875 | 2e-5 | 5.68e-2 | 6.24e-2 | 1e-5 |
+| ZDT1 | 25,000 | 31 | 0.9929 | 0.9921 | 2e-7 | 3.29e-3 | 3.61e-3 | 1e-7 |
+| ZDT1 | 30,000 | 51 | 0.9940 | 0.9936 | 5e-10 | 2.82e-3 | 3.01e-3 | 1e-11 |
+| ZDT2 | 10,000 | 31 | 0.577 | 0.535 | 0.31 | 1.40e-1 | 1.60e-1 | 0.39 |
+| ZDT2 | 25,000 | 31 | 0.9841 | 0.9829 | 0.05 | 4.24e-3 | 4.45e-3 | 0.42 |
+| ZDT6 | 10,000 | 31 | 0 | 0 | 1 | 1.14 | 1.20 | 0.74 |
+| ZDT6 | 25,000 | 31 | 0.618 | 0.624 | 0.83 | 1.47e-1 | 1.44e-1 | 0.91 |
+
+The problems with three objectives improve. On two objectives without constraints, the convergence is slower: ZDT1 is behind at every budget measured, by 1 % of the hypervolume at 10,000 evaluations and by 0.1 % at 25,000. The medians of ZDT2 are also lower, by 7 % and 0.1 %, but its runs differ too much from each other for 31 seeds to confirm it. ZDT6, which has not converged at either budget, shows no difference.
 
 ## Weight vectors from a file or a lattice
 
@@ -106,6 +138,8 @@ The initial population has one solution per weight vector, so `max_evaluations` 
 
 ## Agreement with jMetal's port and the published results
 
+The figures of this section were measured with the ideal point of jMetal's port, the one of VAMOS 1.6.0 and earlier. They show that the rest of the algorithm agrees with the port. The table of [the ideal point](#the-ideal-point) compares three of these problems with the paper's ideal point.
+
 **jMetal's integration test.** IGD+ of the whole CA against jMetal's reference fronts, with the paper's configuration and 100 requested weight vectors, over 30 seeds. jMetal's own C-TAEA (jMetal 7.10 with the pull request's classes) was run 30 times with the same configuration; the last column is the median of the pull request's calibration runs.
 
 | Problem | Evaluations | VAMOS, median (range) | jMetal, median (range) | Mann–Whitney p | jMetal PR #524 |
@@ -126,6 +160,7 @@ Every solution of every result is feasible, in VAMOS and in jMetal.
 
 ## Where VAMOS departs from jMetal's port
 
+- **Ideal point:** the paper's, as described [above](#the-ideal-point); the port takes that of the solutions compared each time. **Development after 1.6.0.**
 - **Budget:** exact, as described above; jMetal can exceed it in its last generation.
 - **Parent order:** jMetal's SBX gives a variable that it does not cross to the other child, so jMetal's first child takes those variables from the second parent; VAMOS's SBX, as Deb's code, leaves them with their own parent. VAMOS therefore passes the second parent first, which gives the kept child jMetal's distribution. With the first parent first, the median IGD+ on C3-DTLZ4 is 6.38e-2 (6.00e-2 to 6.89e-2) over 30 seeds, against jMetal's 5.64e-2 (Mann–Whitney p < 1e-10), while C1-DTLZ1 and MW3 do not change.
 - **Random draws:** each tournament draws three solutions and uses the third only when the first two are infeasible, which gives the winner jMetal's distribution; the operators are VAMOS's SBX and polynomial mutation, and the runs are not those of jMetal for the same seed.
@@ -133,7 +168,7 @@ Every solution of every result is feasible, in VAMOS and in jMetal.
 - **Result:** `result.X` and `result.F` keep the feasible non-dominated solutions of the CA (with `result_mode="non_dominated"`, the default) or the whole CA (`result_mode="population"`); jMetal returns the whole CA, which is `result.data["population"]` in VAMOS.
 - **Violation:** VAMOS's convention, `g <= 0` feasible and the violation the sum of the positive parts, which is the authors' and, with the sign changed, jMetal's.
 
-jMetal's port follows PlatEMO's implementation where it differs from the paper, and so does VAMOS: the second parent comes from the CA with the share of non-dominated solutions of the CA alone, not the share that chooses the first parent's archive; solutions are associated with the subregions on their raw objectives, except in the truncation of the feasible solutions of the CA, while the paper normalizes before every association; the ideal point of each Tchebycheff function is that of the set it is applied to; ties go to the solution that comes first instead of at random; and a tournament between two infeasible solutions picks a third one instead of one of the two at random. The CA may hold dominated solutions, and infeasible ones while fewer feasible solutions than weight vectors have been found.
+jMetal's port follows PlatEMO's implementation where it differs from the paper, and so does VAMOS: the second parent comes from the CA with the share of non-dominated solutions of the CA alone, not the share that chooses the first parent's archive; solutions are associated with the subregions on their raw objectives, except in the truncation of the feasible solutions of the CA, while the paper normalizes before every association; ties go to the solution that comes first instead of at random; and a tournament between two infeasible solutions picks a third one instead of one of the two at random. The CA may hold dominated solutions, and infeasible ones while fewer feasible solutions than weight vectors have been found.
 
 ## References
 
