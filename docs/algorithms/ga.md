@@ -85,9 +85,9 @@ This is the median distance to the optimum of 25 runs with 20,000 evaluations, a
 | `ackley` | 0.24 | 0.20 | 2.1 |
 | `griewank` | 0.82 | 0.50 | 1.2 |
 | `schwefel226` | 595 | 950 | 789 |
-| `tsp_kroa100` | 130% | 109% | 316% |
-| `qap_tai20a` | 9.5% | 9.4% | 13% |
-| `qap_tai30a` | 11% | 10% | 13% |
+| `tsp_kroa100` | 124% | 122% | 266% |
+| `qap_tai20a` | 5.5% | 5.6% | 11% |
+| `qap_tai30a` | 6.0% | 5.8% | 12% |
 
 **That is why `"plus"` is the default.** The generational replacement is there to repeat the work that uses it.
 
@@ -105,7 +105,7 @@ You can drive GA from outside with `initialize`, `ask` and `tell`: with the same
 
 GA uses the compiled tournaments, SBX and polynomial mutation that NSGA-II uses: 100,000 evaluations of Rastrigin's function take about 1.5 seconds with NumPy and 0.5 with `engine="numba"`. The operators for permutations gain almost nothing. It has no tuning space, so `vamos tune` and Studio do not offer it.
 
-**GA is a general baseline: use it for integer and mixed variables, or to compare operators.** For the other encodings, VAMOS has algorithms that get closer to the optimum. After 300,000 evaluations with 30 variables, the median distance to the optimum of 25 runs is 71 on `rosenbrock`, 0.0002 on `rastrigin` and 592 on `schwefel226`, and [L-SHADE](lshade.md) reaches the three optima. After 100,000 evaluations of `tsp_kroa100`, GA is 40% above the optimal tour and [ILS](ils.md) 4%.
+**GA is a general baseline: use it for integer and mixed variables, or to compare operators.** For the other encodings, VAMOS has algorithms that get closer to the optimum. After 300,000 evaluations with 30 variables, the median distance to the optimum of 25 runs is 71 on `rosenbrock`, 0.0002 on `rastrigin` and 592 on `schwefel226`, and [L-SHADE](lshade.md) reaches the three optima. After 100,000 evaluations of `tsp_kroa100`, GA is 65% above the optimal tour and [ILS](ils.md) 4%.
 
 ## Agreement with the published results
 
