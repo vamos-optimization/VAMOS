@@ -137,6 +137,7 @@ nav:
   - How-to Guides:
     - Overview: guide/index.md
     - Cookbook: guide/cookbook.md
+    - Code with an AI Assistant: guide/ai-assistants.md
     - Optimize One Objective: guide/single-objective.md
     - Run Artifacts & Replay: guide/run-artifacts.md
     - CLI & Config: guide/cli.md

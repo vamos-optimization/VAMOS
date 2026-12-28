@@ -1,3 +1,7 @@
+---
+description: Plan, run, resume, inspect and summarize a study of problems, algorithms and seeds, from Python or from the command line.
+---
+
 # Run a reproducible study
 
 A durable study freezes a problem-by-algorithm-by-seed matrix before any task runs. It preserves task identity, attempts, state transitions, and verified references to each canonical run.

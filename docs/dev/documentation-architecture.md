@@ -12,6 +12,8 @@ This page defines the source-of-truth boundaries for VAMOS documentation while t
 | Learning paths and worked algorithm lessons | [tutorials](../tutorials/index.md) |
 | Fundamental tutorial source, downloads, and figure generation | [maintaining fundamental tutorials](fundamental-tutorials.md) |
 | Study-to-report source, observations, and report generation | [maintaining study tutorials](study-tutorials.md) |
+| Guide for AI assistants that write programs with VAMOS | [AI assistants](../guide/ai-assistants.md) |
+| `llms.txt`, the index of the site for AI assistants | The list of pages in `tools/build_llms_txt.py`, with the title and `description` of each page |
 | Task-oriented guide routing | [how-to guides](../guide/index.md) |
 | Technical reference routing | [reference](../reference/index.md) |
 | Page classification and navigation ownership | [documentation content map](documentation-navigation.md) |

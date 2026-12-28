@@ -1,3 +1,7 @@
+---
+description: Read the reference front that VAMOS packages for a problem, and the file it comes from.
+---
+
 # Reference fronts
 
 Read the reference front that VAMOS packages for a registered problem, with the file it comes from.

@@ -1,3 +1,7 @@
+---
+description: Which functions, commands, files and exceptions of VAMOS are stable, and what a new version can change.
+---
+
 # Stability and versioning
 
 VAMOS 1.0.0 is the first official public release and the first compatibility
