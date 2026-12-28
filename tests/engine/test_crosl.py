@@ -151,20 +151,17 @@ def test_every_larva_is_inside_the_bounds() -> None:
 
 
 def test_a_coral_makes_its_larva_in_the_way_of_its_square() -> None:
-    names = ("differential", "two_point", COPY)
-    algorithm = _start(_problem(), substrates=names, spawning_fraction=0.8)
+    algorithm = _start(_problem(), substrates=("differential", "two_point", COPY), spawning_fraction=0.8, mutation=("pm", {"prob": 0.0}))
     st = algorithm.state
-    larvae = algorithm.ask()
-    home = np.flatnonzero(st.reef.occupied)[st.parents] % 3
-    spawned = st.origins >= 0
-    np.testing.assert_array_equal(st.origins[spawned], home[spawned])
-    copies = st.origins == 2
-    np.testing.assert_array_equal(larvae[copies], st.X[st.parents[copies]])
-    assert copies.any() and not (larvae[st.origins == 0] == st.X[st.parents[st.origins == 0]]).all(axis=1).any()
+    larvae, home = algorithm.ask(), np.flatnonzero(st.reef.occupied) % 3
+    corals = {tuple(x): layer for x, layer in zip(st.X, home, strict=True)}
+    parents = [corals.get(tuple(x)) for x in larvae]
+    kinds = {layer: [parent for parent, origin in zip(parents, st.origins, strict=True) if origin == layer] for layer in (-1, 0, 1, 2)}
+    # The copies come from the corals of the substrate that copies; the others are no copies of any coral.
+    assert set(kinds[2]) == {2} and set(kinds[0]) == set(kinds[1]) == {None} and None not in kinds[-1]
     # Of 21 corals, 17 spawn. A couple takes two of them, and a coral without a partner gives a larva on its own.
-    assert (st.X.shape[0], np.unique(st.parents).shape[0]) == (21, larvae.shape[0])
-    couples = int((st.origins == 1).sum())
-    assert larvae.shape[0] == 21 - couples and (st.origins == -1).sum() in (4, 5)
+    assert st.X.shape[0] == 21 == len(kinds[0]) + 2 * len(kinds[1]) + len(kinds[2]) + len(kinds[-1])
+    assert len(kinds[-1]) in (4, 5)
 
 
 @pytest.mark.parametrize("engine", ["numpy", "numba"])
@@ -204,27 +201,20 @@ def test_the_local_search_of_every_substrate_advances_in_the_same_batches() -> N
     assert [step[1:] for step in _batches(problem, algorithm, 3)] == [[1] * 3] * 3
 
 
-@pytest.mark.parametrize("scales", [(1.0, 0.5, 0.2, 0.1), (0.5, 1.0, 0.1, 0.2)])
-def test_the_search_starts_from_the_larva_that_improves_its_parent_the_most(scales: tuple[float, ...]) -> None:
+@pytest.mark.parametrize("levels", [(1.0, 0.5, 2.0, 3.0), (0.5, 1.0, 3.0, 2.0)])
+def test_the_search_starts_from_the_best_larva_of_each_substrate(levels: tuple[float, ...]) -> None:
     algorithm = _start(
-        _problem(),
-        substrates=("differential", COPY),
-        local_search_interval=2,
-        local_search_evaluations=1,
-        budding_fraction=0.0,
-        depredation_probability=0.0,
+        _problem(lambda X: 10.0 + X[:, 0]), substrates=("differential", COPY), local_search_interval=2, local_search_evaluations=1
     )
     st = algorithm.state
     best: dict[int, Any] = {}
-    for step, scale in enumerate(scales):
-        larvae = algorithm.ask()
-        parents, origins, F = st.parents.copy(), st.origins.copy(), st.F[:, 0].copy()
-        # Every larva is a little better than its parent, by a random amount.
-        gains = scale * np.random.default_rng(step).uniform(0.001, 0.01, larvae.shape[0])
+    for step, level in enumerate(levels):
+        larvae, origins = algorithm.ask(), st.origins.copy()
+        objective = level + np.random.default_rng(step).uniform(0.0, 0.1, larvae.shape[0])
         for layer in (0, 1):
-            row = np.flatnonzero(origins == layer)[np.argmax(gains[origins == layer])]
-            best[layer] = max(best.get(layer, (0.0, ())), (float(gains[row]), tuple(larvae[row])))
-        algorithm.tell(EvaluationResult((F[parents] - gains)[:, None], None))
+            row = np.flatnonzero(origins == layer)[np.argmin(objective[origins == layer])]
+            best[layer] = min(best.get(layer, (np.inf, ())), (float(objective[row]), tuple(larvae[row])))
+        algorithm.tell(EvaluationResult(objective[:, None], None))
         if step % 2:
             assert {layer: tuple(larva.X[0]) for layer, larva in st.searched.items()} == {layer: x for layer, (_, x) in best.items()}
             # The searches end, and the next ones start from other larvae.

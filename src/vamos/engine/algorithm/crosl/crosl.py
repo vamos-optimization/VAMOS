@@ -40,11 +40,10 @@ class CROSLState(ReefState):
     layers: tuple[Layer, ...] = ()
     xl: FloatArray = field(default_factory=lambda: np.zeros(0))
     xu: FloatArray = field(default_factory=lambda: np.zeros(0))
-    # The substrate of each larva (-1 for those of the corals on their own) and the coral that it comes from.
+    # The substrate of each larva, -1 for those of the corals on their own.
     origins: IntArray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))
-    parents: IntArray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))
-    # The larva of each substrate that has improved its parent the most since the last local search, and by how much.
-    promising: dict[int, tuple[tuple[float, float], Corals]] = field(default_factory=dict)
+    # The best larva of each substrate since the last local search.
+    promising: dict[int, Corals] = field(default_factory=dict)
     searches: tuple[CoordinateSearch[Corals], ...] = ()
     # The larva where each search of this step started, and the evaluations that those under way have left.
     searched: dict[int, Corals] = field(default_factory=dict)
@@ -110,22 +109,20 @@ class CROSL(ReefAlgorithm[CROSLState]):
         order = rng.permutation(corals)
         spawners = share(float(self.cfg["spawning_fraction"]), corals)
         larvae: list[FloatArray] = []
-        alone, origins, parents = [], [], []
+        alone, origins = [], []
         for layer, substrate in enumerate(st.layers):
             here = order[:spawners][home[order[:spawners]] == layer]
             grouped = here.shape[0] // substrate.group * substrate.group
             alone.append(here[grouped:])
             if grouped:
                 larvae.append(substrate.larvae(st.X, here[:grouped], st.n_eval / st.max_evals, rng))
-                parents.append(here[: grouped : substrate.group])
-                origins.append(np.full(parents[-1].shape[0], layer, dtype=np.int64))
+                origins.append(np.full(larvae[-1].shape[0], layer, dtype=np.int64))
         alone.append(order[spawners:])
         brooding = np.concatenate(alone)
         if brooding.shape[0]:
             larvae.append(np.asarray(variation.mutate(st.X[brooding], rng), dtype=np.float64))
-            parents.append(brooding)
             origins.append(np.full(brooding.shape[0], -1, dtype=np.int64))
-        st.origins, st.parents = np.concatenate(origins), np.concatenate(parents)
+        st.origins = np.concatenate(origins)
         return np.concatenate(larvae)
 
     # Their evaluation.
@@ -156,17 +153,14 @@ class CROSL(ReefAlgorithm[CROSLState]):
         return not st.restarting
 
     def _note_promising(self, st: CROSLState, larvae: Corals) -> None:
-        """Keep the larva of each substrate that improves its parent the most, in violation and then in objective."""
-        origins, parents = st.origins[: larvae.V.shape[0]], st.parents[: larvae.V.shape[0]]
-        gains = np.column_stack([st.V[parents] - larvae.V, st.F[parents, 0] - larvae.F[:, 0]])
+        """Keep the best larva of each substrate since the last local search."""
+        origins = st.origins[: larvae.V.shape[0]]
         for layer in range(len(st.layers)):
             here = np.flatnonzero(origins == layer)
-            if not here.shape[0]:
-                continue
-            row = here[np.lexsort((gains[here, 1], gains[here, 0]))[-1]]
-            gain = (float(gains[row, 0]), float(gains[row, 1]))
-            if layer not in st.promising or gain > st.promising[layer][0]:
-                st.promising[layer] = (gain, larvae.rows(np.array([row])))
+            if here.shape[0]:
+                best = best_coral(larvae.rows(here))
+                kept = st.promising.get(layer)
+                st.promising[layer] = best if kept is None else best_coral(together([kept, best]))
 
     # The local search.
 
@@ -175,7 +169,7 @@ class CROSL(ReefAlgorithm[CROSLState]):
         limit = self.cfg["local_search_evaluations"]
         evaluations = 2 * st.xl.shape[0] if limit is None else int(limit)
         worst = np.lexsort((st.F[:, 0], st.V))[-1]
-        for layer, (_, larva) in sorted(st.promising.items()):
+        for layer, larva in sorted(st.promising.items()):
             if better(larva.V[0], larva.F[0, 0], st.V[worst], st.F[worst, 0]):
                 search = st.searches[layer]
                 search.start(larva)

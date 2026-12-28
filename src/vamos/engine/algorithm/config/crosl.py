@@ -54,8 +54,8 @@ class CROSLConfig(_SerializableConfig):
       a coral that spawns gives its larva in the way of the substrate where it lives: ``"harmony"``, ``"differential"``,
       ``"two_point"``, ``"multi_point"``, ``"gaussian"`` or any crossover of real variables, such as
       ``("laplace", {"prob": 1.0})``. A crossover pairs up the corals of its substrate, and each couple gives one larva.
-    * **A local search**, MTS-LS1 (Tseng and Chen, 2008), every ``local_search_interval`` steps, on the larva of each substrate
-      that improved its parent the most since the last one. It takes up to ``local_search_evaluations`` for each larva, two for
+    * **A local search**, MTS-LS1 (Tseng and Chen, 2008), every ``local_search_interval`` steps, on the best larva of each
+      substrate since the last one. It takes up to ``local_search_evaluations`` for each larva, two for
       each variable when it is ``None``, and starts with moves of ``local_search_step`` times the range of each variable.
       ``local_search_interval=None`` leaves it out.
     * **A restart** of the reef, which keeps its best coral, when the best objective improves less than ``restart_improvement``
