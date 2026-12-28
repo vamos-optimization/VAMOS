@@ -86,6 +86,22 @@ def test_the_command_line_checks_a_maximum_before_the_run(
     assert "Max evaluations" not in captured.out and [path.name for path in tmp_path.iterdir()] == ["config.json"]
 
 
+@pytest.mark.parametrize("options", [[], ["--validate-config"]], ids=["run", "validate-config"])
+@pytest.mark.parametrize("algorithm", ["agemoea", "ctaea", "nsgaiii", "rvea", "smsemoa"])
+def test_the_command_line_checks_a_minimum_as_optimize_does(
+    algorithm: str, options: list[str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """VAMOS 1.6.0 ran them below their minimum on the command line, where ``optimize`` refused them."""
+    with pytest.raises(ConfigurationError, match="needs at least 2 objectives; the problem has 1") as error:
+        vamos.optimize("sphere", algorithm=algorithm, max_evaluations=100, pop_size=10)
+
+    spec = {"defaults": {"problem": "sphere", "algorithm": algorithm, "population_size": 10, "max_evaluations": 100}}
+    assert _command(monkeypatch, tmp_path, spec, *options) == 2
+    captured = capsys.readouterr()
+    assert str(error.value).splitlines()[0] in captured.err and "such as de, cmaes or ga" in captured.err
+    assert "Max evaluations" not in captured.out and [path.name for path in tmp_path.iterdir()] == ["config.json"]
+
+
 def test_the_command_line_counts_the_objectives_of_the_problem_block(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     defaults = {"problem": "dtlz2", "algorithm": "de", "population_size": 6, "max_evaluations": 12, "engine": "numpy"}
     assert _command(monkeypatch, tmp_path, {"defaults": defaults, "problems": {"dtlz2": {"n_obj": 1, "n_var": 5}}}) is None
