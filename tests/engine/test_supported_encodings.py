@@ -13,6 +13,9 @@ import vamos
 from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, SUPPORTED_ENCODINGS, check_encoding, encoding_violation
 from vamos.exceptions import ConfigurationError
 from vamos.experiment.cli.main import main
+from vamos.foundation.encoding import normalize_encoding
+from vamos.foundation.problem.registry import make_problem_selection
+from vamos.foundation.problem.registry.specs import get_problem_specs
 
 # A registry problem of each encoding other than real.
 PROBLEMS = {"binary": "zdt5", "integer": "int_alloc", "permutation": "tsp6", "mixed": "mixed_design"}
@@ -81,6 +84,43 @@ def test_the_command_line_rejects_the_problem_before_the_run(
     error = capsys.readouterr().err
     assert f"the problem's encoding is '{encoding}'" in error and "nsgaii, moead or spea2" in error
     assert [path.name for path in tmp_path.iterdir()] == ["config.json"]
+
+
+def test_the_registry_and_the_problem_agree_on_what_each_algorithm_runs() -> None:
+    # The command line decides with the registered encoding, an alias in some problems ("continuous"), and the
+    # algorithm with that of the problem.
+    checked = {"real": 0, "binary": 0, "integer": 0, "permutation": 0, "mixed": 0}
+    for name, spec in get_problem_specs().items():
+        try:
+            problem = make_problem_selection(name).instantiate()
+        except ImportError:  # MODAct needs its own package.
+            continue
+        encoding = normalize_encoding(getattr(problem, "encoding", "real"))
+        checked[encoding] += 1
+        for algorithm, supported in SUPPORTED_ENCODINGS.items():
+            rejected = encoding_violation(algorithm, spec.encoding) is not None
+            assert rejected == (encoding not in supported), (name, algorithm, spec.encoding)
+    assert min(checked.values()) > 0 and checked["real"] > 300
+
+
+@pytest.mark.parametrize("validate", [False, True], ids=["run", "validate-config"])
+@pytest.mark.parametrize("algorithm", sorted(SUPPORTED_ENCODINGS))
+def test_the_command_line_runs_a_problem_registered_as_continuous(
+    algorithm: str, validate: bool, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    defaults = {"problem": "rwa1", "algorithm": algorithm, "population_size": 6, "max_evaluations": 12, "engine": "numpy"}
+    (tmp_path / "config.json").write_text(json.dumps({"version": "1", "defaults": defaults}), encoding="utf-8")
+    options = ["--validate-config"] if validate else ["--output-root", "r"]
+    monkeypatch.setattr(sys, "argv", ["vamos", "--config", "config.json", *options])
+
+    if validate:
+        with pytest.raises(SystemExit) as caught:
+            main()
+        assert caught.value.code == 0
+    else:
+        main()
+        assert len(list(tmp_path.rglob("manifest.json"))) == 1
 
 
 def test_the_algorithm_of_the_problem_block_is_the_one_checked(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

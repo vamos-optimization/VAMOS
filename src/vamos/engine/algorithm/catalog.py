@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from vamos.foundation.encoding import normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError
 
 DEFAULT_ALGORITHM = "nsgaii"
@@ -254,20 +255,22 @@ def minimum_violation(
     return None
 
 
-def encoding_violation(algorithm: str, encoding: object, mixed_spec: object = None) -> str | None:
+def encoding_violation(algorithm: str, encoding: str | None, mixed_spec: object = None) -> str | None:
     """Why ``algorithm`` cannot run a problem of this ``encoding``, or ``None`` when it can.
 
-    ``mixed_spec`` is the attribute of that name of a mixed problem: SMPSO does not run one with a
-    permutation segment. Algorithms outside ``SUPPORTED_ENCODINGS``, such as plugins, are not checked.
+    ``encoding`` can be an alias, such as the ``continuous`` of some registered problems. ``mixed_spec``
+    is the attribute of that name of a mixed problem: SMPSO does not run one with a permutation segment.
+    Algorithms outside ``SUPPORTED_ENCODINGS``, such as plugins, are not checked.
     """
     key = algorithm.strip().lower()
     supported = SUPPORTED_ENCODINGS.get(key)
     if supported is None:
         return None
     label = _LABELS[key]
+    encoding = normalize_encoding(encoding)
     if encoding not in supported:
         moves = "particles move by adding a velocity, which needs" if key == "smpso" else "differential evolution needs"
-        return f"{label}'s {moves} {' or '.join(supported)} variables; the problem's encoding is {str(encoding)!r}."
+        return f"{label}'s {moves} {' or '.join(supported)} variables; the problem's encoding is {encoding!r}."
     segment = mixed_spec.get("perm_idx") if encoding == "mixed" and isinstance(mixed_spec, Mapping) else None
     if segment is not None and len(segment):
         return (
@@ -277,7 +280,7 @@ def encoding_violation(algorithm: str, encoding: object, mixed_spec: object = No
     return None
 
 
-def check_encoding(algorithm: str, encoding: object, mixed_spec: object = None) -> None:
+def check_encoding(algorithm: str, encoding: str | None, mixed_spec: object = None) -> None:
     """Raise ``ConfigurationError`` when ``algorithm`` cannot run a problem of this ``encoding`` (:func:`encoding_violation`)."""
     violation = encoding_violation(algorithm, encoding, mixed_spec)
     if violation is not None:
