@@ -6,8 +6,10 @@ import itertools
 import json
 import os
 import platform
+import sys
 from collections.abc import Collection
 from pathlib import Path
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -26,6 +28,7 @@ from vamos.experiment.study.errors import (
     UnsupportedStudyExecutionStateError,
 )
 from vamos.experiment.study.splitting import SPLIT_KEY, divide
+from vamos.foundation.problem.modact import MODACT
 from vamos.study_artifacts import merge_study, split_study
 
 
@@ -223,6 +226,64 @@ def _another_numpy(monkeypatch: pytest.MonkeyPatch, version: str) -> None:
     def changed(*, backend: str) -> Any:
         environment = capture(backend=backend)
         environment["packages"]["numpy"] = environment["backend"]["package"]["version"] = version
+        return environment
+
+    monkeypatch.setattr(provenance, "capture_environment", changed)
+
+
+@pytest.mark.parametrize("first", ["zdt1", "modact_cs1"])
+@pytest.mark.parametrize("same", [False, True])
+def test_the_packages_that_evaluate_each_problem_are_compared(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, same: bool, first: str
+) -> None:
+    """Only MODAct needs modact, so the run of ZDT1 says nothing about its version, nor needs it installed."""
+    _mock(monkeypatch)
+    _define_modact(monkeypatch)
+    versions = {"zdt1": None, "modact_cs1": "1.0", "modact_cs3": "1.0" if same else "2.0"}
+    problems = sorted(versions, key=lambda name: name != first)
+    spec = _spec(problems=problems, algorithms=["nsgaii"], seeds=[0], max_evaluations=8, pop_size=4)
+    parts = split_study(spec, parts=3, output=tmp_path / "parts")
+    for part, name in zip(parts, problems, strict=True):
+        with monkeypatch.context() as node:
+            _evaluator_packages(node, versions[name])
+            part.run()
+
+    if same:
+        assert merge_study(tmp_path / "parts", output=tmp_path / "merged").status == "completed"
+        return
+    with pytest.raises(
+        ResumeEnvironmentIncompatibilityError, match=f"those of part-3 are of another than those of part-{1 + problems.index('modact_cs1')}"
+    ) as caught:
+        merge_study(tmp_path / "parts", output=tmp_path / "merged")
+    assert (dict(caught.value.expected), dict(caught.value.actual)) == ({"modact": "1.0"}, {"modact": "2.0"})
+    assert not (tmp_path / "merged").exists()
+
+
+def _define_modact(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The definitions of modact's problems, which a plan needs: the package is not installed, and nothing is evaluated."""
+
+    def get_problem(name: str) -> SimpleNamespace:
+        n_obj, n_constraints = MODACT[name]
+        return SimpleNamespace(bounds=lambda: (np.zeros(20), np.ones(20)), weights=(-1,) * n_obj, c_weights=(-1,) * n_constraints)
+
+    problems = ModuleType("modact.problems")
+    problems.get_problem = get_problem  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "modact", ModuleType("modact"))
+    monkeypatch.setitem(sys.modules, "modact.problems", problems)
+
+
+def _evaluator_packages(monkeypatch: pytest.MonkeyPatch, version: str | None) -> None:
+    """Runs from now on record this version of modact and its mesh packages, or that they are not installed."""
+    import vamos.experiment.artifacts.provenance as provenance
+
+    capture = provenance.capture_environment
+
+    def changed(*, backend: str) -> Any:
+        environment = capture(backend=backend)
+        for name in ("modact", "trimesh", "python-fcl"):
+            environment["packages"].pop(name, None)
+        if version is not None:
+            environment["packages"].update({"modact": version, "trimesh": "4.0", "python-fcl": "0.7"})
         return environment
 
     monkeypatch.setattr(provenance, "capture_environment", changed)

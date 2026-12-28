@@ -591,8 +591,9 @@ same file at another output and use the part of that split with the same number.
 All the runs of a study use [one environment](#resume-and-retry), also when they
 come from several parts. `merge` refuses parts whose runs differ in it
 (`PARTS_OF_ANOTHER_ENVIRONMENT`, exit code 7) and names the difference, such as
-another `OMP_NUM_THREADS` in one job. Use one Python environment for every part and
-set the thread variables in the script that runs them, as below.
+another `OMP_NUM_THREADS` in one job, or another `modact` in two parts with MODAct
+problems. Use one Python environment for every part and set the thread variables in
+the script that runs them, as below.
 
 The jobs of an array often land on nodes with different processors. That is the same
 environment: `merge` accepts those parts, and `resume` and `retry` continue a part on

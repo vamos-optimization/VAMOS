@@ -15,7 +15,7 @@ from dataclasses import dataclass, fields, replace
 from pathlib import Path
 from typing import Any, NoReturn, cast
 
-from vamos.experiment.artifacts.compatibility import recorded_environment_differences
+from vamos.experiment.artifacts.compatibility import evaluator_packages, recorded_environment_differences
 from vamos.experiment.artifacts.models import LoadLimits, StoredRun, deep_freeze, deep_thaw
 from vamos.experiment.artifacts.paths import windows_extended_path
 from vamos.experiment.artifacts.persistence import load_run
@@ -170,10 +170,12 @@ def _whole_study(parts: Sequence[_Part]) -> tuple[StudySpec, ResolvedStudyPlan]:
 def _require_one_environment(parts: Sequence[_Part]) -> None:
     """Every run of a study is of one environment, which resuming or retrying a study also requires.
 
+    Each run is compared with the first one, with the first one of its backend and with the first one that needs each
+    package that evaluates its problem, because two runs share only what both use.
+
     The jobs of an array often land on different processors. That is not another environment, but it changes the times.
     """
-    first: tuple[_Part, StoredRun] | None = None
-    first_of_backend: dict[str, tuple[_Part, StoredRun]] = {}
+    first_with: dict[str, tuple[_Part, StoredRun]] = {}
     processors: dict[str, set[int]] = {}
     for part in parts:
         for attempt in part.study.attempts:
@@ -181,8 +183,8 @@ def _require_one_environment(parts: Sequence[_Part]) -> None:
                 continue
             run = load_run(part.study.root / "runs" / str(attempt.run_reference["run_id"]), verify="manifest", limits=part.study.run_limits)
             processors.setdefault(str(run.environment["platform"].get("cpu_model", "unknown")), set()).add(part.record.part)
-            first = first or (part, run)
-            for other, reference in (first, first_of_backend.setdefault(str(run.environment["backend"]["name"]), (part, run))):
+            shared = ("", f"backend {run.environment['backend']['name']}", *evaluator_packages(run))
+            for other, reference in [first_with.setdefault(name, (part, run)) for name in shared]:
                 differences = recorded_environment_differences(reference, run)
                 if differences:
                     raise ResumeEnvironmentIncompatibilityError(

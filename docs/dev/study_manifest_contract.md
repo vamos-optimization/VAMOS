@@ -1120,7 +1120,9 @@ coordination of Goal 7: each part is a study with one owner.
 - **What is refused.** Everything is checked before anything is written: parts of
   another plan or of another split, studies that are not parts, repeated, missing and
   unfinished tasks, and runs whose recorded environments differ in the material
-  evidence that `resume` compares. The processor model is not part of it, so parts
-  of different cluster nodes are merged, with a warning about their times. The
+  evidence that `resume` compares. A package that evaluates a problem, such as
+  `modact`, is compared between the runs whose problems need it. The processor model
+  is not part of it, so parts of different cluster nodes are merged, with a warning
+  about their times. The
   merged study is written and completely verified in a staging directory, then
   published with one rename.

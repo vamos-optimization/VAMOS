@@ -68,15 +68,23 @@ def compare_current_environment(manifest: RunManifest, stored_environment: Mappi
 def recorded_environment_differences(run: StoredRun, other: StoredRun) -> dict[str, tuple[str, str]]:
     """What is not the same in the environments that two saved runs recorded: by name, its value in each.
 
-    It compares what ``compare_current_environment`` compares, and the backend only when both runs use the same one.
-    The model of the processor is not part of it.
+    It compares what ``compare_current_environment`` compares, but the backend only when both runs use the same one, and
+    a package that evaluates a problem only when both problems need it. The model of the processor is not part of it.
     """
     skipped = ["$.resolved_spec"]
     if _backend_name(run.manifest.resolved_spec) != _backend_name(other.manifest.resolved_spec):
         skipped.append("$.environment.backend")
+    unshared = {f"$.environment.packages.{name}" for name in set(evaluator_packages(run)) - set(evaluator_packages(other))}
     pairs = _material_pairs(run.manifest, run.environment, _mapping(other.manifest.get("provenance")), other.environment)
-    findings = tuple(_finding(*pair) for pair in pairs if pair[1] != pair[2] and not pair[0].startswith(tuple(skipped)))
+    findings = tuple(
+        _finding(*pair) for pair in pairs if pair[1] != pair[2] and pair[0] not in unshared and not pair[0].startswith(tuple(skipped))
+    )
     return environment_differences(CompatibilityReport(level=_overall_level(findings), findings=findings))
+
+
+def evaluator_packages(run: StoredRun) -> tuple[str, ...]:
+    """The packages outside VAMOS that evaluate the registered problem of a saved run, such as ``modact``."""
+    return _problem_evaluator(run.manifest.resolved_spec)[1]
 
 
 def environment_differences(report: CompatibilityReport) -> dict[str, tuple[str, str]]:
@@ -236,10 +244,7 @@ def _evaluator_package_pairs(
     current_packages: Mapping[str, Any],
 ) -> tuple[tuple[str, Any, Any, str], ...]:
     """The recorded versions of the packages outside VAMOS that evaluate the run's registered problem."""
-    key = _component_name(_mapping(resolved.get("problem")).get("component_id"))
-    spec = get_problem_specs().get(key) if key is not None else None
-    if spec is None:
-        return ()
+    key, packages = _problem_evaluator(resolved)
     return tuple(
         (
             f"$.environment.packages.{package}",
@@ -247,8 +252,15 @@ def _evaluator_package_pairs(
             current_packages.get(package),
             f"{package} version, which evaluates {key}",
         )
-        for package in spec.evaluator_packages
+        for package in packages
     )
+
+
+def _problem_evaluator(resolved: Mapping[str, Any]) -> tuple[str | None, tuple[str, ...]]:
+    """The key of the run's registered problem, and the packages outside VAMOS that evaluate it."""
+    key = _component_name(_mapping(resolved.get("problem")).get("component_id"))
+    spec = get_problem_specs().get(key) if key is not None else None
+    return key, () if spec is None else spec.evaluator_packages
 
 
 def _finding(field: str, stored: Any, current: Any, explanation: str) -> CompatibilityFinding:
@@ -355,6 +367,7 @@ __all__ = [
     "compare_current_environment",
     "describe_environment_differences",
     "environment_differences",
+    "evaluator_packages",
     "recorded_environment_differences",
     "reuse_current_environment",
 ]
