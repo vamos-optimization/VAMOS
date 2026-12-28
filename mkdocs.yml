@@ -155,6 +155,7 @@ nav:
       - Discovery: reference/api/discovery.md
       - Live callbacks: reference/api/live-callbacks.md
       - Quality indicators: reference/api/indicators.md
+      - Statistics: reference/api/statistics.md
       - Reference fronts: reference/api/reference-fronts.md
       - Archive subsets and vector files: reference/api/archive-subsets-and-vectors.md
       - Parameter-space grammars: reference/api/parameter-spaces.md

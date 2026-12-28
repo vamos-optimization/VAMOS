@@ -10,7 +10,7 @@ import numpy as np
 import panel as pn
 import param
 
-from vamos.foundation.statistics import adjust, attainment_surface_2d, rank_sum_test
+from vamos.foundation.statistics import adjust_p_values, attainment_surface_2d, rank_sum_test
 from vamos.ux.panel.components.background import BackgroundWork
 from vamos.ux.panel.components.plots import a12_heatmap, attainment_figure, box_figure, cd_figure, cost_figure, overlay_figure
 from vamos.ux.studio.batch import csv_text
@@ -162,7 +162,7 @@ class CompareState(param.Parameterized):
         ]
         smallest = [smallest_p_value(n1, n2) for n1, n2 in sizes]
         # Corrected p-values only grow with the p-values, so without ties no runs give a smaller one than this.
-        corrected = float(min(adjust(smallest, self.correction)))
+        corrected = float(min(adjust_p_values(smallest, self.correction)))
         if corrected < float(self.alpha):
             return ""
         after = f" ({corrected:.2g} after the correction)" if self.correction != "none" else ""

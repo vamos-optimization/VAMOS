@@ -37,15 +37,25 @@ def paired_differences(a: ArrayLike, b: ArrayLike) -> NDArray[np.float64]:
         return np.asarray(np.where(x == y, 0.0, x - y), dtype=float)
 
 
-def signed_rank_test(differences: ArrayLike) -> tuple[float, float]:
-    """Two-sided Wilcoxon signed-rank test of paired differences: the statistic and the p-value.
+def signed_rank_test(a: ArrayLike, b: ArrayLike | None = None) -> tuple[float, float]:
+    """Two-sided Wilcoxon signed-rank test of two paired samples: the statistic and the p-value.
+
+    ``a`` and ``b`` have one value per pair, such as the medians of two algorithms on each problem; with ``b``
+    left out, ``a`` holds the differences. An infinity in both samples is a tie, and an infinity against a finite
+    value is the largest difference.
 
     Zero differences count in the ranking and not in the statistic (Pratt's method). When every
     difference is zero there is no evidence of a difference: the statistic is 0 and the p-value 1.
     """
     from scipy import stats
 
-    d = np.asarray(differences, dtype=float).ravel()
+    if b is None:
+        d = np.asarray(a, dtype=float).ravel()
+    else:
+        x, y = np.asarray(a, dtype=float).ravel(), np.asarray(b, dtype=float).ravel()
+        if x.size != y.size:
+            raise ValueError(f"Paired samples need the same number of values; got {x.size} and {y.size}.")
+        d = paired_differences(x, y)
     if np.all(d == 0.0):
         # SciPy 1.12 and earlier raise on an all-zero sample under Pratt's method, and later
         # versions divide by zero.

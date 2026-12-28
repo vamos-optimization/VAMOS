@@ -26,6 +26,7 @@ ROOT_MODULE_LAYERS: dict[str, str] = {
     "vamos.api": "experiment",
     "vamos.exceptions": "experiment",
     "vamos.indicators": "foundation",
+    "vamos.statistics": "foundation",
     "vamos.parameter_spaces": "engine",
     "vamos.problems": "foundation",
     "vamos.run_artifacts": "experiment",

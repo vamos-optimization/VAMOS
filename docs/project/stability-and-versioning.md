@@ -61,6 +61,9 @@ are stable facades too, and `vamos`, `vamos.api`, `vamos.algorithms` and
 `vamos.problems` gain stable names; see
 [Indicators, vectors, live callbacks and parameter spaces](#indicators-vectors-live-callbacks-and-parameter-spaces).
 
+**Development after 1.6.0:** `vamos.statistics` is a stable facade too; see
+[Statistics](#statistics).
+
 ### Core optimization
 
 The stable core consists of:
@@ -235,6 +238,19 @@ used internal or experimental modules for these surfaces. They are stable now:
   `config_from_values` reject a configuration of another content.
   `config_from_values` reads only the space's own parameter names; the
   experimental tuning bridges also read earlier ones.
+
+### Statistics
+
+**Development after 1.6.0:** `vamos.statistics` has the functions that Studio,
+`vamos bench` and `vamos tune` use to compare algorithms: the tests
+`rank_sum_test`, `signed_rank_test` and `friedman`, the corrections `holm`,
+`benjamini_hochberg` and `adjust_p_values`, the effect size `a12` and its label
+`a12_magnitude`, the ranking functions `average_ranks` and
+`nemenyi_critical_difference`, and `attainment_surface_2d`. The stable contract
+is each function's arguments, what it returns and the method that
+[Statistical methods](../reference/statistics.md) gives for it. The rank tests
+compute with SciPy, so another SciPy version may change the last digits of a
+p-value. The tools that report these numbers stay experimental.
 
 ### Exceptions
 

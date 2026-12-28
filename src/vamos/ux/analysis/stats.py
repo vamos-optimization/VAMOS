@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from numpy.typing import NDArray
 
-from vamos.foundation.statistics import friedman, holm, nemenyi_cd, paired_differences, rank_rows, signed_rank_test
+from vamos.foundation.statistics import friedman, holm, nemenyi_critical_difference, paired_differences, rank_rows, signed_rank_test
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -110,7 +110,7 @@ def plot_critical_distance(
     """
     Plot average ranks and, when ``n_problems`` is given, the Nemenyi critical difference.
 
-    The bar length is :func:`nemenyi_cd` for ``len(algo_names)`` algorithms at ``alpha``,
+    The bar length is :func:`vamos.statistics.nemenyi_critical_difference` for ``len(algo_names)`` algorithms at ``alpha``,
     which must lie strictly between 0 and 1. ``avg_ranks`` give rank 1 to the best algorithm,
     as :func:`compute_ranks` and :func:`friedman_test` do whatever the indicator's direction.
     """
@@ -121,7 +121,7 @@ def plot_critical_distance(
     if len(algo_names) != avg_ranks.shape[0]:
         raise ValueError("algo_names length must match avg_ranks length.")
     k = avg_ranks.shape[0]
-    cd = nemenyi_cd(k, n_problems, alpha) if n_problems is not None else None
+    cd = nemenyi_critical_difference(k, n_problems, alpha) if n_problems and k > 1 else None
     ax = ax or plt.figure().add_subplot(111)
     ranks = avg_ranks
     y = np.zeros_like(ranks)

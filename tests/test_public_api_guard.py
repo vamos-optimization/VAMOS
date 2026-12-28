@@ -13,6 +13,7 @@ PUBLIC_FACADES = (
     "src/vamos/api.py",
     "src/vamos/algorithms.py",
     "src/vamos/indicators.py",
+    "src/vamos/statistics.py",
     "src/vamos/parameter_spaces.py",
     "src/vamos/ux/api.py",
 )

@@ -785,13 +785,13 @@ def _three_algorithms_on_five_problems() -> Any:
 
 
 def test_ranking_uses_selected_alpha() -> None:
-    from vamos.foundation.statistics import nemenyi_cd
+    from vamos.foundation.statistics import nemenyi_critical_difference
     from vamos.ux.panel.pages import compare
     from vamos.ux.studio.comparison import HV
 
     state = compare.CompareState()
     state.data, state.indicator, state.pivot, state.alpha = _three_algorithms_on_five_problems(), HV, "A", 0.01
-    cd = nemenyi_cd(3, 5, 0.01)
+    cd = nemenyi_critical_difference(3, 5, 0.01)
 
     (figure,) = [item.object for item in compare.ranking_view(state) if type(item).__name__ == "Plotly"]
     latex = state.ranking_tex().getvalue()
