@@ -213,7 +213,7 @@ def _verify_resume_environment(study: Study, selected: set[str], operation: _Ope
             action="All the runs of a study use one environment. Restore the expected one to run the remaining tasks, "
             "or create a new study for them in the current one; the finished runs stay readable.",
         )
-    failure = first_task_not_rebuilt(study, selected)
+    failure = _first_task_not_rebuilt(study, selected)
     if failure is not None:
         raise _not_rebuilt(
             study,
@@ -224,8 +224,11 @@ def _verify_resume_environment(study: Study, selected: set[str], operation: _Ope
         ) from failure[1]
 
 
-def first_task_not_rebuilt(study: Study, selected: Collection[str] | None = None) -> tuple[str, Exception] | None:
-    """The first task, of the selected ones or of all, that this VAMOS cannot rebuild as it was planned, and why."""
+def _first_task_not_rebuilt(study: Study, selected: Collection[str] | None = None) -> tuple[str, Exception] | None:
+    """The first task, of the selected ones or of all, that this VAMOS cannot rebuild as it was planned, and why.
+
+    It generates the reference vectors of the tasks, which can take long: only for an operation that runs them.
+    """
     for plan_task in study.plan.tasks:
         if selected is not None and plan_task.task_id not in selected:
             continue
@@ -242,7 +245,7 @@ def verify_new_study(study: Study) -> None:
     A created study records neither the version of VAMOS nor the environment, and has no run to compare. A task
     planned by another version can still name what this one does not have: it would fail, and never run again.
     """
-    failure = first_task_not_rebuilt(study)
+    failure = _first_task_not_rebuilt(study)
     if failure is not None:
         raise _not_rebuilt(
             study,

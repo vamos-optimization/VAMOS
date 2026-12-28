@@ -257,19 +257,22 @@ def test_the_command_line_names_what_to_do_with_a_study_of_another_version(
     with _vamos_1_6_0(monkeypatch):
         study = vamos.create_study(_spec_with_moead(), output=tmp_path / "study")
 
-    result = _inspect(study)
-    assert result.next_actions == ("vamos study run STUDY_DIR",)  # The JSON document holds the stored state only.
-    assert result.text_next_actions is not None and not any("study run" in action for action in result.text_next_actions)
-    assert len(result.text_warnings) == 1 and "another version of VAMOS" in result.text_warnings[0]
-
     with pytest.raises(SystemExit) as stopped:
         study_main(["run", str(study.root)])
     assert stopped.value.code == 7
     assert "the VAMOS version that created it" in capsys.readouterr().err
 
 
-def test_a_study_of_this_version_runs_and_inspect_suggests_it(tmp_path: Path) -> None:
+def test_inspect_does_not_rebuild_the_tasks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Rebuilding a task generates its reference vectors: several seconds for some hundreds of Riesz vectors.
     study = vamos.create_study(_spec_with_moead(), output=tmp_path / "study")
-    result = _inspect(study)
-    assert (result.next_actions, result.text_next_actions, result.text_warnings) == (("vamos study run STUDY_DIR",), None, ())
+
+    def rebuild(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("inspect must not rebuild a task")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("vamos.experiment.study.recovery.reconstruct_resolved_run", rebuild)
+        assert _inspect(study).next_actions == ("vamos study run STUDY_DIR",)
+        with pytest.raises(ResumeEnvironmentIncompatibilityError):
+            study.run()  # The patch reaches the check of run.
     assert study.run().status == "completed"
