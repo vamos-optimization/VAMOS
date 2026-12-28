@@ -135,6 +135,19 @@ class LocalSearch:
         """Whether every move of the current solution has been evaluated and none improves it."""
         return self._x is not None and int(self._cursor[SCANNED]) >= self.size
 
+    @property
+    def pick(self) -> tuple[IntArray, float, FloatArray | None] | None:
+        """The best neighbour evaluated since the last move, with its objective and its constraint values.
+
+        It is where a steepest descent would move if its scan ended now; ``None`` with first improvement.
+        """
+        if not self._steepest or self._record[PICK] == np.inf:
+            return None
+        x = self.x
+        self.neighborhood.apply(x, int(self._cursor[PICK_I]), int(self._cursor[PICK_J]))
+        constraints = self._pick_constraints
+        return x, float(self._record[PICK]), None if constraints is None else np.array(constraints, dtype=float)
+
     def start(self, x: NDArray[np.generic], objective: float | None = None, constraints: FloatArray | None = None) -> None:
         """Begin a descent from ``x``. Without its ``objective``, evaluate it, which costs one evaluation.
 

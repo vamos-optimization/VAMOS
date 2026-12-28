@@ -281,6 +281,23 @@ def test_the_best_tour_seen_before_the_budget_ends_a_descent_is_the_result() -> 
     assert result.trace is not None and result.trace.value_at(1) > result.F[0, 0]
 
 
+@pytest.mark.parametrize("improvement", ["first", "best"])
+@pytest.mark.parametrize("budget", [2, 40, 300])
+@pytest.mark.parametrize("problem_type", [TourLengthProblem, WholeTour, Knapsack])
+def test_a_neighbor_evaluated_just_before_the_budget_ends_counts(problem_type: Any, budget: int, improvement: str) -> None:
+    """A steepest descent evaluates a whole neighbourhood before it moves; the run may end in the middle."""
+    problem = Knapsack(30) if problem_type is Knapsack else problem_type(coordinates=_cities(30))
+    config = ILSConfig.builder().improvement(improvement).build()
+    result = vamos.optimize(problem, algorithm="ils", algorithm_config=config, max_evaluations=budget, seed=1, engine="numpy")
+
+    assert result.incumbent is not None and result.F[0, 0] == result.incumbent["value"]
+    out: dict[str, np.ndarray] = {}
+    problem.evaluate(np.atleast_2d(result.X), out)
+    np.testing.assert_array_equal(out["F"], result.F)
+    if problem_type is Knapsack:
+        np.testing.assert_array_equal(out["G"], result.data["G"])
+
+
 def test_the_backend_evaluates_the_whole_solutions() -> None:
     class Counting(SerialEvalBackend):
         rows = 0
@@ -336,6 +353,26 @@ def test_the_live_callback_gets_every_local_optimum() -> None:
 
     assert result.data["generation"] == 6 and recorder.best == sorted(recorder.best, reverse=True)
     assert result.F[0, 0] == recorder.best[-1]
+
+
+@pytest.mark.parametrize("last", [0, 1, 500])
+def test_a_stop_request_ends_a_loop_of_ask_and_tell(last: int) -> None:
+    """Whether it comes with the first solution, inside a descent or at a local optimum, and also when it is withdrawn."""
+
+    class Once(NoOpLiveVisualization):
+        asked = 0
+
+        def should_stop(self) -> bool:
+            self.asked += 1
+            return self.asked == last + 1
+
+    problem = TourLengthProblem(coordinates=_cities(12))
+    ils = ILS({}, NumPyKernel())
+    ils.initialize(problem, ("max_evaluations", 2000), seed=1, live_viz=Once())
+    while not ils.should_terminate():
+        ils.tell(SerialEvalBackend().evaluate(ils.ask(), problem))
+
+    assert ils.result()["evaluations"] == 1 + last
 
 
 def test_ils_has_no_population() -> None:
