@@ -733,6 +733,8 @@ fixes these details; §27 explains the choices.
 - **Filesystems.** A coordination path that is a symbolic link raises
   `UnsafeStudyPathError` before any write, and a filesystem without advisory
   locks raises `StudyInfrastructureError` (`COORDINATION_UNSUPPORTED`).
+  So does, also before any write, a study folder in which Windows would reject
+  the files of an attempt for the length of their path (`STUDY_PATH_TOO_LONG`).
   `tests/experiment/study_manifest/test_coordination.py` kills a process that
   holds the lock and its liveness lock and checks that both are released, on
   Windows and POSIX runners alike.
