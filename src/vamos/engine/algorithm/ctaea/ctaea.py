@@ -108,7 +108,8 @@ class CTAEA:
     tournament in its archive, and the offspring is the first child of the crossover, mutated. The
     CA and then the DA are updated with the offspring. The result is the CA. This follows jMetal's
     port (pull request jMetal/jMetal#524), which follows PlatEMO's implementation where it differs
-    from the paper.
+    from the paper. **Development after 1.6.0:** the ideal point of the Tchebycheff function is the
+    paper's, no longer the port's.
 
     The crossover receives the second parent first. jMetal's SBX gives a variable that it does
     not cross to the other child, so jMetal's first child takes those variables from the second

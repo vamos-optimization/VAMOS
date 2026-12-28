@@ -35,6 +35,8 @@ from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.kernel.numpy_backend import NumPyKernel
 from vamos.foundation.problem.registry import make_problem_selection
 
+from . import _ctaea_reference as reference
+
 FIXTURE = Path(__file__).parent / "data" / "ctaea_jmetal_archives.json"
 _PAYLOAD: dict[str, Any] = json.loads(FIXTURE.read_text(encoding="utf-8"))
 WEIGHT_CASES: list[dict[str, Any]] = _PAYLOAD["weight_vectors"]
@@ -102,6 +104,7 @@ def test_tournament_decisions_match_jmetal_on_fixed_draws(case: dict[str, Any]) 
 
 @pytest.mark.parametrize("case", ARCHIVE_CASES, ids=[case["label"] for case in ARCHIVE_CASES])
 def test_archive_updates_match_jmetal(case: dict[str, Any]) -> None:
+    """Everything but the ideal point of the removals, which is the paper's in VAMOS: see the next test."""
     weights = np.asarray(case["weights"], dtype=float)
     convergence_F, convergence_cv = _block(case, "convergence")
     diversity_F, _ = _block(case, "diversity")
@@ -111,18 +114,43 @@ def test_archive_updates_match_jmetal(case: dict[str, Any]) -> None:
 
     np.testing.assert_array_equal(ctaea_weight_vectors(case["requested"], case["n_obj"]), weights)
     assert associate(candidates, weights).tolist() == case["regions"]
-    np.testing.assert_allclose(tchebycheff_in_own_subregion(candidates, weights), case["tchebycheff"], rtol=0.0, atol=1e-12)
-    assert worst_of_the_most_crowded_subregion(candidates, weights) == case["worst"]
+    values = tchebycheff_in_own_subregion(candidates, weights, candidates.min(axis=0))
+    np.testing.assert_allclose(values, case["tchebycheff"], rtol=0.0, atol=1e-12)
 
-    convergence = convergence_archive_update(candidates, violation, weights)
-    assert convergence.tolist() == case["convergence_update"]
+    convergence = np.asarray(case["convergence_update"])
+    if (violation == 0.0).sum() <= weights.shape[0]:
+        assert convergence_archive_update(candidates, violation, weights).tolist() == convergence.tolist()
     diversity_candidates = np.vstack([diversity_F, offspring_F])
-    diversity = diversity_archive_update(candidates[convergence], diversity_candidates, weights)
-    assert diversity.tolist() == case["diversity_update"]
+    diversity = np.asarray(case["diversity_update"])
 
     proportions = mating_proportions(candidates[convergence], diversity_candidates[diversity])
     shares = [proportions.convergence_share, proportions.diversity_share, proportions.non_dominated_share_of_convergence_archive]
     np.testing.assert_allclose(shares, case["proportions"], rtol=0.0, atol=1e-12)
+
+
+@pytest.mark.parametrize("case", ARCHIVE_CASES, ids=[case["label"] for case in ARCHIVE_CASES])
+def test_archive_updates_differ_from_jmetal_only_in_the_ideal_point(case: dict[str, Any]) -> None:
+    """Plain loops give jMetal's archives with its ideal point, and VAMOS's with the paper's."""
+    weights, violation = case["weights"], case["convergence"]["violation"] + case["offspring"]["violation"]
+    candidates = case["convergence"]["F"] + case["offspring"]["F"]
+    diversity_candidates = case["diversity"]["F"] + case["offspring"]["F"]
+
+    def updates(ideal_of: str) -> tuple[list[int], list[int]]:
+        convergence = reference.convergence_update(candidates, violation, weights, ideal_of=ideal_of)
+        new_archive = [candidates[row] for row in convergence]
+        return convergence, reference.diversity_update(new_archive, diversity_candidates, weights, ideal_of=ideal_of)
+
+    rows = list(range(len(candidates)))
+    assert reference.worst_of_the_most_crowded_subregion(rows, candidates, weights, None) == case["worst"]
+    assert updates("compared") == (case["convergence_update"], case["diversity_update"])
+
+    F, W = np.asarray(candidates, dtype=float), np.asarray(weights, dtype=float)
+    ideal = F.min(axis=0)
+    worst = reference.worst_of_the_most_crowded_subregion(rows, candidates, weights, ideal.tolist())
+    assert worst_of_the_most_crowded_subregion(F, W, ideal) == worst
+    convergence = convergence_archive_update(F, np.asarray(violation, dtype=float), W)
+    diversity = diversity_archive_update(F[convergence], np.asarray(diversity_candidates, dtype=float), W)
+    assert (convergence.tolist(), diversity.tolist()) == updates("set")
 
 
 def test_fixture_exercises_every_branch_of_the_convergence_archive() -> None:
@@ -150,7 +178,8 @@ def test_fixture_exercises_every_branch_of_the_convergence_archive() -> None:
                 kinds.add("truncation")
         else:
             kinds.add("all infeasible" if not feasible.any() else "partly feasible")
-            criteria = np.column_stack([violation[~feasible], tchebycheff_in_own_subregion(F[~feasible], weights)])
+            values = tchebycheff_in_own_subregion(F[~feasible], weights, F[~feasible].min(axis=0))
+            criteria = np.column_stack([violation[~feasible], values])
             fronts = feasible.sum() + np.cumsum(np.bincount(front_ranks(criteria)))
             if fronts[min(np.searchsorted(fronts, size), fronts.size - 1)] > size:
                 kinds.add("trimmed last front")
@@ -194,6 +223,45 @@ def test_association_takes_the_largest_cosine_and_the_first_in_a_tie() -> None:
     assert associate(points, weights).tolist() == [0, 1, 2, 0, 2]
     # Two weight vectors at the same angle: the first one.
     assert associate(np.array([[1.0, 1.0]]), np.array([[1.0, 0.0], [0.0, 1.0]])).tolist() == [0]
+
+
+# Weight vectors (0, 1), (0.5, 0.5) and (1, 0). The first point is alone in the first subregion, the second in the last,
+# and the other two share the middle one. The ideal point of the four is (0, 0), so the Tchebycheff values of the last
+# two are 2.4 / 0.5 = 4.8 and 2 / 0.5 = 4: the last is the better. With the ideal point of those two alone, (1.5, 2),
+# they would be 0.4 / 0.5 = 0.8 and 0.5 / 0.5 = 1, and the third would be.
+_FOUR_POINTS = np.array([[0.0, 4.0], [4.0, 0.0], [1.5, 2.4], [2.0, 2.0]])
+
+
+def test_the_truncation_measures_from_the_ideal_point_of_the_admitted_fronts() -> None:
+    weights = ctaea_weight_vectors(3, 2)
+    assert associate(_FOUR_POINTS, weights).tolist() == [0, 2, 1, 1]
+
+    # Four feasible non-dominated points for three places: the worse of the crowded middle subregion goes.
+    assert convergence_archive_update(_FOUR_POINTS, np.zeros(4), weights).tolist() == [0, 1, 3]
+    # An infeasible candidate is not in the admitted fronts, so its values do not move the ideal point: from (-9, 0),
+    # the values of the last two would be 10.5 / 0.5 = 21 and 11 / 0.5 = 22.
+    F = np.vstack([_FOUR_POINTS, [[1.5, 2.6], [-9.0, 5.0]]])
+    assert convergence_archive_update(F, np.array([0.0, 0.0, 0.0, 0.0, 0.0, 1.0]), weights).tolist() == [0, 1, 3]
+
+
+def test_the_ideal_point_does_not_move_during_the_truncation() -> None:
+    """The first solution removed holds the minimum of an objective, and the next removal still measures from it."""
+    weights = ctaea_weight_vectors(3, 2)
+    F = np.array([[0.0, 7.0], [2.0, 3.0], [4.0, 2.0], [6.0, 1.0], [12.0, 0.0]])
+
+    # The ideal point of the five is (0, 0). The first subregion is crowded with rows 0 and 1, whose values are
+    # 7 / 1 = 7 and 3 / 0.5 = 6: row 0 goes. Then it is crowded with rows 1 and 2, whose values are 6 and 4 / 0.5 = 8:
+    # row 2 goes. From the ideal point of the four left, (2, 0), they would be 6 and 4, and row 1 would go.
+    assert convergence_archive_update(F, np.zeros(5), weights).tolist() == [1, 3, 4]
+
+
+def test_the_diversity_archive_measures_from_the_ideal_point_of_all_its_candidates() -> None:
+    weights = ctaea_weight_vectors(3, 2)
+    in_first_subregion = np.array([[0.0, 4.0]])
+
+    # The middle and the last subregions have no solution of the convergence archive, so each receives its best
+    # candidate in the first iteration, and the first subregion receives its own in the second.
+    assert diversity_archive_update(in_first_subregion, _FOUR_POINTS, weights).tolist() == [3, 1, 0]
 
 
 def test_tournament_rule_on_fixed_draws() -> None:
@@ -558,3 +626,24 @@ def test_tuning_space_builds_two_parent_configurations() -> None:
     paper = config_from_assignment("ctaea", {"pop_size": 100, "crossover": "sbx", "mutation": "pm"})
     assert paper.crossover == ("sbx", {"prob": 1.0, "eta": 20.0})
     assert paper.mutation == ("pm", {"eta": 20.0})
+
+
+@pytest.mark.parametrize("engine", ["numba", "moocore"])
+def test_every_engine_gives_the_same_run(engine: str) -> None:
+    pytest.importorskip(engine)
+
+    def run(name: str) -> Any:
+        return vamos.optimize(
+            _three_objectives(),
+            algorithm="ctaea",
+            algorithm_config=CTAEAConfig.default(n_var=7),
+            max_evaluations=91 * 12,
+            engine=name,
+            seed=5,
+        )
+
+    expected, result = run("numpy"), run(engine)
+
+    for archive in ("population", "diversity_archive"):
+        for key in ("X", "F", "G"):
+            np.testing.assert_array_equal(result.data[archive][key], expected.data[archive][key])
