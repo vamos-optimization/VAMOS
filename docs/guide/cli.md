@@ -673,6 +673,18 @@ infeasible solutions, so its values for constrained problems are not valid.
   is given, so it can recompute the indicators of a finished benchmark. Without
   studies of the suite under `--output` it exits with code 2. VAMOS 1.1.0 left
   `metrics.csv` as the run wrote it, which could disagree with the tables.
+- **Development after 1.6.0:** a `--metrics` name that the report cannot use
+  stops the command with exit code 2 before any run. Valid names are `hv`,
+  `hv_approx`, `igd`, `igd_plus`, `epsilon_additive`, `epsilon_multiplicative`
+  and `avg_hausdorff`, any of their aliases (such as `HV`, `igd+` or `eps`), and
+  the measures of each run `time_ms`, `runtime_ms`, `evals`, `evaluations`,
+  `evals_per_sec` and `n_feasible`. If every metric given needs MooCore and it
+  is not installed, the command stops in the same way, and so it does without
+  pandas, which the report needs and the `analysis` extra installs. VAMOS 1.6.0
+  ran the whole suite first. Then it ended with a traceback, also with `HV` in
+  capitals, or left the unknown metric out and exited with code 0. The runs of
+  such a benchmark are complete: `--only-report` with valid names, and with
+  pandas installed, reports them.
 - The report draws its figures without `pyplot`, so it no longer switches the
   process-wide matplotlib backend to `Agg`, and its plots work with every
   matplotlib version that VAMOS supports (3.7 or newer).

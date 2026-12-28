@@ -19,9 +19,7 @@ def import_pandas() -> Any:
     try:
         import pandas as pd
     except ImportError as exc:  # pragma: no cover - optional dependency
-        raise ImportError(
-            "Benchmark reporting requires pandas. Install via 'pip install pandas' or the 'analysis'/'examples' extras."
-        ) from exc
+        raise ImportError('Benchmark reporting requires pandas. Install it with pip install "vamos-optimization[analysis]".') from exc
     return pd
 
 
