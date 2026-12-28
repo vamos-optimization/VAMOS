@@ -42,6 +42,7 @@
     "CCMOConfig",
     "CMAESConfig",
     "CMOEAMSConfig",
+    "CROConfig",
     "CTAEAConfig",
     "DEConfig",
     "GAConfig",
