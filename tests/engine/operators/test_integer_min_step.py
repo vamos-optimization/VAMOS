@@ -14,6 +14,8 @@ from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, encoding_violatio
 from vamos.engine.algorithm.config.defaults import build_default_algorithm_config
 from vamos.engine.operators.impl.integer import IntegerPolynomialMutation, integer_polynomial_mutation
 from vamos.engine.operators.policies.spea2 import build_variation_operators
+from vamos.engine.tuning import config_from_assignment
+from vamos.engine.tuning.grammar import builtin_parameter_space
 from vamos.engine.variation import VariationPipeline
 from vamos.exceptions import ConfigurationError
 
@@ -131,3 +133,13 @@ def test_the_default_search_is_better_on_integers_of_few_values() -> None:
         for config in (default, old)
     ]
     assert lowest[0] < lowest[1]
+
+
+def test_an_integer_tuning_space_tunes_the_step_and_its_earlier_assignments_have_none() -> None:
+    space = builtin_parameter_space("nsgaii_integer")
+    values = {**space.default_values(), "pop_size": 20, "n_obj": 2}
+    assert config_from_assignment("nsgaii_integer", values).mutation == ("polynomial", {"eta": 20.0, "min_step": 1})
+
+    # An assignment that VAMOS 1.x saved builds the mutation it built.
+    del values["polynomial_mutation_min_step"]
+    assert config_from_assignment("nsgaii_integer", values).mutation == ("polynomial", {"eta": 20.0})
