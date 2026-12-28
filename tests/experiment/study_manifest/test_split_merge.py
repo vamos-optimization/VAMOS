@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import os
 import platform
@@ -46,11 +47,14 @@ def _small(**changes: Any) -> vamos.StudySpec:
     return _spec(problems=["zdt1"], algorithms=["nsgaii"], seeds=[0, 1, 2, 3], max_evaluations=8, pop_size=4, **changes)
 
 
-def _mock(monkeypatch: pytest.MonkeyPatch, failing: Collection[int] = ()) -> None:
+def _mock(monkeypatch: pytest.MonkeyPatch, failing: Collection[int] = (), failing_call: int | None = None) -> None:
+    """Runs that fail for some seeds, or in one call: the order of the tasks depends on the environment."""
     import vamos.experiment.study.execution as execution
 
+    calls = itertools.count(1)
+
     def execute(reconstructed: Any, *, root: Path) -> OptimizationResult:
-        if reconstructed.seed in failing:
+        if reconstructed.seed in failing or next(calls) == failing_call:
             raise OSError("no space left")
         F = np.full((1, reconstructed.n_obj), reconstructed.seed, dtype=np.float64)
         return OptimizationResult({"F": F, "X": np.zeros((1, reconstructed.n_var)), "evaluations": 8, "generations": 2})
@@ -252,11 +256,11 @@ def test_parts_of_different_nodes_are_merged(tmp_path: Path, monkeypatch: pytest
 
 @pytest.mark.parametrize("operation", ["resume", "retry"])
 def test_a_study_goes_on_in_another_node(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, operation: str) -> None:
-    _mock(monkeypatch, failing=(1,))
+    _mock(monkeypatch, failing_call=2)
     _another_node(monkeypatch, "AMD EPYC 7H12", "node-a", 128)
     paused = split_study(_small(), parts=1, output=tmp_path / "parts")[0].run()
     before = paused.manifest.counts.succeeded
-    assert paused.status == "paused" and before > 0
+    assert paused.status == "paused" and before == 1
 
     _mock(monkeypatch)
     _another_node(monkeypatch, "Intel Xeon Gold 6230R", "node-b", 52)
