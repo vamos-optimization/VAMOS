@@ -54,6 +54,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [algorithms/cmaes.md](../algorithms/cmaes.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/cmoeams.md](../algorithms/cmoeams.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/cro.md](../algorithms/cro.md) | Tutorial | Tutorials → Algorithms | Add |
+| [algorithms/crosl.md](../algorithms/crosl.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/ctaea.md](../algorithms/ctaea.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/de.md](../algorithms/de.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/ga.md](../algorithms/ga.md) | Tutorial | Tutorials → Algorithms | Add |
@@ -201,6 +202,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [reference/api/algorithms/cmaes.md](../reference/api/algorithms/cmaes.md) | Reference | Reference → API Reference → Algorithm configuration → CMA-ES | Add |
 | [reference/api/algorithms/cmoeams.md](../reference/api/algorithms/cmoeams.md) | Reference | Reference → API Reference → Algorithm configuration → CMOEA-MS | Add |
 | [reference/api/algorithms/cro.md](../reference/api/algorithms/cro.md) | Reference | Reference → API Reference → Algorithm configuration → CRO | Add |
+| [reference/api/algorithms/crosl.md](../reference/api/algorithms/crosl.md) | Reference | Reference → API Reference → Algorithm configuration → CRO-SL | Add |
 | [reference/api/algorithms/ctaea.md](../reference/api/algorithms/ctaea.md) | Reference | Reference → API Reference → Algorithm configuration → C-TAEA | Add |
 | [reference/api/algorithms/de.md](../reference/api/algorithms/de.md) | Reference | Reference → API Reference → Algorithm configuration → DE | Add |
 | [reference/api/algorithms/ga.md](../reference/api/algorithms/ga.md) | Reference | Reference → API Reference → Algorithm configuration → GA | Add |
