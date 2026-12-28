@@ -20,6 +20,7 @@ from vamos.experiment.types import CheckpointPayload, LiveVisualization, Termina
 from vamos.foundation.eval import EvaluationBackend
 from vamos.foundation.eval.backends import resolve_eval_strategy
 from vamos.foundation.exceptions import ConfigurationError, InvalidAlgorithmError
+from vamos.foundation.interruption import raise_if_interrupted
 from vamos.foundation.kernel.registry import resolve_kernel
 from vamos.foundation.problem.types import ProblemProtocol
 
@@ -135,6 +136,7 @@ def _run_config(
     *,
     engine: EngineName | None = None,
     built_in_only: bool = False,
+    keep_interrupted: bool = False,
 ) -> OptimizationResult:
     """
     Run a single optimization for the provided problem/config pair.
@@ -145,6 +147,8 @@ def _run_config(
         Internal config with problem, algorithm, and settings.
     engine : EngineName | None, optional
         Override backend engine. If provided, overrides ``config.engine``.
+    keep_interrupted : bool, optional
+        Return the result of a run that Ctrl+C cut short instead of raising; the caller then passes it to ``_finished``.
 
     Returns
     -------
@@ -228,7 +232,14 @@ def _run_config(
         meta["time_limit_reached"] = time_limit.reached
     if recorder is not None and recorder.stopped:
         meta["early_stop"] = "callback"
-    return OptimizationResult(result, meta=meta)
+    outcome = OptimizationResult(result, meta=meta)
+    return outcome if keep_interrupted else _finished(outcome)
+
+
+def _finished(result: OptimizationResult) -> OptimizationResult:
+    """``result``, unless Ctrl+C cut its run short: then the ``KeyboardInterrupt`` that carries it."""
+    raise_if_interrupted(result.data, result)
+    return result
 
 
 def _build_algorithm_config(

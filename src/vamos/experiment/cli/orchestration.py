@@ -8,7 +8,7 @@ from copy import deepcopy
 from types import SimpleNamespace
 from typing import TypeVar, cast
 
-from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
+from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, check_encoding, encoding_violation
 from vamos.engine.algorithm.config.base import normalize_constraint_mode
 from vamos.engine.algorithm.config.validation import validate_config_fields
 from vamos.engine.algorithm.factory import GENEALOGY_ALGORITHMS
@@ -155,6 +155,10 @@ def _check_effective_settings(
     and with the stopping and archive hooks its runs build.
     """
     config_spec: ExperimentSpec | None = getattr(args, "config_spec", None)
+    # With several problems, one that its algorithm cannot run fails on its own and the others still run.
+    pairs = [(str((overrides.get(item.spec.key) or {}).get("algorithm", args.algorithm)), item.spec.encoding) for item in selections]
+    if pairs and all(encoding_violation(*pair) for pair in pairs):
+        check_encoding(*pairs[0])
     for selection in selections:
         key = selection.spec.key
         raw = overrides.get(key)

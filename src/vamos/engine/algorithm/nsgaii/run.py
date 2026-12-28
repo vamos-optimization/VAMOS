@@ -14,6 +14,7 @@ from vamos.engine.algorithm.components.hooks import live_should_stop
 from vamos.engine.archive.resume import archive_checkpoint_extra
 from vamos.engine.hooks.live_viz import LiveVisualization
 from vamos.foundation.eval.backends import EvaluationBackend
+from vamos.foundation.interruption import interruption
 
 from .setup import initialize_run
 from .state import build_result, finalize_genealogy, get_archive_contents
@@ -204,7 +205,11 @@ def run_nsgaii(
     checkpoint_interval: int = DEFAULT_CHECKPOINT_INTERVAL,
     checkpoint: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Run the NSGA-II algorithm."""
+    """Run the NSGA-II algorithm.
+
+    Ctrl+C ends the run after the current generation, with ``interrupted`` in its result; the caller must
+    not take that result for a finished run (``raise_if_interrupted``).
+    """
     import signal
 
     live_cb, eval_strategy, max_eval, n_eval, hv_tracker = initialize_run(
@@ -220,15 +225,16 @@ def run_nsgaii(
     assert st is not None, "State not initialized"
 
     interrupted = False
-    main_thread_signals = threading.current_thread() is threading.main_thread()
-    original_handler = signal.getsignal(signal.SIGINT) if main_thread_signals else None
+    # Only Python's own handler is replaced: a program that handles or ignores Ctrl+C keeps doing so.
+    graceful = threading.current_thread() is threading.main_thread() and signal.getsignal(signal.SIGINT) is signal.default_int_handler
 
     def _handle_interrupt(signum: int, frame: Any | None) -> None:
         nonlocal interrupted
         interrupted = True
-        _logger().info("Interrupt received, finishing current generation...")
+        signal.signal(signal.SIGINT, signal.default_int_handler)  # A second Ctrl+C stops at once.
+        _logger().warning("Ctrl+C: the run stops when this generation ends. Press it again to stop at once, without its result.")
 
-    if main_thread_signals:
+    if graceful:
         signal.signal(signal.SIGINT, _handle_interrupt)
 
     generation = st.generation
@@ -256,9 +262,14 @@ def run_nsgaii(
             hv_reached = hv_reached or generation_hv_reached
             if completed and checkpoint_dir and st.generation % checkpoint_interval == 0:
                 save_checkpoint(algo, checkpoint_dir, seed, st.generation, st.n_eval)
+    except Exception as exc:
+        if interrupted:
+            # Ctrl+C also ends the processes that evaluate in parallel, so the generation cannot finish.
+            raise interruption(f"Ctrl+C stopped the run after {st.n_eval} evaluations, in a generation that could not finish.") from exc
+        raise
     finally:
-        if main_thread_signals and original_handler is not None:
-            signal.signal(signal.SIGINT, original_handler)
+        if graceful:
+            signal.signal(signal.SIGINT, signal.default_int_handler)
 
     return finish_run(algo, live_cb, hv_reached, interrupted=interrupted)
 

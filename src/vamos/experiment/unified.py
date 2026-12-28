@@ -22,7 +22,7 @@ from vamos.experiment._optimize_inputs import check_algorithm_config, check_budg
 from vamos.experiment.artifacts.specs import RunSpecInputs, build_run_specs, custom_problem_code, is_registry_problem
 from vamos.experiment.auto import _compute_max_evaluations, _compute_pop_size, _resolve_problem, _select_algorithm
 from vamos.experiment.optimization_result import OptimizationResult, StudyResult
-from vamos.experiment.optimize import _build_algorithm_config, _OptimizeConfig, _run_config
+from vamos.experiment.optimize import _build_algorithm_config, _finished, _OptimizeConfig, _run_config
 from vamos.experiment.runtime.catalog import resolve_engine_details
 from vamos.experiment.types import CheckpointPayload, LiveVisualization, TerminationSpec
 from vamos.foundation.encoding import normalize_encoding
@@ -435,7 +435,7 @@ def _run_single(
     )
     started_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
     started_monotonic = time.perf_counter()
-    result = _run_config(config)
+    result = _run_config(config, keep_interrupted=True)
     runtime_ms = (time.perf_counter() - started_monotonic) * 1000.0
     completed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
     problem_label = _resolve_problem_label(problem, problem_instance)
@@ -487,7 +487,7 @@ def _run_single(
         "completed_at": completed_at,
         "runtime_ms": runtime_ms,
     }
-    return result
+    return _finished(result)
 
 
 __all__ = ["optimize"]

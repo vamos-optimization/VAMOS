@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+
+from vamos.foundation.encoding import normalize_encoding
+from vamos.foundation.exceptions import ConfigurationError
 
 DEFAULT_ALGORITHM = "nsgaii"
 
@@ -77,6 +81,19 @@ SINGLE_SOLUTION_STARTS: tuple[str, ...] = ("paes",)
 # Built-in algorithms that start from an internal population of their own size, whatever their
 # pop_size: PESA-II, whose pop_size is the size of its archive (VAMOS 1.5.3).
 INTERNAL_POPULATION_STARTS: tuple[str, ...] = ("pesa2",)
+
+# Built-in algorithms that move the solutions with arithmetic on real vectors, and the encodings they
+# run: the differential evolution of ToP, PPS and GDE3 needs real variables; SMPSO's velocities also move
+# the real, integer and categorical variables of a mixed problem, but not a permutation segment. The other
+# algorithms run every encoding.
+SUPPORTED_ENCODINGS: dict[str, tuple[str, ...]] = {
+    "smpso": ("real", "mixed"),
+    "top": ("real",),
+    "pps": ("real",),
+    "gde3": ("real",),
+}
+#: What to do about a problem that an algorithm cannot run.
+OTHER_ALGORITHM_SUGGESTION = "Use an algorithm that runs every encoding, such as nsgaii, moead or spea2."
 
 _LABELS = {
     "nsgaii": "NSGA-II",
@@ -238,6 +255,42 @@ def minimum_violation(
     return None
 
 
+def encoding_violation(algorithm: str, encoding: str | None, mixed_spec: object = None) -> str | None:
+    """Why ``algorithm`` cannot run a problem of this ``encoding``, or ``None`` when it can.
+
+    ``encoding`` can be an alias, such as the ``continuous`` of some registered problems. ``mixed_spec``
+    is the attribute of that name of a mixed problem: SMPSO does not run one with a permutation segment.
+    Algorithms outside ``SUPPORTED_ENCODINGS``, such as plugins, are not checked.
+    """
+    key = algorithm.strip().lower()
+    supported = SUPPORTED_ENCODINGS.get(key)
+    if supported is None:
+        return None
+    label = _LABELS[key]
+    encoding = normalize_encoding(encoding)
+    if encoding not in supported:
+        moves = "particles move by adding a velocity, which needs" if key == "smpso" else "differential evolution needs"
+        return f"{label}'s {moves} {' or '.join(supported)} variables; the problem's encoding is {encoding!r}."
+    segment = mixed_spec.get("perm_idx") if encoding == "mixed" and isinstance(mixed_spec, Mapping) else None
+    if segment is not None and len(segment):
+        return (
+            f"{label} does not support a mixed problem with a permutation segment (perm_idx): its particles move by adding "
+            "a velocity, which does not keep a permutation."
+        )
+    return None
+
+
+def check_encoding(algorithm: str, encoding: str | None, mixed_spec: object = None) -> None:
+    """Raise ``ConfigurationError`` when ``algorithm`` cannot run a problem of this ``encoding`` (:func:`encoding_violation`)."""
+    violation = encoding_violation(algorithm, encoding, mixed_spec)
+    if violation is not None:
+        raise ConfigurationError(
+            violation,
+            suggestion=OTHER_ALGORITHM_SUGGESTION,
+            details={"algorithm": algorithm, "encoding": str(encoding)},
+        )
+
+
 __all__ = [
     "ALGORITHM_MINIMUMS",
     "DEFAULT_ALGORITHM",
@@ -245,10 +298,14 @@ __all__ = [
     "ENABLED_ALGORITHMS",
     "INITIAL_POPULATIONS",
     "INTERNAL_POPULATION_STARTS",
+    "OTHER_ALGORITHM_SUGGESTION",
     "SINGLE_SOLUTION_STARTS",
+    "SUPPORTED_ENCODINGS",
     "MinimumViolation",
     "OPTIONAL_ALGORITHMS",
     "WEIGHT_VECTOR_POPULATIONS",
+    "check_encoding",
+    "encoding_violation",
     "initial_evaluations",
     "minimum_violation",
     "quick_population",

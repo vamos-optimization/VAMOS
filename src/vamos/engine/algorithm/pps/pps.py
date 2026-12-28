@@ -172,8 +172,6 @@ class PPS:
         settings = resolve_settings(self.cfg, pop_size, max_evals)
 
         encoding = normalize_encoding(getattr(problem, "encoding", "real"))
-        if encoding != "real":
-            raise ValueError(f"PPS's differential evolution needs real variables; the problem's encoding is {encoding!r}.")
         xl, xu = resolve_bounds(problem, encoding)
         # Build (and validate) the variation and the weights before any evaluation.
         variation = build_pps_variation(self.cfg, encoding, xl, xu, problem, self.kernel.variation_kernels())
