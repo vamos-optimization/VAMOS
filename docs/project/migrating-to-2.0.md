@@ -78,6 +78,11 @@ command line and `optimize` now share [one table](../reference/algorithms.md#the
 
   For binary variables, write `crossover: {method: hux, prob: 0.9}`. An operator of a config file that names the
   default one keeps the default parameters it leaves out, so `mutation: polynomial` on integers has `min_step` 1.
+- **MOEA/D** is MOEA/D-DE as jMetal configures it: its aggregation is Tchebycheff, and no longer PBI with `theta=5`, for
+  every encoding. For the earlier search, keep that aggregation:
+  `dataclasses.replace(MOEADConfig.default(...), aggregation=("pbi", {"theta": 5.0}))`, `--moead-aggregation pbi`, or
+  `aggregation: {method: pbi, theta: 5.0}` in the `moead` block of a config file. `variant=None` is an error: leave the
+  argument out. The default of the MOEA/D tuning spaces is `tchebycheff` too.
 - An algorithm class of AGE-MOEA, CCMO, CMOEA-MS, C-TAEA, PAES or RVEA built from a mapping without operators, such as
   `{"pop_size": 100}`, takes them from the same table. It ran those of the command line.
 
