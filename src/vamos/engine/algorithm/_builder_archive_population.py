@@ -128,7 +128,6 @@ def build_spea2_algorithm(
     kernel: KernelBackend,
     problem: ProblemProtocol,
     pop_size: int,
-    selection_pressure: int,
     external_archive: ExternalArchiveConfig | None,
     spea2_variation: dict[str, Any] | None,
     track_genealogy: bool = False,
@@ -155,12 +154,6 @@ def build_spea2_algorithm(
         method_name="mutation",
         operator_cfg=var_cfg.get("mutation", ("polynomial", {"prob": 1.0 / problem.n_var, "eta": 20.0})),
         key="mutation",
-    )
-    apply_operator_config(
-        builder,
-        method_name="selection",
-        operator_cfg=var_cfg.get("selection", ("tournament", {"size": selection_pressure})),
-        key="selection",
     )
     apply_optional_operator_config(
         builder,

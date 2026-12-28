@@ -317,23 +317,12 @@ not covered by this promise.
 **VAMOS 1.3.0:** `mutation_prob_factor` sets the mutation
 probability to `factor / n_var` (at most 1) in MOEA/D, NSGA-III, SMS-EMOA,
 SPEA2, AGE-MOEA and RVEA, as it already did in NSGA-II and IBEA; in VAMOS
-1.2.0 those six algorithms ignored it. Five stable fields have no effect, so a
-`FutureWarning` reports them when they are set, and they are planned for
-removal in 2.0:
+1.2.0 those six algorithms ignored it. Five stable fields had no effect, and a
+`FutureWarning` reported them when they were set.
 
-- `NSGAIIIConfig.pop_size_auto` and `enforce_ref_dirs`: NSGA-III runs the
-  largest reference-direction lattice that fits in `pop_size` and keeps at
-  least one individual per direction. The builder methods warn,
-  and so does `enforce_ref_dirs=False` in the constructor or `from_dict()`;
-  `NSGAIIIConfig.default()`, which sets `pop_size_auto`, does not.
-- `track_genealogy` of `AGEMOEAConfig` and `RVEAConfig`, when true: neither
-  algorithm records a genealogy.
-- `SPEA2Config.selection`, when it is not a binary tournament: SPEA2 always
-  mates with its own binary tournament on strength and density.
-
-**Development after 1.6.0:** a sixth field warns, `NSGAIIConfig.replacement_size`
-outside the steady state. NSGA-II never read it: its survival decides how many
-solutions each generation replaces.
+**Development after 1.6.0:** VAMOS 2.0 removes those five and
+`NSGAIIConfig.replacement_size`, which had no effect either; see
+[configuration fields without effect](migrating-to-2.0.md#configuration-fields-without-effect).
 
 ## Experimental surface
 

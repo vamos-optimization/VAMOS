@@ -4,6 +4,7 @@
 each spec it holds the stored intent (``study-spec.json`` without its identity), every task's requested
 run and the identities of the plan. The resolved spec names the installed NumPy version, so both sides
 replace it with a placeholder before hashing; any other change of a resolved spec changes an identity.
+VAMOS 2.0 removed fields without effect, which the test puts back with the value that VAMOS 1.5.3 recorded.
 """
 
 from __future__ import annotations
@@ -24,8 +25,30 @@ FIXTURE = Path(__file__).with_name("plain_spec_identities_1_5_3.json")
 CASES: dict[str, Any] = json.loads(FIXTURE.read_text(encoding="utf-8"))["cases"]
 
 
+# The fields without effect that VAMOS 1.5.3 recorded in every default configuration and VAMOS 2.0 does not have.
+REMOVED_IN_2_0 = {
+    "vamos.algorithm:nsgaii@1": {"replacement_size": None},
+    "vamos.algorithm:nsgaiii@1": {"enforce_ref_dirs": True, "pop_size_auto": True},
+    "vamos.algorithm:agemoea@1": {"track_genealogy": False},
+    "vamos.algorithm:rvea@1": {"track_genealogy": False},
+}
+
+
+def _recorded_request(task: dict[str, Any]) -> Any:
+    """The requested run that VAMOS 1.5.3 recorded, without the fields that VAMOS 2.0 removed."""
+    requested = copy.deepcopy(task["requested_run"])
+    for algorithm, config in requested.get("algorithms", {}).items():
+        for name, value in REMOVED_IN_2_0.get(f"vamos.algorithm:{algorithm}@1", {}).items():
+            if name in config:
+                assert config.pop(name) == value
+    return requested
+
+
 def _normalized_task_id(resolved: Any) -> str:
     value = copy.deepcopy(deep_thaw(resolved))
+    removed = REMOVED_IN_2_0.get(value["algorithm"]["component_id"], {})
+    assert not removed.keys() & value["algorithm"]["config"].keys()
+    value["algorithm"]["config"].update(removed)
     value["backend"]["kernel"]["resolution"]["version"] = "<kernel-version>"
     return "sha256:" + hashlib.sha256(canonical_json_bytes(value)).hexdigest()
 
@@ -45,7 +68,7 @@ def test_plain_spec_plans_to_the_1_5_3_identities(name: str) -> None:
     assert canonical_json_bytes(spec.as_intent_dict()) == canonical_json_bytes(case["intent"])
     tasks = sorted(report.plan.tasks, key=lambda task: task.plan_index)
     assert [task.plan_index for task in tasks] == [task["plan_index"] for task in case["tasks"]]
-    assert [deep_thaw(task.requested_run) for task in tasks] == [task["requested_run"] for task in case["tasks"]]
+    assert [deep_thaw(task.requested_run) for task in tasks] == [_recorded_request(task) for task in case["tasks"]]
     normalized = [_normalized_task_id(task.resolved_run_spec) for task in tasks]
     assert normalized == [task["normalized_task_id"] for task in case["tasks"]]
     plan_id = "sha256:" + hashlib.sha256(canonical_json_bytes(sorted(normalized))).hexdigest()

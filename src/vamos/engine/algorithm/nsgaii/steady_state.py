@@ -118,7 +118,7 @@ def build_steady_state_step(kernel: Any, st: NSGAIIState) -> SteadyStateStep | N
     kernels = factory() if callable(factory) else None
     if kernels is None:
         return None
-    if not (st.incremental_enabled and st.offspring_size == 1 and st.replacement_size == 1):
+    if not (st.incremental_enabled and st.offspring_size == 1):
         return None
     if st.track_genealogy or st.immigration_manager is not None or len(st.operator_pool) != 1:
         return None

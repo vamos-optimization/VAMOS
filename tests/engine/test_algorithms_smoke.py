@@ -260,7 +260,6 @@ def test_spea2_smoke_runs_with_archive():
         .archive_size(pop_size)
         .crossover("sbx", prob=0.9, eta=20.0)
         .mutation("polynomial", prob="1/n", eta=20.0)
-        .selection("tournament", size=2)
         .build()
     )
     algorithm = SPEA2(cfg.to_dict(), kernel=NumPyKernel())

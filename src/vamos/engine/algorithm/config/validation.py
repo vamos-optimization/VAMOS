@@ -69,7 +69,7 @@ def _check_aggregation(method: str, params: dict[str, Any]) -> None:
 
 # Domain of each scalar field, wherever a config declares it.
 _POSITIVE_INT_FIELDS = ("pop_size", "batch_size", "neighbor_size", "replace_limit", "archive_size", "n_partitions")
-_OPTIONAL_POSITIVE_INT_FIELDS = ("k_neighbors", "offspring_size", "replacement_size")
+_OPTIONAL_POSITIVE_INT_FIELDS = ("k_neighbors", "offspring_size")
 _FINITE_FIELDS: dict[str, dict[str, Any]] = {
     "delta": {"minimum": 0.0, "maximum": 1.0},
     "kappa": {"minimum": 0.0, "strict": True},

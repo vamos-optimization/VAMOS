@@ -134,7 +134,6 @@ def build_algorithm(
             kernel=kernel,
             problem=problem,
             pop_size=pop_size,
-            selection_pressure=selection_pressure,
             external_archive=external_archive,
             spea2_variation=variations.get("spea2"),
             track_genealogy=track_genealogy,

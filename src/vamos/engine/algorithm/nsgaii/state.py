@@ -70,7 +70,6 @@ class NSGAIIState:
     # Sizes
     pop_size: int = 100
     offspring_size: int = 100
-    replacement_size: int = 1
     incremental_mode: bool = False
 
     # Constraints. ``constraint_handling`` is None for cdp, which keeps its own survival and selection.

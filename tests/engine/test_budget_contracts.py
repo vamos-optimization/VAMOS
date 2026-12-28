@@ -84,7 +84,6 @@ def _spea2() -> tuple[Any, int]:
         .archive_size(POP_SIZE)
         .crossover("sbx", prob=0.9, eta=20.0)
         .mutation("polynomial", prob="1/n", eta=20.0)
-        .selection("tournament")
         .build()
     )
     return SPEA2(cfg.to_dict(), kernel=NumPyKernel()), POP_SIZE

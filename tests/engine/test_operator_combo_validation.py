@@ -637,7 +637,7 @@ def _pair_based_builders() -> dict[str, Any]:
     return {
         "nsgaiii": lambda: NSGAIIIConfig.builder().pop_size(20).selection("tournament"),
         "smsemoa": lambda: SMSEMOAConfig.builder().pop_size(20).selection("tournament"),
-        "spea2": lambda: SPEA2Config.builder().pop_size(20).archive_size(20).selection("tournament"),
+        "spea2": lambda: SPEA2Config.builder().pop_size(20).archive_size(20),
         "moead": lambda: MOEADConfig.builder().pop_size(20).neighbor_size(5).delta(0.9).replace_limit(2).aggregation("tchebycheff"),
     }
 

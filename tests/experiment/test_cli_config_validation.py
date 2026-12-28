@@ -366,7 +366,7 @@ def test_explicit_selection_operator_replaces_the_pressure_check(monkeypatch, tm
 
 _YAML_ALGORITHM_FIELDS = [
     ("moead", {"neighbor_size": 7, "delta": 0.5, "replace_limit": 5, "batch_size": 2}),
-    ("nsgaiii", {"reference_directions": {"divisions": 6}, "enforce_ref_dirs": False}),
+    ("nsgaiii", {"reference_directions": {"divisions": 6}}),
     ("smsemoa", {"eliminate_duplicates": True, "reference_point": {"vector": None, "offset": 2.0, "adaptive": True}}),
     ("smpso", {"archive_size": 7}),
     ("nsgaii", {"result_mode": "non_dominated", "live_callback_mode": "population"}),
@@ -408,7 +408,8 @@ def test_cli_problem_block_algorithm_fields_override_the_defaults_block(monkeypa
         ("nsgaii", "track_genealogy", True, "track_genealogy"),
         ("nsgaii", "generation_callback", "module.fn", "Python API"),
         ("nsgaii", "parent_selection_filter", "module.fn", "Python API"),
-        ("nsgaiii", "pop_size_auto", True, "population_size"),
+        ("nsgaiii", "pop_size_auto", True, "VAMOS 2.0 removed `pop_size_auto`"),
+        ("spea2", "selection", {"method": "tournament", "size": 3}, "VAMOS 2.0 removed `selection`"),
     ],
 )
 def test_cli_yaml_rejects_algorithm_fields_the_cli_sets_elsewhere(monkeypatch, capsys, tmp_path, algorithm, field, value, hint):
@@ -416,7 +417,7 @@ def test_cli_yaml_rejects_algorithm_fields_the_cli_sets_elsewhere(monkeypatch, c
 
     err = _usage_error(monkeypatch, capsys, "--config", str(config))
 
-    assert f"{algorithm}.{field}" in err
+    assert f"{algorithm}" in err and field in err
     assert hint in err
 
 

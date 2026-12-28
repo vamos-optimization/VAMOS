@@ -6,9 +6,10 @@ import dataclasses
 import difflib
 import json
 import warnings
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict
 from numbers import Integral
-from typing import Any, Literal, Self, TypeAlias, cast, overload
+from typing import Any, ClassVar, Literal, Self, TypeAlias, cast, overload
 
 from vamos.engine.algorithm.components.constraint_handling import (
     CONSTRAINT_HANDLING_TECHNIQUES,
@@ -307,6 +308,8 @@ class _SerializableConfig:
     """Mixin to serialize dataclass configs."""
 
     __dataclass_fields__: dict[str, Any]
+    #: The fields of VAMOS 1.x that VAMOS 2.0 removed, each with the reason, for the messages that reject them.
+    _removed_fields: ClassVar[Mapping[str, str]] = {}
 
     def __post_init__(self) -> None:
         fields = self.__dataclass_fields__
@@ -339,7 +342,8 @@ class _SerializableConfig:
         field_names = tuple(f.name for f in dataclasses.fields(cls))  # type: ignore[arg-type]
         unknown = [key for key in data if key not in field_names]
         if unknown:
-            hints = "".join(did_you_mean(key, field_names) for key in unknown)
+            removed = cls._removed_fields_note(unknown)
+            hints = removed + "".join(did_you_mean(key, field_names) for key in unknown if key not in cls._removed_fields)
             raise ConfigurationError(f"Unknown {cls.__name__} field(s): {', '.join(map(repr, unknown))}.{hints}")
         filtered: dict[str, object] = {}
         for key, value in data.items():
@@ -348,6 +352,11 @@ class _SerializableConfig:
                 value = ExternalArchiveConfig(**value)
             filtered[key] = value
         return cls(**filtered)
+
+    @classmethod
+    def _removed_fields_note(cls, names: Iterable[str]) -> str:
+        """What a message adds about the ``names`` that VAMOS 2.0 removed; empty without any."""
+        return "".join(f" VAMOS 2.0 removed `{name}`: {cls._removed_fields[name]}." for name in names if name in cls._removed_fields)
 
     @staticmethod
     def _format_field_value(val: object) -> str:
@@ -510,15 +519,6 @@ def _lattice_divisions_within(pop_size: int, n_obj: int, *, algorithm: str) -> i
         return largest_lattice_divisions(int(pop_size), int(n_obj))
     except ValueError as exc:
         raise ReferenceDirectionPopulationError(f"{algorithm} cannot build reference directions for pop_size={pop_size}: {exc}") from exc
-
-
-def _warn_without_effect(algorithm: str, field: str, reason: str, *, stacklevel: int) -> None:
-    """Warn that a stable configuration field has no effect on ``algorithm``; it goes in VAMOS 2.0."""
-    warnings.warn(
-        f"{algorithm}'s `{field}` has no effect: {reason}. The field will be removed in VAMOS 2.0.",
-        FutureWarning,
-        stacklevel=stacklevel + 1,
-    )
 
 
 def _require_fields(cfg: dict[str, Any], fields: tuple[str, ...], name: str) -> None:

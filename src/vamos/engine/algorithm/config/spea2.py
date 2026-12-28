@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, ClassVar
 
 from vamos.engine.archive import ExternalArchiveConfig
 from vamos.foundation.encoding import EncodingLike
@@ -25,25 +26,22 @@ from .base import (
     _RepairBuilder,
     _require_fields,
     _ResultArchiveBuilder,
-    _SelectionBuilder,
     _SerializableConfig,
     _TrackGenealogyBuilder,
     _validate_operators,
-    _warn_without_effect,
 )
 from .types import RepairConfigValue
-
-# The selections that describe SPEA2's own binary tournament. SPEA2 ignores the field, and any other value warns.
-_SPEA2_OWN_SELECTIONS: tuple[tuple[str, dict[str, Any]], ...] = (("tournament", {}), ("tournament", {"size": 2}))
 
 
 @dataclass(frozen=True)
 class SPEA2Config(_SerializableConfig):
+    _removed_fields: ClassVar[Mapping[str, str]] = {
+        "selection": "SPEA2 always mates with its own binary tournament on strength and density"
+    }
     pop_size: int
     archive_size: int  # Internal archive (part of SPEA2 algorithm)
     crossover: tuple[str, dict[str, Any]]
     mutation: tuple[str, dict[str, Any]]
-    selection: tuple[str, dict[str, Any]]
     k_neighbors: int | None = None
     repair: RepairConfigValue = "auto"
     initializer: dict[str, Any] | None = None
@@ -54,13 +52,6 @@ class SPEA2Config(_SerializableConfig):
     external_archive: ExternalArchiveConfig | None = None
     # Fields added after 1.0 go last, so that the constructor keeps the positions of its parameters.
     live_callback_mode: LiveCallbackMode = "population"
-
-    def __post_init__(self) -> None:
-        super().__post_init__()
-        if self.selection not in _SPEA2_OWN_SELECTIONS:
-            _warn_without_effect(
-                "SPEA2", "selection", "SPEA2 always mates with its own binary tournament on strength and density", stacklevel=3
-            )
 
     @classmethod
     def default(
@@ -85,7 +76,6 @@ class SPEA2Config(_SerializableConfig):
             .archive_size(size)
             .crossover(crossover[0], **crossover[1])
             .mutation(mutation[0], **mutation[1])
-            .selection("tournament")
             .build()
         )
 
@@ -99,7 +89,6 @@ class _SPEA2ConfigBuilder(
     _PopSizeBuilder,
     _CrossoverBuilder,
     _MutationBuilder,
-    _SelectionBuilder,
     _RepairBuilder,
     _InitializerBuilder,
     _MutationProbFactorBuilder,
@@ -144,7 +133,7 @@ class _SPEA2ConfigBuilder(
     def build(self) -> SPEA2Config:
         _require_fields(
             self._cfg,
-            ("pop_size", "archive_size", "crossover", "mutation", "selection"),
+            ("pop_size", "archive_size", "crossover", "mutation"),
             "SPEA2",
         )
         _validate_operators(self._cfg)
@@ -153,7 +142,6 @@ class _SPEA2ConfigBuilder(
             archive_size=self._cfg["archive_size"],
             crossover=self._cfg["crossover"],
             mutation=self._cfg["mutation"],
-            selection=self._cfg["selection"],
             k_neighbors=self._cfg.get("k_neighbors"),
             repair=self._cfg.get("repair", "auto"),
             initializer=self._cfg.get("initializer"),

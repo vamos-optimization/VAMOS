@@ -535,7 +535,7 @@ without a warning, and the operator ran with its own defaults:
 **VAMOS 1.2.0:** every field of an algorithm block reaches the
 algorithm configuration, in `defaults` and in `problems.<name>` (which wins).
 Examples include MOEA/D's `neighbor_size`, `delta`, `replace_limit` and
-`batch_size`, NSGA-III's `reference_directions` and `enforce_ref_dirs`,
+`batch_size`, NSGA-III's `reference_directions`,
 SMS-EMOA's `reference_point` and `eliminate_duplicates`, SMPSO's
 `archive_size`, NSGA-II's `steady_state` (with
 `offspring_population_size: 1`), and `constraint_mode`, `result_mode`,
@@ -568,7 +568,7 @@ defaults:
 ```
 
 Fields that the config sets elsewhere are rejected:
-- `pop_size` and `pop_size_auto`: use `population_size`;
+- `pop_size`: use `population_size`;
 - `offspring_size`: use `offspring_population_size`;
 - `external_archive`: use the `archive` block;
 - `track_genealogy`: set it in `defaults` or the problem block;

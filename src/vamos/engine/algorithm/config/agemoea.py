@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, ClassVar, Self
 
@@ -27,9 +28,7 @@ from .base import (
     _require_fields,
     _ResultArchiveBuilder,
     _SerializableConfig,
-    _TrackGenealogyBuilder,
     _validate_operators,
-    _warn_without_effect,
 )
 from .types import AGEMOEAVariant, RepairConfigValue, resolve_agemoea_variant
 
@@ -44,7 +43,6 @@ class _AGEMOEAConfigBuilder(
     _MutationProbFactorBuilder,
     _ConstraintHandlingBuilder,
     _ConstraintModeBuilder,
-    _TrackGenealogyBuilder,
     _ResultArchiveBuilder,
 ):
     """
@@ -77,7 +75,6 @@ class _AGEMOEAConfigBuilder(
             mutation_prob_factor=self._cfg.get("mutation_prob_factor"),
             constraint_mode=self._cfg.get("constraint_mode", "feasibility"),
             constraint_handling=self._cfg.get("constraint_handling"),
-            track_genealogy=bool(self._cfg.get("track_genealogy", False)),
             result_mode=self._cfg.get("result_mode", "non_dominated"),
             external_archive=self._cfg.get("external_archive"),
             live_callback_mode=self._cfg.get("live_callback_mode", "population"),
@@ -89,6 +86,7 @@ class _AGEMOEAConfigBuilder(
 class AGEMOEAConfig(_SerializableConfig):
     #: The techniques that rank a population into fronts; ``two_rankings`` is defined for NSGA-II only.
     constraint_handling_techniques: ClassVar[tuple[str, ...]] = FRONT_TECHNIQUES
+    _removed_fields: ClassVar[Mapping[str, str]] = {"track_genealogy": "AGE-MOEA records no genealogy"}
     pop_size: int
     crossover: tuple[str, dict[str, Any]]
     mutation: tuple[str, dict[str, Any]]
@@ -96,7 +94,6 @@ class AGEMOEAConfig(_SerializableConfig):
     initializer: dict[str, Any] | None = None
     mutation_prob_factor: float | None = None
     constraint_mode: ConstraintModeStr = "feasibility"
-    track_genealogy: bool = False
     result_mode: ResultMode | None = None
     external_archive: ExternalArchiveConfig | None = None
     # Fields added after 1.0 go last, so that the constructor keeps the positions of its parameters.
@@ -107,8 +104,6 @@ class AGEMOEAConfig(_SerializableConfig):
     def __post_init__(self) -> None:
         super().__post_init__()
         object.__setattr__(self, "variant", resolve_agemoea_variant(self.variant))
-        if self.track_genealogy:
-            _warn_without_effect("AGE-MOEA", "track_genealogy", "AGE-MOEA records no genealogy", stacklevel=3)
 
     @classmethod
     def default(

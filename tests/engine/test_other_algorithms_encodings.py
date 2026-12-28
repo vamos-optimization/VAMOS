@@ -70,7 +70,6 @@ def _run_spea2(problem, cross, mut, pop_size=12, n_eval=60):
         .archive_size(pop_size)
         .crossover(cross[0], **cross[1])
         .mutation(mut[0], **mut[1])
-        .selection("tournament", size=2)
     ).build()
     algo = SPEA2(cfg.to_dict(), kernel=NumPyKernel())
     res = algo.run(problem, termination=("max_evaluations", n_eval), seed=0)

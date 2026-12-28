@@ -7,3 +7,19 @@ its results, and what to write instead.
 Runs and studies saved by any 1.x release keep loading. `load_run`, `verify_run`, `load_study`,
 `vamos results inspect`, `vamos results verify` and `vamos study inspect` read them as before. Repeating a run
 exactly, or resuming a study, still needs the VAMOS version that made it.
+
+## Configuration fields without effect
+
+These fields never changed a run, and VAMOS 1.3.0 to 1.6.0 warned about them. Delete them: the runs stay the
+same. A configuration class rejects them, and so do `from_dict()` and the algorithm blocks of a configuration
+file, whose message names the reason.
+
+| Removed | Why it had no effect |
+| --- | --- |
+| `NSGAIIConfig.replacement_size` | Each generation keeps the best `pop_size` solutions, however many that replaces. In the steady state it was always 1: use `steady_state()`. |
+| `NSGAIIIConfig.pop_size_auto`, `NSGAIIIConfig.enforce_ref_dirs` | NSGA-III runs the largest reference-direction lattice that fits in `pop_size` and keeps at least one individual per direction. |
+| `AGEMOEAConfig.track_genealogy`, `RVEAConfig.track_genealogy` | Neither algorithm records a genealogy. |
+| `SPEA2Config.selection` | SPEA2 always mates with its own binary tournament on strength and density. |
+
+`SPEA2Config` took `selection` in its fifth position, and `builder().build()` required it. A configuration that
+VAMOS 1.x saved with `to_dict()` or `to_json()` may hold some of these keys; drop them before `from_dict()`.

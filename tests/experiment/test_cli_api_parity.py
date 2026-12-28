@@ -94,9 +94,7 @@ KNOWN_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
     # VAMOS 1.6.0: both build MOEA/D's weights from the population, the lattice or the Riesz s-energy
     # set; the command line read the directory of packaged weight files, and recorded it.
     "moead": dict(_RESULT_MODE),
-    # Both record the lattice of the population; the command line left the reference directions empty
-    # and let the run derive the same lattice. Only optimize marks the population as the default one.
-    "nsgaiii": {"algorithm.config.pop_size_auto": (False, True)},
+    "nsgaiii": {},
 }
 # The default operators of one encoding: problem -> key -> (command line, optimize). PAES and PESA-II take those of optimize
 # on both paths. VAMOS 1.6.0: real variables have none; with three objectives MOEA/D ran a packaged jMetal file on the

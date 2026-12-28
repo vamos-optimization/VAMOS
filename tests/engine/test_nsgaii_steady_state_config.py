@@ -32,39 +32,28 @@ def _builder(pop_size: int = 12):
     )
 
 
-def test_steady_state_builder_resolves_one_offspring_and_replacement() -> None:
+def test_steady_state_builder_resolves_one_offspring() -> None:
     cfg = _builder().steady_state().build()
 
     assert cfg.steady_state is True
     assert cfg.offspring_size == 1
-    assert cfg.replacement_size == 1
     assert cfg.to_dict()["offspring_size"] == 1
-    assert cfg.to_dict()["replacement_size"] == 1
 
 
 def test_steady_state_from_dict_resolves_legacy_missing_sizes() -> None:
     payload = NSGAIIConfig.default(pop_size=12, n_var=3).to_dict()
     payload["steady_state"] = True
     payload["offspring_size"] = None
-    payload["replacement_size"] = None
 
     cfg = NSGAIIConfig.from_dict(payload)
 
     assert cfg.steady_state is True
     assert cfg.offspring_size == 1
-    assert cfg.replacement_size == 1
 
 
-@pytest.mark.parametrize(
-    ("method", "message"),
-    [
-        (lambda builder: builder.offspring_size(2), "offspring_size=1"),
-        (lambda builder: builder.replacement_size(2), "replacement_size=1"),
-    ],
-)
-def test_steady_state_rejects_conflicting_explicit_sizes(method, message: str) -> None:
-    builder = method(_builder().steady_state())
-    with pytest.raises(ValueError, match=message):
+def test_steady_state_rejects_a_conflicting_explicit_size() -> None:
+    builder = _builder().steady_state().offspring_size(2)
+    with pytest.raises(ValueError, match="offspring_size=1"):
         builder.build()
 
 
@@ -72,7 +61,6 @@ def test_steady_state_flag_drives_one_offspring_runtime_from_raw_mapping() -> No
     raw = NSGAIIConfig.default(pop_size=12, n_var=3).to_dict()
     raw["steady_state"] = True
     raw["offspring_size"] = None
-    raw["replacement_size"] = None
 
     algo = NSGAII(raw, kernel=NumPyKernel())
     problem = Identity2DProblem()
@@ -81,7 +69,6 @@ def test_steady_state_flag_drives_one_offspring_runtime_from_raw_mapping() -> No
     state = algo._st
     assert state is not None
     assert state.offspring_size == 1
-    assert state.replacement_size == 1
     assert state.incremental_mode is True
     assert state.incremental_enabled is True
 
