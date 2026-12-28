@@ -512,6 +512,12 @@ execution Goal may implement one explicit `accept_environment_change` option;
 it may proceed only after full component/spec validation and must record both
 environment fingerprints in an event. It never changes task or plan identity.
 
+**Development after 1.6.0:** `run` also proves, before it takes ownership or writes
+any byte, that every task of a `created` study can be rebuilt from its resolved
+inputs. One that cannot is refused with the same error type and the reason
+`RUN_ENVIRONMENT_INCOMPATIBLE`. A created study records neither the VAMOS version nor
+an environment, so nothing else can be compared.
+
 If no task is runnable, Python returns a fresh unchanged `Study` and writes no
 bytes. The future CLI/report Goal will add explicit changed/next-action and exit
 status presentation. Repeated load/resume remains data-stable.

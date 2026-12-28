@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -9,11 +11,13 @@ import numpy as np
 import pytest
 
 import vamos
+from vamos.algorithms import NSGAIIConfig
 from vamos.experiment.artifacts.errors import EnvironmentIncompatibilityError
 from vamos.experiment.cli.run_artifact_cli import run_results
 from vamos.experiment.cli.study import study_main
 from vamos.experiment.cli.study_command import StudyCommandRequest, StudyCommandResult, execute_study_command
 from vamos.experiment.study.errors import ResumeEnvironmentIncompatibilityError
+from vamos.study_artifacts import split_study
 
 
 @pytest.fixture(autouse=True)
@@ -187,3 +191,85 @@ def test_verify_and_reproduce_name_what_changed(
     assert "not an exact match: OMP_NUM_THREADS (1 in the run, 4 now)." in capsys.readouterr().out
     with pytest.raises(EnvironmentIncompatibilityError, match=r"OMP_NUM_THREADS \(1 in the run, 4 now\)"):
         vamos.reproduce(root)
+
+
+def _spec_with_moead() -> vamos.StudySpec:
+    return vamos.StudySpec(problems=["zdt1"], algorithms=["moead", "nsgaii"], seeds=(0,), max_evaluations=8, pop_size=4)
+
+
+@contextmanager
+def _vamos_1_6_0(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Plan as VAMOS 1.6.0 did: NSGA-II's configuration had ``replacement_size``, which VAMOS 2.0 removed."""
+    to_dict = NSGAIIConfig.to_dict
+    with monkeypatch.context() as patch:
+        patch.setattr(NSGAIIConfig, "to_dict", lambda self: {**to_dict(self), "replacement_size": None})
+        yield
+
+
+def _tree(root: Path) -> dict[str, bytes | None]:
+    return {path.relative_to(root).as_posix(): path.read_bytes() if path.is_file() else None for path in sorted(root.rglob("*"))}
+
+
+@pytest.mark.parametrize("workers", [None, 2])
+def test_run_refuses_a_study_with_a_task_that_it_cannot_rebuild(
+    workers: int | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with _vamos_1_6_0(monkeypatch):
+        study = vamos.create_study(_spec_with_moead(), output=tmp_path / "study")
+    before = _tree(study.root)
+
+    with pytest.raises(ResumeEnvironmentIncompatibilityError) as caught:
+        study.run(workers=workers)
+
+    # One task cannot run, so none does: neither the study nor its directory changes.
+    assert _tree(study.root) == before
+    assert vamos.load_study(study.root).status == "created"
+    (nsgaii,) = [task.task_id for task in study.plan.tasks if "nsgaii" in task.resolved_run_spec["algorithm"]["component_id"]]
+    assert (caught.value.reason, caught.value.task_id) == ("RUN_ENVIRONMENT_INCOMPATIBLE", nsgaii)
+    assert caught.value.actual == "ResolvedSpecMismatchError"
+    assert "the VAMOS version that created it" in caught.value.action and "create it again" in caught.value.action
+
+    again = vamos.create_study(study.spec, output=tmp_path / "again")
+    assert again.run(workers=workers).status == "completed"
+
+
+def test_run_refuses_a_part_with_a_task_that_it_cannot_rebuild(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    with _vamos_1_6_0(monkeypatch):
+        parts = split_study(_spec_with_moead(), parts=2, output=tmp_path / "parts")
+    before = _tree(tmp_path / "parts")
+    outcomes = []
+    for part in parts:
+        algorithm = part.plan.tasks[0].resolved_run_spec["algorithm"]["component_id"]
+        if "nsgaii" in algorithm:
+            with pytest.raises(ResumeEnvironmentIncompatibilityError, match="RUN_ENVIRONMENT_INCOMPATIBLE"):
+                part.run()
+            assert _tree(tmp_path / "parts") == before
+            outcomes.append("refused")
+    for part in parts:
+        if "moead" in part.plan.tasks[0].resolved_run_spec["algorithm"]["component_id"]:
+            outcomes.append(part.run().status)
+    assert outcomes == ["refused", "completed"]
+
+
+def test_the_command_line_names_what_to_do_with_a_study_of_another_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with _vamos_1_6_0(monkeypatch):
+        study = vamos.create_study(_spec_with_moead(), output=tmp_path / "study")
+
+    result = _inspect(study)
+    assert result.next_actions == ("vamos study run STUDY_DIR",)  # The JSON document holds the stored state only.
+    assert result.text_next_actions is not None and not any("study run" in action for action in result.text_next_actions)
+    assert len(result.text_warnings) == 1 and "another version of VAMOS" in result.text_warnings[0]
+
+    with pytest.raises(SystemExit) as stopped:
+        study_main(["run", str(study.root)])
+    assert stopped.value.code == 7
+    assert "the VAMOS version that created it" in capsys.readouterr().err
+
+
+def test_a_study_of_this_version_runs_and_inspect_suggests_it(tmp_path: Path) -> None:
+    study = vamos.create_study(_spec_with_moead(), output=tmp_path / "study")
+    result = _inspect(study)
+    assert (result.next_actions, result.text_next_actions, result.text_warnings) == (("vamos study run STUDY_DIR",), None, ())
+    assert study.run().status == "completed"

@@ -9,8 +9,9 @@ from typing import Any
 from vamos.experiment.artifacts.compatibility import describe_environment_differences, reuse_current_environment
 from vamos.experiment.study.errors import StudyError, StudyInfrastructureError
 from vamos.experiment.study.loading import load_study_projection
+from vamos.experiment.study.models import Study
 from vamos.experiment.study.projection import project_study
-from vamos.experiment.study.recovery import first_run_of_another_environment
+from vamos.experiment.study.recovery import first_run_of_another_environment, first_task_not_rebuilt
 from vamos.experiment.study.report_models import StudyReport
 from vamos.study_artifacts import create_study, load_study, merge_study, plan_study
 
@@ -114,6 +115,8 @@ def _inspect(request: StudyCommandRequest) -> StudyCommandResult:
     snapshot = load_study_projection(_required(request.study_dir, "study_dir"))
     report = project_study(snapshot).report
     result = _report_result("inspect", report, execution_began=False, root=snapshot.root)
+    if snapshot.status == "created":
+        return _without_refused_run(result, snapshot)
     # The text output does not suggest what resume and retry would refuse now. The JSON document holds only the
     # study's stored state, whatever the environment of the reader.
     wait = "wait_for_current_owner_or_resume_after_interruption"
@@ -134,6 +137,18 @@ def _inspect(request: StudyCommandRequest) -> StudyCommandResult:
             f"resume and retry need the environment of the earlier runs, and it is not the same: {describe_environment_differences(other[1])}.",
         ),
         text_next_actions=tuple(dict.fromkeys(_command_actions(tuple(instead.get(item, item) for item in report.next_actions)))),
+    )
+
+
+def _without_refused_run(result: StudyCommandResult, study: Study) -> StudyCommandResult:
+    """The inspection of a study that never ran: its text does not suggest ``run`` when run would refuse it."""
+    failure = first_task_not_rebuilt(study)
+    if failure is None:
+        return result
+    return replace(
+        result,
+        text_warnings=(f"this VAMOS cannot rebuild task {failure[0]}: another version of VAMOS created the study.",),
+        text_next_actions=("run it with the VAMOS version that created it, or create it again at another path from its specification",),
     )
 
 
