@@ -237,7 +237,7 @@ def test_pages_mirror_points_to_org(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     build = workflow["jobs"]["build"]
     commands = [str(step.get("run", "")).strip() for step in build["steps"]]
     assert f"python tools/build_pages_redirect.py --base-url {BASE_URL} --output public" in commands
-    assert "actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9" in text
+    assert "actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf" in text
     assert "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346" in text
     assert workflow["jobs"]["deploy"]["environment"]["name"] == "github-pages"
 
