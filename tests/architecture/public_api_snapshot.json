@@ -43,6 +43,7 @@
     "CMAESConfig",
     "CMOEAMSConfig",
     "CROConfig",
+    "CROSLConfig",
     "CTAEAConfig",
     "DEConfig",
     "GAConfig",

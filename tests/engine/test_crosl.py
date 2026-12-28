@@ -415,7 +415,8 @@ def test_wrong_settings_are_rejected(settings: dict[str, Any], message: str) -> 
 
 
 def test_it_takes_one_objective_of_real_variables() -> None:
-    with pytest.raises(ConfigurationError, match="local search needs real variables"):
+    with pytest.raises(ConfigurationError, match="CRO-SL's local search needs real variables") as error:
         vamos.optimize("tsp_kroa100", algorithm="crosl", max_evaluations=300)
+    assert error.value.suggestion == "Use cro, whose reef takes every encoding."
     with pytest.raises(ConfigurationError, match="one objective"):
         CROSL(_config(), NumPyKernel()).run(_problem(lambda X: X[:, :2], n_obj=2), ("max_evaluations", 100), seed=1)

@@ -416,13 +416,20 @@ def encoding_violation(algorithm: str, encoding: str | None, mixed_spec: object 
     return None
 
 
+def other_algorithm_suggestion(algorithm: str) -> str:
+    """What to use for a problem that ``algorithm`` cannot run."""
+    if algorithm.strip().lower() == "crosl":
+        return "Use cro, whose reef takes every encoding."
+    return OTHER_ALGORITHM_SUGGESTION
+
+
 def check_encoding(algorithm: str, encoding: str | None, mixed_spec: object = None) -> None:
     """Raise ``ConfigurationError`` when ``algorithm`` cannot run a problem of this ``encoding`` (:func:`encoding_violation`)."""
     violation = encoding_violation(algorithm, encoding, mixed_spec)
     if violation is not None:
         raise ConfigurationError(
             violation,
-            suggestion=OTHER_ALGORITHM_SUGGESTION,
+            suggestion=other_algorithm_suggestion(algorithm),
             details={"algorithm": algorithm, "encoding": str(encoding)},
         )
 
@@ -449,6 +456,7 @@ __all__ = [
     "initial_evaluations",
     "limit_violation",
     "objective_range",
+    "other_algorithm_suggestion",
     "quick_population",
     "runs_on",
 ]
