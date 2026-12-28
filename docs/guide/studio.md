@@ -168,6 +168,9 @@ vamos studio --address 0.0.0.0 --allow-remote-binding --no-browser --allow-webso
   same study at once now start one runner, and the other is told that a
   runner is already starting; Studio reads only the heartbeat and outcome of
   the runner it started last.
+  **Development after 1.6.0:** a batch folder name that leads out of the studies
+  folder, such as `../b1`, makes the plan invalid. In VAMOS 1.6.0 and earlier the
+  batch ran there, and the page did not list it.
 - **Statistical Comparison** tests whether the algorithms of a study differ and
   exports the evidence as LaTeX tables, CSV, and a SAES 2 file.
 - **Explore Results** loads a study, overlays the fronts of each problem,

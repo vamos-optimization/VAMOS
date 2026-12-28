@@ -255,6 +255,23 @@ def test_batch_plans_creates_and_monitors_a_study(tmp_path: Path, monkeypatch: p
     assert "b1" in batch.progress_markdown(state.progress)
 
 
+@pytest.mark.parametrize("name", ["../b1", "..", "a/../../b1"])
+def test_batch_refuses_a_name_that_leads_out_of_its_folder(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    started: list[Path] = []
+    monkeypatch.setattr(batch, "create_and_start", lambda spec, output: started.append(output))
+    base = tmp_path / "studies"
+    state = batch.BatchState(study_dir=str(base), algorithms=["nsgaii"], problems=["zdt1"], max_evaluations=400, batch_name=name)
+
+    state.check()
+    assert not state.plan_valid
+    assert f"Batch folder name {name!r} leads to " in state.plan_text and "outside the output folder" in state.plan_text
+    state.launch()
+
+    assert started == []
+    assert state.status_kind == "warning"
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_batch_refuses_an_impossible_plan(tmp_path: Path) -> None:
     # RVEA needs one individual per reference vector, and no set of three-objective vectors has 5001: no lattice
     # (4950 or 5050 do), and (VAMOS 1.6.0) the Riesz s-energy set places at most 5000.

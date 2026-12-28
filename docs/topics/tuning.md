@@ -393,6 +393,10 @@ initializer, which evaluates a population and its opposite.
 Without `--name`, the output folder is named after the `--instances` (the first
 three and the number of the others), not after `--problem`.
 
+**Development after 1.6.0:** `--name` must stay inside `--output-dir`. A name such
+as `../run1` or an absolute path stops the command before any run; VAMOS 1.6.0
+and earlier wrote there. `pilot/run1` stays inside and is valid.
+
 ## Choose a backend deliberately
 
 The current backend families are:
@@ -1422,6 +1426,13 @@ one variant elsewhere. VAMOS 1.1.0 kept only `population_size`,
 other key silently ran the base configuration; it wrote every study to
 `<output_root>/study-NNNN`, and the mapping form of an operator in `variations`
 failed after the earlier variants had already run.
+
+**Development after 1.6.0:** a variant whose name is its folder must stay inside
+`output_root`. A name such as `../a`, an absolute path, or on Windows a name with
+a character that a folder cannot have, such as `?`, stops the ablation before any
+run. VAMOS 1.6.0 and earlier wrote the first two outside `output_root`, and
+stopped at the third after running the earlier variants. To send a variant
+elsewhere, use `output_root_by_variant`.
 
 ```python
 from pathlib import Path
