@@ -195,6 +195,8 @@ class MoveSearch:
 
     def _see_moves(self, moves: list[tuple[int, int]], F: FloatArray, G: FloatArray | None, violations: FloatArray) -> None:
         """Take the best of some evaluated neighbours of the current solution as the best solution when it is."""
+        if not moves:  # The neighbours of a local optimum have all been evaluated.
+            return
         row = 0 if len(moves) == 1 else int(np.lexsort((F[:, 0], violations))[0])
         objective, violation = float(F[row, 0]), float(violations[row])
         if (violation, objective) < (self.best.violation, self.best.objective):
