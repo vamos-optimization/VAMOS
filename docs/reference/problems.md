@@ -517,23 +517,49 @@ implementation converts maximization goals to negative objective values.
 | `rwa9` — ultra-wideband antenna | 10 / 5 | Fixed passband/stopband response functions | [RWA9–10][rwa910] | 5D |
 | `rwa10` — repellent fabric | 3 / 7 | Fixed fabric performance response functions | [RWA9–10][rwa910] | 7D |
 
-`rwa1`, `rwa6`, `rwa9` and `rwa10` differ from jMetal's RWA implementations.
-VAMOS follows the formulas as published, but these four have not yet been
-checked against the article's appendix (doi
+`rwa1`, `rwa5`, `rwa6`, `rwa9` and `rwa10` differ from the C code of the
+suite's authors ([MO-RWA][mo-rwa]). In the other five, VAMOS and that code
+compute the same values. jMetal computes the authors' values in all ten; its
+RWA5 does so since 7.9. VAMOS follows the formulas as published, but these five
+have not yet been checked against the article's appendix (doi
 [10.1016/j.engappai.2023.106192](https://doi.org/10.1016/j.engappai.2023.106192)):
 
-- **`rwa1`:** the Nusselt-number coefficients use `4.148e-3`; jMetal writes
-  `4.148 * 10e-3` (4.148e-2), a likely transcription of "×10⁻³" that gives
-  Nu around 1100–1900 instead of the physically plausible 79–305.
-- **`rwa6`:** the removal rate uses `d = 1`, jMetal `d = 2.5`. The constant only
-  scales `f3`, so dominance is the same, but values and fronts are not
-  comparable with jMetal's.
+- **`rwa1`:** the authors' code writes coefficients such as VAMOS's `4.148e-3`
+  as `4.148 * 10e-3`, which is ten times larger. Along the reference samples, Nu
+  goes from 79 to 305 in VAMOS and from 1147 to 1896 in their code, and the
+  friction factor from about 0 to 2.3 in VAMOS and from -5.3 to 27.9 in their
+  code. VAMOS's values are the physically plausible ones.
+- **`rwa5`:** the same factor of ten, in the exergy efficiency. The third
+  objective goes from -11420 to -4138 along VAMOS's sample and from -121277 to
+  -50247 along theirs. The other two objectives are the same.
+- **`rwa6`:** the removal rate uses `d = 1`, the authors' code `d = 2.5`. The
+  third objective is 2.5 times theirs, and dominance is the same.
 - **`rwa9`:** the ten geometric variables of the antenna (`d1` enters no
-  formula); jMetal has six variables and derives `a2 = l1 * w1 * l2 * w2`.
-- **`rwa10`:** no additive constants beyond the response functions; jMetal adds
-  constants to several objectives (−15.33, −29.33, −413.33, −73.33, +0.22,
-  −8413.33, −2814.83). That translates the objectives without changing
-  dominance, but it changes absolute values and reference points.
+  formula). The authors' code has six variables and computes `a2`, `b2` and `d2`
+  as products of them: `a2 = l1 * w1 * l2 * w2` is between 1225 and 4556, and
+  VAMOS searches it in `[10, 12]`. The fidelity factor goes from 0.5 to 1.1 along
+  VAMOS's sample and from -683 to -4 along theirs.
+- **`rwa10`:** the authors' code adds 15.33, 29.33, 413.33, 73.33, 0.22, 8413.33
+  and 2814.83 to the seven minimized objectives. That does not change dominance,
+  but it changes absolute values and reference points. Neither version gives the
+  responses that [Ahmad et al. (2017)](https://doi.org/10.1088/2053-1591/aa5f6a)
+  report at their optimum (44.44 g/L, 32.07 g/L, 161.81 °C):
+
+  | Response | Paper | VAMOS | Authors' code |
+  | --- | --- | --- | --- |
+  | Water contact angle (°) | 135 | 190 | 174 |
+  | Oil contact angle (°) | 129 | 144 | 115 |
+  | Air permeability | 290 | 338 | -76 |
+  | Crease recovery angle (°) | 214 | 93 | 20 |
+  | Stiffness (cm) | 3.29 | 3.91 | 4.13 |
+  | Tear strength (gf) | 1492 | 1278 | -7135 |
+  | Tensile strength (N) | 764 | 2395 | -420 |
+
+Do not compare VAMOS's results on these five problems with the authors'
+reference fronts, which are also jMetal's: they belong to other objective
+values. Use VAMOS's packaged samples. Only two of the five can be converted: for
+`rwa6`, multiply their third objective by 2.5; for `rwa10`, subtract the seven
+constants.
 
 **VAMOS 1.2.0:** `rwa7` and `rwa8` search `[0, 1]^4`, the
 normalized domain in which Goel et al. (2007) fitted the injector response
@@ -1312,6 +1338,7 @@ scalable formulations. For a new objective function, follow
 [re3b]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/real_world/tanabe_ishibuchi_re3_b.py
 [re4]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/real_world/tanabe_ishibuchi_re4.py
 [re69]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/real_world/tanabe_ishibuchi_re6_re9.py
+[mo-rwa]: https://github.com/evo-mx/MO-RWA
 [rwa14]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/real_world/zapotecas_rwa_1_4.py
 [rwa5]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/real_world/zapotecas_rwa_5.py
 [rwa6]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/real_world/zapotecas_rwa_6.py
