@@ -27,12 +27,12 @@ result = optimize(
     seed=42,
 )
 print(result.data["evaluations"], result.X.shape)  # 60000 (1, 30)
-print(result.incumbent["evaluations"])  # 39856
+print(result.incumbent["evaluations"] < 40_000)  # True
 print(result.data["restarts"])  # 1
-print(f"{result.optimum_gap:.0e}")  # 3e-15
+print(result.optimum_gap < 1e-12)  # True
 ```
 
-The first start, with 14 solutions per generation, finds the optimum in fewer than 40,000 evaluations and ends there; the rest of the budget goes to a second one, with 28. The result is the best solution of the run. `result.data["population"]` has the solutions of the last generation. `optimize("rosenbrock", algorithm="cmaes", max_evaluations=60_000)` runs the same configuration: without `pop_size`, the population comes from the number of variables.
+The first start, with 14 solutions per generation, finds the optimum in fewer than 40,000 evaluations, how many depends on how the processor rounds, and ends there; the rest of the budget goes to a second one, with 28. The result is the best solution of the run. `result.data["population"]` has the solutions of the last generation. `optimize("rosenbrock", algorithm="cmaes", max_evaluations=60_000)` runs the same configuration: without `pop_size`, the population comes from the number of variables.
 
 **To stop when the optimum is found**, use a [target](../guide/single-objective.md#stop-at-the-first-of-several-criteria). Otherwise CMA-ES keeps restarting until the budget ends.
 

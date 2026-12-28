@@ -215,7 +215,9 @@ def test_every_way_of_evaluating_gives_the_same_run(algorithm: type[ILS] | type[
         algorithm(config, NumbaKernel()).run(problem, termination, seed=1),
         asked.result(),
     ):
-        np.testing.assert_array_equal(result["X"], expected["X"])
+        assert _edges(result["X"][0]) == _edges(expected["X"][0])
+        if rounded:  # Otherwise the best tour, met again backwards, may win by a rounding error.
+            np.testing.assert_array_equal(result["X"], expected["X"])
         np.testing.assert_allclose(result["F"], expected["F"], rtol=1e-12)
         assert (result["evaluations"], result["generation"]) == (4000, expected["generation"])
 
