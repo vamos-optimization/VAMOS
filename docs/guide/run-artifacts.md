@@ -50,6 +50,12 @@ error names the lock, its holder and any staging directories of that
 destination, and says to delete them if that process is no longer running.
 In VAMOS 1.1.0 the error said only that another save owned the destination.
 
+**Development after 1.6.0:** on Windows, an antivirus or an indexer can hold a
+new file open for a moment, which blocks the save. VAMOS now waits up to 1.5
+seconds at each step, for runs and for `create_study`. In VAMOS 1.6.0 and
+earlier the save failed with a `PermissionError`, and the run was lost unless it
+was still in memory.
+
 ## Requested and generated seeds
 
 An explicit seed, including zero, is used unchanged:

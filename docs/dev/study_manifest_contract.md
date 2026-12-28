@@ -607,8 +607,9 @@ an open that fails while the owner replaces the document.
 
 Study creation builds a sibling staging directory, writes spec/plan/tasks and
 the initial event, writes the terminal root manifest last, fsyncs, then renames
-to an absent destination. Every existing destination, including an empty or
-partial directory, raises `StudyOutputCollisionError` without execution.
+to an absent destination, with the same retries on Windows. Every existing
+destination, including an empty or partial directory, raises
+`StudyOutputCollisionError` without execution.
 
 | Crash boundary | Recovery rule |
 |---|---|
