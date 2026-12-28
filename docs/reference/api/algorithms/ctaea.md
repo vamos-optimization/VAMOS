@@ -6,6 +6,8 @@ Configure `ctaea` through `vamos.algorithms.CTAEAConfig`. This page is the param
 
 **VAMOS 1.5.3:** `weight_vectors` (field and builder method) gives the weight vectors, one per individual, from a file, a directory of jMetal's `W{n_obj}D_{pop_size}.dat` or a lattice; see [weight vectors from a file or a lattice](../../../algorithms/ctaea.md#weight-vectors-from-a-file-or-a-lattice).
 
+**Development after 1.6.0:** `normalize` (field and builder method, off by default) normalizes the objectives in the truncation of the convergence archive, for [objectives of different ranges](../../../algorithms/ctaea.md#objectives-of-different-ranges).
+
 ```python
 from vamos.algorithms import CTAEAConfig
 ```

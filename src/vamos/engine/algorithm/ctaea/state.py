@@ -30,10 +30,11 @@ class CTAEAState(AlgorithmState):
     ``weights`` holds one weight vector per row; their number N is the size of both archives and
     the number of offspring of a generation (``offspring_size``), while ``pop_size`` is the
     requested population size the vectors were generated from. With the ``weight_vectors``
-    option (VAMOS 1.5.3), the two are equal.
+    option (VAMOS 1.5.3), the two are equal. ``normalize`` is the option of the configuration.
     """
 
     weights: np.ndarray[Any, Any] | None = field(default=None, repr=False)
+    normalize: bool = False
     diversity_X: np.ndarray[Any, Any] | None = None
     diversity_F: np.ndarray[Any, Any] | None = None
     diversity_G: np.ndarray[Any, Any] | None = None

@@ -48,9 +48,22 @@ def test_tutorial_builder_is_the_default_configuration() -> None:
     assert config.mutation == ("pm", {"prob": "1/n", "eta": 20.0})
 
 
+def test_tutorial_normalize_example_sets_the_option() -> None:
+    """Development after 1.6.0: the example for objectives of different ranges."""
+    code = _python_blocks()[2]
+    namespace: dict[str, object] = {}
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
+        exec(compile(code, str(PAGE), "exec"), namespace)
+
+    assert output.getvalue() == "2\n"
+    config = namespace["config"]
+    assert isinstance(config, CTAEAConfig) and config.normalize
+
+
 def test_tutorial_weight_vectors_example_runs_100_individuals_from_jmetals_file() -> None:
     """VAMOS 1.5.3: the page's weight_vectors example prints what it says."""
-    code = _python_blocks()[2]
+    code = _python_blocks()[3]
     namespace: dict[str, object] = {}
     output = io.StringIO()
     with contextlib.redirect_stdout(output):
