@@ -70,8 +70,9 @@ its own `Re-run:` command, optimized and then failed when saving.
 **Development after 1.6.0:** a `--budget` or `--pop-size` below 1, or a negative
 `--seed`, stops quickstart with exit code 2. VAMOS 1.6.0 and earlier used the
 default value instead, without a warning. A config that `--validate-config`
-refuses, for example with an unknown problem or a population of 1, also stops it
-with exit code 2, and no longer leaves a file that cannot be run.
+refuses, for example with an unknown problem, a population of 1 or
+`--algorithm smpso --problem zdt5`, also stops it with exit code 2, and no longer
+leaves a file that cannot be run.
 
 Results helpers
 ---------------

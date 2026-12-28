@@ -163,16 +163,23 @@ def test_quickstart_leaves_no_config_that_cannot_run(options: list[str], message
     assert not [path for path in tmp_path.rglob("*") if path.is_file()]
 
 
-def test_quickstart_refuses_what_validate_config_refuses(tmp_path, monkeypatch, capsys) -> None:
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        ("--pop-size 1", "selection_pressure (2) cannot exceed population_size (1) for problem 'zdt1'."),
+        ("--algorithm smpso --problem zdt5", "the problem's encoding is 'binary'."),
+    ],
+)
+def test_quickstart_refuses_what_validate_config_refuses(options: str, message: str, tmp_path, monkeypatch, capsys) -> None:
     # VAMOS 1.6.0 left the config file and ended with exit code 1.
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(sys, "argv", ["vamos", "quickstart", "--yes", "--no-plot", "--pop-size", "1"])
+    monkeypatch.setattr(sys, "argv", ["vamos", "quickstart", "--yes", "--no-plot", *options.split()])
 
     with pytest.raises(SystemExit) as caught:
         main()
 
     assert caught.value.code == 2
-    assert "Error: selection_pressure (2) cannot exceed population_size (1) for problem 'zdt1'." in capsys.readouterr().err
+    assert message in capsys.readouterr().err
     assert not [path for path in tmp_path.rglob("*") if path.is_file()]
 
 
