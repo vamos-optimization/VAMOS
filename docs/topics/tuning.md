@@ -338,7 +338,17 @@ each trial at `b/3`, `2b/3` and `b` (about `2b` evaluations per pair), and
 SMAC3 and BOHB ran Hyperband from 1 evaluation, so most of their runs had too
 few evaluations for any population and failed.
 
-With `--fidelity-levels`, the last level is always `--budget`:
+With `--fidelity-levels`, the largest level is the full budget of the search,
+whatever `--budget` says. With `--budget 5000 --fidelity-levels 500,1000`, no
+configuration runs for more than 1000 evaluations during the search; with
+`--fidelity-levels 1000,9000`, the last level runs for 9000. The statistical
+finisher, the validation and the test still use `--budget` unless
+`--finisher-budget`, `--validation-budget` or `--test-budget` is given, so end
+the levels at `--budget` to search with the budget of the final comparison.
+`--no-multi-fidelity` does not drop the levels of these backends: it cuts them
+at `--budget`, which becomes the last one. `budget_levels` in Python works that
+way too, with the `budget_per_run` of the task. `random` has one fidelity and
+runs at the largest level, or at `--budget` with `--no-multi-fidelity`.
 
 - `optuna` and `bohb_optuna` evaluate a trial at each level in turn, each from
   scratch, so a trial that is never pruned costs the sum of the levels per
