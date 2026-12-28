@@ -98,7 +98,7 @@ def _fetch_fronts_cmd(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="VAMOS problem zoo browser.")
+    p = argparse.ArgumentParser(prog="vamos zoo", description="VAMOS problem zoo browser.")
     sub = p.add_subparsers(dest="cmd")
 
     sub.add_parser("list", help="List available problems")
