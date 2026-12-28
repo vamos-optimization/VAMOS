@@ -39,11 +39,15 @@ FloatArray = NDArray[np.float64]
 
 @dataclass
 class SingleObjectiveState(AlgorithmState):
-    """The rows of a single-objective run and ``V``, the constraint violation of each (0 when it is feasible)."""
+    """The rows of a single-objective run and ``V``, the constraint violation of each (0 when it is feasible).
+
+    ``stop_requested`` is whether the live callback has asked to stop.
+    """
 
     V: FloatArray = field(default_factory=lambda: np.zeros(0))
     n_constraints: int = 0
     hv_reached: bool = False
+    stop_requested: bool = False
 
 
 StateT = TypeVar("StateT", bound=SingleObjectiveState)
@@ -124,7 +128,7 @@ class SingleObjectiveAlgorithm(ABC, Generic[StateT]):
     ) -> dict[str, Any]:
         """Run until the budget, a hypervolume target or a stop request of the live callback ends it."""
         self.initialize(problem, termination, seed, eval_strategy, live_viz)
-        stop = live_should_stop(self._live_cb)
+        stop = False
         while not stop and not self.should_terminate():
             stop = self._step(problem)
         return self.result()
@@ -155,6 +159,7 @@ class SingleObjectiveAlgorithm(ABC, Generic[StateT]):
         )
         # Generation 0 is the evaluated initial solutions, as in every algorithm.
         send_live_generation(self._live_cb, 0, st)
+        st.stop_requested = live_should_stop(self._live_cb)
 
     def ask(self) -> NDArray[Any]:
         """The next solutions to evaluate, one per row, never more than the budget allows."""
@@ -179,11 +184,15 @@ class SingleObjectiveAlgorithm(ABC, Generic[StateT]):
         )
         st.pending_offspring = None
         st.n_eval += X.shape[0]
-        return self._end_generation(st) if self._receive(st, X, F, G) else live_should_stop(self._live_cb)
+        if self._receive(st, X, F, G):
+            return self._end_generation(st)
+        st.stop_requested = st.stop_requested or live_should_stop(self._live_cb)
+        return st.stop_requested
 
     def should_terminate(self) -> bool:
-        """Whether the budget is spent or the hypervolume target is reached."""
-        return self._st is None or self._st.n_eval >= self._st.max_evals or self._st.hv_reached
+        """Whether the budget is spent, the hypervolume target is reached or the live callback has asked to stop."""
+        st = self._st
+        return st is None or st.n_eval >= st.max_evals or st.hv_reached or st.stop_requested
 
     def result(self) -> dict[str, Any]:
         """The result so far, as ``run`` returns it."""
@@ -210,7 +219,8 @@ class SingleObjectiveAlgorithm(ABC, Generic[StateT]):
     def _end_generation(self, st: StateT) -> bool:
         st.generation += 1
         st.hv_reached = st.hv_reached or hv_target_reached(st)
-        return notify_generation(self._live_cb, st.generation, st) or st.hv_reached
+        st.stop_requested = notify_generation(self._live_cb, st.generation, st) or st.stop_requested
+        return st.stop_requested or st.hv_reached
 
     def _initial_rows(
         self, problem: ProblemProtocol, rng: np.random.Generator, size: int, budget: int, constraint_mode: str = "feasibility"
