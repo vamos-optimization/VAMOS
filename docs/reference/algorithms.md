@@ -877,6 +877,13 @@ and SPEA2 run the SBX crossover with its own `eta`. VAMOS 1.6.0 ran it with the
 run with the same `eta` in both, as in the default configurations, does not
 change.
 
+**Development after 1.6.0:** the `displacement` mutation of permutations moves any
+segment, the last item included, and always to another place. In VAMOS 1.6.0 and
+earlier the segment never held the last item, and it could go back to where it
+was: with eight items, 19 % of the mutations changed nothing, and the last item
+moved in 19 % of them against 31 % for the first. Runs with this mutation follow a
+different trajectory now.
+
 For a measured first-call/subsequent-call example, follow [Measure backend performance](../tutorials/measure-performance.md).
 
 **Development after 1.6.0:** the `repair` field of every configuration takes the
