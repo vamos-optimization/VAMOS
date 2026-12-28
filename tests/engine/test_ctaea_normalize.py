@@ -136,13 +136,12 @@ def test_a_study_plans_and_runs_the_option(tmp_path: Path) -> None:
 
 
 def test_the_command_line_builder_reads_the_option() -> None:
-    from vamos.engine.algorithm.factory import build_algorithm
-    from vamos.foundation.core.experiment_config import ExperimentConfig
+    from vamos.engine.algorithm._block_config import configure_algorithm
 
     problem = make_problem_selection("c1dtlz1", n_var=7, n_obj=3).instantiate()
 
     def config(block: dict[str, Any]) -> CTAEAConfig:
-        _, built = build_algorithm("ctaea", "numpy", problem, ExperimentConfig(population_size=20), variations={"ctaea": block})
+        built = configure_algorithm("ctaea", problem, pop_size=20, block=block)
         assert isinstance(built, CTAEAConfig)
         return built
 
