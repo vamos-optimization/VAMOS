@@ -400,6 +400,8 @@ Use an explicit result mode when output cardinality matters. `population` return
 
 **VAMOS 1.2.0:** without an explicit `algorithm_config`, `optimize`, studies and `vamos tune` run SMPSO in `non_dominated` mode, so its result is the leaders archive, as `SMPSOConfig.default()` already chose. VAMOS 1.1.0 and earlier forced `population` there and returned the final swarm, which is not elitist: on ZDT1 with 10 000 evaluations, 91 of its 200 rows were dominated.
 
+**Development after 1.6.0:** `optimize`, studies and `vamos` run PPS in `non_dominated` mode too, so its result is the output of its paper, the non-dominated solutions of the feasible set that it keeps apart from its population. In VAMOS 1.6.0 and earlier `optimize` and studies returned the final population, which stays in `result.data["population"]` ([PPS](../algorithms/pps.md#how-it-works)).
+
 For algorithms with a supported external result archive, enabling it makes that archive the default result source unless `population` is requested explicitly. Inspect `result.data["population"]` and `result.data["archive"]` separately. An internal SPEA2 environmental archive or SMPSO leaders archive influences search; an external result archive serves a different purpose. See [stopping and archives](../experiment/stopping_and_archive.md).
 
 **VAMOS 1.3.0:** an unbounded external archive returns every non-dominated solution the run found, thousands on long runs, whereas jMetal's `BestSolutionsArchive` and Evolver return a subset as large as the population. `external_archive(capacity=None, final_selection=..., final_size=...)` makes the result report such a subset when the run ends:
@@ -498,10 +500,10 @@ they give the same result, and each run records what it resolved. `tests/experim
 checks it for every algorithm and encoding.
 
 - **Result mode:** both return the final population, `result_mode="population"`, dominated and infeasible rows
-  included. SMPSO returns its leaders archive, and an algorithm for one objective its best solution. For the
-  non-dominated feasible solutions, write `result_mode: non_dominated` in the algorithm's block of a config
-  file, or take `front()` of the loaded result. The hypervolume, the spread and the plot of the command line use
-  only those solutions.
+  included. SMPSO returns its leaders archive, PPS the output of its paper, and an algorithm for one objective its
+  best solution. For the non-dominated feasible solutions, write `result_mode: non_dominated` in the algorithm's
+  block of a config file, or take `front()` of the loaded result. The hypervolume, the spread and the plot of the
+  command line use only those solutions.
 - **Operators:** both take these when a run names none. Some algorithms have their own for real variables, given
   in their pages.
 

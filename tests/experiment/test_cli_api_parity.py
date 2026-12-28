@@ -172,11 +172,11 @@ def test_cli_and_optimize_resolve_the_same_config(algorithm: str, problem: str, 
 
 
 @pytest.mark.parametrize("algorithm", ALGORITHMS)
-def test_a_run_returns_its_population_unless_the_result_is_an_archive_or_one_solution(
+def test_a_run_returns_its_population_unless_the_result_is_an_archive_a_set_or_one_solution(
     algorithm: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     problem = ONE_OBJECTIVE.get(algorithm, "zdt1")
-    expected = "non_dominated" if algorithm in {"smpso", *ONE_OBJECTIVE} else "population"
+    expected = "non_dominated" if algorithm in {"smpso", "pps", *ONE_OBJECTIVE} else "population"
     # CMA-ES and the algorithms that follow one solution have no result mode: they return the best one.
     assert _cli_config(problem, algorithm, tmp_path, monkeypatch).get("result_mode", "non_dominated") == expected
     assert _api_config(problem, algorithm, monkeypatch).get("result_mode", "non_dominated") == expected
