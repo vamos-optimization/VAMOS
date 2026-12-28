@@ -51,7 +51,7 @@ ENCODINGS = {
 REAL_ONLY = {"gde3", "pps", "top"}
 REAL_AND_MIXED = {"smpso"}
 # The algorithms for one objective have a problem of their encoding, which the others leave out.
-ONE_OBJECTIVE = {"de": "sphere", "ils": "tsp_kroa100"}
+ONE_OBJECTIVE = {"de": "sphere", "shade": "sphere", "lshade": "sphere", "ils": "tsp_kroa100"}
 
 # A value that depends on the problem, such as a lattice's divisions, or on the installation.
 VARIES = "varies"
@@ -68,6 +68,8 @@ KNOWN_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
     "nsgaii": {"algorithm.config.offspring_size": (VARIES, None)},
     "smpso": {},
     "de": {},
+    "shade": {},
+    "lshade": {},
     "ils": {},
     # SMS-EMOA's command line leaves out the reference point vector that optimize records as null.
     "smsemoa": {**_RESULT_MODE, "algorithm.config.reference_point.vector": (ABSENT, None)},

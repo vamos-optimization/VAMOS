@@ -28,4 +28,6 @@ class SpecDefaults:
     gde3_defaults: SpecBlock
     pesa2_defaults: SpecBlock
     de_defaults: SpecBlock
+    shade_defaults: SpecBlock
+    lshade_defaults: SpecBlock
     ils_defaults: SpecBlock

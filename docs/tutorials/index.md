@@ -78,6 +78,8 @@ Each guide includes runnable code, an actual result, and its limits.
 - [GDE3](../algorithms/gde3.md): differential evolution with constraint-domination, a population that grows and is pruned back, and its agreement with jMetal's and Platypus's GDE3.
 - [PESA-II](../algorithms/pesa2.md): region-based selection, whose units are the occupied hyperboxes of an adaptive grid over the archive, in PESA, and its agreement with jMetal's and Platypus's PESA-II.
 - [DE](../algorithms/de.md): differential evolution for one objective of real variables, its strategies and its agreement with the published results.
+- [SHADE](../algorithms/shade.md): adaptive differential evolution for one objective, its memory of successful parameters, its archive and its agreement with the published results.
+- [L-SHADE](../algorithms/lshade.md): SHADE with a population that shrinks with the budget, its parameters and its agreement with the results of the CEC 2014 competition.
 - [ILS](../algorithms/ils.md): iterated local search for one objective over permutations and binary variables, how it counts evaluations, and its distance to the optima of TSPLIB.
 
 Use the [algorithm capability matrix](../reference/algorithms.md) to check

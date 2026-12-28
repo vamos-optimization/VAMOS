@@ -29,6 +29,8 @@ ALGORITHM_LABELS: dict[str, str] = {
     "gde3": "GDE3",
     "pesa2": "PESA-II",
     "de": "DE",
+    "shade": "SHADE",
+    "lshade": "L-SHADE",
     "ils": "ILS",
 }
 

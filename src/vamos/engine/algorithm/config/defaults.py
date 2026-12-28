@@ -22,6 +22,7 @@ from .paes import PAESConfig
 from .pesa2 import PESA2Config
 from .pps import PPSConfig
 from .rvea import RVEAConfig
+from .shade import LSHADEConfig, SHADEConfig
 from .smpso import SMPSOConfig
 from .smsemoa import SMSEMOAConfig
 from .spea2 import SPEA2Config
@@ -49,6 +50,8 @@ _DEFAULT_FACTORIES: dict[str, Callable[..., AlgorithmConfigProtocol]] = {
     "gde3": GDE3Config.default,
     "pesa2": PESA2Config.default,
     "de": DEConfig.default,
+    "shade": SHADEConfig.default,
+    "lshade": LSHADEConfig.default,
     "ils": ILSConfig.default,
 }
 
@@ -72,6 +75,8 @@ _CONFIG_ALGORITHMS: dict[type, str] = {
     GDE3Config: "gde3",
     PESA2Config: "pesa2",
     DEConfig: "de",
+    SHADEConfig: "shade",
+    LSHADEConfig: "lshade",
     ILSConfig: "ils",
 }
 
@@ -91,8 +96,8 @@ def build_default_algorithm_config(
 ) -> AlgorithmConfigProtocol | None:
     """The ``default()`` configuration of a built-in algorithm for a problem.
 
-    ``pop_size=None`` leaves the size to the algorithm: 100, or the size of its
-    reference lattice for MOEA/D, NSGA-III and RVEA. ``n_obj`` (3 when unknown)
+    ``pop_size=None`` leaves the size to the algorithm: 100, the size of its
+    reference lattice for MOEA/D, NSGA-III and RVEA, or 18 times ``n_var`` for L-SHADE. ``n_obj`` (3 when unknown)
     reaches the algorithms that use it, and ``encoding`` selects the operators of
     discrete and mixed problems. Returns ``None`` for an algorithm that is not
     built in.

@@ -222,7 +222,8 @@ def _resolved_algorithm_config(
     """The task's resolved configuration and the explicit values it applies over the default one."""
     contender = candidate.contender
     overrides = _algorithm_overrides(spec, contender, algorithm) if contender.space is None else {}
-    # Without a study population, MOEA/D, NSGA-III and RVEA size it from their vectors, and PPS takes the largest with weights.
+    # Without a study population, MOEA/D, NSGA-III and RVEA size it from their vectors, L-SHADE from the variables, and PPS
+    # takes the largest with weights.
     config_pop_size = population_size if spec.pop_size is not None else quick_population(algorithm, population_size, n_obj)
     if contender.space is not None:
         # A parameter space's configuration completed with the task's population, as when tuning (VAMOS 1.6.0).

@@ -24,6 +24,8 @@ Algorithms
 - GDE3: Generalized differential evolution, its third version
 - PESA2: Pareto envelope-based selection algorithm with region-based selection (PESA-II)
 - DE: Differential evolution, for one objective
+- SHADE: Success-history based adaptive differential evolution, for one objective
+- LSHADE: SHADE with linear population size reduction (L-SHADE), for one objective
 - ILS: Iterated local search, for one objective
 
 Usage
@@ -67,6 +69,7 @@ if TYPE_CHECKING:
     from vamos.engine.algorithm.pesa2 import PESA2
     from vamos.engine.algorithm.pps import PPS
     from vamos.engine.algorithm.rvea import RVEA
+    from vamos.engine.algorithm.shade import LSHADE, SHADE
     from vamos.engine.algorithm.smpso import SMPSO
     from vamos.engine.algorithm.smsemoa import SMSEMOA
     from vamos.engine.algorithm.spea2 import SPEA2
@@ -91,6 +94,8 @@ _ALGORITHM_EXPORTS = {
     "GDE3": ("vamos.engine.algorithm.gde3", "GDE3"),
     "PESA2": ("vamos.engine.algorithm.pesa2", "PESA2"),
     "DE": ("vamos.engine.algorithm.de", "DE"),
+    "SHADE": ("vamos.engine.algorithm.shade", "SHADE"),
+    "LSHADE": ("vamos.engine.algorithm.shade", "LSHADE"),
     "ILS": ("vamos.engine.algorithm.ils", "ILS"),
 }
 
@@ -114,6 +119,8 @@ __all__ = [
     "GDE3",
     "PESA2",
     "DE",
+    "SHADE",
+    "LSHADE",
     "ILS",
     # Protocols and enums
     "AlgorithmProtocol",

@@ -208,6 +208,8 @@ def finalize_args(
     args.gde3_variation = defaults.get("gde3", {})
     args.pesa2_variation = defaults.get("pesa2", {})
     args.de_variation = defaults.get("de", {})
+    args.shade_variation = defaults.get("shade", {})
+    args.lshade_variation = defaults.get("lshade", {})
     args.ils_variation = defaults.get("ils", {})
 
     return args

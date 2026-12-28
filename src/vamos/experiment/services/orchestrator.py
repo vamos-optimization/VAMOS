@@ -69,6 +69,8 @@ def run_single(
             "gde3": variations.gde3,
             "pesa2": variations.pesa2,
             "de": variations.de,
+            "shade": variations.shade,
+            "lshade": variations.lshade,
             "ils": variations.ils,
         },
         track_genealogy=track_genealogy,

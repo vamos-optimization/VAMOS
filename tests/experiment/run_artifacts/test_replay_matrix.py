@@ -16,6 +16,7 @@ from vamos.engine.algorithm.config import (
     GDE3Config,
     IBEAConfig,
     ILSConfig,
+    LSHADEConfig,
     MOEADConfig,
     NSGAIIConfig,
     NSGAIIIConfig,
@@ -23,6 +24,7 @@ from vamos.engine.algorithm.config import (
     PESA2Config,
     PPSConfig,
     RVEAConfig,
+    SHADEConfig,
     SMPSOConfig,
     SMSEMOAConfig,
     SPEA2Config,
@@ -144,6 +146,11 @@ _ALGORITHMS: tuple[tuple[str, str, Callable[[], Any], dict[str, int]], ...] = (
     # DE: its own repair of the bounds, and another strategy and repair with a partial generation.
     ("de", "rosenbrock", lambda: DEConfig.default(pop_size=6), {"n_var": 5}),
     ("de", "rastrigin", lambda: DEConfig(pop_size=5, strategy="best/1/bin", repair=("clip", {})), {"n_var": 5}),
+    # SHADE and L-SHADE: their memory, their archive and the shrinking population, with a partial generation.
+    ("shade", "rosenbrock", lambda: SHADEConfig.default(pop_size=6), {"n_var": 5}),
+    ("shade", "rastrigin", lambda: SHADEConfig(pop_size=5, memory_size=2, archive_rate=0.0, repair=("clip", {})), {"n_var": 5}),
+    ("lshade", "rosenbrock", lambda: LSHADEConfig.default(pop_size=9), {"n_var": 5}),
+    ("lshade", "rastrigin", lambda: LSHADEConfig(pop_size=7, min_pop_size=7, memory_size=3, p=0.4), {"n_var": 5}),
     # ILS: no population; the default configuration, and every other option.
     ("ils", "tsp_kroa100", ILSConfig.default, {}),
     ("ils", "tsp_krob100", lambda: ILSConfig("insertion", "best", ("swap", {"strength": 2}), "random_walk"), {}),

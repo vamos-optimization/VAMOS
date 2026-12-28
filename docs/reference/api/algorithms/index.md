@@ -22,6 +22,8 @@ Choose the configuration class for the algorithm passed to `optimize`. These cla
 | `gde3` | [`GDE3Config`](gde3.md) (VAMOS 1.5.3) |
 | `pesa2` | [`PESA2Config`](pesa2.md) (VAMOS 1.5.3) |
 | `de` | [`DEConfig`](de.md) (development after 1.6.0; one objective) |
+| `shade` | [`SHADEConfig`](shade.md) (development after 1.6.0; one objective) |
+| `lshade` | [`LSHADEConfig`](lshade.md) (development after 1.6.0; one objective) |
 | `ils` | [`ILSConfig`](ils.md) (development after 1.6.0; one objective) |
 
 ## Explicit configuration

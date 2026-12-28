@@ -225,7 +225,7 @@ def test_a_combined_time_limit_is_not_replayable(tmp_path: Path) -> None:
     assert vamos.verify_run(tmp_path / "run").effective_replayability != "exact"
 
 
-@pytest.mark.parametrize(("problem", "algorithm"), [("sphere", "gde3"), ("sphere", "de"), ("tsp_kroa100", "ils")])
+@pytest.mark.parametrize(("problem", "algorithm"), [("sphere", "gde3"), ("sphere", "de"), ("sphere", "lshade"), ("tsp_kroa100", "ils")])
 def test_a_run_that_did_not_record_its_incumbent_replays_exactly(problem: str, algorithm: str, tmp_path: Path) -> None:
     # The command line does not record it, and neither did VAMOS 1.6.0 and earlier.
     from vamos.experiment.cli.main import _run_standard_cli

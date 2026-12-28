@@ -113,6 +113,8 @@ nav:
       - GDE3: algorithms/gde3.md
       - PESA-II: algorithms/pesa2.md
       - DE (one objective): algorithms/de.md
+      - SHADE (one objective): algorithms/shade.md
+      - L-SHADE (one objective): algorithms/lshade.md
       - ILS (one objective): algorithms/ils.md
     - Representations and applications:
       - Coverage Setup: tutorials/coverage-setup.md
@@ -170,6 +172,8 @@ nav:
         - GDE3: reference/api/algorithms/gde3.md
         - PESA-II: reference/api/algorithms/pesa2.md
         - DE: reference/api/algorithms/de.md
+        - SHADE: reference/api/algorithms/shade.md
+        - L-SHADE: reference/api/algorithms/lshade.md
         - ILS: reference/api/algorithms/ils.md
       - Run artifacts:
         - Save, load, and replay: reference/api/runs.md

@@ -17,8 +17,9 @@ external archive), ``read_vector_file`` and ``packaged_vector_files`` (weight an
 files) and ``config_from_values`` (the configuration of a parameter space's values) are new and stable.
 
 Development after 1.6.0: ``objective_range`` and ``ObjectiveRange``, the numbers of objectives that a built-in
-algorithm runs with, and ``DEConfig`` and ``ILSConfig``, the configurations of differential evolution and iterated local
-search for one objective, are new and not yet covered by the stability policy.
+algorithm runs with, and ``DEConfig``, ``SHADEConfig``, ``LSHADEConfig`` and ``ILSConfig``, the configurations of
+differential evolution, SHADE, L-SHADE and iterated local search for one objective, are new and not yet covered by the
+stability policy.
 """
 
 from __future__ import annotations
@@ -42,6 +43,7 @@ from vamos.engine.algorithm.config import (
     GenericAlgorithmConfig,
     IBEAConfig,
     ILSConfig,
+    LSHADEConfig,
     MOEADConfig,
     NSGAIIConfig,
     NSGAIIIConfig,
@@ -51,6 +53,7 @@ from vamos.engine.algorithm.config import (
     ProbabilityExpression,
     ProbabilityValue,
     RVEAConfig,
+    SHADEConfig,
     SMPSOConfig,
     SMSEMOAConfig,
     SPEA2Config,
@@ -278,6 +281,8 @@ __all__ = [
     "GDE3Config",
     "PESA2Config",
     "DEConfig",
+    "SHADEConfig",
+    "LSHADEConfig",
     "ILSConfig",
     "GenericAlgorithmConfig",
     "ProbabilityExpression",

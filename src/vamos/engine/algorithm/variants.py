@@ -19,6 +19,8 @@ ALGORITHM_VARIANT_GROUPS: dict[str, set[str]] = {
     "gde3": {"gde3"},
     "pesa2": {"pesa2", "pesa2_permutation", "pesa2_mixed", "pesa2_binary", "pesa2_integer"},
     "de": {"de"},
+    "shade": {"shade"},
+    "lshade": {"lshade"},
     "ils": {"ils"},
 }
 
@@ -90,6 +92,8 @@ VARIANT_TO_CANONICAL: dict[str, str] = {
     "pesa2_binary": "pesa2",
     "pesa2_integer": "pesa2",
     "de": "de",
+    "shade": "shade",
+    "lshade": "lshade",
     "ils": "ils",
 }
 

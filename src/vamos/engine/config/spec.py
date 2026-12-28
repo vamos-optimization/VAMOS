@@ -18,6 +18,7 @@ from vamos.engine.algorithm.config import (
     GDE3Config,
     IBEAConfig,
     ILSConfig,
+    LSHADEConfig,
     MOEADConfig,
     NSGAIIConfig,
     NSGAIIIConfig,
@@ -25,6 +26,7 @@ from vamos.engine.algorithm.config import (
     PESA2Config,
     PPSConfig,
     RVEAConfig,
+    SHADEConfig,
     SMPSOConfig,
     SMSEMOAConfig,
     SPEA2Config,
@@ -68,6 +70,8 @@ _ALGORITHM_BLOCKS: dict[str, type] = {
     "gde3": GDE3Config,
     "pesa2": PESA2Config,
     "de": DEConfig,
+    "shade": SHADEConfig,
+    "lshade": LSHADEConfig,
     "ils": ILSConfig,
 }
 

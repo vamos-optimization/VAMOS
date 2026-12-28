@@ -28,6 +28,8 @@ ENABLED_ALGORITHMS = (
     "gde3",
     "pesa2",
     "de",
+    "shade",
+    "lshade",
     "ils",
 )
 
@@ -49,8 +51,9 @@ OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
 # GDE3 draws three vectors different from each other and from the target, so it needs four; with one
 # objective its selection is DE's (VAMOS 1.5.3).
 # PESA-II draws its parents with replacement from an archive of at least one, for any number of objectives.
-# DE draws, like GDE3, three vectors different from each other and from the target. ILS has no population: it
-# follows one solution.
+# DE draws, like GDE3, three vectors different from each other and from the target. L-SHADE's paper shrinks its
+# population to four vectors, the fewest its strategy takes, and SHADE has the same strategy. ILS has no
+# population: it follows one solution.
 ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "nsgaii": {"pop_size": 2, "n_obj": 1},
     "moead": {"pop_size": 2, "n_obj": 1},
@@ -70,11 +73,13 @@ ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "gde3": {"pop_size": 4, "n_obj": 1},
     "pesa2": {"pop_size": 1, "n_obj": 1},
     "de": {"pop_size": 4, "n_obj": 1},
+    "shade": {"pop_size": 4, "n_obj": 1},
+    "lshade": {"pop_size": 4, "n_obj": 1},
     "ils": {"pop_size": 1, "n_obj": 1},
 }
 
 # The largest number of objectives of the algorithms that have one; the others take any number from their minimum up.
-ALGORITHM_MAX_OBJECTIVES: dict[str, int] = {"de": 1, "ils": 1}
+ALGORITHM_MAX_OBJECTIVES: dict[str, int] = {"de": 1, "shade": 1, "lshade": 1, "ils": 1}
 
 # Built-in algorithms without a population: they follow one solution, and their configuration has no pop_size.
 POPULATION_FREE_ALGORITHMS: tuple[str, ...] = ("ils",)
@@ -95,16 +100,18 @@ SINGLE_SOLUTION_STARTS: tuple[str, ...] = ("paes", "ils")
 # pop_size: PESA-II, whose pop_size is the size of its archive (VAMOS 1.5.3).
 INTERNAL_POPULATION_STARTS: tuple[str, ...] = ("pesa2",)
 
-# The encodings of the built-in algorithms that run only some: the differential evolution of ToP, PPS, GDE3
-# and DE needs real variables; SMPSO's velocities also move the real, integer and categorical variables of a
-# mixed problem, but not a permutation segment; ILS has local searches for permutations and binary strings.
-# The other algorithms run every encoding.
+# The encodings of the built-in algorithms that run only some: the differential evolution of ToP, PPS, GDE3,
+# DE, SHADE and L-SHADE needs real variables; SMPSO's velocities also move the real, integer and categorical
+# variables of a mixed problem, but not a permutation segment; ILS has local searches for permutations and
+# binary strings. The other algorithms run every encoding.
 SUPPORTED_ENCODINGS: dict[str, tuple[str, ...]] = {
     "smpso": ("real", "mixed"),
     "top": ("real",),
     "pps": ("real",),
     "gde3": ("real",),
     "de": ("real",),
+    "shade": ("real",),
+    "lshade": ("real",),
     "ils": ("permutation", "binary"),
 }
 # The part of an algorithm that decides its encodings, for the message about a problem that it cannot run.
@@ -115,6 +122,8 @@ _ENCODING_REASONS = {
     "pps": _DIFFERENTIAL_EVOLUTION,
     "gde3": _DIFFERENTIAL_EVOLUTION,
     "de": _DIFFERENTIAL_EVOLUTION,
+    "shade": _DIFFERENTIAL_EVOLUTION,
+    "lshade": _DIFFERENTIAL_EVOLUTION,
 }
 #: What to do about a problem that an algorithm cannot run.
 OTHER_ALGORITHM_SUGGESTION = "Use an algorithm that runs every encoding, such as nsgaii, moead or spea2."
@@ -138,6 +147,8 @@ _LABELS = {
     "gde3": "GDE3",
     "pesa2": "PESA-II",
     "de": "DE",
+    "shade": "SHADE",
+    "lshade": "L-SHADE",
     "ils": "ILS",
 }
 
@@ -259,15 +270,16 @@ def initial_evaluations(
     return INITIAL_POPULATIONS.get(key, 1) * int(pop_size)
 
 
-#: The algorithms whose default configurations size the population from their reference directions or weight vectors.
-DERIVED_POPULATIONS: tuple[str, ...] = ("moead", "nsgaiii", "rvea")
+#: The algorithms whose default configurations size the population: MOEA/D, NSGA-III and RVEA from their reference
+#: directions or weight vectors, and L-SHADE from the number of variables.
+DERIVED_POPULATIONS: tuple[str, ...] = ("moead", "nsgaiii", "rvea", "lshade")
 
 
 def quick_population(algorithm: str, pop_size: int, n_obj: int) -> int | None:
     """The population of a run whose caller gave none, from the quick default ``pop_size``.
 
     ``None`` for ILS, which has none, and for MOEA/D, NSGA-III and RVEA, whose default configurations size it
-    from their reference directions or weight vectors; for PPS, which needs one weight vector per
+    from their reference directions or weight vectors, and L-SHADE, whose default is 18 vectors per variable; for PPS, which needs one weight vector per
     subproblem, the largest population up to ``pop_size`` that has them; and ``pop_size`` for
     the other algorithms.
 

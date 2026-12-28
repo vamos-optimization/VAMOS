@@ -20,6 +20,9 @@ PUBLIC_FACADES = (
 # exact top-level facade size so future additions still require explicit review.
 # VAMOS 1.6.0: the two live-callback protocols of optimize, 34 -> 36.
 MAX_ALL_SIZE = 36
+# The algorithm facade has one configuration class per algorithm, so it has a cap of its own, also at its exact size.
+# Development after 1.6.0: SHADE and L-SHADE, 35 -> 37.
+FACADE_SIZES = {"src/vamos/algorithms.py": 37}
 
 
 def _repo_root() -> Path:
@@ -110,8 +113,8 @@ def test_public_api_guard() -> None:
         facade_all_len = _extract_all_len(facade_tree)
         if facade_all_len is None:
             errors.append(f"{facade_path.relative_to(repo_root)}: __all__ must be defined as a list/tuple literal.")
-        elif facade_all_len > MAX_ALL_SIZE:
-            errors.append(f"{facade_path.relative_to(repo_root)}: __all__ too large: {facade_all_len} > {MAX_ALL_SIZE}")
+        elif facade_all_len > (cap := FACADE_SIZES.get(rel_path, MAX_ALL_SIZE)):
+            errors.append(f"{facade_path.relative_to(repo_root)}: __all__ too large: {facade_all_len} > {cap}")
 
     if errors:
         raise AssertionError("\n".join(errors))

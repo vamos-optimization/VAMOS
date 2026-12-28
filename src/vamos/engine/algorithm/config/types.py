@@ -163,6 +163,8 @@ AlgorithmName: TypeAlias = Literal[
     "gde3",
     "pesa2",
     "de",
+    "shade",
+    "lshade",
     "ils",
 ]
 

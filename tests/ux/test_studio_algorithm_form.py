@@ -45,7 +45,7 @@ def _alternative(parameter: FormParameter) -> object | None:
 def test_every_enabled_algorithm_has_a_real_encoding_form() -> None:
     assert set(algorithms_for_encoding("real")) == set(studio_algorithms())
     # Studio compares fronts: the algorithms for one objective are not offered.
-    assert len(studio_algorithms()) == 17 and not {"de", "ils"} & set(studio_algorithms())
+    assert len(studio_algorithms()) == 17 and not {"de", "shade", "lshade", "ils"} & set(studio_algorithms())
 
 
 @pytest.mark.parametrize(("algorithm", "encoding"), FORM_CASES)

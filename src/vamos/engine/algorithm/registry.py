@@ -160,6 +160,18 @@ def _build_de(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) 
     return DE(dict(cfg), kernel=kernel)
 
 
+def _build_shade(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) -> AlgorithmLike:
+    from .shade import SHADE
+
+    return SHADE(dict(cfg), kernel=kernel)
+
+
+def _build_lshade(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) -> AlgorithmLike:
+    from .shade import LSHADE
+
+    return LSHADE(dict(cfg), kernel=kernel)
+
+
 def _build_ils(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) -> AlgorithmLike:
     from .ils import ILS
 
@@ -185,6 +197,8 @@ def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("gde3", _build_gde3)
     registry.register("pesa2", _build_pesa2)
     registry.register("de", _build_de)
+    registry.register("shade", _build_shade)
+    registry.register("lshade", _build_lshade)
     registry.register("ils", _build_ils)
 
 
@@ -199,6 +213,7 @@ def get_builtin_algorithm_names() -> tuple[str, ...]:
         "gde3",
         "ibea",
         "ils",
+        "lshade",
         "moead",
         "nsgaii",
         "nsgaiii",
@@ -206,6 +221,7 @@ def get_builtin_algorithm_names() -> tuple[str, ...]:
         "pesa2",
         "pps",
         "rvea",
+        "shade",
         "smpso",
         "smsemoa",
         "spea2",

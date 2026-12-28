@@ -259,7 +259,7 @@ class SingleObjectiveAlgorithm(ABC, Generic[StateT]):
         kind, value = termination
         if size is None and (kind == "n_gen" or (kind == "any" and isinstance(value, Mapping) and "n_gen" in value)):
             raise ConfigurationError(
-                f"{self.label} has no population, and its iterations take different numbers of evaluations, so n_gen gives no budget.",
+                f"The generations of {self.label} take different numbers of evaluations, so n_gen gives no budget.",
                 suggestion="Use max_evaluations or max_time.",
             )
         return parse_termination(termination, self.label, pop_size=size)
