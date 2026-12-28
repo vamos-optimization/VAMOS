@@ -57,7 +57,7 @@ def test_merge_variation_overrides_prefers_non_null_override():
 def test_resolve_default_variation_config_defaults_by_encoding():
     real_cfg = resolve_default_variation_config("real", None)
     assert real_cfg["crossover"][0] == "sbx"
-    assert real_cfg["mutation"][0] == "polynomial"
+    assert real_cfg["mutation"][0] == "pm"
     assert real_cfg["repair"] == ("clip", {})
 
     real_cfg_auto = resolve_default_variation_config("real", {"repair": "auto"})
