@@ -29,6 +29,7 @@ normalized point with a ``NaN``) is associated with the first weight vector. Obj
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
 import numpy as np
@@ -206,10 +207,21 @@ def convergence_archive_update(F: NDArray[Any], violation: NDArray[Any], weights
     return np.asarray(_complete_with_infeasible(objectives, cv, feasible, infeasible, W), dtype=int)
 
 
-def _best_of_the_subregion(F: FloatArray, members: IndexArray, weights: FloatArray, ideal: FloatArray) -> int:
-    """The non-dominated member with the smallest Tchebycheff value, the first in a tie."""
-    non_dominated = members[front_ranks(F[members]) == 0]
-    return int(non_dominated[int(np.argmin(tchebycheff_in_own_subregion(F[non_dominated], weights, ideal)))])
+def _best_first(F: FloatArray, members: IndexArray, tchebycheff: FloatArray) -> Iterator[int]:
+    """The members of a subregion one by one: each time, of those that no member left dominates, the one with the
+    smallest Tchebycheff value, the first in a tie.
+
+    The dominance between the members is computed once. The number of members left that dominate each one goes
+    down as they are taken, which gives the first front of the rest without sorting it again.
+    """
+    dominates = dominance_matrix(F[members])
+    dominators = dominates.sum(axis=0).astype(np.int64)
+    for _ in range(members.size):
+        non_dominated = np.flatnonzero(dominators == 0)
+        best = non_dominated[int(np.argmin(tchebycheff[members[non_dominated]]))]
+        yield int(members[best])
+        dominators -= dominates[best]
+        dominators[best] = -1
 
 
 def diversity_archive_update(convergence_F: NDArray[Any], F: NDArray[Any], weights: NDArray[Any]) -> IndexArray:
@@ -219,17 +231,18 @@ def diversity_archive_update(convergence_F: NDArray[Any], F: NDArray[Any], weigh
     with the subregions on their raw objectives. In iteration ``itr = 1, 2, ...``, every subregion
     ``i`` in order with fewer than ``itr`` rows of the CA receives up to ``itr`` minus that number
     of candidates of the subregion, each time the best of its non-dominated candidates (see
-    :func:`_best_of_the_subregion`) with the ideal point of all the candidates, until the DA has N
-    rows or no candidate is left.
+    :func:`_best_first`) with the ideal point of all the candidates, until the DA has N rows or no
+    candidate is left.
     """
     objectives = np.asarray(F, dtype=float)
     W = np.asarray(weights, dtype=float)
     size = W.shape[0]
     regions = associate(objectives, W)
-    ideal = np.min(objectives, axis=0)
+    # The ideal point does not change as candidates are taken, so neither do these values.
+    tchebycheff = np.asarray(np.max(np.abs(objectives - np.min(objectives, axis=0)) / W[regions], axis=1), dtype=float)
     in_convergence_archive = np.bincount(associate(np.asarray(convergence_F, dtype=float), W), minlength=size)
     left = np.bincount(regions, minlength=size)
-    available = np.ones(objectives.shape[0], dtype=bool)
+    queues: dict[int, Iterator[int]] = {}
     remaining = int(objectives.shape[0])
     selected: list[int] = []
     iteration = 1
@@ -240,8 +253,9 @@ def diversity_archive_update(convergence_F: NDArray[Any], F: NDArray[Any], weigh
             for _ in range(iteration - int(in_convergence_archive[region])):
                 if not left[region]:
                     break
-                best = _best_of_the_subregion(objectives, np.flatnonzero(available & (regions == region)), W, ideal)
-                available[best] = False
+                if region not in queues:
+                    queues[region] = _best_first(objectives, np.flatnonzero(regions == region), tchebycheff)
+                best = next(queues[region])
                 left[region] -= 1
                 remaining -= 1
                 if len(selected) < size:
