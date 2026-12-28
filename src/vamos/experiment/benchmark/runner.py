@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from vamos.experiment.benchmark.metric_names import RUN_MEASURES, resolve_metrics
 from vamos.experiment.benchmark.suites import BenchmarkExperiment, BenchmarkSuite
 from vamos.experiment.study.errors import StudyOutputCollisionError
 from vamos.experiment.study_analysis import SummarySource, derive_summary_rows
@@ -56,7 +57,7 @@ class BenchmarkResult:
     def summary_rows(self) -> tuple[dict[str, Any], ...]:
         """Render derived benchmark rows from canonical summaries."""
         sources = tuple(SummarySource(item.study.root, item.summary, {}) for item in self.studies)
-        return derive_summary_rows(sources, indicators=self.metrics)
+        return derive_summary_rows(sources, indicators=[name for name in self.metrics if name not in RUN_MEASURES])
 
 
 def run_benchmark_suite(
@@ -69,10 +70,11 @@ def run_benchmark_suite(
     """Run each benchmark experiment as one homogeneous canonical study.
 
     Every study is planned, and its destination checked, before the first one runs, so an
-    invalid override or an occupied ``study-NNNN`` path stops the suite before any run.
+    unknown metric, an invalid override or an occupied ``study-NNNN`` path stops the suite
+    before any run.
     """
     algos = tuple(algorithms) if algorithms else tuple(suite.default_algorithms)
-    metric_names = tuple(metrics) if metrics else tuple(suite.default_metrics)
+    metric_names = resolve_metrics(metrics or suite.default_metrics)
     root = base_output_dir.absolute()
     overrides = validate_config_overrides(global_config_overrides or {})
     planned = tuple(
@@ -137,7 +139,7 @@ def load_benchmark_result(
     return BenchmarkResult(
         suite,
         tuple(algorithms),
-        tuple(metrics),
+        resolve_metrics(metrics),
         root,
         root / "summary" / "metrics.csv",
         tuple(studies),

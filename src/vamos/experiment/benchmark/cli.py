@@ -7,7 +7,9 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, NoReturn
 
+from vamos.experiment.benchmark.metric_names import resolve_metrics
 from vamos.experiment.benchmark.report import BenchmarkReport, BenchmarkReportConfig
+from vamos.experiment.benchmark.report_utils import import_pandas
 from vamos.experiment.benchmark.runner import (
     load_benchmark_result,
     run_benchmark_suite,
@@ -134,7 +136,10 @@ def main(argv: list[str] | None = None) -> int:
     except KeyError as exc:
         parser.error(str(exc.args[0]) if exc.args else f"Unknown benchmark suite '{args.suite}'.")
     algorithms = args.algorithms or suite.default_algorithms
-    metrics = args.metrics or suite.default_metrics
+    try:
+        metrics = resolve_metrics(args.metrics or suite.default_metrics)
+    except ValueError as exc:
+        parser.error(f"--metrics: {exc}")
     if not args.output:
         parser.error("--output is required unless --list is used.")
     base_output_dir = Path(args.output).expanduser().resolve()
@@ -142,6 +147,10 @@ def main(argv: list[str] | None = None) -> int:
         overrides = validate_config_overrides(_load_config(args.config))
     except (OSError, ValueError) as exc:
         parser.error(f"--config: {exc}")
+    try:
+        import_pandas()
+    except ImportError as exc:
+        _fail(parser, _USAGE_EXIT, str(exc))
     if args.smoke:
         suite, overrides = _apply_smoke_mode(suite, overrides)
         _logger().info(
