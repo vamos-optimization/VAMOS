@@ -13,7 +13,7 @@ from vamos.algorithms import CROConfig, CROSLConfig
 from vamos.engine.algorithm.cro import CRO
 from vamos.engine.algorithm.cro.reef import Corals, Reef
 from vamos.engine.algorithm.crosl import CROSL
-from vamos.engine.algorithm.crosl.substrates import build_layer, cut_points, differential, harmony
+from vamos.engine.algorithm.crosl.substrates import Layer, build_layer, cut_points, differential, harmony
 from vamos.exceptions import ConfigurationError
 from vamos.foundation.eval import EvaluationResult
 from vamos.foundation.eval.backends import SerialEvalBackend
@@ -116,6 +116,18 @@ def test_the_deviation_of_the_gaussian_substrate_changes_along_the_run() -> None
         assert abs(larvae.std() - deviation) < 0.5 and abs(larvae.mean()) < 0.6
 
 
+def test_a_substrate_knows_the_share_of_the_budget_already_spent() -> None:
+    seen: list[float] = []
+    problem = _problem()
+    algorithm = _start(problem, 500, **ONLY_SUBSTRATES)
+    algorithm.state.layers = (Layer(1, lambda corals, spawners, progress, _: seen.append(progress) or corals[spawners]),)
+    spent = []
+    while not algorithm.should_terminate():
+        spent.append(algorithm.state.n_eval / 500)
+        algorithm.tell(SerialEvalBackend().evaluate(algorithm.ask(), problem))
+    assert seen == spent and spent[0] == 21 / 500 and len(spent) > 10
+
+
 @pytest.mark.parametrize(("prob", "share"), [(1.0, 1.0), (0.3, 0.3), ("1/n", 0.25)])
 def test_the_gaussian_substrate_changes_each_variable_with_its_probability(prob: Any, share: float) -> None:
     layer = build_layer(*_substrates(("gaussian", {"prob": prob})), _config(), _problem(), None)
@@ -192,22 +204,32 @@ def test_the_local_search_of_every_substrate_advances_in_the_same_batches() -> N
     assert [step[1:] for step in _batches(problem, algorithm, 3)] == [[1] * 3] * 3
 
 
-def test_the_search_starts_from_the_larva_that_improves_its_parent_the_most() -> None:
+@pytest.mark.parametrize("scales", [(1.0, 0.5, 0.2, 0.1), (0.5, 1.0, 0.1, 0.2)])
+def test_the_search_starts_from_the_larva_that_improves_its_parent_the_most(scales: tuple[float, ...]) -> None:
     algorithm = _start(
-        _problem(), substrates=("differential", COPY), local_search_interval=2, budding_fraction=0.0, depredation_probability=0.0
+        _problem(),
+        substrates=("differential", COPY),
+        local_search_interval=2,
+        local_search_evaluations=1,
+        budding_fraction=0.0,
+        depredation_probability=0.0,
     )
     st = algorithm.state
-    best = {}
-    for step in range(2):
+    best: dict[int, Any] = {}
+    for step, scale in enumerate(scales):
         larvae = algorithm.ask()
         parents, origins, F = st.parents.copy(), st.origins.copy(), st.F[:, 0].copy()
         # Every larva is a little better than its parent, by a random amount.
-        gains = np.random.default_rng(step).uniform(0.001, 0.01, larvae.shape[0])
+        gains = scale * np.random.default_rng(step).uniform(0.001, 0.01, larvae.shape[0])
         for layer in (0, 1):
             row = np.flatnonzero(origins == layer)[np.argmax(gains[origins == layer])]
-            best[layer] = max(best.get(layer, (0.0, None)), (float(gains[row]), tuple(larvae[row])))
+            best[layer] = max(best.get(layer, (0.0, ())), (float(gains[row]), tuple(larvae[row])))
         algorithm.tell(EvaluationResult((F[parents] - gains)[:, None], None))
-    assert {layer: tuple(larva.X[0]) for layer, larva in st.searched.items()} == {layer: x for layer, (_, x) in best.items()}
+        if step % 2:
+            assert {layer: tuple(larva.X[0]) for layer, larva in st.searched.items()} == {layer: x for layer, (_, x) in best.items()}
+            # The searches end, and the next ones start from other larvae.
+            algorithm.tell(EvaluationResult(np.full((algorithm.ask().shape[0], 1), 1e9), None))
+            best.clear()
 
 
 def test_a_larva_that_is_not_better_than_the_worst_coral_gets_no_search() -> None:
@@ -292,8 +314,11 @@ def test_a_restart_never_loses_the_best_solution() -> None:
     algorithm = _start(problem, 3000, restart_steps=2)
     best, restarts = [], 0
     while not algorithm.should_terminate():
+        restarting = algorithm.state.restarting
         algorithm.tell(SerialEvalBackend().evaluate(algorithm.ask(), problem))
-        restarts += algorithm.state.restarting
+        if restarting:
+            restarts += 1
+            assert {search.step for search in algorithm.state.searches} == {0.1}
         best.append(float(algorithm.result()["F"].min()))
     assert restarts > 5 and best == sorted(best, reverse=True)
 
@@ -305,8 +330,16 @@ def test_without_feasible_corals_the_restart_looks_at_the_violation() -> None:
 
     assert start(lambda X: 10.0 + 1e-5 * X[:, 0]) == 2
     assert start(lambda X: 10.0 + 9.0 * X[:, 0], restart_improvement=1e9) == 1
-    # Some corals are feasible and some are not: they are not alike.
-    assert start(lambda X: X[:, 0] - 0.5, restart_improvement=1e9, restart_diversity=1.0) == 1
+
+
+def test_a_reef_with_feasible_and_infeasible_corals_does_not_restart() -> None:
+    algorithm = _start(_constrained(), restart_steps=2)
+    st = algorithm.state
+    st.F[:], st.V[:] = 1.0, 0.0
+    st.bests.extend([(0.0, 1.0)] * 3)
+    assert algorithm._must_restart(st)
+    st.V[3] = 1e-6
+    assert not algorithm._must_restart(st)
 
 
 # The runs.
@@ -324,7 +357,7 @@ def test_a_run_spends_its_exact_budget_and_returns_its_best_solution() -> None:
         result = _run(problem, budget, local_search_interval=2)
         values = np.concatenate(seen)
         assert result["evaluations"] == values.shape[0] == budget
-        assert result["F"].tolist() == [[values.min()]]
+        assert result["F"].tolist() == [[values.min()]] == [[result["population"]["F"].min()]]
 
 
 def test_the_result_in_the_middle_of_a_step_is_the_best_solution_so_far() -> None:
@@ -357,9 +390,9 @@ def test_constraints_put_feasibility_first() -> None:
 # The configuration.
 
 
-def test_the_defaults_are_those_of_the_paper() -> None:
+def test_the_defaults_are_those_of_the_paper_but_for_the_reef() -> None:
     config = CROSLConfig.default(n_var=10)
-    assert (config.pop_size, config.spawning_fraction, config.attempts, config.depredation_probability) == (240, 0.97, 3, 0.1)
+    assert (config.pop_size, config.spawning_fraction, config.attempts, config.depredation_probability) == (100, 0.97, 3, 0.1)
     assert (config.local_search_interval, config.local_search_evaluations, config.local_search_step) == (5, None, 0.1)
     assert (config.restart_steps, config.restart_improvement, config.restart_diversity) == (5, 1e-3, 0.02)
     assert [name for name, _ in config.substrates] == ["harmony", "differential", "two_point", "gaussian", "multi_point", "gaussian"]

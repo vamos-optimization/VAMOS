@@ -9,15 +9,20 @@ from typing import Any, Self, TypeAlias
 from vamos.foundation.checks import check_finite, check_options, check_positive_int, did_you_mean
 from vamos.foundation.exceptions import ConfigurationError
 
-from .base import ConstraintModeStr, ResultMode, _MutationBuilder, _require_fields, _SerializableConfig, _validate_operators
+from .base import (
+    DEFAULT_POP_SIZE,
+    ConstraintModeStr,
+    ResultMode,
+    _MutationBuilder,
+    _require_fields,
+    _SerializableConfig,
+    _validate_operators,
+)
 from .cro import REEF_OCCUPANCY, DepredationSchedule, _check_reef_fields, _ReefBuilder
 from .types import RepairConfigValue
 
 #: The name of a substrate and its parameters.
 Substrate: TypeAlias = tuple[str, dict[str, Any]]
-
-#: The squares of the reef in the paper's experiments.
-CROSL_POP_SIZE = 240
 
 #: The substrates that are not crossovers of VAMOS, each with its parameters and their default values.
 SUBSTRATE_DEFAULTS: dict[str, dict[str, Any]] = {
@@ -97,13 +102,13 @@ class CROSLConfig(_SerializableConfig):
 
     @classmethod
     def default(cls, pop_size: int | None = None, n_var: int | None = None) -> CROSLConfig:
-        """CRO-SL on a reef of ``pop_size`` squares, 240 when ``None``, with the substrates and the parameters of the paper.
+        """CRO-SL on a reef of ``pop_size`` squares, 100 when ``None``, with the substrates and the parameters of the paper.
 
-        The corals that do not spawn use polynomial mutation, with probability ``1/n``, or 0.1 without ``n_var``.
+        The paper takes 240 squares, for 1000 variables; docs/algorithms/crosl.md has the comparison that chose 100. The corals that do not spawn use polynomial mutation, with probability ``1/n``, or 0.1 without ``n_var``.
         """
         return (
             cls.builder()
-            .pop_size(CROSL_POP_SIZE if pop_size is None else pop_size)
+            .pop_size(DEFAULT_POP_SIZE if pop_size is None else pop_size)
             .substrates(PAPER_SUBSTRATES)
             .mutation("pm", prob=1.0 / n_var if n_var else 0.1, eta=20.0)
             .build()
@@ -162,7 +167,7 @@ class _CROSLConfigBuilder(_ReefBuilder, _MutationBuilder):
     Example:
         cfg = (
             CROSLConfig.builder()
-            .pop_size(240)
+            .pop_size(100)
             .substrate("differential", f=0.6)
             .substrate("two_point")
             .mutation("pm", prob="1/n", eta=20.0)
@@ -198,4 +203,4 @@ class _CROSLConfigBuilder(_ReefBuilder, _MutationBuilder):
         return CROSLConfig(**self._cfg)
 
 
-__all__ = ["CROSL_POP_SIZE", "PAPER_SUBSTRATES", "CROSLConfig", "Substrate"]
+__all__ = ["PAPER_SUBSTRATES", "CROSLConfig", "Substrate"]
