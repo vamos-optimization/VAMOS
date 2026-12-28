@@ -51,7 +51,7 @@ def _error(command: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.Capture
         ("--problem zdt1 --hv-threshold 0.5 --hv-reference-front none.csv", "none.csv not found."),
         ("--problem zdt1 --max-evaluations 100 --output-root taken", "taken"),
         ("zoo run zdt1 --engine none", "Unknown engine 'none'"),
-        ("zoo run zdt1 --budget 0", "max_evaluations to be a positive integer, got 0"),
+        ("zoo run zdt1 --budget 0", "max_evaluations must be a positive integer; got 0"),
         ("zoo run zdt1 --budget 50 --pop-size 100", "(max_evaluations=50, pop_size=100)"),
         ("zoo run zdt1 --budget 200 --seed -1", "non-negative"),
         ("zoo run zdt1 --budget 100 --output taken", "taken"),
@@ -179,10 +179,10 @@ def test_tune_still_takes_all_the_cores() -> None:
 
 
 def test_the_traceback_is_one_option_away(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
-    assert "Add --traceback to the command" in _error("zoo run zdt1 --budget 0", monkeypatch, capsys)
+    assert "Add --traceback to the command" in _error("zoo run zdt1 --engine none", monkeypatch, capsys)
 
-    monkeypatch.setattr(sys, "argv", ["vamos", *"zoo run zdt1 --budget 0 --traceback".split()])
-    with pytest.raises(ValueError, match="positive integer, got 0"):
+    monkeypatch.setattr(sys, "argv", ["vamos", *"zoo run zdt1 --engine none --traceback".split()])
+    with pytest.raises(ValueError, match="Unknown engine 'none'"):
         main()
 
 

@@ -168,7 +168,7 @@ def _parse_positive_int(value: object, *, label: str) -> int:
     else:
         raise ConfigurationError(f"{label} must be an integer.")
     if parsed <= 0:
-        raise ConfigurationError(f"{label} must be a positive integer.")
+        raise ConfigurationError(f"{label} must be a positive integer; got {value!r}.")
     return parsed
 
 

@@ -240,13 +240,14 @@ def test_a_combined_time_limit_is_not_replayable(tmp_path: Path) -> None:
         ("tsp_kroa100", "tabu"),
     ],
 )
-def test_a_run_that_did_not_record_its_incumbent_replays_exactly(problem: str, algorithm: str, tmp_path: Path) -> None:
-    # The command line does not record it, and neither did VAMOS 1.6.0 and earlier.
-    from vamos.experiment.cli.main import _run_standard_cli
-
-    options = ["--max-evaluations=200", "--population-size=20", "--seed=2", "--engine=numpy", f"--output-root={tmp_path / 'cli'}"]
-    _run_standard_cli([f"--problem={problem}", f"--algorithm={algorithm}", *options])
-    (stored,) = (path.parent for path in (tmp_path / "cli").rglob("manifest.json"))
+def test_a_run_that_did_not_record_its_incumbent_replays_exactly(
+    problem: str, algorithm: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # VAMOS 1.6.0 and earlier did not record it.
+    stored = tmp_path / "stored"
+    with monkeypatch.context() as patch:
+        patch.setattr("vamos.experiment.algorithm_run._incumbent_tracker", lambda request, *, follows_incumbent: None)
+        vamos.save_result(vamos.optimize(problem, algorithm=algorithm, max_evaluations=600, seed=2, engine="numpy"), stored)
     assert vamos.load_result(stored).incumbent is None
 
     report = vamos.reproduce(stored, output=tmp_path / "replay")

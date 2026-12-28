@@ -1,6 +1,5 @@
 """Lightweight smoke tests for the algorithm cores."""
 
-
 import numpy as np
 import pytest
 
