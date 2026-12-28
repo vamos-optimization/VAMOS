@@ -639,3 +639,25 @@ def test_lab_tables_take_the_direction_from_the_rank_sum_test(case: str, tmp_pat
 
     assert (cell(better, worse), cell(worse, better)) == ("+", "o")
     assert cell(list(np.linspace(0.0, 1.0, 10)), overlapping) == "-"
+
+
+def test_lab_tables_mark_a_problem_without_results(tmp_path: Path):
+    pd = pytest.importorskip("pandas")
+    pytest.importorskip("scipy")
+    low, high = [0.1 + 0.01 * seed for seed in range(5)], [0.9 + 0.01 * seed for seed in range(5)]
+    # a1 is better on p1 and worse on p3; a2 has no result on p2, and a3 none that could be measured on p4.
+    values = {
+        **{("p1", "a1"): low, ("p1", "a2"): high, ("p1", "a3"): high},
+        **{("p2", "a1"): low, ("p2", "a3"): low},
+        **{("p3", "a1"): high, ("p3", "a2"): low, ("p3", "a3"): low},
+        **{("p4", "a1"): low, ("p4", "a2"): low, ("p4", "a3"): [math.nan] * 5},
+    }
+    report = _metric_report(tmp_path, "igd_plus", values)
+    report.config.emit_lab_outputs = True
+
+    paths = report.generate_lab_outputs()
+
+    table = pd.read_csv(paths["wilcoxon"] / "Wilcoxon-IGD+.csv", sep="\t", index_col=0)
+    assert table.loc["a1"].tolist() == ["+?o-", "+-o?"]
+    assert table.loc["a2", "a3"] == "-?-?"
+    assert pd.read_csv(paths["summary"])["Problem"].unique().tolist() == ["p1", "p2", "p3", "p4"]
