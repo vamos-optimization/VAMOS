@@ -107,10 +107,10 @@ distinct positions, here called i and j, or a segment between two positions:
 
 On a tour, the edges inside a reversed segment stay the same in a symmetric
 problem; only the two edges at its ends change. An inversion is therefore the
-**2-opt move** that Croes introduced for the travelling salesman problem [8]:
+**2-opt move** that Croes introduced for the travelling salesman problem [7]:
 remove two edges and reconnect the two paths the other way. When the two
 removed edges cross, the move removes the crossing and shortens the tour. A
-swap changes up to four edges and an insertion up to three [7].
+swap changes up to four edges and an insertion up to three [1].
 
 ### Try it: a mutation on a tour
 
@@ -197,7 +197,7 @@ meaning in a tour, where only the adjacencies count.
 
 ## References
 
-[1] Davis, L. (1985). Applying adaptive algorithms to epistatic domains. *Proceedings of the Ninth International Joint Conference on Artificial Intelligence (IJCAI)*.
+[1] Larrañaga, P., Kuijpers, C. M. H., Murga, R. H., Inza, I., and Dizdarevic, S. (1999). Genetic algorithms for the travelling salesman problem: A review of representations and operators. *Artificial Intelligence Review*, 13(2), 129–170.
 
 [2] Goldberg, D. E., and Lingle, R. (1985). Alleles, loci, and the traveling salesman problem. *Proceedings of the First International Conference on Genetic Algorithms and Their Applications*.
 
@@ -209,8 +209,6 @@ meaning in a tour, where only the adjacencies count.
 
 [6] Grefenstette, J., Gopal, R., Rosmaita, B., and Van Gucht, D. (1985). Genetic algorithms for the traveling salesman problem. *Proceedings of the First International Conference on Genetic Algorithms and Their Applications*.
 
-[7] Larrañaga, P., Kuijpers, C. M. H., Murga, R. H., Inza, I., and Dizdarevic, S. (1999). Genetic algorithms for the travelling salesman problem: A review of representations and operators. *Artificial Intelligence Review*, 13(2), 129–170.
-
-[8] Croes, G. A. (1958). A method for solving traveling-salesman problems. *Operations Research*, 6(6), 791–812.
+[7] Croes, G. A. (1958). A method for solving traveling-salesman problems. *Operations Research*, 6(6), 791–812.
 
 **Next:** [Mixed operators](mixed.md).

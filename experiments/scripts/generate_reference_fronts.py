@@ -15,16 +15,18 @@ provenance of every packaged file, including those this script leaves alone.
   1.5.0: ``idtlz1.2d`` ... ``idtlz2.3d``), WFG1 and
   WFG2 (M = 2, from the WFG shape functions, so the bias transformations cannot shift them), LSMOP9 (M = 2),
   CEC2009 UF6 and UF9, and the ten C-DTLZ and DC-DTLZ problems at M = 2 and 3 (``c1dtlz1.2d`` ...
-  ``dc3dtlz3.3d``), Srinivas, ConstrEx and Tanaka from their Pareto-set pieces and constraint boundaries, ZXH-CF1-16 at
+  ``dc3dtlz3.3d``), Srinivas, ConstrEx and Tanaka from their Pareto-set pieces and constraint boundaries, Osyczka2 from
+  the five pieces of its Pareto set (after VAMOS 1.6.0), ZXH-CF1-16 at
   M = 3 from a grid of angles on their Pareto set, and CTP1-CTP7 (``ctp1`` ... ``ctp7``) from the unconstrained
   front at g = 1 and the constraint boundaries. Disconnected fronts are filtered for non-dominance on a fine grid and thinned by
   farthest-point selection. The C-DTLZ and DC-DTLZ samples keep the points of DTLZ's front (C3-DTLZ1: of its
   constraint boundary) at which VAMOS's problem, evaluated at a design rebuilt from the point, is feasible.
+  After VAMOS 1.6.0, ZCAT13 (M = 2, 3, 4 and 6) and ZCAT16 (M = 3, 4 and 6) from their Pareto sets.
 - **The RE authors' fronts:** Tanabe and Ishibuchi's ``reference_points_RE*.dat`` from
   https://github.com/ryojitanabe/reproblems (``approximated_Pareto_fronts``), with only the separator changed.
   ``--reproblems-dir`` points at a local copy of that directory. Their MIT notice is
   ``LICENSE-reproblems.txt`` next to the CSV files.
-- **jMetal's fronts** for LIR-CMOP1-14, DAS-CMOP1-9, MW4, MW8-14, Binh2, Golinski, Osyczka2, Water, the car side
+- **jMetal's fronts** for LIR-CMOP1-14, DAS-CMOP1-9, MW4, MW8-14, Binh2, Golinski, Water, the car side
   impact problem, CEC2009 CF2-CF10, CRE21-CRE51 and RCM01-RCM50 (except RCM17, RCM23, RCM26 and RCM50), and the
   optional jMetal source of ZDT1-4, ZDT6 and DTLZ1-7 at M = 2 and 3 (``jmetal-zdt1.csv``, ``jmetal-dtlz2.3d.csv``,
   which also serves DTLZ3 and DTLZ4), from
@@ -79,7 +81,6 @@ JMETAL_FRONTS = {
     **{f"mw{k}.{m}d": f"MW{k}.{m}D" for k in (4, 8, 14) for m in (2, 3)},
     "binh2": "Binh2",
     "golinski": "Golinski",
-    "osyczka2": "Osyczka2",
     "water": "Water",
     "car_side_impact": "CarSideImpact",
     **{f"cec2009_cf{k}": f"CEC2009CF{k}" for k in range(2, 11)},
@@ -442,6 +443,49 @@ def _tanaka() -> np.ndarray:
     return _two_variable_front("tanaka", [np.column_stack([radius * np.sin(phi), radius * np.cos(phi)])])
 
 
+def _osyczka2() -> np.ndarray:
+    """1000 points at even steps along the normalized front, its corners included.
+
+    The Pareto set has five pieces, always with x4 = x6 = 0 (Deb 2001), which join at these objectives:
+
+    - (-274, 76), x = (5, 1, 5, 0, 5, 0), to (-258, 52), x = (5, 1, 1, 0, 5, 0);
+    - the same objectives at x = (5, 1, 5, 0, 1, 0), to (-242, 28), x = (5, 1, 1, 0, 1, 0);
+    - then x2 = (x1 - 2) / 3 on a constraint, down to (-123.46, 18.93);
+    - the same objectives at x = (0, 2, x3, 0, 1, 0), to (-116, 6), x = (0, 2, 1, 0, 1, 0);
+    - then x1 + x2 = 2 on another constraint, to (-42, 4), x = (1, 1, 1, 0, 1, 0).
+    """
+    from vamos.foundation.problem.registry import make_problem_selection
+
+    t = np.linspace(0.0, 1.0, 200_001)
+    one, zero = np.ones_like(t), np.zeros_like(t)
+    # Where the third and the fourth piece have the same objectives.
+    x1, x3 = 5.0 + t * (4.05654301243128 - 5.0), 3.73168475605747 + t * (1.0 - 3.73168475605747)
+    designs = [
+        np.column_stack([5 * one, one, 5 - 4 * t, zero, 5 * one, zero]),
+        np.column_stack([5 * one, one, 5 - 4 * t, zero, one, zero]),
+        np.column_stack([x1, (x1 - 2) / 3, one, zero, one, zero]),
+        np.column_stack([zero, 2 * one, x3, zero, one, zero]),
+        np.column_stack([t, 2 - t, one, zero, one, zero]),
+    ]
+    problem = make_problem_selection("osyczka2").instantiate()
+    pieces = []
+    for X in designs:
+        out = {"F": np.empty((t.size, 2))}
+        problem.evaluate(X, out)
+        assert np.all(np.asarray(out["G"]) <= 1e-12)
+        pieces.append(out["F"])
+    span = np.ptp(np.vstack(pieces), axis=0)
+    arcs = [np.concatenate([[0.0], np.cumsum(np.hypot(*(np.diff(piece, axis=0) / span).T))]) for piece in pieces]
+    share = np.array([arc[-1] for arc in arcs])
+    share *= 999 / share.sum()
+    steps = np.floor(share).astype(int)
+    steps[np.argsort(steps - share)[: 999 - steps.sum()]] += 1
+    rows = [pieces[0][:1]]
+    for piece, arc, count in zip(pieces, arcs, steps):
+        rows.append(piece[np.searchsorted(arc, np.linspace(0.0, arc[-1], count + 1)[1:]).clip(0, t.size - 1)])
+    return np.vstack(rows)
+
+
 def _zxh_cf(k: int) -> np.ndarray:
     """ZXH-CF``k`` at M = 3: on the Pareto set, S = 1 and h = 0, so the objectives are the front shape of the
     angles. Designs on a 301 x 301 grid of angles are evaluated by VAMOS's problem, and the feasible,
@@ -587,13 +631,42 @@ def _ctp(k: int) -> np.ndarray:
     return _checked_ctp(problem, front)
 
 
+def _zcat(k: int, m: int) -> np.ndarray:
+    """1000 points of ZCAT13 or ZCAT16, evenly spread over the optimal values of the first position variable.
+
+    ZCAT13's objectives but the last decrease with it, so a value is optimal when every larger one has a larger last
+    objective, and the other position variables are free. ZCAT16's only decrease or increase with it but for two, both
+    present from three objectives on, so three are enough to find its optimal values.
+    """
+    from vamos.foundation.problem.registry import make_problem_selection
+
+    def objectives(position: np.ndarray, n_obj: int) -> np.ndarray:
+        problem = make_problem_selection(f"zcat{k}", n_obj=n_obj).instantiate()
+        # At distance zero every other variable, normalized, is 0.221 (the problems' default Pareto set).
+        Y = np.full((position.shape[0], problem.n_var), 0.2210)
+        Y[:, : position.shape[1]] = position
+        out = {"F": np.empty((Y.shape[0], n_obj))}
+        problem.evaluate(problem.xl + Y * (problem.xu - problem.xl), out)
+        return out["F"]
+
+    grid = np.linspace(0.0, 1.0, 200_001)[:, None]
+    _, optimal = _nondominated_with_designs(objectives(grid, 3 if k == 16 else 2), grid)
+    first = np.sort(optimal[:, 0])[np.linspace(0, len(optimal) - 1, 1000).round().astype(int)]
+    others = np.random.default_rng(1).random((1000, m - 2 if k == 13 else 0))
+    return objectives(np.column_stack([first, others]), m)
+
+
 ANALYTIC: dict[str, Callable[[], np.ndarray]] = {
+    # The packaged two-objective front has two names, as those of the other ZCAT problems.
+    "zcat13": lambda: _zcat(13, 2),
+    **{f"zcat{k}.{m}d": (lambda k=k, m=m: _zcat(k, m)) for k, sizes in ((13, (2, 3, 4, 6)), (16, (3, 4, 6))) for m in sizes},
     "ctp1": _ctp1,
     **{f"ctp{k}": (lambda k=k: _ctp(k)) for k in range(2, 8)},
     **{f"zxh_cf{k}.3d": (lambda k=k: _zxh_cf(k)) for k in range(1, 17)},
     "srinivas": _srinivas,
     "constrex": _constrex,
     "tanaka": _tanaka,
+    "osyczka2": _osyczka2,
     **{name: (lambda name=name: _zdt(name)) for name in ("zdt1", "zdt2", "zdt3", "zdt4", "zdt6")},
     **{f"dtlz{i}": (lambda i=i: _dtlz(f"dtlz{i}")) for i in range(1, 8)},
     **{f"dtlz{i}.2d": (lambda i=i: _dtlz_two_objective(f"dtlz{i}")) for i in range(1, 8)},

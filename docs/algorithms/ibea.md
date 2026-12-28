@@ -170,6 +170,8 @@ Evaluations: 400
 | SBX + polynomial mutation | Real-coded variation with mutation probability `1/10`. |
 | Tournament selection | Selects parents using the computed fitness. |
 
+**Development after 1.6.0:** IBEA takes the five selections of [NSGA-II](nsgaii.md#parent-selection), with `f` as the number of solutions that have a worse fitness. Another name raises `ConfigurationError`; VAMOS 1.6.0 ran a tournament instead. The three defects that NSGA-II's page describes were IBEA's too, so its results with `ranking` and `sus` change for the same seed.
+
 ## Interpret the result and its limits
 
 Each `X` row aligns with the same `F` row. This lesson explicitly requests `population` mode, then computes the feasible non-dominated subset separately. All objectives are minimized. A non-dominated row is only non-dominated among the available rows; it need not be Pareto optimal. The retained [observations](../assets/coverage/observations.json) contain the actual arrays and configuration.

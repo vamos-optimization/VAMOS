@@ -8,6 +8,7 @@ from copy import deepcopy
 from types import SimpleNamespace
 from typing import TypeVar, cast
 
+from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
 from vamos.engine.algorithm.config.base import normalize_constraint_mode
 from vamos.engine.algorithm.config.validation import validate_config_fields
 from vamos.engine.algorithm.factory import GENEALOGY_ALGORITHMS
@@ -16,6 +17,7 @@ from vamos.engine.config.spec import ExperimentSpec, ProblemOverrides, SpecBlock
 from vamos.engine.config.variation import VariationOverrides, merge_variation_overrides
 from vamos.engine.hooks import LiveVisualization
 from vamos.experiment._execution_support import VariationConfigs
+from vamos.experiment.cli.preflight import check_algorithm_problems
 from vamos.experiment.execution import build_hook_manager, execute_problem_suite, raise_run_failures, selected_algorithms
 from vamos.experiment.run_destinations import check_run_destinations, planned_run_dirs
 from vamos.experiment.services.orchestrator import run_single
@@ -28,6 +30,8 @@ from vamos.foundation.problem.resolver import resolve_problem_selections
 # Algorithms whose tournament reads the selection pressure ("both" runs them too). VAMOS
 # 1.5.0: NSGA-III is not one of them; it selects its parents at random unless its block sets a tournament.
 _TOURNAMENT_ALGORITHMS = ("nsgaii", "spea2", "ibea", "both")
+# Algorithms that --external-archive-size (external_archive_size in a config) gives an external archive.
+_EXTERNAL_ARCHIVE_ALGORITHMS = ("nsgaii", "smpso", "spea2")
 # Algorithms with CLI variation options, and their flag spelling when it differs from the name.
 _VARIATION_ALGORITHMS = ("nsgaii", "moead", "smsemoa", "nsgaiii", "agemoea", "rvea")
 _VARIATION_FLAGS = {"nsgaiii": "nsga3"}
@@ -50,8 +54,23 @@ def _override_mapping(override: SpecBlock, key: str) -> VariationOverrides | Non
     return cast(VariationOverrides, value) if isinstance(value, dict) else None
 
 
+def _under_problem_probabilities(args: Namespace, override: SpecBlock) -> Namespace:
+    """``args`` without each ``mutation_prob_factor`` that would win over a mutation probability of the problem's block.
+
+    The factor is a field next to the operator, so the operator of the block does not replace it.
+    """
+    kept: dict[str, object] = {}
+    for name, block in override.items():
+        variation = getattr(args, f"{name}_variation", None)
+        mutation = block.get("mutation") if isinstance(block, dict) else None
+        if variation and isinstance(mutation, dict) and mutation.get("prob") is not None:
+            kept[f"{name}_variation"] = {key: value for key, value in variation.items() if key != "mutation_prob_factor"}
+    return Namespace(**{**vars(args), **kept})
+
+
 def _effective_variation(args: Namespace, override: SpecBlock, name: str) -> Mapping[str, object]:
     """The variation options ``name`` runs with for one problem: CLI and config defaults, then its override."""
+    args = _under_problem_probabilities(args, override)
     return merge_variation_overrides(getattr(args, f"{name}_variation", None), _override_mapping(override, name))
 
 
@@ -110,6 +129,24 @@ def _check_algorithm_fields(
             )
 
 
+def _warn_unused_external_archive(args: Namespace, override: SpecBlock, algorithm: object, problem_key: str) -> None:
+    """Say which runs of a problem leave out the external archive that the options or the config file ask for."""
+    size = override.get("external_archive_size")
+    pruning = override.get("external_archive_pruning", args.external_archive_pruning)
+    if size is None and args.external_archive_size is None:
+        if pruning is not None:
+            _logger().warning(
+                "external_archive_pruning has no effect on %s without external_archive_size: the run has no external archive.", problem_key
+            )
+    elif algorithm not in _EXTERNAL_ARCHIVE_ALGORITHMS:
+        _logger().warning(
+            "--external-archive-size/external_archive_size applies only to %s; %s on %s runs without an external archive.",
+            "nsgaii, smpso and spea2",
+            "the other algorithms" if algorithm == "both" else algorithm,
+            problem_key,
+        )
+
+
 def _check_effective_settings(
     args: Namespace, config: ExperimentConfig, selections: list[ProblemSelection], overrides: ProblemOverrides
 ) -> None:
@@ -119,6 +156,7 @@ def _check_effective_settings(
     and with the stopping and archive hooks its runs build.
     """
     config_spec: ExperimentSpec | None = getattr(args, "config_spec", None)
+    check_algorithm_problems(str(args.algorithm), selections, overrides)
     for selection in selections:
         key = selection.spec.key
         raw = overrides.get(key)
@@ -145,6 +183,7 @@ def _check_effective_settings(
                 ),
             )
         _check_unnamed_operators(args, override, algorithm, key)
+        _warn_unused_external_archive(args, override, algorithm, key)
         offspring = override.get("offspring_population_size", config.offspring_population_size)
         _check_algorithm_fields(args, override, algorithms, key, population, offspring)
         build_hook_manager(config_spec, key)
@@ -177,6 +216,7 @@ def _effective_run(
     """The selection, configuration and arguments one problem runs with, after its ``problems.<name>`` overrides."""
     override_raw = overrides.get(selection.spec.key)
     override: SpecBlock = override_raw if isinstance(override_raw, dict) else {}
+    args = _under_problem_probabilities(args, override)
     effective_selection = selection
     if override.get("n_var") is not None or override.get("n_obj") is not None:
         effective_selection = make_problem_selection(
@@ -215,7 +255,7 @@ def _effective_run(
     effective_args.selection_pressure = override.get("selection_pressure", args.selection_pressure)
     _ea_override = override.get("external_archive_size")
     _ea_pruning = normalize_prune_policy(
-        str(override.get("external_archive_pruning", getattr(args, "external_archive_pruning", "crowding")))
+        str(override.get("external_archive_pruning", getattr(args, "external_archive_pruning", None)) or "crowding")
     )
     base_external_archive = getattr(args, "external_archive", None)
     if _ea_override is not None:
@@ -241,45 +281,9 @@ def _effective_run(
     effective_args.live_viz_interval = override.get("live_viz_interval", args.live_viz_interval)
     effective_args.live_viz_max_points = override.get("live_viz_max_points", args.live_viz_max_points)
     effective_args.track_genealogy = _override_value(override, "track_genealogy", cast(bool, getattr(args, "track_genealogy", False)))
-    effective_args.nsgaii_variation = merge_variation_overrides(
-        getattr(args, "nsgaii_variation", None), _override_mapping(override, "nsgaii")
-    )
-    effective_args.moead_variation = merge_variation_overrides(getattr(args, "moead_variation", None), _override_mapping(override, "moead"))
-    effective_args.smsemoa_variation = merge_variation_overrides(
-        getattr(args, "smsemoa_variation", None), _override_mapping(override, "smsemoa")
-    )
-    effective_args.nsgaiii_variation = merge_variation_overrides(
-        getattr(args, "nsgaiii_variation", None), _override_mapping(override, "nsgaiii")
-    )
-    effective_args.spea2_variation = merge_variation_overrides(getattr(args, "spea2_variation", None), _override_mapping(override, "spea2"))
-    effective_args.ibea_variation = merge_variation_overrides(getattr(args, "ibea_variation", None), _override_mapping(override, "ibea"))
-    effective_args.smpso_variation = merge_variation_overrides(getattr(args, "smpso_variation", None), _override_mapping(override, "smpso"))
-    effective_args.agemoea_variation = merge_variation_overrides(
-        getattr(args, "agemoea_variation", None), _override_mapping(override, "agemoea")
-    )
-    effective_args.rvea_variation = merge_variation_overrides(getattr(args, "rvea_variation", None), _override_mapping(override, "rvea"))
-    effective_args.ccmo_variation = merge_variation_overrides(getattr(args, "ccmo_variation", None), _override_mapping(override, "ccmo"))
-    effective_args.ctaea_variation = merge_variation_overrides(getattr(args, "ctaea_variation", None), _override_mapping(override, "ctaea"))
-    effective_args.top_variation = merge_variation_overrides(getattr(args, "top_variation", None), _override_mapping(override, "top"))
-    effective_args.cmoeams_variation = merge_variation_overrides(
-        getattr(args, "cmoeams_variation", None), _override_mapping(override, "cmoeams")
-    )
-    effective_args.pps_variation = merge_variation_overrides(getattr(args, "pps_variation", None), _override_mapping(override, "pps"))
-    effective_args.paes_variation = merge_variation_overrides(getattr(args, "paes_variation", None), _override_mapping(override, "paes"))
-    effective_args.gde3_variation = merge_variation_overrides(getattr(args, "gde3_variation", None), _override_mapping(override, "gde3"))
-    effective_args.pesa2_variation = merge_variation_overrides(getattr(args, "pesa2_variation", None), _override_mapping(override, "pesa2"))
-    effective_args.de_variation = merge_variation_overrides(getattr(args, "de_variation", None), _override_mapping(override, "de"))
-    effective_args.shade_variation = merge_variation_overrides(getattr(args, "shade_variation", None), _override_mapping(override, "shade"))
-    effective_args.lshade_variation = merge_variation_overrides(
-        getattr(args, "lshade_variation", None), _override_mapping(override, "lshade")
-    )
-    effective_args.ils_variation = merge_variation_overrides(getattr(args, "ils_variation", None), _override_mapping(override, "ils"))
-    effective_args.sa_variation = merge_variation_overrides(getattr(args, "sa_variation", None), _override_mapping(override, "sa"))
-    effective_args.vns_variation = merge_variation_overrides(getattr(args, "vns_variation", None), _override_mapping(override, "vns"))
-    effective_args.tabu_variation = merge_variation_overrides(getattr(args, "tabu_variation", None), _override_mapping(override, "tabu"))
-    effective_args.cmaes_variation = merge_variation_overrides(getattr(args, "cmaes_variation", None), _override_mapping(override, "cmaes"))
-    effective_args.pso_variation = merge_variation_overrides(getattr(args, "pso_variation", None), _override_mapping(override, "pso"))
-    effective_args.ga_variation = merge_variation_overrides(getattr(args, "ga_variation", None), _override_mapping(override, "ga"))
+    for name in ENABLED_ALGORITHMS:
+        variation = merge_variation_overrides(getattr(args, f"{name}_variation", None), _override_mapping(override, name))
+        setattr(effective_args, f"{name}_variation", variation)
     effective_args.effective_problem_override = override
     return effective_selection, effective_config, effective_args, override
 

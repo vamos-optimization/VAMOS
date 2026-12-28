@@ -129,13 +129,13 @@ def initialize_spea2_run(
     ext_cfg = resolve_external_archive(cfg, seed=seed)
     archive_X, archive_F, archive_manager = setup_archive(
         kernel,
-        env_X,
-        env_F,
+        X,
+        F,
         n_var,
         n_obj,
         X.dtype,
         ext_cfg,
-        env_G,
+        G,
     )
 
     # Setup HV tracker

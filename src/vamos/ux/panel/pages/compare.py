@@ -10,6 +10,7 @@ import numpy as np
 import panel as pn
 import param
 
+from vamos.foundation.statistics import adjust, attainment_surface_2d, rank_sum_test
 from vamos.ux.panel.components.background import BackgroundWork
 from vamos.ux.panel.components.plots import a12_heatmap, attainment_figure, box_figure, cd_figure, cost_figure, overlay_figure
 from vamos.ux.studio.batch import csv_text
@@ -28,7 +29,7 @@ from vamos.ux.studio.comparison import (
     verdict_counts,
 )
 from vamos.ux.studio.comparison_export import comparison_html, comparison_latex, comparison_rows, ranking_latex, saes_csv
-from vamos.ux.studio.comparison_stats import CORRECTIONS, attainment_surface_2d, rank_sum_p
+from vamos.ux.studio.comparison_stats import CORRECTIONS
 from vamos.ux.studio.data import RunRecord
 
 LEVELS = {"best": "best", "median": "median", "worst": "worst"}
@@ -43,7 +44,7 @@ def smallest_p_value(n1: int, n2: int) -> float:
     """
     if not n1 or not n2:
         return 1.0
-    return rank_sum_p(np.arange(n1), np.arange(n1, n1 + n2))
+    return rank_sum_test(np.arange(n1), np.arange(n1, n1 + n2))[1]
 
 
 class CompareState(param.Parameterized):
@@ -159,16 +160,17 @@ class CompareState(param.Parameterized):
             (data.sample(self.indicator, item.problem, item.contender).size, data.sample(self.indicator, item.problem, item.pivot).size)
             for item in comparisons
         ]
-        smallest = min(smallest_p_value(n1, n2) for n1, n2 in sizes)
-        threshold = float(self.alpha) / (len(comparisons) if self.correction != "none" else 1)
-        if smallest > threshold:
-            return (
-                f"With these run counts the smallest possible p-value is {smallest:.2g} for runs without ties, above "
-                f"{threshold:.2g}, so no per-problem difference can be significant"
-                f"{' after the correction' if self.correction != 'none' else ''} unless runs tie. "
-                "Add runs per algorithm and problem to detect differences."
-            )
-        return ""
+        smallest = [smallest_p_value(n1, n2) for n1, n2 in sizes]
+        # Corrected p-values only grow with the p-values, so without ties no runs give a smaller one than this.
+        corrected = float(min(adjust(smallest, self.correction)))
+        if corrected < float(self.alpha):
+            return ""
+        after = f" ({corrected:.2g} after the correction)" if self.correction != "none" else ""
+        return (
+            f"With these run counts the smallest possible p-value is {min(smallest):.2g}{after} for runs without ties, not below "
+            f"{float(self.alpha):.2g}, so no per-problem difference can be significant unless runs tie. "
+            "Add runs per algorithm and problem to detect differences."
+        )
 
     def describe(self) -> str:
         direction = "higher" if INDICATOR_DIRECTIONS[self.indicator] else "lower"

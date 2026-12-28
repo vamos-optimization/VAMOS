@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import secrets
 import shutil
@@ -13,6 +14,7 @@ from typing import Any
 from vamos.experiment.artifacts.jsonio import sha256_bytes
 from vamos.experiment.artifacts.models import LoadLimits
 from vamos.experiment.artifacts.paths import windows_path_length_error
+from vamos.experiment.artifacts.sharing import retry_sharing_violation
 
 from .documents import (
     initial_event_document,
@@ -104,7 +106,7 @@ def publish_study(
         hook("staging_verified")
         _reject_existing(destination)
         hook("before_publish")
-        os.rename(staging, destination)
+        retry_sharing_violation(lambda: os.rename(staging, destination))
         published = True
         fsync_directory(destination.parent)
         hook("published")
@@ -225,7 +227,11 @@ def _remove_owned_staging(staging: Path, *, parent: Path, token: str) -> None:
         return
     if resolved_parent != resolved_staging_parent or not staging.name.endswith(expected_suffix):
         return
-    shutil.rmtree(staging)
+    try:
+        retry_sharing_violation(lambda: shutil.rmtree(staging))
+    except OSError:
+        # A cleanup that fails must not hide the error that stopped the publication.
+        logging.getLogger(__name__).warning("Could not remove owned staging directory %s", staging, exc_info=True)
 
 
 def _publication_phase(_phase: str) -> None:

@@ -157,6 +157,14 @@ def test_permutation_aex_and_two_opt_keep_valid_permutations():
     assert all(np.array_equal(np.sort(row), expected) for row in children)
 
 
+def test_permutation_aex_starts_each_child_from_its_own_parent():
+    # Worked by hand: each child alternates successors from its own parent and the other one, and takes
+    # the other parent's successor (or the only unvisited item) when its own is already in the child.
+    parents = np.array([[0, 1, 2, 3, 4, 5], [2, 4, 0, 5, 1, 3]], dtype=np.int32)
+    children = alternating_edges_crossover(parents, prob=1.0, rng=np.random.default_rng(0))
+    np.testing.assert_array_equal(children, [[0, 1, 3, 4, 5, 2], [2, 4, 5, 1, 3, 0]])
+
+
 def test_mixed_segment_specific_probabilities_override_global_probability():
     rng = np.random.default_rng(7)
     perm_idx = np.array([0, 1, 2, 3], dtype=int)

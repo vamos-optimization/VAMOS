@@ -25,6 +25,8 @@ Use the **Experimental** `vamos create-problem` command when you prefer a genera
 
 **VAMOS 1.2.0:** `vamos create-problem` refuses to overwrite an existing file unless you pass `--force`, and rejects a `--n-var`, `--n-obj` or `--budget` below 1. A default file name that would hide an installed or standard module, such as `numpy.py`, gets a `_problem` suffix. Any problem name produces a valid script, and the script prints `result.front()`, the non-dominated solutions. In VAMOS 1.1.0, the command overwrote the file and accepted any dimension. A quote in the name broke the script, and the script labelled the whole final population as non-dominated.
 
+**Development after 1.6.0:** `vamos create-problem` also rejects a `--budget` smaller than the population that `optimize` chooses for the problem: 50 to 200 solutions, depending on the variables and objectives. In VAMOS 1.6.0 and earlier, it wrote a script that stopped with an error.
+
 ## Run a reproducible study
 
 Follow [T06: plan and run](../tutorials/t06-fair-study.md),

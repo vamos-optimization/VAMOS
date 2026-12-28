@@ -231,6 +231,7 @@ cli: vamos study inspect --help
 cli: vamos study resume --help
 cli: vamos study retry --help
 cli: vamos study summarize --help
+cli: vamos study cancel --help
 command: python tools/check_agent_docs.py
 command: python -m pytest -q tests/test_check_agent_docs.py tests/architecture/test_docs_and_workflows.py tests/docs
 command: python tools/health.py

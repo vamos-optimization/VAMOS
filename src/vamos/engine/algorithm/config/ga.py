@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Literal, Self, get_args
 
+from vamos.foundation.checks import did_you_mean
 from vamos.foundation.encoding import EncodingLike
 from vamos.foundation.exceptions import ConfigurationError
 
@@ -27,7 +28,6 @@ from .base import (
     _validate_operators,
 )
 from .types import RepairConfigValue
-from .validation import did_you_mean
 
 #: Which solutions a generation keeps: the best of parents and children, or the children in the place of the worst parents.
 GAReplacement = Literal["plus", "generational"]

@@ -20,13 +20,31 @@ def _validate_front(F: NDArray[np.float64]) -> NDArray[np.float64]:
     F = np.asarray(F, dtype=float)
     if F.ndim != 2 or F.shape[0] == 0 or F.shape[1] == 0:
         raise ValueError("F must be a 2D array with at least one point and one objective.")
+    bad = np.flatnonzero(~np.isfinite(F).all(axis=1))
+    if bad.size:
+        # argmin would prefer a row whose score is NaN.
+        raise ValueError(
+            f"F must contain finite numbers: {bad.size} of its {F.shape[0]} rows have NaN or infinite objectives, the first one row {bad[0]}. "
+            "Leave them out, for example with F[np.isfinite(F).all(axis=1)]."
+        )
     return F
+
+
+def _validate_reference(reference: NDArray[np.float64], n_obj: int) -> NDArray[np.float64]:
+    ref = np.asarray(reference, dtype=float)
+    if ref.shape != (n_obj,):
+        raise ValueError("reference must have shape (n_obj,).")
+    if not np.isfinite(ref).all():
+        raise ValueError("reference must contain finite numbers.")
+    return ref
 
 
 def _validate_weights(weights: NDArray[np.float64], n_obj: int) -> NDArray[np.float64]:
     w = np.asarray(weights, dtype=float)
     if w.ndim != 1 or w.shape[0] != n_obj:
         raise ValueError("weights must be 1D with length equal to number of objectives.")
+    if not np.isfinite(w).all():
+        raise ValueError("weights must contain finite numbers.")
     if np.any(w < 0):
         raise ValueError("weights must be non-negative.")
     if np.allclose(w.sum(), 0):
@@ -49,12 +67,8 @@ def tchebycheff_scores(
 ) -> MCDMResult:
     F = _validate_front(F)
     w = _validate_weights(weights, F.shape[1])
-    if reference is None:
-        reference = np.min(F, axis=0)
-    reference = np.asarray(reference, dtype=float)
-    if reference.shape != (F.shape[1],):
-        raise ValueError("reference must have shape (n_obj,).")
-    diff = np.abs(F - reference)
+    ref = np.min(F, axis=0) if reference is None else _validate_reference(reference, F.shape[1])
+    diff = np.abs(F - ref)
     scores = np.max(w * diff, axis=1)
     best_idx = int(np.argmin(scores))
     return MCDMResult(scores=scores, best_index=best_idx, best_point=F[best_idx].copy())
@@ -62,10 +76,7 @@ def tchebycheff_scores(
 
 def reference_point_scores(F: NDArray[np.float64], reference: NDArray[np.float64]) -> MCDMResult:
     F = _validate_front(F)
-    ref = np.asarray(reference, dtype=float)
-    if ref.shape != (F.shape[1],):
-        raise ValueError("reference must have shape (n_obj,).")
-    diff = F - ref
+    diff = F - _validate_reference(reference, F.shape[1])
     scores = np.linalg.norm(diff, axis=1)
     best_idx = int(np.argmin(scores))
     return MCDMResult(scores=scores, best_index=best_idx, best_point=F[best_idx].copy())

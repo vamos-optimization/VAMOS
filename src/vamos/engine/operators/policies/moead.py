@@ -44,6 +44,7 @@ from vamos.engine.operators.policies.discrete_operator_maps import (
     PERM_CROSSOVER_COMMON,
     PERM_MUTATION_COMMON,
 )
+from vamos.engine.operators.policies.operator_options import check_de_options
 from vamos.engine.operators.policies.real_repair import apply_policy_repair, resolve_policy_repair
 from vamos.engine.variation.helpers import resolve_prob_expression, validate_pairwise_real_operators
 from vamos.engine.variation.protocol import RepairConfigValue, RepairOperator
@@ -167,6 +168,7 @@ def _build_continuous_operators(
         if method not in de_aliases and key in cross_params:
             raise ConfigurationError(f"The {key} applies to the DE crossover ('de'), not to crossover {cross_method!r}.")
     if method in de_aliases:
+        check_de_options(cross_method, cross_params)
         crossover = DifferentialCrossoverStep(
             f=float(cross_params.get("f", cross_params.get("F", 0.5))),
             cr=float(cross_params.get("cr", cross_params.get("CR", 1.0))),

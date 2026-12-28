@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import time
 from collections.abc import Callable, Mapping
 from typing import Any, cast
@@ -24,21 +26,24 @@ from vamos.engine.tuning.racing.eval_types import EvalFn
 from vamos.engine.tuning.racing.warm_start import WarmStartEvaluator
 from vamos.experiment.types import CheckpointPayload
 from vamos.experiment.unified import optimize
+from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.problem.registry import make_problem_selection
 
 from . import _tune_scoring
 from ._tune_spaces import BUILDERS
-from ._tune_utils import build_aggregator, parse_csv_strings, parse_ref_point, parse_seed_spec
+from ._tune_utils import build_aggregator, parse_csv_strings, parse_ref_point, parse_seed_spec, problems_label
 
 MODEL_BACKENDS = ("optuna", "bohb_optuna", "smac3", "bohb", "irace")
 NON_MODEL_BACKENDS = ("racing", "random")
 ALL_BACKENDS = NON_MODEL_BACKENDS + MODEL_BACKENDS
+# With three or more objectives they run the largest population, at most --pop-size, that has weight vectors.
+WEIGHTED_POPULATIONS = ("moead", "pps", "rvea")
 _ARCHIVE_TUNING_PARAMS = {"external_archive", "use_external_archive", "archive_unbounded", "archive_prune_policy"}
 # The scoring contracts of persistent Optuna studies: the final population's HV, and SMPSO's leaders archive.
 _OPTUNA_CLI_STUDY_CONTRACT = "__vamos_cli_final_population_hv"
 _OPTUNA_CLI_LEADERS_CONTRACT = "__vamos_cli_leaders_hv"
-# The study name carries this many hexadecimal digits of the SHA-256 of the searched space.
-_SPACE_HASH_DIGITS = 16
+# The study name carries this many hexadecimal digits of the SHA-256 of the searched space, and of the evaluation protocol's.
+_STUDY_HASH_DIGITS = 16
 _LEADER_SCORED_ALGORITHMS = ("smpso",)
 
 
@@ -70,27 +75,62 @@ def _preflight_constraint_support(args: Any) -> None:
         problem_kwargs: dict[str, Any] = {"n_var": int(args.n_var)}
         if hasattr(args, "n_obj"):
             problem_kwargs["n_obj"] = int(args.n_obj)
-        problem = make_problem_selection(str(problem_name), **problem_kwargs).instantiate()
+        try:
+            problem = make_problem_selection(str(problem_name), **problem_kwargs).instantiate()
+        except ValueError as exc:
+            sizes = " ".join(f"--{name.replace('_', '-')} {value}" for name, value in problem_kwargs.items())
+            raise ConfigurationError(
+                f"Problem '{problem_name}' does not accept {sizes}: {exc}",
+                suggestion="Set the sizes of this problem; vamos tune does not take the problem's own when they are not given.",
+            ) from exc
         n_constraints = int(getattr(problem, "n_constraints", 0) or 0)
         _tune_scoring._ensure_constrained_tuning_supported(str(args.algorithm), n_constraints)
 
 
 def _versioned_optuna_study_name(args: Any, task: TuningTask) -> str:
-    """Namespace persistent Optuna studies by the CLI scoring contract and the searched space.
+    """Namespace persistent Optuna studies by the CLI scoring contract, the searched space and the evaluation protocol.
 
-    The suffix is the contract and the first digits of the space's SHA-256 (``space.identity``), so a
-    changed space, or another contract, is a new study and never resumes trials drawn from another.
+    The suffix is the contract, the first digits of the space's SHA-256 (``space.identity``) and those of the
+    protocol's (``_protocol_hash``), so a study holds only trials whose scores can be compared.
     """
     raw = str(getattr(args, "optuna_study_name", "") or "").strip()
     if not raw:
-        raw = f"{task.name}_{args.backend}_{int(args.seed)}"
+        problems = problems_label(parse_csv_strings(args.instances) or [str(args.problem)])
+        raw = f"tune_{problems}_{args.algorithm}_{args.backend}_{int(args.seed)}"
         raw = "".join(ch if (ch.isalnum() or ch in "-_.") else "_" for ch in raw)
     leaders = canonical_algorithm_name(str(getattr(args, "algorithm", ""))) in _LEADER_SCORED_ALGORITHMS
     grammar = task.param_space.grammar
     if grammar is None:
         raise ValueError("vamos tune names persistent Optuna studies after the grammar of a built-in space.")
     contract = _OPTUNA_CLI_LEADERS_CONTRACT if leaders else _OPTUNA_CLI_STUDY_CONTRACT
-    return f"{raw}{contract}_{grammar.identity.sha256[:_SPACE_HASH_DIGITS]}"
+    return f"{raw}{contract}_{grammar.identity.sha256[:_STUDY_HASH_DIGITS]}_{_protocol_hash(args, task)}"
+
+
+def _protocol_hash(args: Any, task: TuningTask) -> str:
+    """The first digits of the SHA-256 of what decides a trial's score besides its configuration.
+
+    The options that only decide how many trials run, or how (``--tune-budget``, ``--n-jobs``, ``--timeout-seconds``),
+    are left out: with other values, the same study goes on.
+    """
+    protocol = {
+        "instances": [[instance.name, int(instance.n_var), dict(instance.kwargs)] for instance in task.instances],
+        "n_obj": int(args.n_obj),
+        "seeds": [int(seed) for seed in task.seeds],
+        "budget_per_run": int(task.budget_per_run),
+        "fidelity": [
+            [int(level) for level in args.fidelity_levels or ()],
+            float(args.fidelity_min_instance_frac),
+            int(args.fidelity_min_seed_count),
+            int(args.fidelity_max_seed_count),
+            int(args.fidelity_selection_seed),
+        ],
+        "pop_size": int(args.pop_size),
+        "ref_point": parse_ref_point(args.ref_point, int(args.n_obj)),
+        "aggregate_mode": str(args.aggregate_mode),
+        "runtime_penalty": float(args.runtime_penalty),
+        "failure_score": float(args.failure_score),
+    }
+    return hashlib.sha256(json.dumps(protocol, sort_keys=True).encode("utf-8")).hexdigest()[:_STUDY_HASH_DIGITS]
 
 
 def _scores_leaders(algorithm_name: str, n_constraints: int) -> bool:
@@ -146,8 +186,7 @@ def make_evaluator(
         try:
             # The parameters that --smoke fixes to one value and leaves out of the search space.
             start_config: dict[str, Any] = {**(fixed_assignment or {}), **dict(config_dict)}
-            # RVEA's population and MOEA/D's and PPS's weight vectors depend on the number of objectives.
-            if canonical_algorithm_name(algorithm_name) in ("moead", "pps", "rvea"):
+            if canonical_algorithm_name(algorithm_name) in WEIGHTED_POPULATIONS:
                 start_config["n_obj"] = n_obj
             # The spaces do not tune the population: every run takes --pop-size (or the smoke profile's).
             if "pop_size" not in start_config:

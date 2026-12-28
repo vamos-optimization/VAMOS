@@ -29,6 +29,7 @@ from vamos.engine.variation.protocol import RepairConfigValue
 from vamos.foundation.constraints.utils import compute_violation
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
 from vamos.foundation.eval.backends import EvaluationBackend, SerialEvalBackend
+from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.kernel import default_kernel
 from vamos.foundation.kernel.backend import KernelBackend, VariationKernels
 from vamos.foundation.observer import RunContext
@@ -73,7 +74,7 @@ def build_ccmo_variation(
     differential = c_name.strip().lower() == "de"
     if differential:
         if normalize_encoding(encoding) != "real":
-            raise ValueError(f"CCMO's DE variation (crossover 'de') needs real variables; the problem's encoding is {encoding!r}.")
+            raise ConfigurationError(f"CCMO's DE variation (crossover 'de') needs real variables; the problem's encoding is {encoding!r}.")
         c_params = _differential_evolution_parameters(dict(c_params))
     cross_name, mut_name = ensure_supported_operator_names(encoding, c_name, m_name)
     repair_cfg: RepairConfigValue = "auto"
@@ -238,7 +239,16 @@ class CCMO:
         helper_fitness, _ = ccmo_fitness(helper_F, np.zeros(helper_F.shape[0]))
 
         ext_cfg = resolve_external_archive(self.cfg, seed=seed)
-        archive_X, archive_F, archive_manager = setup_archive(self.kernel, X, F, problem.n_var, problem.n_obj, X.dtype, ext_cfg, G)
+        archive_X, archive_F, archive_manager = setup_archive(
+            self.kernel,
+            np.vstack([X, helper_X]),
+            np.vstack([F, helper_F]),
+            problem.n_var,
+            problem.n_obj,
+            X.dtype,
+            ext_cfg,
+            combine_constraints(G, helper_G, constraint_mode, algorithm="CCMO"),
+        )
 
         self._live_cb = live_cb
         self._st = CCMOState(
@@ -371,7 +381,7 @@ class CCMO:
 
         st.n_eval += X_off.shape[0]
         if st.archive_manager is not None:
-            record_archive_rows(st, st.X, st.F, st.G)
+            record_archive_rows(st, X_off, F_off, G_off)
         st.pending_offspring = None
         st.pending_from_main = 0
         st.generation += 1
