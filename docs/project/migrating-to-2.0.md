@@ -8,6 +8,13 @@ Runs and studies saved by any 1.x release keep loading. `load_run`, `verify_run`
 `vamos results inspect`, `vamos results verify` and `vamos study inspect` read them as before. Repeating a run
 exactly, or resuming a study, still needs the VAMOS version that made it.
 
+Check these two first, because they reach what other people run:
+
+- **VAMOS 1.x cannot open a run with one objective that the command line of VAMOS 2.0 saved.** Such a run holds its best
+  solution too ([The command line](#the-command-line)). Whoever reads those runs needs VAMOS 2.0.
+- **An algorithm plugin whose builder rejects unknown keys stops working with `optimize`** when the caller gives no
+  configuration: the builder receives two more, `offspring_size` and `encoding` ([Algorithm plugins](#algorithm-plugins)).
+
 ## Configuration fields without effect
 
 These fields never changed a run, and VAMOS 1.3.0 to 1.6.0 warned about them. Delete them: the runs stay the
