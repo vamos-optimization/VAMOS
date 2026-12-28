@@ -45,7 +45,7 @@ not here.
 | --- | --- | --- | --- | --- |
 | Full-source mypy zero | In progress | Remove the frozen typing debt outside the strict/stable scopes. | Canonical mypy reports zero diagnostics for all `src/vamos` files and the ratchet is retired. | Incremental module cleanup without API churn. |
 | Branch-coverage expansion | Planned | Exercise failure and recovery paths, not only statements. | A reviewed branch threshold covers critical run/study/security modules with documented exclusions only. | Stable, non-flaky coverage environment. |
-| Broader notebook execution | Planned | Keep long-form learning material runnable. | Every primary notebook executes from a clean supported environment within a declared resource budget. | Curated notebook tiers and optional dependencies. |
+| Broader notebook execution | Implemented (development after 1.6.0) | Keep long-form learning material runnable. | Every primary notebook executes from a clean supported environment within a declared resource budget. | Curated notebook tiers and optional dependencies. |
 | AGE-MOEA/RVEA/SMPSO oracles | Planned | Strengthen independent algorithmic evidence. | Each algorithm passes published small-case or independent implementation fixtures across multiple seeds. | Vetted reference data and tolerances. |
 | Performance-regression framework | Exploring | Detect meaningful regressions without brittle timing claims. | Pinned benchmarks report distributions and flag preregistered effect-size thresholds on controlled runners. | Dedicated runners and baseline governance. |
 

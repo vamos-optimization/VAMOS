@@ -113,8 +113,18 @@ def test_slow_tier_runs_every_night() -> None:
     workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "slow-tests.yml").read_text(encoding="utf-8"))
     triggers = workflow.get("on", workflow.get(True))
     assert "schedule" in triggers
-    scripts = "\n".join(step.get("run", "") for job in workflow["jobs"].values() for step in job["steps"])
-    assert "pytest -m slow" in scripts
+    steps = [step for job in workflow["jobs"].values() for step in job["steps"]]
+    slow = [step for step in steps if step.get("run") == "pytest -m slow"]
+    assert slow
+    # Without the variable every notebook is skipped, and nothing says that one no longer runs.
+    assert all(step["env"]["VAMOS_RUN_NOTEBOOK_TESTS"] == "1" for step in slow)
+
+
+def test_pull_requests_run_the_quick_notebooks() -> None:
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = [step for job in workflow["jobs"].values() for step in job["steps"]]
+    notebooks = [step for step in steps if step.get("run") == 'pytest -q -m "not slow" tests/ux/test_notebooks.py']
+    assert [step["env"]["VAMOS_RUN_NOTEBOOK_TESTS"] for step in notebooks] == ["1"]
 
 
 def test_fast_tier_runs_in_parallel_in_ci_and_in_one_process_every_night() -> None:
