@@ -128,28 +128,19 @@ def eliminate_configs(configs: list[ConfigState], *, task: TuningTask, scenario:
     return eliminated_any
 
 
-def update_elite_archive(
-    configs: list[ConfigState],
-    *,
-    task: TuningTask,
-    scenario: Scenario,
-    elite_archive: list[EliteEntry],
-) -> list[EliteEntry]:
-    """
-    Update the elite archive based on the current alive configurations.
-    """
-    if not scenario.use_elitist_restarts:
-        return elite_archive
+def select_elites(configs: list[ConfigState], *, task: TuningTask, scenario: Scenario) -> list[EliteEntry]:
+    """The best of the configurations alive, best first: the parents of the next neighbours.
 
+    As in irace (López-Ibáñez et al., 2016, section 3.1), only configurations that survive the race are
+    parents. Those of earlier eliminations are not kept: they are still among the best, or the race has
+    found better ones or eliminated them. All the scores are means over the same blocks.
+    """
     indices, agg_scores = compute_aggregated_scores(configs, task)
     if not indices:
-        return elite_archive
+        return []
 
     n_alive = len(indices)
-    if n_alive == 0:
-        return elite_archive
-
-    k = max(1, int(math.ceil(scenario.elite_fraction * n_alive)))
+    k = min(max(1, int(math.ceil(scenario.elite_fraction * n_alive))), scenario.max_elite_archive_size)
 
     if task.maximize:
         order = np.argsort(-agg_scores)
@@ -164,16 +155,7 @@ def update_elite_archive(
         score = float(agg_scores[row_idx])
         elite_entries.append(EliteEntry(config=dict(state.config), score=score))
 
-    all_elites = elite_archive + elite_entries
-    if not all_elites:
-        return []
-
-    if task.maximize:
-        all_elites.sort(key=lambda e: e.score, reverse=True)
-    else:
-        all_elites.sort(key=lambda e: e.score)
-
-    return all_elites[: scenario.max_elite_archive_size]
+    return elite_entries
 
 
 __all__ = [
@@ -181,5 +163,5 @@ __all__ = [
     "eliminate_configs",
     "fill_survivors",
     "rank_based_elimination",
-    "update_elite_archive",
+    "select_elites",
 ]

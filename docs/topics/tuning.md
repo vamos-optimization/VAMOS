@@ -408,6 +408,18 @@ those samples were almost random. `Scenario(convergence_window=w)` stops after
 `w` stages without improvement. VAMOS 1.6.0 and earlier looked at one stage
 fewer, and with `w=1` stopped every race after its first stage.
 
+**Development after 1.6.0:** the neighbours of a restart come from the elites of
+the elimination that precedes it: the best `elite_fraction` of the configurations
+still alive, at most `max_elite_archive_size`. irace also takes its parents only
+from the configurations that survive the race (López-Ibáñez et al., 2016), although
+it favours the best of them, and VAMOS draws them with equal probability. In VAMOS
+1.6.0 and earlier the elites of every elimination were added to one archive, which
+held several copies of a configuration and others that the race had already
+eliminated. On a synthetic problem with five parameters and a known optimum, the
+median error of the returned configuration over 300 seeds goes from 0.029 to 0.023
+with 600 experiments, and from 0.0124 to 0.0090 with 1500. The results of a race
+with restarts change; `vamos tune` does not use them.
+
 ### Conditional parameters
 
 A trial contains only the parameters that are active for the rest of its
