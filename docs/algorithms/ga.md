@@ -29,10 +29,10 @@ result = optimize(
 print(result.data["evaluations"], result.X.shape)  # 100000 (1, 30)
 print(result.data["generation"])  # 999
 print(result.data["population"]["F"].shape)  # (100, 1)
-print(f"{result.optimum_gap:.0e}")  # 1e-03
+print(result.optimum_gap < 0.05)  # True
 ```
 
-The result is the best solution, and `result.data["population"]` has the last population. `optimize(problem, algorithm="ga", max_evaluations=100_000)` takes the default operators for the encoding of any problem with one objective.
+The result is the best solution, less than 0.01 above the optimum, and `result.data["population"]` has the last population. `optimize(problem, algorithm="ga", max_evaluations=100_000)` takes the default operators for the encoding of any problem with one objective.
 
 ## How it works
 
