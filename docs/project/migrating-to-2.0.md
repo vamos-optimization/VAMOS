@@ -23,3 +23,11 @@ file, whose message names the reason.
 
 `SPEA2Config` took `selection` in its fifth position, and `builder().build()` required it. A configuration that
 VAMOS 1.x saved with `to_dict()` or `to_json()` may hold some of these keys; drop them before `from_dict()`.
+
+## Hypervolume
+
+- The result of an algorithm class has `hv_reached`, and no longer its alias `hv_converged`, which NSGA-III,
+  SMS-EMOA, IBEA, PAES and PESA-II kept.
+- `allow_ref_expand` had no effect, because the points outside the reference point never count. The termination
+  criterion `("hv", {...})` rejects the key, and the internal functions `hypervolume()` and
+  `hypervolume_contributions()` lose the argument. Delete it.

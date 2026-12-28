@@ -16,7 +16,6 @@ contributions).
 
 from __future__ import annotations
 
-import warnings
 from collections.abc import Sequence
 
 import numpy as np
@@ -140,15 +139,13 @@ def exact_hypervolume_library() -> str:
     return "python" if _LIBHV_MODULE is None else "libhv"
 
 
-def hypervolume(points: ArrayLike, reference_point: ArrayLike, *, allow_ref_expand: bool = False) -> float:
+def hypervolume(points: ArrayLike, reference_point: ArrayLike) -> float:
     """Exact hypervolume of ``points`` (minimization) bounded by ``reference_point``.
 
-    Points outside the reference box are ignored. ``allow_ref_expand`` is accepted
-    for compatibility only: it is ignored with a ``FutureWarning`` and will be removed
-    in VAMOS 2.0.
+    Points outside the reference box are ignored.
     """
     data = _validated_points(points)
-    ref = _validate_reference_point(data, reference_point, allow_ref_expand=allow_ref_expand)
+    ref = _validate_reference_point(data, reference_point)
     inside = data[_inside_mask(data, ref)]
     if inside.shape[0] == 0:
         return 0.0
@@ -162,20 +159,15 @@ def hypervolume(points: ArrayLike, reference_point: ArrayLike, *, allow_ref_expa
     return _hypervolume_impl(inside, ref)
 
 
-def hypervolume_contributions(
-    points: ArrayLike,
-    reference_point: ArrayLike,
-    *,
-    allow_ref_expand: bool = False,
-) -> FloatArray:
+def hypervolume_contributions(points: ArrayLike, reference_point: ArrayLike) -> FloatArray:
     """Exclusive hypervolume of each point, with MooCore's ``ignore_dominated`` semantics.
 
     A point outside the reference box, a dominated point and a duplicated point
     contribute 0; the other contributions are measured against the non-dominated
-    points inside the box. ``allow_ref_expand`` is ignored with a ``FutureWarning``.
+    points inside the box.
     """
     data = _validated_points(points)
-    ref = _validate_reference_point(data, reference_point, allow_ref_expand=allow_ref_expand)
+    ref = _validate_reference_point(data, reference_point)
     contributions = np.zeros(data.shape[0], dtype=float)
     mask = _inside_mask(data, ref)
     if not mask.any():
@@ -241,19 +233,7 @@ def _hypervolume_impl(points: FloatArray, reference_point: ArrayLike) -> float:
     return _hypervolume_recursive(points, ref)
 
 
-def _validate_reference_point(
-    points: FloatArray,
-    reference_point: ArrayLike,
-    *,
-    allow_ref_expand: bool = False,
-) -> FloatArray:
-    if allow_ref_expand:
-        warnings.warn(
-            "allow_ref_expand is ignored: points outside the reference box are left out of the hypervolume. "
-            "The argument will be removed in VAMOS 2.0.",
-            FutureWarning,
-            stacklevel=3,
-        )
+def _validate_reference_point(points: FloatArray, reference_point: ArrayLike) -> FloatArray:
     ref = np.asarray(reference_point, dtype=float)
     if ref.ndim != 1:
         raise ValueError("reference_point must be a 1D array.")

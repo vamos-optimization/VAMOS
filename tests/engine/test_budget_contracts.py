@@ -311,7 +311,6 @@ def test_every_algorithm_accepts_the_same_termination_criteria(
     unreachable = {"target_value": 1e9, "reference_point": [11.0, 11.0], "max_evaluations": 5 * pop_size}
     capped = algorithm.run(problem, termination=("hv", unreachable), seed=11)
     assert capped["evaluations"] == 5 * pop_size, algorithm_name
-    # VAMOS 1.1.0 reported hv_converged instead in NSGA-III, SMS-EMOA and IBEA.
     assert capped["hv_reached"] is False, algorithm_name
 
     algorithm, pop_size = factory()
@@ -373,18 +372,19 @@ def test_optimize_takes_the_whole_float_of_a_budget_as_its_integer() -> None:
     assert cap == {"seconds": 600, "max_evaluations": 24.0} and isinstance(cap["max_evaluations"], float)
 
 
-@pytest.mark.parametrize(
-    ("algorithm_name", "factory"),
-    [(name, factory) for name, factory in ALGORITHM_FACTORIES if name in {"nsgaiii", "smsemoa", "ibea"}],
-    ids=["nsgaiii", "smsemoa", "ibea"],
-)
-def test_hv_converged_stays_an_alias_of_hv_reached(algorithm_name: str, factory: Callable[[], tuple[Any, int]]) -> None:
+@pytest.mark.parametrize(("algorithm_name", "factory"), ALGORITHM_FACTORIES, ids=[name for name, _ in ALGORITHM_FACTORIES])
+def test_the_hypervolume_stop_has_one_name_and_takes_no_allow_ref_expand(
+    algorithm_name: str, factory: Callable[[], tuple[Any, int]]
+) -> None:
+    """VAMOS 2.0 removed the alias ``hv_converged`` of ``hv_reached`` and the ignored key ``allow_ref_expand``."""
     algorithm, pop_size = factory()
     reachable = {"target_value": 0.0, "reference_point": [11.0, 11.0], "max_evaluations": 50 * pop_size}
 
     result = algorithm.run(ZDT1Problem(n_var=6), termination=("hv", reachable), seed=11)
 
-    assert result["hv_converged"] is result["hv_reached"] is True
+    assert result["hv_reached"] is True and "hv_converged" not in result, algorithm_name
+    with pytest.raises(ValueError, match="takes no allow_ref_expand: VAMOS 2.0 removed it"):
+        factory()[0].run(ZDT1Problem(n_var=6), termination=("hv", {**reachable, "allow_ref_expand": True}), seed=11)
 
 
 class _Archive:

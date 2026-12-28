@@ -566,9 +566,10 @@ population included, so `g * pop_size` evaluations; and
 which stops once the hypervolume of the result source against `r` reaches `t`,
 within `n` evaluations. Counts must be positive integers: `("max_evaluations",
 150.9)` raises `ValueError`, while an integral float such as `1e4` is accepted.
-Every result has `hv_reached`, whether the HV target stopped the run; NSGA-III,
-SMS-EMOA and IBEA keep `hv_converged` as an alias until VAMOS 2.0. In VAMOS
-1.1.0, AGE-MOEA and RVEA accepted `n_gen` but not `hv`, the other seven accepted
+Every result has `hv_reached`, whether the HV target stopped the run.
+**Development after 1.6.0:** its alias `hv_converged`, which NSGA-III, SMS-EMOA,
+IBEA, PAES and PESA-II kept, is gone, and `hv` rejects the key `allow_ref_expand`,
+which had no effect. In VAMOS 1.1.0, AGE-MOEA and RVEA accepted `n_gen` but not `hv`, the other seven accepted
 `hv` but not `n_gen`, `run()` truncated a fractional budget, and NSGA-III,
 SMS-EMOA and IBEA reported only `hv_converged`, so the CLI never recorded that
 their HV target was reached.

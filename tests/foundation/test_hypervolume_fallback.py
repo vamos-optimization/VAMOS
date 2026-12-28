@@ -41,10 +41,6 @@ def test_hypervolume_filters_points_outside_the_reference() -> None:
 
     assert hv.hypervolume(points, ref) == pytest.approx(0.25)
     assert hv.hypervolume_contributions(points, ref) == pytest.approx([0.0, 0.25])
-    with pytest.warns(FutureWarning, match="allow_ref_expand"):
-        assert hv.hypervolume(points, ref, allow_ref_expand=True) == pytest.approx(0.25)
-    with pytest.warns(FutureWarning, match="allow_ref_expand"):
-        assert hv.hypervolume_contributions(points, ref, allow_ref_expand=True) == pytest.approx([0.0, 0.25])
 
 
 def _without_optional_backends(monkeypatch: pytest.MonkeyPatch) -> None:

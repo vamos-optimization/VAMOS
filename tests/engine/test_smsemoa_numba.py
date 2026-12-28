@@ -304,7 +304,7 @@ def test_smsemoa_hv_target_stops_ask_tell_and_run_at_the_same_generation(monkeyp
     # Both loops stop at the first generation boundary where the target holds.
     assert result["evaluations"] == run_result["evaluations"]
     assert (result["evaluations"] - 12) % 12 == 0
-    assert result["hv_converged"] and run_result["hv_converged"]
+    assert result["hv_reached"] and run_result["hv_reached"]
     # The HV is measured once per generation, never between boundaries.
     assert checks == list(range(24, result["evaluations"] + 1, 12))
 
