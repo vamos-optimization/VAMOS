@@ -132,8 +132,8 @@ pip install "smac>=2.0"
 | `moocore` | Stable optional | Adds accelerated quality-indicator support, especially hypervolume-style metrics. |
 
 In VAMOS 1.6.0, use `engine="auto"` (CLI: `--engine auto`)
-to prefer loadable Numba for all nine built-in algorithms, with a NumPy fallback.
-Numba remains optional. Omitting `engine` still selects NumPy, preserving the 1.x
+to prefer loadable Numba for every built-in algorithm, with a NumPy fallback.
+Numba remains optional. Omitting `engine` selects NumPy, the stable
 default; explicit `engine="numba"` fails if unavailable. First use can spend more
 time compiling than a short optimization takes. See the
 [selection and replay policy](https://vamos-optimization.org/reference/algorithms/#automatic-engine-selection)

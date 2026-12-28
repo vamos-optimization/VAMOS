@@ -14,7 +14,7 @@ Changes to [the CLI](../dev/cli.md), [studies](../dev/studies.md), or [run artif
 
 Public examples use `vamos`, `vamos.algorithms`, `vamos.problems`, `vamos.indicators`, `vamos.statistics`, `vamos.parameter_spaces`, and `vamos.ux.api`. Registry and implementation imports are internal contributor surfaces. Every extension needs a small deterministic or seeded test, a registry/resolution test where applicable, and documentation of the supported public route.
 
-Stable VAMOS 1.x contracts follow the public deprecation and schema-transition
+Stable VAMOS 2.x contracts follow the public deprecation and schema-transition
 policy. Internal and experimental contracts should still be replaced
 comprehensively rather than gaining duplicate spellings or paths.
 

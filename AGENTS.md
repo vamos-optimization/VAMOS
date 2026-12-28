@@ -12,7 +12,7 @@ When the code still breaks an invariant of this file or of a scoped `AGENTS.md`,
 
 ## Compatibility policy
 
-Pre-1.0 development artifacts and undocumented APIs are unsupported. Starting with VAMOS 1.0.0, the stable APIs, CLI contracts, configuration fields, and artifact schemas listed in [Stability and versioning](docs/project/stability-and-versioning.md) are compatibility commitments for the 1.x series.
+Pre-1.0 development artifacts and undocumented APIs are unsupported. The stable APIs, CLI contracts, configuration fields, and artifact schemas listed in [Stability and versioning](docs/project/stability-and-versioning.md) are compatibility commitments for the 2.x series, whose baseline is `tests/compatibility/v2_0_0/`. VAMOS 2.x also reads the run and study artifacts of VAMOS 1.x.
 
 Do not add readers, migrations, aliases, or deprecation cycles for internal pre-1.0 prototypes. For a stable post-1.0 surface, follow the public deprecation and schema-transition policy instead. Maintain one current implementation, vocabulary, and contract per feature; Git history and the external pre-public tag archive preserve the earlier development record.
 
@@ -37,7 +37,7 @@ Read [Architecture Health](docs/dev/architecture_health.md) before adding a modu
 
 ## Public and internal APIs
 
-User examples and public docs use the curated facades: the stable `vamos` (with `vamos.api`, which exports the same names), `vamos.algorithms`, `vamos.problems`, `vamos.indicators`, `vamos.statistics`, `vamos.parameter_spaces`, `vamos.run_artifacts`, and `vamos.study_artifacts`, and the experimental `vamos.ux.api`, as listed in [Stability and versioning](docs/project/stability-and-versioning.md). Deep imports are for implementation and contributor tests only. Public exports are guarded by `tests/architecture/test_public_api_snapshot.py`.
+User examples and public docs use the curated facades: the stable `vamos` (with `vamos.api`, which exports the same names), `vamos.algorithms`, `vamos.problems`, `vamos.indicators`, `vamos.statistics`, `vamos.parameter_spaces`, `vamos.exceptions`, `vamos.run_artifacts`, and `vamos.study_artifacts`, and the experimental `vamos.ux.api`, as listed in [Stability and versioning](docs/project/stability-and-versioning.md). Deep imports are for implementation and contributor tests only. Public exports are guarded by `tests/architecture/test_public_api_snapshot.py`.
 
 The canonical run lifecycle is:
 

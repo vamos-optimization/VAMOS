@@ -46,7 +46,7 @@ holds the members used most in examples and tests: ZDT1–ZDT4 and ZDT6 (pass
 `n_var`), DTLZ1–DTLZ4 and DTLZ7, WFG1–WFG9, CEC2009 UF1–UF3 and CF1, `TSP`,
 and three application examples (`FeatureSelectionProblem`,
 `HyperparameterTuningProblem`, and `WeldedBeamDesignProblem`). These classes
-are stable for 1.x. **VAMOS 1.2.0:** the classes added since cover
+are stable. **VAMOS 1.2.0:** the classes added since cover
 a whole family and take the variant number and the family's parameters:
 `DASCMOP`, `DCDTLZ`, and `LIRCMOP`. **VAMOS 1.5.0:** `CTP`
 covers CTP1–CTP7 in the same way. Every registered problem, including the

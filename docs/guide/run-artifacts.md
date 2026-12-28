@@ -379,7 +379,8 @@ different `vamos.LoadLimits`; limits are never raised automatically.
 
 ## Unsupported directories
 
-VAMOS 1.x supports the public `vamos.run-manifest` `1.0.0` baseline. A directory
+VAMOS 1.x and 2.x write the public `vamos.run-manifest` `1.0.0` schema, and VAMOS 2.x
+reads the runs of both. A directory
 without that manifest is rejected with guidance to regenerate the run using the
 current version. Schema `1.0.0` is the sole supported reader/writer path.
 

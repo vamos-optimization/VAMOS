@@ -161,7 +161,7 @@ With the default feasibility constraint mode, feasible candidates are favoured o
 
 Without an external archive, the default result mode is `non_dominated`; `population` returns the final population. Enabling an external archive changes the default source of returned solutions unless population mode is requested explicitly. The archive is not the population: inspect `result.data["archive"]` and `result.data["population"]` separately. See [stopping and archives](../experiment/stopping_and_archive.md) before changing either policy.
 
-The [1.x stability policy](../project/stability-and-versioning.md) defines the supported public surface. Reusing a seed is not a promise of bitwise identity across backends or environments. Use [saved runs, verification and replay](../guide/run-artifacts.md) to retain the resolved configuration and environment for a reproducible workflow.
+The [2.x stability policy](../project/stability-and-versioning.md) defines the supported public surface. Reusing a seed is not a promise of bitwise identity across backends or environments. Use [saved runs, verification and replay](../guide/run-artifacts.md) to retain the resolved configuration and environment for a reproducible workflow.
 
 ## Continue
 

@@ -275,7 +275,7 @@ unsupported behavior rather than future compatibility promises.
 ## Plugins
 
 - Plugin descriptors and custom component interfaces are experimental and are
-  not covered by the 1.x stable API.
+  not covered by the stable API.
 - Loading and verification never import recorded plugins.
 
 ## Static typing

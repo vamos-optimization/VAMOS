@@ -2,7 +2,7 @@
 
 Describe the problem–algorithm–seed matrix and inspect the resolved plan before creating or executing a durable study.
 
-**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
+**Stable public API.** The [2.x compatibility policy](../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
 
 ```python
 from vamos import StudySpec, plan_study

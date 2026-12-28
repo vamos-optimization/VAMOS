@@ -1,6 +1,6 @@
 # Algorithm configuration
 
-Choose the configuration class for the algorithm passed to `optimize`. These classes are exported through `vamos.algorithms`; their documented fields follow the [1.x stability policy](../../../project/stability-and-versioning.md).
+Choose the configuration class for the algorithm passed to `optimize`. These classes are exported through `vamos.algorithms`; their documented fields follow the [2.x stability policy](../../../project/stability-and-versioning.md).
 
 | Algorithm identifier | Public configuration |
 | --- | --- |

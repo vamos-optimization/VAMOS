@@ -2,7 +2,7 @@
 
 Find supported identifiers through the public facades instead of importing internal registries. The catalogues explain the corresponding capabilities and dependencies.
 
-**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
+**Stable public API.** The [2.x compatibility policy](../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
 
 ```python
 from vamos import available_problem_names, make_problem_selection

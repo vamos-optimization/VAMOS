@@ -2,7 +2,7 @@
 
 **Status: Experimental.** Studio is a local Panel application for exploring
 saved studies, viewing objective values, and inspecting candidate solutions.
-Its interface and ranking helpers are outside the stable VAMOS 1.x contract;
+Its interface and ranking helpers are outside the stable VAMOS 2.x contract;
 see [Stability and versioning](../project/stability-and-versioning.md).
 
 ## See a real study
@@ -444,7 +444,7 @@ page waited, which blocked every Studio session on a large folder, and read
 every study it found.
 
 Studio also provides experimental ranking and export helpers. These features
-are not part of the stable VAMOS 1.x compatibility surface.
+are not part of the stable VAMOS 2.x compatibility surface.
 
 ## Optional dependencies
 

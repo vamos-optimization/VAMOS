@@ -2,7 +2,7 @@
 
 Persist an individual optimization, inspect its stored results, check its integrity, or explicitly reproduce it in a compatible environment.
 
-**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
+**Stable public API.** The [2.x compatibility policy](../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
 
 ```python
 from vamos import save_result, load_run, load_result, verify_run, reproduce

@@ -2,7 +2,7 @@
 
 Types returned by run persistence and verification, together with the limits and error used by the public run lifecycle.
 
-**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
+**Stable public API.** The [2.x compatibility policy](../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
 
 ```python
 from vamos.run_artifacts import StoredRun, LoadLimits, VerificationReport

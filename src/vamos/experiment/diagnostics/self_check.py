@@ -89,7 +89,7 @@ def run_self_check(verbose: bool = False) -> list[CheckResult]:
     as ``"skipped"`` when the dependency is missing.
 
     Experimental: a development diagnostic exported by ``vamos`` and
-    ``vamos.api``, not covered by the 1.x stability policy.
+    ``vamos.api``, not covered by the stability policy.
 
     Parameters
     ----------

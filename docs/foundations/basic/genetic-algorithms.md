@@ -400,7 +400,7 @@ real-coded operators run in a *kernel*, and three engines provide one:
 `optimize` chooses the engine from its `engine` argument
 ([automatic engine selection](../../reference/algorithms.md#automatic-engine-selection)):
 
-- **Omitting `engine`** means NumPy, the stable default of VAMOS 1.x.
+- **Omitting `engine`** means NumPy, the stable default.
 - **`engine="auto"`** uses Numba for the built-in algorithms when Numba is
   installed, loads and has JIT enabled; otherwise it uses NumPy. It never
   chooses MooCore.

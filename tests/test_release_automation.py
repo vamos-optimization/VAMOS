@@ -352,7 +352,7 @@ def test_release_wheel_matrix_covers_the_declared_python_range() -> None:
 
 
 def test_license_policy_accepts_the_declared_status() -> None:
-    # The 1.x series makes compatibility commitments (docs/project/stability-and-versioning.md), which a Beta status contradicts.
+    # VAMOS makes compatibility commitments (docs/project/stability-and-versioning.md), which a Beta status contradicts.
     statuses = [classifier for classifier in _project()["classifiers"] if classifier.startswith("Development Status ::")]
 
     assert statuses == ["Development Status :: 5 - Production/Stable"]

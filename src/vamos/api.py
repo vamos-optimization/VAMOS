@@ -107,7 +107,7 @@ def configure_logging(*, level: int = logging.INFO) -> None:
     are already present.  This is intentionally opt-in: library code
     must never call ``logging.basicConfig()``.
 
-    Experimental: not covered by the 1.x stability policy.
+    Experimental: not covered by the stability policy.
 
     Parameters
     ----------

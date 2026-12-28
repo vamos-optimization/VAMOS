@@ -2,7 +2,7 @@
 
 Run an optimization through `vamos.optimize`. For a first execution rather than a signature lookup, start with the Quickstart.
 
-**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
+**Stable public API.** The [2.x compatibility policy](../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
 
 ```python
 from vamos import optimize

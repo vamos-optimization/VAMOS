@@ -2,7 +2,7 @@
 
 Inspect the result of an optimization. `X` contains decision variables and `F` contains their objective values; persistence has its own reference.
 
-**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
+**Stable public API.** The [2.x compatibility policy](../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
 
 ```python
 from vamos import OptimizationResult, StudyResult
