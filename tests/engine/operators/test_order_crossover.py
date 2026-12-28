@@ -1,4 +1,4 @@
-"""The order crossover ``ox`` is Davis's."""
+"""The order crossover ``ox`` keeps a segment between two cuts and reads the other parent from the second one."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ class _Cuts:
         return np.array([self.cuts])
 
 
-def _davis(donor: np.ndarray, filler: np.ndarray, first: int, last: int) -> list[int]:
+def _two_cuts(donor: np.ndarray, filler: np.ndarray, first: int, last: int) -> list[int]:
     """The rule, item by item: both the reading and the writing start after the segment and wrap around."""
     n = len(donor)
     child: list[int | None] = [int(item) if first <= position <= last else None for position, item in enumerate(donor)]
@@ -37,9 +37,16 @@ def _davis(donor: np.ndarray, filler: np.ndarray, first: int, last: int) -> list
     return [item for item in child if item is not None]
 
 
+def test_the_published_example() -> None:
+    # Larrañaga et al. (1999), section 4.3.3: the cuts are after the second and the fifth city.
+    parents = np.array([[1, 2, 3, 4, 5, 6, 7, 8], [2, 4, 6, 8, 7, 5, 3, 1]]) - 1
+    children = order_crossover(parents, 1.0, _Cuts(2, 4))  # type: ignore[arg-type]
+    assert (children + 1).tolist() == [[8, 7, 3, 4, 5, 1, 2, 6], [4, 5, 6, 8, 7, 1, 2, 3]]
+
+
 @pytest.mark.parametrize("cuts", [(3, 6), (6, 3)])
-def test_the_textbook_example(cuts: tuple[int, int]) -> None:
-    # Eiben and Smith, Introduction to Evolutionary Computing: the segment 4567 of 123456789.
+def test_the_example_of_the_reference(cuts: tuple[int, int]) -> None:
+    # docs/reference/algorithms.md: the segment 4567 of 123456789.
     parents = np.array([[1, 2, 3, 4, 5, 6, 7, 8, 9], [9, 3, 7, 8, 2, 6, 5, 1, 4]]) - 1
     children = order_crossover(parents, 1.0, _Cuts(*cuts))  # type: ignore[arg-type]
     assert (children + 1).tolist() == [[3, 8, 2, 4, 5, 6, 7, 1, 9], [3, 4, 7, 8, 2, 6, 5, 9, 1]]
@@ -52,7 +59,7 @@ def test_every_segment_follows_the_rule(n: int) -> None:
         for last in range(first + 1, n):
             p1, p2 = rng.permutation(n), rng.permutation(n)
             children = order_crossover(np.stack([p1, p2]), 1.0, _Cuts(first, last))  # type: ignore[arg-type]
-            assert children.tolist() == [_davis(p1, p2, first, last), _davis(p2, p1, first, last)]
+            assert children.tolist() == [_two_cuts(p1, p2, first, last), _two_cuts(p2, p1, first, last)]
 
 
 def test_no_position_is_favoured() -> None:
