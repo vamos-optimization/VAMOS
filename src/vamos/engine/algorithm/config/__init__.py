@@ -17,6 +17,7 @@ from .agemoea import AGEMOEAConfig
 from .ccmo import CCMOConfig
 from .cmaes import CMAESConfig
 from .cmoeams import CMOEAMSConfig
+from .cro import CROConfig
 from .ctaea import CTAEAConfig
 from .de import DEConfig
 from .ga import GAConfig
@@ -101,6 +102,8 @@ __all__ = [
     "PSOConfig",
     # GA
     "GAConfig",
+    # CRO
+    "CROConfig",
     # Plugin/custom
     "GenericAlgorithmConfig",
     # Typing helpers

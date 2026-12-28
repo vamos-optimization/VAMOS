@@ -38,6 +38,7 @@ ALGORITHM_LABELS: dict[str, str] = {
     "cmaes": "CMA-ES",
     "pso": "PSO",
     "ga": "GA",
+    "cro": "CRO",
 }
 
 _SPACE_SUFFIX = {

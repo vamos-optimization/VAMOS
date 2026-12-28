@@ -13,22 +13,18 @@ from typing import TYPE_CHECKING, Any, ClassVar
 import numpy as np
 from numpy.typing import NDArray
 
+from vamos.engine.algorithm.components.operator_variation import build_operator_variation
 from vamos.engine.algorithm.components.results import wants_population_result
 from vamos.engine.algorithm.components.single_objective import SingleObjectiveAlgorithm, SingleObjectiveState, best_row
 from vamos.engine.algorithm.components.termination import validate_initial_budget
-from vamos.engine.algorithm.components.utils import resolve_bounds_array
 from vamos.engine.algorithm.config.base import normalize_constraint_mode
 from vamos.engine.algorithm.config.ga import GAConfig
 from vamos.engine.algorithm.nsgaii.helpers import build_mating_pool
-from vamos.engine.config.variation import ensure_operator_tuple
-from vamos.engine.variation.helpers import ensure_supported_operator_names, ensure_supported_repair_name
-from vamos.engine.variation.pipeline import VariationPipeline
 from vamos.foundation.constraints.utils import compute_violation
-from vamos.foundation.encoding import normalize_encoding
 
 if TYPE_CHECKING:
-    from vamos.engine.variation.protocol import RepairConfigValue
-    from vamos.foundation.kernel.backend import KernelBackend, VariationKernels
+    from vamos.engine.variation.pipeline import VariationPipeline
+    from vamos.foundation.kernel.backend import KernelBackend
     from vamos.foundation.problem.types import ProblemProtocol
 
 FloatArray = NDArray[np.float64]
@@ -51,32 +47,6 @@ def generational_survivors(parents: FloatArray, children: FloatArray, elites: in
     size = parents.shape[1]
     kept = max(elites, size - children.shape[1])
     return np.lexsort(parents[::-1])[:kept], np.lexsort(children[::-1])[: size - kept]
-
-
-def build_ga_variation(config: dict[str, Any], problem: ProblemProtocol, variation_kernels: VariationKernels | None) -> VariationPipeline:
-    """The crossover, the mutation and the repair of a GA configuration for the encoding of ``problem``."""
-    encoding = normalize_encoding(getattr(problem, "encoding", "real"))
-    crossover, crossover_params = ensure_operator_tuple(config["crossover"], key="crossover")
-    mutation, mutation_params = ensure_operator_tuple(config["mutation"], key="mutation")
-    crossover_name, mutation_name = ensure_supported_operator_names(encoding, crossover, mutation)
-    repair: RepairConfigValue = "auto"
-    if config["repair"] not in (None, "auto"):
-        repair_name, repair_params = ensure_operator_tuple(config["repair"], key="repair")
-        repair = (ensure_supported_repair_name(encoding, repair_name), repair_params)
-    xl, xu = resolve_bounds_array(problem, encoding)
-    return VariationPipeline(
-        encoding=encoding,
-        cross_method=crossover_name,
-        cross_params=dict(crossover_params),
-        mut_method=mutation_name,
-        mut_params=dict(mutation_params),
-        xl=xl,
-        xu=xu,
-        workspace=None,
-        repair_cfg=repair,
-        problem=problem,
-        variation_kernels=variation_kernels,
-    )
 
 
 @dataclass
@@ -112,7 +82,7 @@ class GA(SingleObjectiveAlgorithm[GAState]):
         size = int(self.cfg["pop_size"])
         validate_initial_budget(budget, size, self.label)
         constraint_mode = normalize_constraint_mode(self.cfg["constraint_mode"])
-        variation = build_ga_variation(self.cfg, problem, self.kernel.variation_kernels())
+        variation = build_operator_variation(self.cfg, problem, self.kernel.variation_kernels())
         rows = self._initial_rows(problem, rng, size, budget, constraint_mode)
         return GAState(
             X=rows.X,

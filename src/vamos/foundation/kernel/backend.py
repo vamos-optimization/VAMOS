@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from .moead_kernels import MOEADSteadyStateKernels
     from .paes_kernels import PAESKernels
     from .pesa2_kernels import PESA2Kernels
+    from .settlement import SingleObjectiveKernels
 
 FloatArray: TypeAlias = NDArray[np.float64]
 RealArray: TypeAlias = NDArray[np.floating[Any]]
@@ -426,6 +427,10 @@ class KernelBackend(ABC):
 
     def move_loop(self, build: Callable[..., Callable[..., Any]], functions: tuple[Callable[..., Any], ...]) -> Callable[..., Any] | None:
         """Optional compiled ``build(*functions)``, as ``local_descent.descent_loop``: same moves, same values (Development after 1.6.0)."""
+        return None
+
+    def single_objective_kernels(self) -> SingleObjectiveKernels | None:
+        """Optional compiled steps of the algorithms for one objective, with their references' results (Development after 1.6.0)."""
         return None
 
     # -------- Evolutionary kernels --------

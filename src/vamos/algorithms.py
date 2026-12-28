@@ -18,8 +18,8 @@ files) and ``config_from_values`` (the configuration of a parameter space's valu
 
 Development after 1.6.0: ``objective_range`` and ``ObjectiveRange``, the numbers of objectives that a built-in
 algorithm runs with, and ``DEConfig``, ``SHADEConfig``, ``LSHADEConfig``, ``ILSConfig``, ``SAConfig``, ``VNSConfig``,
-``TabuConfig``, ``CMAESConfig``, ``PSOConfig`` and ``GAConfig``, the configurations of the algorithms for one objective, are new and not
-yet covered by the stability policy.
+``TabuConfig``, ``CMAESConfig``, ``PSOConfig``, ``GAConfig`` and ``CROConfig``, the configurations of the algorithms for one objective,
+are new and not yet covered by the stability policy.
 """
 
 from __future__ import annotations
@@ -38,6 +38,7 @@ from vamos.engine.algorithm.config import (
     CCMOConfig,
     CMAESConfig,
     CMOEAMSConfig,
+    CROConfig,
     CTAEAConfig,
     DEConfig,
     GAConfig,
@@ -296,6 +297,7 @@ __all__ = [
     "CMAESConfig",
     "PSOConfig",
     "GAConfig",
+    "CROConfig",
     "GenericAlgorithmConfig",
     "ProbabilityExpression",
     "ProbabilityValue",

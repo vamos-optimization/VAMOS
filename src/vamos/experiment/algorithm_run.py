@@ -193,6 +193,7 @@ def _check_budget_covers_population(cfg: dict[str, object], termination: Termina
         n_obj=n_obj,
         weight_vectors=cfg.get("weight_vectors"),
         internal_population_size=cfg.get("internal_population_size"),
+        occupancy=cfg.get("occupancy"),
     )
     # PESA-II's pop_size is the size of its archive: its initial internal population has a size of its own.
     if budget < initial and algorithm.strip().lower() in INTERNAL_POPULATION_STARTS:
