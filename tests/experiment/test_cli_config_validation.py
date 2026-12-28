@@ -203,7 +203,8 @@ def test_problem_operator_override_completes_an_unnamed_cli_operator(monkeypatch
 
     stored = _run_and_load(monkeypatch, tmp_path, "--config", str(config), "--algorithm", "nsgaii", "--nsgaii-crossover-prob", "0.5")
 
-    assert stored.manifest.resolved_spec["operators"]["crossover"]["config"]["prob"] == 0.8
+    assert stored.manifest.resolved_spec["operators"]["crossover"]["component_id"] == "vamos.operator:sbx@1"
+    assert stored.manifest.resolved_spec["operators"]["crossover"]["config"]["prob"] == 0.5
 
 
 def test_genealogy_is_checked_against_each_problems_algorithm(monkeypatch, capsys, tmp_path):
@@ -245,20 +246,10 @@ def test_invalid_cli_inputs_exit_with_usage_error(monkeypatch, capsys, argv, mes
 def test_options_of_other_algorithms_warn(monkeypatch, caplog):
     caplog.set_level("WARNING")
 
-    _parse(monkeypatch, "--algorithm", "smsemoa", "--nsga3-crossover", "sbx", "--external-archive-size", "10")
+    _parse(monkeypatch, "--algorithm", "smsemoa", "--nsga3-crossover", "sbx")
 
     messages = " ".join(record.getMessage() for record in caplog.records)
     assert "--nsga3-crossover" in messages
-    assert "--external-archive-size" in messages
-
-
-@pytest.mark.parametrize("algorithm", ["nsgaii", "spea2", "smpso"])
-def test_external_archive_size_does_not_warn_for_archive_algorithms(monkeypatch, caplog, algorithm):
-    caplog.set_level("WARNING")
-
-    _parse(monkeypatch, "--algorithm", algorithm, "--external-archive-size", "10")
-
-    assert "--external-archive-size" not in " ".join(record.getMessage() for record in caplog.records)
 
 
 def test_config_blocks_of_other_algorithms_do_not_warn(monkeypatch, tmp_path, caplog):
@@ -349,7 +340,8 @@ def test_problem_operator_named_with_name_key_completes_an_unnamed_cli_operator(
 
     stored = _run_and_load(monkeypatch, tmp_path, "--config", str(config), "--algorithm", "nsgaii", "--nsgaii-crossover-prob", "0.5")
 
-    assert stored.manifest.resolved_spec["operators"]["crossover"]["config"]["prob"] == 0.8
+    assert stored.manifest.resolved_spec["operators"]["crossover"]["component_id"] == "vamos.operator:sbx@1"
+    assert stored.manifest.resolved_spec["operators"]["crossover"]["config"]["prob"] == 0.5
 
 
 def test_explicit_selection_operator_replaces_the_pressure_check(monkeypatch, tmp_path):
@@ -527,6 +519,11 @@ _INVALID_HOOKS = [
         {"stopping": {"hv_convergence": {"enabled": True, "window": 30}}},
         "stopping.hv_convergence block of problem 'zdt1': min_points must be at least window+2",
         id="merged-stopping",
+    ),
+    pytest.param(
+        {"stopping": {"hv_convergence": {"enabled": True, "window": 4, "confidence": 0.95}}},
+        "stopping.hv_convergence block of problem 'zdt1': window must be at least 5 with confidence",
+        id="merged-confidence",
     ),
 ]
 

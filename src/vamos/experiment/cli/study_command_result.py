@@ -43,6 +43,10 @@ class StudyCommandResult:
     warnings: tuple[str, ...]
     errors: tuple[Mapping[str, Any], ...]
     next_actions: tuple[str, ...]
+    # Only for the person who runs the command, never in the JSON document, whose content the 1.0 contract fixes:
+    # warnings for standard error, and the actions that the text output gives in place of ``next_actions``.
+    text_warnings: tuple[str, ...] = ()
+    text_next_actions: tuple[str, ...] | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "payload", cast(Mapping[str, Any], deep_freeze(_sanitize(self.payload))))

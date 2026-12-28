@@ -10,6 +10,17 @@ import pytest
 from numpy.typing import NDArray
 from scipy import stats
 
+from vamos.foundation.statistics import (
+    a12,
+    a12_magnitude,
+    attainment_surface_2d,
+    average_ranks,
+    cd_groups,
+    friedman,
+    holm_against_pivot,
+    nemenyi_cd,
+    rank_sum_test,
+)
 from vamos.study_artifacts import StudySpec, create_study
 from vamos.ux.studio import comparison
 from vamos.ux.studio.batch import BatchRun
@@ -26,38 +37,15 @@ from vamos.ux.studio.comparison import (
     verdict_counts,
 )
 from vamos.ux.studio.comparison_export import comparison_html, comparison_latex, ranking_latex, saes_csv
-from vamos.ux.studio.comparison_stats import (
-    a12,
-    a12_magnitude,
-    adjust,
-    attainment_surface_2d,
-    average_ranks,
-    benjamini_hochberg,
-    cd_groups,
-    friedman_p,
-    holm,
-    holm_against_pivot,
-    nemenyi_cd,
-    rank_sum_p,
-    verdict,
-)
+from vamos.ux.studio.comparison_stats import verdict
 from vamos.ux.studio.data import RunRecord
-
-
-def test_holm_and_benjamini_hochberg_adjust_in_input_order() -> None:
-    p = [0.01, 0.04, 0.03, 0.005]
-
-    assert holm(p) == pytest.approx([0.03, 0.06, 0.06, 0.02])
-    assert benjamini_hochberg(p) == pytest.approx([0.02, 0.04, 0.04, 0.02])
-    assert adjust(p, "none") == pytest.approx(p)
-    assert holm([0.9, 0.8]) == pytest.approx([1.0, 1.0])
 
 
 def test_rank_sum_and_effect_size() -> None:
     better, worse = [5.0, 6.0, 7.0, 8.0, 9.0], [0.0, 1.0, 2.0, 3.0, 4.0]
 
-    assert rank_sum_p(better, worse) == pytest.approx(2.0 / math.comb(10, 5))
-    assert rank_sum_p([1.0, 1.0], [1.0, 1.0]) == 1.0
+    assert rank_sum_test(better, worse)[1] == pytest.approx(2.0 / math.comb(10, 5))
+    assert rank_sum_test([1.0, 1.0], [1.0, 1.0])[1] == 1.0
     assert a12(better, worse, higher_is_better=True) == 1.0
     assert a12(better, worse, higher_is_better=False) == 0.0
     assert [a12_magnitude(value) for value in (0.52, 0.6, 0.68, 0.9, 0.1)] == ["negligible", "small", "medium", "large", "large"]
@@ -68,12 +56,13 @@ def test_ranks_friedman_and_critical_difference() -> None:
     matrix = np.array([[0.9, 0.8, 0.1], [0.7, 0.9, 0.2], [0.6, 0.5, 0.3], [0.9, 0.9, 0.1]])
 
     ranks = average_ranks(matrix, higher_is_better=True)
-    statistic, p = friedman_p(matrix)  # type: ignore[misc]
+    statistic, p = friedman(matrix)
 
     assert ranks == pytest.approx([1.375, 1.625, 3.0])
     assert average_ranks(np.array([[1.0, 1.0, 0.0]]), higher_is_better=True) == pytest.approx([1.5, 1.5, 3.0])
     assert p == pytest.approx(stats.friedmanchisquare(matrix[:, 0], matrix[:, 1], matrix[:, 2]).pvalue)
-    assert friedman_p(matrix[:, :2]) is None
+    with pytest.raises(ValueError, match="at least 3 algorithms"):
+        friedman(matrix[:, :2])
     assert nemenyi_cd(3, 10) == pytest.approx(2.343 * math.sqrt(12 / 60))
     assert cd_groups([1.0, 1.5, 3.0], 1.0) == [(0, 1)]
     assert cd_groups([1.0, 1.4, 1.8], 1.0) == [(0, 2)]
@@ -106,12 +95,12 @@ def test_igd_plus_counts_only_shortfalls() -> None:
 def test_rank_tests_treat_infinity_as_the_worst_value() -> None:
     worst, values = [math.inf] * 5, [0.1, 0.2, 0.3, 0.4, 0.5]
 
-    assert rank_sum_p([math.inf, math.inf], [math.inf, math.inf]) == 1.0
-    assert rank_sum_p(worst, values) < 0.05
+    assert rank_sum_test([math.inf, math.inf], [math.inf, math.inf])[1] == 1.0
+    assert rank_sum_test(worst, values)[1] < 0.05
     assert a12([math.inf, math.inf], [math.inf, math.inf], higher_is_better=False) == 0.5
     assert a12(worst, values, higher_is_better=False) == 0.0
     assert average_ranks(np.array([[math.inf, 0.1, math.inf]]), higher_is_better=False) == pytest.approx([2.5, 1.0, 2.5])
-    assert friedman_p(np.full((2, 3), math.inf)) == (0.0, 1.0)
+    assert friedman(np.full((2, 3), math.inf)) == (0.0, 1.0)
 
 
 @pytest.fixture(scope="module")

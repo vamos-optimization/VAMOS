@@ -32,15 +32,16 @@ only when an aggregation needs it.
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol, TypeAlias
 
 import numpy as np
 
-# The compiled neighbourhood replacement owns the aggregation ids.
+from vamos.foundation.checks import check_finite
 from vamos.foundation.exceptions import ConfigurationError
+
+# The compiled neighbourhood replacement owns the aggregation ids.
 from vamos.foundation.kernel.moead_kernels import (
     AGG_AUGMENTED_TCHEBYCHEFF,
     AGG_INVERSE_WEIGHT_TCHEBYCHEFF,
@@ -81,8 +82,12 @@ _AGGREGATION_IDS: dict[str, int] = {
     "inverted_pbi": AGG_INVERTED_PBI,
     "inverse_weight_tchebycheff": AGG_INVERSE_WEIGHT_TCHEBYCHEFF,
 }
-# The parameters of the aggregations added after 1.3.0, which reject any other.
+# The parameters of each aggregation, which rejects any other.
 _PARAMETERS: dict[int, tuple[str, ...]] = {
+    AGG_TCHEBYCHEFF: ("normalize", "epsilon"),
+    AGG_WEIGHTED_SUM: ("normalize", "epsilon"),
+    AGG_PBI: ("theta", "normalize", "epsilon"),
+    AGG_MODIFIED_TCHEBYCHEFF: ("rho", "normalize", "epsilon"),
     AGG_AUGMENTED_TCHEBYCHEFF: ("rho", "normalize", "epsilon"),
     AGG_INVERTED_PBI: ("theta", "normalize", "epsilon"),
     AGG_INVERSE_WEIGHT_TCHEBYCHEFF: ("normalize", "epsilon"),
@@ -110,33 +115,21 @@ class AggregationSpec:
         return self.normalize or self.method_id == AGG_INVERTED_PBI
 
 
-def _number(raw: object, default: float) -> float:
-    return float(raw) if isinstance(raw, (int, float, str)) else default
-
-
-def _check_parameter(label: str, value: object, *, strict: bool) -> float:
-    number = float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else math.nan
-    if not math.isfinite(number) or (number <= 0.0 if strict else number < 0.0):
-        raise ConfigurationError(f"{label} must be finite and {'>' if strict else '>='} 0; got {value!r}.")
-    return number
-
-
 def resolve_aggregation(name: str, params: Mapping[str, object]) -> AggregationSpec:
     """Validate an aggregation and resolve its parameters.
 
-    Raises ``ConfigurationError`` for an unknown name, a ``normalize`` that is not a boolean, an
-    ``epsilon`` without normalization or not positive, and, for the aggregations added after 1.3.0,
-    an unknown parameter or a negative ``theta`` or ``rho``.
+    Raises ``ConfigurationError`` for an unknown name or parameter, a ``normalize`` that is not a
+    boolean, an ``epsilon`` without normalization or not positive, and a ``theta`` or ``rho`` that is
+    not a finite number of at least 0.
     """
     method = name.lower()
     if method not in _AGGREGATION_IDS:
         raise ConfigurationError(f"Unsupported aggregation method '{name}'.")
     method_id = _AGGREGATION_IDS[method]
-    allowed = _PARAMETERS.get(method_id)
-    if allowed is not None:
-        unknown = [key for key in params if key not in allowed]
-        if unknown:
-            raise ConfigurationError(f"aggregation {method!r} takes {', '.join(allowed)}; got {', '.join(map(repr, unknown))}.")
+    allowed = _PARAMETERS[method_id]
+    unknown = [key for key in params if key not in allowed]
+    if unknown:
+        raise ConfigurationError(f"aggregation {method!r} takes {', '.join(allowed)}; got {', '.join(map(repr, unknown))}.")
     normalize = params.get("normalize", False)
     if not isinstance(normalize, (bool, np.bool_)):
         raise ConfigurationError(f"aggregation parameter normalize must be True or False; got {normalize!r}.")
@@ -144,15 +137,11 @@ def resolve_aggregation(name: str, params: Mapping[str, object]) -> AggregationS
     if "epsilon" in params:
         if not normalize:
             raise ConfigurationError("aggregation parameter epsilon applies only with normalize=True.")
-        epsilon = _check_parameter("aggregation parameter epsilon", params["epsilon"], strict=True)
+        epsilon = check_finite("aggregation parameter epsilon", params["epsilon"], minimum=0.0, strict=True)
     theta_default = 0.1 if method_id == AGG_INVERTED_PBI else 5.0
     rho_default = 0.0001 if method_id == AGG_AUGMENTED_TCHEBYCHEFF else 0.001
-    theta = _number(params.get("theta", theta_default), theta_default)
-    rho = _number(params.get("rho", rho_default), rho_default)
-    if method_id == AGG_INVERTED_PBI and "theta" in params:
-        theta = _check_parameter(f"aggregation {method!r} parameter theta", params["theta"], strict=False)
-    if method_id == AGG_AUGMENTED_TCHEBYCHEFF and "rho" in params:
-        rho = _check_parameter(f"aggregation {method!r} parameter rho", params["rho"], strict=False)
+    theta = check_finite(f"aggregation {method!r} parameter theta", params.get("theta", theta_default), minimum=0.0)
+    rho = check_finite(f"aggregation {method!r} parameter rho", params.get("rho", rho_default), minimum=0.0)
     return AggregationSpec(method_id=method_id, theta=theta, rho=rho, normalize=bool(normalize), epsilon=epsilon)
 
 
@@ -261,12 +250,9 @@ def build_aggregator(name: str, params: Mapping[str, object]) -> AggregatorFn:
 
 
 def resolve_aggregation_spec(name: str, params: Mapping[str, object]) -> tuple[int, float, float]:
-    """Resolve aggregation ID and parameters for fast paths."""
-    method = name.lower()
-    agg_id = _AGGREGATION_IDS.get(method, -1)
-    theta_default = 0.1 if agg_id == AGG_INVERTED_PBI else 5.0
-    rho_default = 0.0001 if agg_id == AGG_AUGMENTED_TCHEBYCHEFF else 0.001
-    return agg_id, _number(params.get("theta", theta_default), theta_default), _number(params.get("rho", rho_default), rho_default)
+    """Resolve aggregation ID and parameters for fast paths; see :func:`resolve_aggregation`."""
+    spec = resolve_aggregation(name, params)
+    return spec.method_id, spec.theta, spec.rho
 
 
 __all__ = [

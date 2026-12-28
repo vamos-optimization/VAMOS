@@ -26,6 +26,7 @@ from vamos.engine.algorithm.components.archive import (
 from vamos.engine.algorithm.components.constraint_handling import ConstraintHandlingTechnique
 from vamos.engine.algorithm.components.results import (
     apply_final_archive_subset,
+    feasible_objectives,
     feasible_result_indices,
     get_external_archive_constraints,
     get_external_archive_contents,
@@ -63,7 +64,8 @@ class NSGAIIState:
 
     # Selection
     sel_method: str = "tournament"
-    pressure: int = 2
+    # The size of the tournament, or the option of another selection: see ``parent_selection``.
+    pressure: float = 2
 
     # Sizes
     pop_size: int = 100
@@ -127,10 +129,11 @@ class NSGAIIState:
     _generation_ranking: tuple[np.ndarray[Any, Any], np.ndarray[Any, Any], np.ndarray[Any, Any]] | None = field(default=None, repr=False)
 
     def hv_points_fn(self) -> np.ndarray[Any, Any]:
-        """Get points for hypervolume computation (archive if available, else population)."""
-        if self.archive_F is not None and self.archive_F.size > 0:
-            return self.archive_F
-        return self.F
+        """Feasible points for the hypervolume computation (archive if available, else population)."""
+        archive_F = self.archive_F
+        if archive_F is not None and archive_F.size > 0:
+            return feasible_objectives(archive_F, None if self.archive_manager is None else self.archive_manager.constraint_values())
+        return feasible_objectives(self.F, self.G)
 
     def publish_generation_ranking(self, F: np.ndarray[Any, Any], ranks: np.ndarray[Any, Any], crowding: np.ndarray[Any, Any]) -> None:
         """Remember the unconstrained ranking of the current population for the next selection."""

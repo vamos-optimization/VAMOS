@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from vamos.experiment.benchmark.report_utils import ensure_dir, higher_is_better, import_pandas
+from vamos.foundation.statistics import rank_sum_test
 
 
 def _group_stats(summary: Any, agg: str) -> Any:
@@ -45,13 +46,24 @@ def write_summary_tables(summary: Any, output_dir: Path) -> dict[str, Path]:
     return created
 
 
+def _comparison_mark(row: Any, column: Any, *, higher: bool, alpha: float) -> str:
+    """``+`` when the row's runs are significantly better than the column's, ``o`` when worse, and ``-`` otherwise.
+
+    ``?`` stands for a problem without results of one of them, so that every cell has one mark per problem.
+    The U statistic of the test gives the direction, as in the LaTeX tables. The medians can tie, or
+    point the other way, when the test is significant.
+    """
+    if row.empty or column.empty:
+        return "?"
+    u_row, p_value = rank_sum_test(row, column)
+    u_equal = len(row) * len(column) / 2
+    if p_value <= alpha and u_row != u_equal:
+        return "+" if (u_row > u_equal) == higher else "o"
+    return "-"
+
+
 def write_wilcoxon_tables(summary: Any, output_dir: Path, *, alpha: float = 0.05) -> dict[str, Path]:
     pd = import_pandas()
-    try:
-        from scipy import stats as spstats  # type: ignore[import-untyped]
-    except Exception:  # pragma: no cover - optional
-        return {}
-
     output_dir = ensure_dir(output_dir)
     created: dict[str, Path] = {}
     algorithms = pd.unique(summary["Algorithm"])
@@ -78,19 +90,7 @@ def write_wilcoxon_tables(summary: Any, output_dir: Path, *, alpha: float = 0.05
                         ]
                         data1 = df1["IndicatorValue"]
                         data2 = df2["IndicatorValue"]
-                        if data1.empty or data2.empty:
-                            line.append("")
-                            continue
-                        median1 = data1.median()
-                        median2 = data2.median()
-                        stat, p = spstats.mannwhitneyu(data1, data2)
-                        if p <= alpha:
-                            if not higher_is_better(indicator):
-                                line.append("+" if median1 <= median2 else "o")
-                            else:
-                                line.append("+" if median1 >= median2 else "o")
-                        else:
-                            line.append("-")
+                        line.append(_comparison_mark(data1, data2, higher=higher_is_better(indicator), alpha=alpha))
                     wilcoxon_rows.append("".join(line))
             if len(wilcoxon_rows) < len(algorithms):
                 wilcoxon_rows = [""] * (len(algorithms) - len(wilcoxon_rows) - 1) + wilcoxon_rows

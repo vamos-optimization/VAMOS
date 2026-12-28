@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 import numpy as np
 from numpy.typing import NDArray
 
+from vamos.foundation.checks import check_finite
 from vamos.foundation.kernel.operator_primitives import available_variation_kernels, sbx_crossover_pairs
 
 from ._crossover_base import Crossover
@@ -40,7 +41,7 @@ class SBXCrossover(Crossover):
     ) -> None:
         self.prob = float(prob_crossover)
         self.eta = float(eta)
-        self.prob_var = float(prob_var)
+        self.prob_var = check_finite("SBXCrossover prob_var", prob_var, minimum=0.0, maximum=1.0)
         self.lower, self.upper = _ensure_bounds(lower, upper)
         self.workspace = workspace
         self.allow_inplace = bool(allow_inplace)

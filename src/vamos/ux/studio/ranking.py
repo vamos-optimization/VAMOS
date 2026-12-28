@@ -6,10 +6,12 @@ import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+import numpy as np
+
 from vamos.ux.studio.algorithm_catalog import contender_label
 from vamos.ux.studio.data import FrontRecord
 from vamos.ux.studio.dm import build_decision_view, feasible_indices, rank_by_score
-from vamos.ux.studio.front_filters import filter_front
+from vamos.ux.studio.front_filters import filter_front, keep_solutions
 
 MCDM_METHODS: dict[str, str] = {
     "weighted_sum": "Weighted sum (equal weights)",
@@ -43,10 +45,19 @@ def rank_fronts(
     Objectives are normalized per front before scoring, so ranks compare the
     solutions of one front, not solutions of different algorithms. Warnings
     raised while scoring a front, such as a front without a knee, are reported
-    in ``Ranking.warnings``.
+    in ``Ranking.warnings``, and so are the solutions left out because an
+    objective is NaN or infinite.
     """
     ranking = Ranking()
     for front in fronts_for(fronts, problem):
+        finite = np.flatnonzero(np.isfinite(front.points_F).all(axis=1))
+        if left_out := front.points_F.shape[0] - finite.size:
+            ranking.warnings.append(
+                f"{contender_label(front.algorithm_name, front.contender)}: left out {left_out} of {front.points_F.shape[0]} solutions, with NaN or infinite objectives."
+            )
+            if not finite.size:
+                continue
+            front = keep_solutions(front, finite)
         if feasible_only and front.constraints is not None:
             front = filter_front(front, feasible_only=True)
             if not front.points_F.shape[0]:

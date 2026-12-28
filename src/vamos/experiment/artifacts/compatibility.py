@@ -13,6 +13,25 @@ from .models import RunManifest, deep_freeze
 from .provenance import capture_runtime_evidence
 from .reports import CompatibilityFinding, CompatibilityLevel, CompatibilityReport
 
+# How a message names what differs. VAMOS itself is named once, by the first of its fields that differs:
+# another version also has another revision, other sources and other data.
+_VAMOS_FIELDS = {
+    "$.provenance.implementation.vamos_version": "VAMOS",
+    "$.provenance.source.kind": "VAMOS installation",
+    "$.provenance.source.git_sha": "VAMOS Git revision",
+    "$.provenance.implementation.distribution.sha256": "SHA-256 of VAMOS's code",
+    "$.provenance.source.package_data_sha256": "SHA-256 of VAMOS's data",
+    "$.provenance.source.dirty": "uncommitted changes in VAMOS",
+}
+_FIELDS = {
+    "$.environment.python.implementation": "Python implementation",
+    "$.environment.python.version": "Python",
+    "$.environment.platform.operating_system": "operating system",
+    "$.environment.platform.architecture": "machine architecture",
+    "$.environment.backend.name": "engine",
+    "$.environment.blas": "BLAS",
+}
+
 # Current evidence per backend, kept for each thread inside ``reuse_current_environment``.
 _REUSED_EVIDENCE: dict[int, dict[str, tuple[dict[str, Any], dict[str, Any]]]] = {}
 
@@ -44,6 +63,42 @@ def compare_current_environment(manifest: RunManifest, stored_environment: Mappi
     pairs = _material_pairs(manifest, stored_environment, current_evidence, current_environment)
     findings = tuple(_finding(field, stored, current, explanation) for field, stored, current, explanation in pairs)
     return CompatibilityReport(level=_overall_level(findings), findings=findings)
+
+
+def environment_differences(report: CompatibilityReport) -> dict[str, tuple[str, str]]:
+    """What is not the same as when the run was made: by name, its value then and its value now."""
+    blocking = {item.field: item for item in report.findings if item.blocks_exact}
+    differences: dict[str, tuple[str, str]] = {}
+    for field, name in _VAMOS_FIELDS.items():
+        if field in blocking:
+            differences[name] = (_shown(blocking[field].stored), _shown(blocking[field].current))
+            break
+    for field, item in blocking.items():
+        if field == "$.environment.threads":
+            before, now = _mapping(item.stored), _mapping(item.current)
+            changed = [name for name in sorted({*before, *now}) if before.get(name) != now.get(name)]
+            differences.update({name: (_shown(before.get(name), "unset"), _shown(now.get(name), "unset")) for name in changed})
+        elif field == "$.environment.backend.package":
+            before, now = _mapping(item.stored), _mapping(item.current)
+            name = str(now.get("name") or before.get("name") or "engine package")
+            differences[name] = (_shown(before.get("version")), _shown(now.get("version")))
+        elif field not in _VAMOS_FIELDS:
+            name = _FIELDS.get(field, field.rsplit(".", 1)[-1])
+            differences[name] = (_shown(item.stored), _shown(item.current))
+    return differences
+
+
+def describe_environment_differences(report: CompatibilityReport) -> str:
+    """``environment_differences`` as text for a message, for example ``OMP_NUM_THREADS (1 in the run, 4 now)``."""
+    return ", ".join(f"{name} ({then} in the run, {now} now)" for name, (then, now) in environment_differences(report).items())
+
+
+def _shown(value: object, missing: str = "not recorded") -> str:
+    if value is None:
+        return missing
+    if isinstance(value, Mapping):
+        return " ".join(f"{key}={item}" for key, item in value.items())
+    return str(value)
 
 
 def _current_evidence(backend: str) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -282,4 +337,9 @@ def _mapping(value: object) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
 
 
-__all__ = ["compare_current_environment", "reuse_current_environment"]
+__all__ = [
+    "compare_current_environment",
+    "describe_environment_differences",
+    "environment_differences",
+    "reuse_current_environment",
+]

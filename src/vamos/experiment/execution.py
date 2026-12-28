@@ -24,6 +24,7 @@ from vamos.experiment._execution_support import (
     LiveVizAdapter,
     VariationConfigs,
 )
+from vamos.experiment.final_hypervolume import attach_hypervolume, log_method
 from vamos.experiment.observers.console import ConsoleObserver
 from vamos.experiment.observers.storage import StorageObserver
 from vamos.experiment.runner_abstractions import EvaluatorSpec, resolve_evaluator, resolve_termination
@@ -33,14 +34,15 @@ from vamos.experiment.runtime.catalog import (
     EXPERIMENT_TYPES,
     resolve_engine,
 )
+from vamos.experiment.time_limit import StopRecorder
 from vamos.foundation.core.execution import execute_algorithm
 from vamos.foundation.core.experiment_config import ExperimentConfig
 from vamos.foundation.core.hv_stop import compute_hv_reference
 from vamos.foundation.encoding import normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError, OptimizationError
+from vamos.foundation.interruption import interruption
 from vamos.foundation.observer import Observer, RunContext
 from vamos.foundation.problem.registry import ProblemSelection
-from vamos.foundation.quality_indicators.hypervolume import hypervolume
 
 
 def _logger() -> logging.Logger:
@@ -193,6 +195,7 @@ def run_single(
         observers.append(live_viz)
 
     main_observer = CompositeObserver(observers)
+    stop_recorder = StopRecorder(LiveVizAdapter(main_observer))
 
     # 3. Notify Start
     main_observer.on_start(ctx)
@@ -226,7 +229,7 @@ def run_single(
             termination=termination_spec,
             seed=config.seed,
             eval_strategy=eval_strategy,
-            live_viz=LiveVizAdapter(main_observer),
+            live_viz=stop_recorder,
         )
     finally:
         # Release only what resolution built here (for example the Dask client opened for --dask-address). A backend
@@ -245,8 +248,10 @@ def run_single(
 
     # Termination reason determination
     termination_reason = "max_evaluations"
-    if main_observer.should_stop():  # Check hooks via composite
+    if hook_mgr is not None and hook_mgr.should_stop():
         termination_reason = "hv_convergence"
+    elif stop_recorder.stopped:
+        termination_reason = "callback"
     if hv_enabled and payload.get("hv_reached"):
         termination_reason = "hv_threshold"
 
@@ -287,13 +292,20 @@ def run_single(
     # 6. Notify End
     main_observer.on_end(F, metrics)
 
+    if payload.get("interrupted") is True:
+        # The partial result is saved and marked; nothing after this run may take it for a finished one.
+        raise interruption(
+            f"Ctrl+C stopped {algorithm_name} after {actual_evaluations} of {config.max_evaluations} evaluations. "
+            f"What it had found is saved in {output_dir}, marked as interrupted.",
+            metrics,
+        )
     return metrics  # Return metrics for benchmark aggregation
 
 
-def _print_summary(results: Iterable[Metrics], hv_ref_point: np.ndarray[Any, Any]) -> None:
+def _print_summary(results: Iterable[Metrics], hv_ref_point: np.ndarray[Any, Any], *, hv_label: str = "HV") -> None:
     _logger().info("Experiment summary")
     _logger().info("%s", "-" * 80)
-    header = f"{'Algo':<12} {'Backend':<10} {'Time (ms)':>12} {'Eval/s':>12} {'HV':>12} {'Spread f1':>12}"
+    header = f"{'Algo':<12} {'Backend':<10} {'Time (ms)':>12} {'Eval/s':>12} {hv_label:>12} {'Spread f1':>12}"
     _logger().info("%s", header)
     _logger().info("%s", "-" * len(header))
     for res in results:
@@ -445,27 +457,14 @@ def execute_problem_suite(
 
     fronts = [res["F"] for res in results if res.get("F") is not None]
     hv_ref_point = compute_hv_reference(fronts)
-    for res in results:
-        backend = res.pop("_kernel_backend", None)
-        F_res = res.get("F")
-        if F_res is None:
-            res["hv"] = None
-            res["hv_source"] = "none"
-            continue
-        if backend and backend.supports_quality_indicator("hypervolume"):
-            hv_value = backend.hypervolume(F_res, hv_ref_point)
-            res["hv_source"] = backend.__class__.__name__
-        else:
-            hv_value = hypervolume(F_res, hv_ref_point)
-            res["hv_source"] = "global"
-        res["hv"] = hv_value
-
-    if len(results) == 1:
-        hv_val = results[0]["hv"]
+    hv_method = attach_hypervolume(results, hv_ref_point)
+    if len(results) > 1:
+        _print_summary(results, hv_ref_point, hv_label="HV approx" if hv_method == "approximate" else "HV")
+    elif results[0]["hv"] is not None:
         ref_txt = np.array2string(hv_ref_point, precision=3, suppress_small=True)
-        _logger().info("Hypervolume (reference %s): %.6f", ref_txt, hv_val)
-    else:
-        _print_summary(results, hv_ref_point)
+        label = "Hypervolume, approximate" if hv_method == "approximate" else "Hypervolume"
+        _logger().info("%s (reference %s): %.6f", label, ref_txt, results[0]["hv"])
+    log_method(hv_method, results)
 
     if plotter is not None:
         plotter(results, problem_selection, output_root=config.output_root, title=config.title)

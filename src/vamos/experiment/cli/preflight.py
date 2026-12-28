@@ -3,7 +3,12 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterable
 from importlib.util import find_spec
+from typing import cast
 
+from vamos.engine.algorithm.catalog import check_encoding, limit_violation
+from vamos.engine.config.spec import ProblemOverrides
+from vamos.foundation.exceptions import ConfigurationError
+from vamos.foundation.problem.registry import ProblemSelection
 from vamos.foundation.problem.resolver import PROBLEM_SET_PRESETS
 
 _PROBLEM_EXTRA_REQUIREMENTS: dict[str, str] = {
@@ -84,4 +89,37 @@ def run_preflight_checks(args: object) -> None:
     _check_problem_extras(args)
 
 
-__all__ = ["run_preflight_checks"]
+def _check_algorithm_runs(algorithm: str, *, n_obj: int, encoding: str) -> None:
+    """Raise ``ConfigurationError`` when ``algorithm`` does not run this encoding or this many objectives.
+
+    Only the largest number of objectives counts: the command line runs an algorithm below its smallest one,
+    which ``optimize`` refuses.
+    """
+    check_encoding(algorithm, encoding)
+    violation = limit_violation(algorithm, n_obj=n_obj)
+    if violation is not None and violation.bound == "maximum":
+        raise ConfigurationError(
+            violation.message,
+            suggestion="Use an algorithm for several objectives, such as nsgaii, moead or spea2.",
+            details={"algorithm": algorithm, "n_obj": n_obj, "maximum": violation.limit},
+        )
+
+
+def check_algorithm_problems(algorithm: str, selections: list[ProblemSelection], overrides: ProblemOverrides) -> None:
+    """Raise ``ConfigurationError`` when no selected problem can run with its algorithm, before any run.
+
+    With several problems, one that its algorithm cannot run fails on its own and the others still run.
+    """
+    refused: list[ConfigurationError] = []
+    for item in selections:
+        block = overrides.get(item.spec.key) or {}
+        try:
+            n_obj = int(cast(int, block.get("n_obj") or item.n_obj))
+            _check_algorithm_runs(str(block.get("algorithm", algorithm)), n_obj=n_obj, encoding=item.spec.encoding)
+        except ConfigurationError as error:
+            refused.append(error)
+    if refused and len(refused) == len(selections):
+        raise refused[0]
+
+
+__all__ = ["check_algorithm_problems", "run_preflight_checks"]

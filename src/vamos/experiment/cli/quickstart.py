@@ -15,6 +15,7 @@ from vamos.experiment.runtime.catalog import EXPERIMENT_BACKENDS
 from vamos.foundation.core.experiment_config import ExperimentConfig
 from vamos.foundation.problem.registry import available_problem_names, make_problem_selection
 
+from .orchestration import check_run_settings
 from .parser import parse_args
 from .preflight import run_preflight_checks
 from .quickstart_output import _latest_plot_path, _summary, _write_spec_data, free_seed, run_destination
@@ -172,7 +173,7 @@ def _pick_engine(engine: str | None, *, default: str, interactive: bool) -> str:
 
 
 def _pick_budget(budget: int | None, *, default: int, interactive: bool) -> int:
-    if budget is not None and budget > 0:
+    if budget is not None:
         return budget
     if not interactive:
         return default
@@ -180,7 +181,7 @@ def _pick_budget(budget: int | None, *, default: int, interactive: bool) -> int:
 
 
 def _pick_pop_size(pop_size: int | None, *, default: int, interactive: bool) -> int:
-    if pop_size is not None and pop_size > 0:
+    if pop_size is not None:
         return pop_size
     if not interactive:
         return default
@@ -188,7 +189,7 @@ def _pick_pop_size(pop_size: int | None, *, default: int, interactive: bool) -> 
 
 
 def _pick_seed(seed: int | None, *, default: int, interactive: bool) -> int:
-    if seed is not None and seed >= 0:
+    if seed is not None:
         return seed
     if not interactive:
         return default
@@ -256,6 +257,9 @@ def run_quickstart(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--no-preflight", action="store_true", help="Skip optional dependency warnings.")
     parser.add_argument("--yes", action="store_true", help="Accept defaults without prompting.")
     args = parser.parse_args(argv)
+    for option, value, smallest in (("--budget", args.budget, 1), ("--pop-size", args.pop_size, 1), ("--seed", args.seed, 0)):
+        if value is not None and value < smallest:
+            parser.error(f"{option} must be >= {smallest}, got {value}.")
 
     interactive = sys.stdin.isatty() and not args.yes
     if not sys.stdin.isatty() and not args.yes:
@@ -297,26 +301,35 @@ def run_quickstart(argv: Sequence[str] | None = None) -> None:
             "plot": plot,
         },
     )
+    replaced = args.config_path is not None and os.path.lexists(args.config_path)
     config_path = _write_spec_data(spec=spec, output_root=output_root, config_path=args.config_path)
 
     default_config = ExperimentConfig()
     parse_argv = ["--config", str(config_path)]
     if args.no_preflight:
         parse_argv.append("--no-preflight")
-    parsed_args = parse_args(default_config, argv=parse_argv)
-    config = ExperimentConfig(
-        title=default_config.title,
-        output_root=parsed_args.output_root,
-        population_size=parsed_args.population_size,
-        offspring_population_size=parsed_args.offspring_population_size,
-        max_evaluations=parsed_args.max_evaluations,
-        seed=parsed_args.seed,
-        eval_strategy=parsed_args.eval_strategy,
-        n_workers=parsed_args.n_workers,
-        live_viz=parsed_args.live_viz,
-        live_viz_interval=parsed_args.live_viz_interval,
-        live_viz_max_points=parsed_args.live_viz_max_points,
-    )
+    try:
+        parsed_args = parse_args(default_config, argv=parse_argv)
+        config = ExperimentConfig(
+            title=default_config.title,
+            output_root=parsed_args.output_root,
+            population_size=parsed_args.population_size,
+            offspring_population_size=parsed_args.offspring_population_size,
+            max_evaluations=parsed_args.max_evaluations,
+            seed=parsed_args.seed,
+            eval_strategy=parsed_args.eval_strategy,
+            n_workers=parsed_args.n_workers,
+            live_viz=parsed_args.live_viz,
+            live_viz_interval=parsed_args.live_viz_interval,
+            live_viz_max_points=parsed_args.live_viz_max_points,
+        )
+        # The checks of --validate-config, which the config must pass to be run again.
+        check_run_settings(parsed_args, config)
+    except (SystemExit, Exception):
+        # The config was refused, for example for an unknown problem: leave no file that cannot be run.
+        if not replaced:
+            config_path.unlink()
+        raise
     if not getattr(parsed_args, "no_preflight", False):
         run_preflight_checks(parsed_args)
     try:

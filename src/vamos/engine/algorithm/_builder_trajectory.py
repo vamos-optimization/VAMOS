@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, cast
 
 from vamos.engine.algorithm._builder_common import finalize_algorithm, resolve_problem_encoding
+from vamos.engine.algorithm.catalog import check_encoding
 from vamos.engine.algorithm.config import AlgorithmConfigProtocol, ILSConfig
 from vamos.engine.config.variation import ensure_operator_tuple
 from vamos.foundation.kernel.backend import KernelBackend
@@ -28,10 +29,11 @@ def build_ils_algorithm(
     *, kernel: KernelBackend, problem: ProblemProtocol, ils_variation: dict[str, Any] | None
 ) -> tuple[ILS, AlgorithmConfigProtocol]:
     """ILS with the default configuration of the problem's encoding for what the ``ils`` block does not set."""
+    encoding = resolve_problem_encoding(problem)
+    check_encoding("ils", encoding)
     block = dict(ils_variation or {})
     if block.get("perturbation") is not None:
         block["perturbation"] = ensure_operator_tuple(block["perturbation"], key="perturbation")
-    encoding = resolve_problem_encoding(problem)
     default = ILSConfig.default(encoding if encoding == "binary" else "permutation")
     return cast(
         "tuple[ILS, AlgorithmConfigProtocol]",

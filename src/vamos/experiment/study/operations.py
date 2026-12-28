@@ -23,6 +23,7 @@ from .journal_sync import Selection
 from .leases import leased_digests, read_lease
 from .loading import reload_study
 from .models import Study
+from .paths import refuse_unwritable_length
 from .scheduler import Participation, participate
 
 Operation = Literal["run", "resume", "retry"]
@@ -45,6 +46,8 @@ def execute_operation(snapshot: Study, *, operation: Operation, workers: int | N
     if workers is not None and (isinstance(workers, bool) or not isinstance(workers, int) or workers < 1):
         raise ValueError("workers must be a positive integer or None.")
     root = snapshot.root.resolve(strict=True)
+    if snapshot.plan.tasks:
+        refuse_unwritable_length(root, operation=operation, study_id=snapshot.study_id)
     if root in execution._ACTIVE_ROOTS:
         raise _reentrancy_error(snapshot, operation)
     execution._ACTIVE_ROOTS[root] = None

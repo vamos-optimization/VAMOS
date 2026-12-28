@@ -129,9 +129,10 @@ class Scenario:
 
     use_elitist_restarts: bool = False
     """
-    If True, the racing tuner will maintain an elite archive and, after each
-    elimination step, may spawn new configurations based on elite configs
-    (local search) to refill the population up to a target size.
+    If True, after each elimination the racing tuner may spawn new
+    configurations to refill the population up to a target size, some of them
+    as neighbours of the elites (local search). The elites are the best of the
+    configurations that are still alive.
     """
 
     target_population_size: int | None = None
@@ -146,14 +147,14 @@ class Scenario:
 
     elite_fraction: float = 0.3
     """
-    Fraction of top configurations (among current alive ones) to consider as
-    "elites" when updating the elite archive.
+    Fraction of the configurations alive after an elimination that are its
+    elites: the best ones by aggregated score.
     """
 
     max_elite_archive_size: int = 20
     """
-    Maximum number of elite configurations kept in the archive. When the
-    archive grows beyond this size, only the best ones are kept.
+    Maximum number of elites after an elimination. When ``elite_fraction``
+    gives more, only the best ones are elites.
     """
 
     neighbor_fraction: float = 0.5

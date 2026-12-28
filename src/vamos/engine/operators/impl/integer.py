@@ -21,12 +21,11 @@ def _use_numba_variation() -> bool:
 
 def _get_random_reset_masked() -> Callable[[NDArray[np.generic], NDArray[np.generic], NDArray[np.generic]], None] | None:
     global _RANDOM_RESET_MASKED_JIT, _RANDOM_RESET_MASKED_DISABLED
-    if _RANDOM_RESET_MASKED_DISABLED:
+    # The choice is read on every call: a kernel compiled for one run must not serve a later run without it.
+    if _RANDOM_RESET_MASKED_DISABLED or not _use_numba_variation():
         return None
     if _RANDOM_RESET_MASKED_JIT is not None:
         return _RANDOM_RESET_MASKED_JIT
-    if not _use_numba_variation():
-        return None
     try:
         from numba import njit
     except ImportError:

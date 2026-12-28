@@ -13,6 +13,7 @@ from typing import Any
 
 import numpy as np
 
+from vamos.foundation.problem._rounding import row_sums_by_column
 from vamos.foundation.problem.base import Problem
 
 
@@ -88,8 +89,8 @@ class CEC2009_UF1(_CEC2009UF2ObjBase):
         y = rest - np.sin(angles)
         y2 = y * y
 
-        sum_odd = np.sum(y2[:, odd_mask], axis=1)
-        sum_even = np.sum(y2[:, even_mask], axis=1)
+        sum_odd = row_sums_by_column(y2[:, odd_mask])
+        sum_even = row_sums_by_column(y2[:, even_mask])
         count_odd = max(1, int(odd_mask.sum()))
         count_even = max(1, int(even_mask.sum()))
 
@@ -113,8 +114,8 @@ class CEC2009_UF2(_CEC2009UF2ObjBase):
         y_even = rest[:, even_mask] - base[:, even_mask] * sin_term[:, even_mask]
         y_odd = rest[:, odd_mask] - base[:, odd_mask] * cos_term[:, odd_mask]
 
-        sum_even = np.sum(y_even * y_even, axis=1)
-        sum_odd = np.sum(y_odd * y_odd, axis=1)
+        sum_even = row_sums_by_column(y_even * y_even)
+        sum_odd = row_sums_by_column(y_odd * y_odd)
         count_even = max(1, int(even_mask.sum()))
         count_odd = max(1, int(odd_mask.sum()))
 
@@ -143,8 +144,8 @@ class CEC2009_UF3(_CEC2009UF2ObjBase):
         p_even = p[:, even_mask]
         p_odd = p[:, odd_mask]
 
-        sum_even = np.sum(y_even * y_even, axis=1)
-        sum_odd = np.sum(y_odd * y_odd, axis=1)
+        sum_even = row_sums_by_column(y_even * y_even)
+        sum_odd = row_sums_by_column(y_odd * y_odd)
         prod_even = np.prod(p_even, axis=1)
         prod_odd = np.prod(p_odd, axis=1)
 
@@ -169,8 +170,8 @@ class CEC2009_UF4(_CEC2009UF2ObjBase):
         y = rest - np.sin(6.0 * np.pi * x0[:, None] + j * np.pi / self.n_var)
         h = np.abs(y) / (1.0 + np.exp(2.0 * np.abs(y)))
 
-        sum_odd = np.sum(h[:, odd_mask], axis=1)
-        sum_even = np.sum(h[:, even_mask], axis=1)
+        sum_odd = row_sums_by_column(h[:, odd_mask])
+        sum_even = row_sums_by_column(h[:, even_mask])
         count_odd = max(1, int(odd_mask.sum()))
         count_even = max(1, int(even_mask.sum()))
 
@@ -194,8 +195,8 @@ class CEC2009_UF5(_CEC2009UF2ObjBase):
         y = rest - np.sin(6.0 * np.pi * x0[:, None] + j * np.pi / self.n_var)
         h = 2.0 * y * y - np.cos(4.0 * np.pi * y) + 1.0
 
-        sum_odd = np.sum(h[:, odd_mask], axis=1)
-        sum_even = np.sum(h[:, even_mask], axis=1)
+        sum_odd = row_sums_by_column(h[:, odd_mask])
+        sum_even = row_sums_by_column(h[:, even_mask])
         count_odd = max(1, int(odd_mask.sum()))
         count_even = max(1, int(even_mask.sum()))
         hump = (0.5 / self._N + self._epsilon) * np.abs(np.sin(2.0 * self._N * np.pi * x0))
@@ -221,8 +222,8 @@ class CEC2009_UF6(_CEC2009UF2ObjBase):
         p = np.cos(20.0 * y * np.pi / np.sqrt(j))
 
         y2 = y * y
-        sum_odd = np.sum(y2[:, odd_mask], axis=1)
-        sum_even = np.sum(y2[:, even_mask], axis=1)
+        sum_odd = row_sums_by_column(y2[:, odd_mask])
+        sum_even = row_sums_by_column(y2[:, even_mask])
         prod_odd = np.prod(p[:, odd_mask], axis=1)
         prod_even = np.prod(p[:, even_mask], axis=1)
         count_odd = max(1, int(odd_mask.sum()))
@@ -246,8 +247,8 @@ class CEC2009_UF7(_CEC2009UF2ObjBase):
         y = rest - np.sin(6.0 * np.pi * x0[:, None] + j * np.pi / self.n_var)
         y2 = y * y
 
-        sum_odd = np.sum(y2[:, odd_mask], axis=1)
-        sum_even = np.sum(y2[:, even_mask], axis=1)
+        sum_odd = row_sums_by_column(y2[:, odd_mask])
+        sum_even = row_sums_by_column(y2[:, even_mask])
         count_odd = max(1, int(odd_mask.sum()))
         count_even = max(1, int(even_mask.sum()))
         root = np.power(x0, 0.2)
@@ -269,9 +270,9 @@ class CEC2009_UF8(_CEC2009UF3ObjBase):
         y = rest - 2.0 * x1[:, None] * np.sin(phase)
         y2 = y * y
 
-        sum1 = np.sum(y2[:, mod1], axis=1)
-        sum2 = np.sum(y2[:, mod2], axis=1)
-        sum3 = np.sum(y2[:, mod0], axis=1)
+        sum1 = row_sums_by_column(y2[:, mod1])
+        sum2 = row_sums_by_column(y2[:, mod2])
+        sum3 = row_sums_by_column(y2[:, mod0])
         count1 = max(1, int(mod1.sum()))
         count2 = max(1, int(mod2.sum()))
         count3 = max(1, int(mod0.sum()))
@@ -301,9 +302,9 @@ class CEC2009_UF9(_CEC2009UF3ObjBase):
         y = rest - 2.0 * x1[:, None] * np.sin(phase)
         y2 = y * y
 
-        sum1 = np.sum(y2[:, mod1], axis=1)
-        sum2 = np.sum(y2[:, mod2], axis=1)
-        sum3 = np.sum(y2[:, mod0], axis=1)
+        sum1 = row_sums_by_column(y2[:, mod1])
+        sum2 = row_sums_by_column(y2[:, mod2])
+        sum3 = row_sums_by_column(y2[:, mod0])
         count1 = max(1, int(mod1.sum()))
         count2 = max(1, int(mod2.sum()))
         count3 = max(1, int(mod0.sum()))
@@ -329,9 +330,9 @@ class CEC2009_UF10(_CEC2009UF3ObjBase):
         y = rest - 2.0 * x1[:, None] * np.sin(phase)
         h = 4.0 * y * y - np.cos(8.0 * np.pi * y) + 1.0
 
-        sum1 = np.sum(h[:, mod1], axis=1)
-        sum2 = np.sum(h[:, mod2], axis=1)
-        sum3 = np.sum(h[:, mod0], axis=1)
+        sum1 = row_sums_by_column(h[:, mod1])
+        sum2 = row_sums_by_column(h[:, mod2])
+        sum3 = row_sums_by_column(h[:, mod0])
         count1 = max(1, int(mod1.sum()))
         count2 = max(1, int(mod2.sum()))
         count3 = max(1, int(mod0.sum()))
@@ -363,8 +364,8 @@ class CEC2009_CF1(_CEC2009UF2ObjBase):
 
         y_odd = y[:, odd_mask]
         y_even = y[:, even_mask]
-        sum_odd = np.sum(y_odd * y_odd, axis=1)
-        sum_even = np.sum(y_even * y_even, axis=1)
+        sum_odd = row_sums_by_column(y_odd * y_odd)
+        sum_even = row_sums_by_column(y_even * y_even)
         count_odd = max(1, int(odd_mask.sum()))
         count_even = max(1, int(even_mask.sum()))
 

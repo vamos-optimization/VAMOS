@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Generic, TypeVar
 import numpy as np
 from numpy.typing import NDArray
 
-from vamos.engine.algorithm.catalog import ALGORITHM_ENCODINGS, algorithm_label
+from vamos.engine.algorithm.catalog import algorithm_label, check_encoding
 from vamos.engine.algorithm.components.evaluation import extract_evaluation_arrays
 from vamos.engine.algorithm.components.hooks import get_live_viz, live_should_stop, notify_generation, send_live_generation
 from vamos.engine.algorithm.components.lifecycle import get_eval_strategy
@@ -242,10 +242,7 @@ class SingleObjectiveAlgorithm(ABC, Generic[StateT]):
     def _check_problem(self, problem: ProblemProtocol) -> None:
         if int(problem.n_obj) != 1:
             raise ConfigurationError(f"{self.label} takes problems with one objective; this one has {problem.n_obj}.")
-        encoding = normalize_encoding(getattr(problem, "encoding", "real"))
-        encodings = ALGORITHM_ENCODINGS[self.name]
-        if encoding not in encodings:
-            raise ConfigurationError(f"{self.label} takes {' and '.join(encodings)} variables; the problem's encoding is {encoding}.")
+        check_encoding(self.name, getattr(problem, "encoding", "real"), getattr(problem, "mixed_spec", None))
 
     def _parse_termination(self, termination: tuple[str, Any]) -> tuple[int, dict[str, Any] | None]:
         size = self._generation_size()

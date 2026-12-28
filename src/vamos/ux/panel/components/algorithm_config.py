@@ -53,7 +53,8 @@ class AlgorithmConfigurator:
         self._message = pn.pane.Alert("", alert_type="warning", visible=False, sizing_mode="stretch_width")
         self._summary = pn.pane.Markdown("", sizing_mode="stretch_width")
         self._details = pn.pane.Markdown("", sizing_mode="stretch_width")
-        self._form: AlgorithmForm | None = None
+        self._form: AlgorithmForm | None = None  # None without a tuning space, or when building it failed
+        self._form_error = ""
         self._inputs: dict[str, Any] = {}
         self._rows: dict[str, Any] = {}
         # What the user set, by name: carried into every rebuild of the same algorithm and encoding, even
@@ -154,9 +155,10 @@ class AlgorithmConfigurator:
                 n_obj=self._n_obj,
                 pop_size=int(self.pop_size.value),
             )
+            self._form_error = ""
         except Exception as exc:
             self._form = None
-            self._show_message(f"Cannot build the configuration of {algorithm_label(algorithm)}: {exc}")
+            self._form_error = f"Cannot build the configuration of {algorithm_label(algorithm)}: {exc}"
         self._inputs = {}
         self._rows = {}
         if self._form is not None:
@@ -222,16 +224,18 @@ class AlgorithmConfigurator:
         custom = self.mode.value == CUSTOM_MODE
         self._fields.visible = custom and self._form is not None
         self._update_population_note()
-        if self._form is None:
+        if self._form_error:
+            self._show_message(self._form_error)
             self._summary.object = ""
             self._details.object = ""
             return
-        values = self.values()
-        active = set(self._form.active_names(values))
-        changed = set(self._form.changed_names(values)) if custom else set()
-        for parameter in self._form.parameters:
-            self._rows[parameter.name].visible = parameter.name in active
-            self._inputs[parameter.name].name = parameter.label + (CHANGED_MARK if parameter.name in changed else "")
+        if self._form is not None:
+            values = self.values()
+            active = set(self._form.active_names(values))
+            changed = set(self._form.changed_names(values)) if custom else set()
+            for parameter in self._form.parameters:
+                self._rows[parameter.name].visible = parameter.name in active
+                self._inputs[parameter.name].name = parameter.label + (CHANGED_MARK if parameter.name in changed else "")
         try:
             resolved = self.resolve()
         except Exception as exc:
@@ -240,7 +244,12 @@ class AlgorithmConfigurator:
             self._details.object = ""
             return
         self._show_message(self._warnings(resolved))
-        self._summary.object = self._summary_text(resolved, custom)
+        self._summary.object = (
+            self._summary_text(resolved, custom)
+            if self._form is not None
+            else f"Runs use the **VAMOS default configuration**. {algorithm_label(self.selected_algorithm)} has nothing to customize for "
+            f"{self._encoding} problems."
+        )
         self._details.object = f"```json\n{resolved.as_json()}\n```"
 
     def _update_population_note(self) -> None:

@@ -17,6 +17,7 @@ import numpy as np
 
 from vamos.engine.algorithm.components.results import (
     apply_final_archive_subset,
+    feasible_objectives,
     feasible_result_indices,
     get_external_archive_constraints,
     get_external_archive_contents,
@@ -58,6 +59,10 @@ class SPEA2State(AlgorithmState):
     _fused_offspring: np.ndarray[Any, Any] | None = field(default=None, repr=False, compare=False)
     selection_raw_fitness: np.ndarray[Any, Any] | None = field(default=None, repr=False, compare=False)
     selection_density: np.ndarray[Any, Any] | None = field(default=None, repr=False, compare=False)
+
+    def hv_points(self) -> np.ndarray[Any, Any]:
+        """Feasible points for the hypervolume computation: those of the internal archive."""
+        return self.F[:0] if self.env_F is None else feasible_objectives(self.env_F, self.env_G)
 
 
 def build_spea2_result(state: SPEA2State, hv_reached: bool = False, kernel: Any = None) -> dict[str, Any]:

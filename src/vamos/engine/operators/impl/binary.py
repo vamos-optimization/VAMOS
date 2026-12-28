@@ -17,12 +17,11 @@ def _use_numba_variation() -> bool:
 
 def _get_bit_flip_masked() -> Callable[[np.ndarray, np.ndarray], None] | None:
     global _BIT_FLIP_MASKED_JIT, _BIT_FLIP_MASKED_DISABLED
-    if _BIT_FLIP_MASKED_DISABLED:
+    # The choice is read on every call: a kernel compiled for one run must not serve a later run without it.
+    if _BIT_FLIP_MASKED_DISABLED or not _use_numba_variation():
         return None
     if _BIT_FLIP_MASKED_JIT is not None:
         return _BIT_FLIP_MASKED_JIT
-    if not _use_numba_variation():
-        return None
     try:
         from numba import njit
     except ImportError:

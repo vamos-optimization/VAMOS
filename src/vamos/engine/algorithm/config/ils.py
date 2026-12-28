@@ -5,13 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Any, Literal, Self, get_args
 
+from vamos.foundation.checks import did_you_mean
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.kernel.local_moves import neighborhoods
 from vamos.foundation.problem.incremental import default_neighborhood
 
 from .base import _ConfigBuilderState, _InitializerBuilder, _SerializableConfig, _validate_operators
-from .validation import did_you_mean
 
 ILSImprovement = Literal["first", "best"]
 ILSAcceptance = Literal["better", "random_walk"]

@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import runpy
+from types import SimpleNamespace
+
+import pytest
+
 from vamos.experiment.cli.create_problem import (
     _generate_class,
     _generate_functional,
@@ -226,8 +231,6 @@ class TestCLI:
 
 
 def test_create_problem_refuses_to_overwrite(tmp_path, capsys) -> None:
-    import pytest
-
     target = tmp_path / "mine.py"
     target.write_text("# my edits\n", encoding="utf-8")
 
@@ -243,8 +246,6 @@ def test_create_problem_refuses_to_overwrite(tmp_path, capsys) -> None:
 
 
 def test_create_problem_rejects_non_positive_dimensions(tmp_path, capsys) -> None:
-    import pytest
-
     for flag, value in (("--n-var", "0"), ("--n-obj", "-1"), ("--budget", "0")):
         target = tmp_path / f"p{flag.strip('-')}.py"
         with pytest.raises(SystemExit) as excinfo:
@@ -280,3 +281,42 @@ def test_generated_script_reports_the_front_not_the_population() -> None:
     code = _generate_functional(name="p", n_var=2, n_obj=2, bounds=[(0.0, 1.0)] * 2, budget=100)
 
     assert "result.front()" in code
+
+
+# (variables, objectives) and the population that optimize chooses for them, which the budget has to pay.
+SMALLEST_BUDGETS = {(2, 2): 50, (2, 3): 100, (8, 2): 80, (30, 2): 200}
+
+
+@pytest.mark.parametrize("style", ["functional", "class"])
+@pytest.mark.parametrize(("n_var", "n_obj"), SMALLEST_BUDGETS)
+def test_the_smallest_budget_is_the_smallest_one_that_runs(n_var: int, n_obj: int, style: str, tmp_path, capsys) -> None:
+    budget = SMALLEST_BUDGETS[n_var, n_obj]
+    target = tmp_path / "small.py"
+    arguments = ["--yes", "--style", style, "--n-var", str(n_var), "--n-obj", str(n_obj), "--output", str(target)]
+
+    with pytest.raises(SystemExit) as excinfo:
+        run_create_problem([*arguments, "--budget", str(budget - 1)])
+    assert excinfo.value.code == 2
+    assert f"--budget must be at least {budget}" in capsys.readouterr().err
+    assert not target.exists()
+
+    run_create_problem([*arguments, "--budget", str(budget)])
+    runpy.run_path(str(target), run_name="__main__")
+    assert "non-dominated solutions" in capsys.readouterr().out
+
+
+def test_the_wizard_asks_for_a_budget_that_runs(tmp_path, monkeypatch) -> None:
+    answers = {"How many decision variables?": "30", "Evaluation budget": "150"}
+    asked: list[str] = []
+
+    def answer(prompt: str = "") -> str:
+        asked.append(prompt)
+        # The second time that it asks for the budget, 150 having been refused, take the default.
+        return next((answers.pop(key) for key in list(answers) if key in prompt), "")
+
+    monkeypatch.setattr("sys.stdin", SimpleNamespace(isatty=lambda: True))
+    monkeypatch.setattr("builtins.input", answer)
+    run_create_problem(["--output", str(tmp_path / "asked.py")])
+
+    assert sum("Evaluation budget" in prompt for prompt in asked) == 2
+    assert "max_evaluations=5000" in (tmp_path / "asked.py").read_text(encoding="utf-8")

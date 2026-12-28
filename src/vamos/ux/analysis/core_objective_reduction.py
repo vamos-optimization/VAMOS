@@ -113,7 +113,10 @@ class ObjectiveReducer:
             denom[denom == 0] = 1.0
             corr = (centered.T @ centered) / (centered.shape[0] * denom[np.newaxis, :] * denom[:, np.newaxis])
             np.clip(corr, -1.0, 1.0, out=corr)
-            np.fill_diagonal(corr, 0.0)
+            np.fill_diagonal(corr, -np.inf)
+            # Two mandatory objectives both stay, however correlated they are: the next pair decides.
+            fixed = [local for local, idx in enumerate(remaining) if idx in keep_mand]
+            corr[np.ix_(fixed, fixed)] = -np.inf
             # Consider positive correlation only; negative correlation is treated as diverse.
             max_idx = np.unravel_index(np.argmax(corr), corr.shape)
             max_val = corr[max_idx]
@@ -122,8 +125,6 @@ class ObjectiveReducer:
             i_local, j_local = max_idx
             i_global = remaining[i_local]
             j_global = remaining[j_local]
-            if i_global in keep_mand and j_global in keep_mand:
-                break
             drop = self._choose_drop(i_global, j_global, stds, keep_mand)
             remaining.remove(drop)
             if len(remaining) <= 1:
@@ -230,6 +231,7 @@ def reduce_objectives(
     """
     Convenience wrapper for ObjectiveReducer.
 
+    The ``keep_mandatory`` objectives always stay, and the others are still reduced when two of them are correlated.
     With ``target_dim``, the correlation method keeps the ``keep_mandatory`` objectives and then
     those with the largest variance relative to their range, so the choice does not depend on units.
 
