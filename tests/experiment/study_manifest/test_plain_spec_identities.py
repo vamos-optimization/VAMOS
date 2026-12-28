@@ -4,7 +4,8 @@
 each spec it holds the stored intent (``study-spec.json`` without its identity), every task's requested
 run and the identities of the plan. The resolved spec names the installed NumPy version, so both sides
 replace it with a placeholder before hashing; any other change of a resolved spec changes an identity.
-VAMOS 2.0 removed fields without effect, which the test puts back with the value that VAMOS 1.5.3 recorded.
+VAMOS 2.0 removed fields without effect and changed the default aggregation of MOEA/D; the test puts back the value
+that VAMOS 1.5.3 recorded.
 """
 
 from __future__ import annotations
@@ -33,6 +34,11 @@ REMOVED_IN_2_0 = {
     "vamos.algorithm:rvea@1": {"track_genealogy": False},
 }
 
+# The default values that VAMOS 2.0 changed: the new one and the one that VAMOS 1.5.3 recorded.
+CHANGED_IN_2_0 = {
+    "vamos.algorithm:moead@1": {"aggregation": (["tchebycheff", {}], ["pbi", {"theta": 5.0}])},
+}
+
 
 def _recorded_request(task: dict[str, Any]) -> Any:
     """The requested run that VAMOS 1.5.3 recorded, without the fields that VAMOS 2.0 removed."""
@@ -49,6 +55,9 @@ def _normalized_task_id(resolved: Any) -> str:
     removed = REMOVED_IN_2_0.get(value["algorithm"]["component_id"], {})
     assert not removed.keys() & value["algorithm"]["config"].keys()
     value["algorithm"]["config"].update(removed)
+    for name, (current, recorded) in CHANGED_IN_2_0.get(value["algorithm"]["component_id"], {}).items():
+        assert value["algorithm"]["config"][name] == current
+        value["algorithm"]["config"][name] = recorded
     value["backend"]["kernel"]["resolution"]["version"] = "<kernel-version>"
     return "sha256:" + hashlib.sha256(canonical_json_bytes(value)).hexdigest()
 

@@ -285,7 +285,7 @@ def test_the_smsemoa_reference_point_offset_control_changes_the_reference_point(
     ("changes", "field", "expected"),
     [
         ({"subproblem_order": "cyclic"}, "subproblem_order", "cyclic"),
-        ({"normalize_objectives": "true"}, "aggregation", ("pbi", {"theta": 5.0, "normalize": True, "epsilon": 1e-6})),
+        ({"normalize_objectives": "true"}, "aggregation", ("tchebycheff", {"normalize": True, "epsilon": 1e-6})),
         ({"aggregation_function": "modified_tchebycheff", "mtch_rho": 0.01}, "aggregation", ("modified_tchebycheff", {"rho": 0.01})),
         ({"aggregation_function": "augmented_tchebycheff", "atch_rho": 0.01}, "aggregation", ("augmented_tchebycheff", {"rho": 0.01})),
         ({"aggregation_function": "inverted_pbi", "ipbi_theta": 1.0}, "aggregation", ("inverted_pbi", {"theta": 1.0})),
