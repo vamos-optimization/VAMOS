@@ -11,6 +11,7 @@ import pytest
 
 from vamos.algorithms import (
     CMAESConfig,
+    CROConfig,
     DEConfig,
     GAConfig,
     ILSConfig,
@@ -29,7 +30,7 @@ def _python_blocks(name: str) -> list[str]:
     return re.findall(r"```python\n(.*?)\n```", (PAGES / f"{name}.md").read_text(encoding="utf-8"), re.DOTALL)
 
 
-@pytest.mark.parametrize("name", ["de", "shade", "lshade", "cmaes", "pso", "ga", "ils", "sa", "vns", "tabu"])
+@pytest.mark.parametrize("name", ["de", "shade", "lshade", "cmaes", "pso", "ga", "cro", "ils", "sa", "vns", "tabu"])
 def test_the_example_prints_what_the_page_says(name: str) -> None:
     if name in ("ils", "sa", "vns", "tabu"):
         pytest.importorskip("numba")
@@ -51,6 +52,7 @@ def test_the_example_prints_what_the_page_says(name: str) -> None:
         ("cmaes", CMAESConfig.default(n_var=30)),
         ("pso", PSOConfig.default()),
         ("ga", GAConfig.default(n_var=30)),
+        ("cro", CROConfig.default(n_var=30)),
         ("ils", ILSConfig("two_opt")),
         ("sa", SAConfig("two_opt")),
         ("vns", VNSConfig("two_opt")),

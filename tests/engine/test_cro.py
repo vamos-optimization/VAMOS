@@ -13,6 +13,7 @@ from vamos.engine.algorithm.config.cro import initial_corals
 from vamos.engine.algorithm.cro import CRO
 from vamos.engine.algorithm.cro.reef import Corals, Reef, share
 from vamos.exceptions import ConfigurationError
+from vamos.foundation.eval import EvaluationResult
 from vamos.foundation.eval.backends import SerialEvalBackend
 from vamos.foundation.kernel.numpy_backend import NumPyKernel
 from vamos.foundation.kernel.registry import resolve_kernel
@@ -215,6 +216,27 @@ def test_the_corals_that_give_a_larva_on_their_own_are_drawn_at_random() -> None
     for seed in range(300):
         alone[np.isin(CODES, _coded(seed).ask()[6:, 0])] += 1
     np.testing.assert_allclose(alone / 300, 2 / 14, atol=0.08)
+
+
+def _full_reef_after_useless_larvae(**settings: Any) -> tuple[Any, CRO]:
+    """The first larvae of a full reef, and the reef when none of them settles."""
+    algorithm = _coded(pop_size=14, occupancy=1.0, depredation_probability=0.0, **settings)
+    larvae = algorithm.ask()
+    algorithm.tell(EvaluationResult(np.full((larvae.shape[0], 1), 1e9), None))
+    return larvae, algorithm
+
+
+def test_the_couples_change_from_step_to_step() -> None:
+    larvae, algorithm = _full_reef_after_useless_larvae(budding_fraction=0.0)
+    again = algorithm.ask()
+    assert larvae.shape == again.shape and np.intersect1d(larvae[:6, 0], again[:6, 0]).size < 6
+
+
+def test_a_step_copies_the_best_corals() -> None:
+    for fraction in (0.0, 0.1):
+        _, algorithm = _full_reef_after_useless_larvae(budding_fraction=fraction)
+        best = (algorithm.state.F[:, 0] == algorithm.state.F.min()).sum()
+        assert best == (1 if fraction == 0.0 else 2)
 
 
 def test_a_crossover_of_three_parents_takes_groups_of_three() -> None:
