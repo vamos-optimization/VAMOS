@@ -98,7 +98,9 @@ command line and `optimize` now share [one table](../reference/algorithms.md#the
 - **One objective:** AGE-MOEA, C-TAEA, NSGA-III, RVEA and SMS-EMOA stop with an error, as with `optimize`. Use an
   algorithm for one objective, such as `de`, `cmaes` or `ga`, or one that takes any number, such as `nsgaii`.
 - **One objective, the best solution:** a run saves the best solution that it evaluated, its `incumbent`, as `optimize`
-  does. The rest of the artifact is the same.
+  does. VAMOS 1.x cannot load the results of such a run.
+- **An external archive with `ref_dirs` pruning:** the artifact records the seed of its reference directions, which VAMOS
+  derives from the seed of the run. The archive is the same.
 - **Permutations:** an algorithm of an installed plugin runs permutation problems, as with `optimize`. The command line
   rejected it.
 

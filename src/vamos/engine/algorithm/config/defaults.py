@@ -104,9 +104,7 @@ _CONFIG_ALGORITHMS: dict[type, str] = {
 
 
 #: The built-in algorithms that record the parents of each offspring: those whose configuration has the option.
-GENEALOGY_ALGORITHMS: tuple[str, ...] = tuple(
-    name for config, name in _CONFIG_ALGORITHMS.items() if any(field.name == "track_genealogy" for field in fields(cast(Any, config)))
-)
+GENEALOGY_ALGORITHMS = ("nsgaii", "moead", "smsemoa", "nsgaiii", "spea2", "ibea", "smpso")
 
 
 def config_algorithm(config: object) -> str | None:

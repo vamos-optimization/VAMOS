@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 
 from vamos.exceptions import ConfigurationError
-from vamos.experiment import folders
-from vamos.experiment.folders import folder_inside
+from vamos.foundation import folders
+from vamos.foundation.folders import folder_inside
 
 
 @pytest.mark.parametrize("name", ["a", "a/b", "a/../b", "..a", "a..", "run 1", "."])

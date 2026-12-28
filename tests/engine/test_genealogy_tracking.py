@@ -262,9 +262,14 @@ def test_a_command_line_run_tracks_genealogy(algorithm):
 
 
 def test_the_algorithms_with_genealogy_are_those_whose_configuration_has_the_option():
-    from vamos.engine.algorithm.config.defaults import GENEALOGY_ALGORITHMS
+    import dataclasses
 
-    assert sorted(GENEALOGY_ALGORITHMS) == sorted(_GENEALOGY_ALGORITHMS)
+    from vamos.engine.algorithm.config.defaults import _CONFIG_ALGORITHMS, GENEALOGY_ALGORITHMS
+
+    with_option = [
+        name for cls, name in _CONFIG_ALGORITHMS.items() if "track_genealogy" in {field.name for field in dataclasses.fields(cls)}
+    ]
+    assert list(GENEALOGY_ALGORITHMS) == with_option == _GENEALOGY_ALGORITHMS
 
 
 @pytest.mark.parametrize("algorithm", ["agemoea", "rvea"])
