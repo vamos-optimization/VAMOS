@@ -17,6 +17,7 @@ import hashlib
 import json
 import platform
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -26,7 +27,7 @@ import vamos
 from vamos.algorithms import CTAEAConfig
 from vamos.engine.algorithm.catalog import initial_evaluations
 from vamos.engine.algorithm.components.weight_vectors import read_weight_vectors, vector_digest
-from vamos.engine.algorithm.ctaea import CTAEA, ctaea_weight_vectors
+from vamos.engine.algorithm.ctaea import CTAEA, ctaea_weight_vectors, mating_proportions
 from vamos.engine.algorithm.ctaea.weights import MINIMUM_COMPONENT, configured_weight_vectors
 from vamos.exceptions import ConfigurationError
 from vamos.foundation.kernel.numpy_backend import NumPyKernel
@@ -107,12 +108,12 @@ CASES: dict[str, tuple[int, int, int]] = {
     "three-objectives": (3, 100, 91 * 6 + 5),
     "five-objectives-two-layers": (5, 105, 105 * 3 + 11),
 }
-# The digests of these runs on x86-64: with the paper's ideal point, and with the former one, recorded with main at
+# The digests of these runs on x86-64: with the current rules, and with those of jMetal's port, recorded with main at
 # 15813d91, before the weight_vectors option.
 GOLDEN_X86_64: dict[str, str] = {
-    "two-objectives": "6e9c945cb3ae6107780f50b33bfbfd3513c7d4770617387b67b1f102065f3553",
-    "three-objectives": "78c549f8c5838fb5f33400d755775ff0e1011447b8b61042fc63ce831687b94d",
-    "five-objectives-two-layers": "3ced0ec890ceccf34fba2f3129331ab6cfcb9f7b8c187788ff11acc453722fcd",
+    "two-objectives": "784d28986af1e012fc4bbf3e8987fb15eb657969aef340fbdefe42bbe1428f23",
+    "three-objectives": "ab207d5aa01b10b5c3728b55541d1acbb6082aad0ad91380ae479eee9b9b5f12",
+    "five-objectives-two-layers": "244d8c65882404038d670132dce87c770fb50f5d6ce8e8e004016088d750c579",
 }
 FORMER_X86_64: dict[str, str] = {
     "two-objectives": "1daebd142acc9373476f48d344136dd2564b59566c82279a95ad90fcfc76526b",
@@ -163,15 +164,25 @@ def test_default_runs_give_the_recorded_results(case: str) -> None:
 
 @x86_64_only
 @pytest.mark.parametrize("case", list(CASES))
-def test_only_the_ideal_point_separates_the_default_runs_from_the_former_ones(case: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    """With the archive updates of VAMOS 1.6.0, written as plain loops, the runs are bit for bit those of 1.6.0."""
+def test_only_the_rules_of_the_port_separate_the_default_runs_from_the_former_ones(case: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """With the archive updates and the second parent of VAMOS 1.6.0, written as plain loops, the runs are bit for bit
+    those of 1.6.0."""
 
-    def convergence_update(F: np.ndarray, violation: np.ndarray, weights: np.ndarray) -> np.ndarray:
-        return np.array(reference.convergence_update(F.tolist(), violation.tolist(), weights.tolist(), ideal_of="compared"))
+    def convergence_update(F: np.ndarray, violation: np.ndarray, weights: np.ndarray, *, normalize: bool) -> np.ndarray:
+        assert normalize is False
+        return np.array(reference.convergence_update(F.tolist(), violation.tolist(), weights.tolist(), port=True))
 
     def diversity_update(convergence_F: np.ndarray, F: np.ndarray, weights: np.ndarray) -> np.ndarray:
-        return np.array(reference.diversity_update(convergence_F.tolist(), F.tolist(), weights.tolist(), ideal_of="compared"))
+        return np.array(reference.diversity_update(convergence_F.tolist(), F.tolist(), weights.tolist(), port=True))
 
+    def proportions(convergence_F: np.ndarray, diversity_F: np.ndarray) -> SimpleNamespace:
+        shares = mating_proportions(convergence_F, diversity_F)
+        return SimpleNamespace(
+            first_parent_from_convergence_archive=shares.first_parent_from_convergence_archive,
+            second_parent_from_convergence_archive=reference.port_second_parent_share(convergence_F.tolist()),
+        )
+
+    monkeypatch.setattr("vamos.engine.algorithm.ctaea.ctaea.mating_proportions", proportions)
     monkeypatch.setattr("vamos.engine.algorithm.ctaea.ctaea.convergence_archive_update", convergence_update)
     monkeypatch.setattr("vamos.engine.algorithm.ctaea.ctaea.diversity_archive_update", diversity_update)
 

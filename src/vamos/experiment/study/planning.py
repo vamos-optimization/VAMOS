@@ -316,6 +316,9 @@ def _algorithm_overrides(spec: StudySpec, contender: Contender, resolved: str) -
             del thawed["weight_vectors"]
         else:
             thawed["weight_vectors"] = source
+    if resolved.lower() == "ctaea" and thawed.get("normalize") is False:
+        # CTAEAConfig.to_dict() has the field only when it is true, so False is the task without it.
+        del thawed["normalize"]
     return thawed
 
 

@@ -29,10 +29,10 @@ result = optimize(
 print(result.data["evaluations"], result.X.shape)  # 100000 (1, 30)
 print(result.data["generation"])  # 2027
 print(result.data["population"]["F"].shape)  # (50, 1)
-print(f"{result.optimum_gap:.0e}")  # 1e-08
+print(result.optimum_gap < 1e-6)  # True
 ```
 
-The result is the best position of the swarm, and `result.data["population"]` has the best one of each particle. `optimize("ackley", algorithm="pso", max_evaluations=100_000)` runs the same configuration.
+The result is the best position of the swarm, about 1e-08 above the optimum, and `result.data["population"]` has the best one of each particle. `optimize("ackley", algorithm="pso", max_evaluations=100_000)` runs the same configuration.
 
 ## How it works
 
