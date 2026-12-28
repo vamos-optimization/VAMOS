@@ -175,6 +175,12 @@ files, the lock and lease timings, and the point at which a running task is
 cancelled) are experimental, so a minor release may change them; calls without
 `workers` keep the stable sequential behavior.
 
+**Development after 1.6.0:** `split_study` and `merge_study` in
+`vamos.study_artifacts`, the `vamos study split` and `vamos study merge`
+commands, and the `vamos.study_split` entry that they keep in the `metadata` of a
+part are experimental. The parts and the merged study are studies written in the
+stable 1.0.0 documents.
+
 ### Indicators, vectors, live callbacks and parameter spaces
 
 **VAMOS 1.6.0:** tools built on VAMOS, such as VAMOS-Studio,
@@ -341,7 +347,9 @@ The following remain experimental in VAMOS 1.6.0:
 cross-process cancellation are implemented and experimental, as described under
 [Canonical single-owner study lifecycle](#canonical-single-owner-study-lifecycle);
 several processes still cannot share one execution, and distributed study
-execution remains unsupported.
+execution remains unsupported. **Development after 1.6.0:**
+`vamos study split` divides a study into parts that run apart, each with one
+owner, instead of sharing one.
 
 **VAMOS 1.4.0:** the experimental `vamos.assist` package with the
 `vamos assist` command, Studio's Problem Builder, and the `openai`,

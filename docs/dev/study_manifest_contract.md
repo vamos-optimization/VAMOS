@@ -886,6 +886,9 @@ behavior above. `cancel()` called while a live process runs the study, in this
 process or another, records a durable cancellation request and returns the
 running study. The lock, lease, and worker types stay internal.
 
+**Development after 1.6.0:** the experimental `split_study` and `merge_study`
+divide one resolved plan into several studies and join them; see §28.
+
 The top-level multi-seed result collection returned by `optimize` remains
 distinct from persisted `StudyReport` and `StudySummary` projections.
 
@@ -915,6 +918,14 @@ study (exit 8) or records a cancellation request for the process that runs it
 (exit 0, `cancellation_requested: true` in the payload). Both are experimental
 and outside the frozen 1.0 command tree. The JSON payload of `run`, `resume`,
 and `retry` gains `workers`.
+
+**Development after 1.6.0:** `vamos study split CONFIG --parts N --output DIR
+[--json]` and `vamos study merge PART_DIR... --output STUDY_DIR [--json]` are
+experimental and outside the frozen command tree. The payload of `split` has
+`output` and `parts`, a list of `{"part", "study_id", "tasks"}`; `merge` reports
+the merged study as `create` does. They exit as §21 says: 2 for a number of parts
+that the study cannot have, 4 for parts that do not make one study, 5 for an
+occupied output, 7 for parts of different environments.
 
 Human mode reports study/plan IDs, sanitized root, policy, task-state counts,
 whether execution or canonical state changed, and safe next commands; summary
@@ -1080,3 +1091,34 @@ Read-only planning uses the same resolver as creation and is governed by the sep
 - **Lock-free reads.** Readers never block writers. A failed read is retried
   only when a writer changed the study under it, so a persistent error is
   still reported as such.
+
+## 28. Split and merged studies
+
+**Development after 1.6.0:** `splitting.py` and `merging.py` run one plan in parts
+without a second format or a second execution service. This is not the distributed
+coordination of Goal 7: each part is a study with one owner.
+
+- **A part is a study.** `split_study` resolves the whole spec once and divides the
+  problem-algorithm-seed matrix into blocks. A part has the spec of its block and
+  the plan tasks that the whole plan resolved, with their `plan_index` renumbered,
+  so its task IDs are those of the whole study and no part resolves anything again.
+- **What a part records.** `metadata["vamos.study_split"]` of its spec has the plan
+  ID and the plan document's SHA-256 of the whole study, the part's number, the
+  number of parts, the complete `matrix` of the spec and the part's `block`, a
+  half-open range of each axis. Splitting a part is refused.
+- **The merged plan is the original one.** `merge_study` rebuilds the spec from the
+  recorded matrix and the plan from the parts' tasks, and accepts it only if its
+  plan ID and its document's SHA-256 are the recorded ones. Its `plan.json` is the
+  one that `create_study` writes for the spec, byte by byte, and its
+  `study-spec.json` differs from it only in `study_id`.
+- **History is kept.** The journal of the merged study has one execution, the
+  merge. In it, the task and attempt events of the parts follow one another, part by
+  part, with their entity IDs, transitions, times, reasons and payloads; the events
+  of the parts' executions and their `lease_reclaimed` events are left out. Attempts
+  keep their IDs, numbers and times, take the `study_id` and `execution_id` of the
+  merged study, and refer to byte-identical copies of their runs.
+- **What is refused.** Everything is checked before anything is written: parts of
+  another plan or of another split, studies that are not parts, repeated, missing and
+  unfinished tasks, and runs whose recorded environments differ in the material
+  evidence that `resume` compares. The merged study is written and completely
+  verified in a staging directory, then published with one rename.

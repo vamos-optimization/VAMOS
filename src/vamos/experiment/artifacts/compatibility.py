@@ -58,9 +58,21 @@ def reuse_current_environment() -> Iterator[None]:
 
 def compare_current_environment(manifest: RunManifest, stored_environment: Mapping[str, Any]) -> CompatibilityReport:
     """Compare scientifically material evidence without shell, network, or mutation."""
-    backend = _backend_name(manifest.resolved_spec)
+    backend = backend_name(manifest.resolved_spec)
     current_evidence, current_environment = _current_evidence(backend)
     pairs = _material_pairs(manifest, stored_environment, current_evidence, current_environment)
+    findings = tuple(_finding(field, stored, current, explanation) for field, stored, current, explanation in pairs)
+    return CompatibilityReport(level=_overall_level(findings), findings=findings)
+
+
+def compare_recorded_environments(
+    manifest: RunManifest, environment: Mapping[str, Any], other: RunManifest, other_environment: Mapping[str, Any]
+) -> CompatibilityReport:
+    """Compare the environments that two saved runs recorded, as ``compare_current_environment`` does with this process's.
+
+    The ``current`` side of the report is the other run. Runs on two backends differ in it.
+    """
+    pairs = _material_pairs(manifest, environment, _mapping(other.get("provenance")), other_environment)
     findings = tuple(_finding(field, stored, current, explanation) for field, stored, current, explanation in pairs)
     return CompatibilityReport(level=_overall_level(findings), findings=findings)
 
@@ -270,7 +282,8 @@ def _overall_level(findings: tuple[CompatibilityFinding, ...]) -> CompatibilityL
     return "exact"
 
 
-def _backend_name(resolved: Mapping[str, Any]) -> str:
+def backend_name(resolved: Mapping[str, Any]) -> str:
+    """The backend that a resolved run spec names, whose package is part of the run's environment."""
     backend = _mapping(resolved.get("backend"))
     kernel = _mapping(backend.get("kernel"))
     resolution = _mapping(kernel.get("resolution"))
@@ -338,7 +351,9 @@ def _mapping(value: object) -> Mapping[str, Any]:
 
 
 __all__ = [
+    "backend_name",
     "compare_current_environment",
+    "compare_recorded_environments",
     "describe_environment_differences",
     "environment_differences",
     "reuse_current_environment",

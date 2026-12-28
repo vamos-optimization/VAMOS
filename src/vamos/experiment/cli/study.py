@@ -30,7 +30,7 @@ def study_main(argv: Sequence[str] | None = None) -> None:
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="vamos study", description="Plan, create, run, inspect, resume, retry, cancel, and summarize durable studies."
+        prog="vamos study", description="Plan, create, run, inspect, resume, retry, cancel, summarize, split, and merge durable studies."
     )
     commands = parser.add_subparsers(dest="study_command", required=True)
 
@@ -76,6 +76,17 @@ def _parser() -> argparse.ArgumentParser:
     )
     summarize.add_argument("--output", help="Absent explicit derived-output path; omitted means no write.")
     _json_argument(summarize)
+
+    split = commands.add_parser("split", help="Make a study in parts that run apart, such as the jobs of an array (experimental).")
+    split.add_argument("config", help="Path to a StudySpec JSON object.")
+    split.add_argument("--parts", type=_positive_integer, required=True, metavar="N", help="Number of parts, at most one per task.")
+    split.add_argument("--output", required=True, help="Absent directory for the parts, part-1 to part-N.")
+    _json_argument(split)
+
+    merge = commands.add_parser("merge", help="Join the finished parts of a split study in one study (experimental).")
+    merge.add_argument("part_dirs", nargs="+", metavar="part_dir", help="A part, or the directory of vamos study split with all of them.")
+    merge.add_argument("--output", required=True, help="Absent destination for the merged study.")
+    _json_argument(merge)
     return parser
 
 
@@ -118,6 +129,8 @@ def _request(args: argparse.Namespace) -> StudyCommandRequest:
         failed_only=bool(getattr(args, "failed", True)),
         summary_format=cast(SummaryFormat, getattr(args, "summary_format", "json")),
         workers=getattr(args, "workers", None),
+        parts=getattr(args, "parts", 1),
+        part_dirs=tuple(Path(item) for item in getattr(args, "part_dirs", ())),
     )
 
 
@@ -136,8 +149,13 @@ def _render_human(result: StudyCommandResult) -> None:
         return
     payload = result.payload
     print(f"Study {result.operation}: {result.status}")
-    print(f"Study ID: {result.study_id or '-'}")
-    print(f"Plan ID: {result.plan_id or '-'}")
+    if "parts" in payload:
+        print(f"Directory: {payload['output']}")
+        for part in payload["parts"]:
+            print(f"{part['part']}: {part['tasks']} {'task' if part['tasks'] == 1 else 'tasks'}")
+    else:
+        print(f"Study ID: {result.study_id or '-'}")
+        print(f"Plan ID: {result.plan_id or '-'}")
     if "study_root" in payload:
         print(f"Study root: {payload['study_root']}")
     print(f"Canonical state changed: {'yes' if result.changed else 'no'}")

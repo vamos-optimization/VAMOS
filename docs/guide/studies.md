@@ -541,6 +541,117 @@ task, one liveness file per process, and a pending cancellation request. They
 are not study documents, and loading, inspection, and summaries never read
 them.
 
+## Split a study into parts
+
+**Development after 1.6.0:** this section describes experimental behavior; a
+minor release may change it. `vamos study split` makes a study in several parts
+that run apart, such as the jobs of a cluster array, and `vamos study merge`
+joins them in one study:
+
+```bash
+vamos study split study.json --parts 30 --output studies/comparison-parts
+vamos study run studies/comparison-parts/part-1        # and each of the others, anywhere
+vamos study merge studies/comparison-parts --output studies/comparison
+```
+
+```python
+from vamos.study_artifacts import merge_study, split_study
+
+parts = split_study(spec, parts=30, output="studies/comparison-parts")
+for part in parts:  # or each one in a job of its own
+    part.run()
+study = merge_study("studies/comparison-parts", output="studies/comparison")
+```
+
+The whole study is planned once, before it is divided. Each part, `part-1` to
+`part-N`, is a study with some of its tasks, which keep their task IDs, seeds and
+resolved specifications, so `run`, `resume`, `retry`, `inspect` and `summarize`
+work on it as on any other. The seeds are divided first: with 30 seeds and 30
+parts, each part has one seed of every problem and algorithm. With more parts
+than seeds, the problems of each seed are divided too, and then the algorithms.
+A study has at most one part per task.
+
+`merge` takes the directory of the split, or the directory of each part in any
+order, and publishes a new study. It has the specification and the plan of
+`vamos study create study.json`, with the same plan ID, and every
+attempt and every run of the parts, with their identifiers and times. The parts do
+not change. `merge` publishes nothing and names what is wrong, with exit code 4,
+when:
+
+- a part belongs to another study, or to a split of this one into another number of
+  parts (`PART_OF_ANOTHER_STUDY`), or a study is not a part (`NOT_A_STUDY_PART`);
+- a task is in two of the given parts (`REPEATED_TASKS`) or in none
+  (`MISSING_TASKS`, which also names the parts to add);
+- a task has not finished (`UNFINISHED_TASKS`, which also names the parts to run or
+  resume). A task that failed has finished, and the merged study can retry it.
+
+To run a part from the start again, for example one that was cancelled, split the
+same file at another output and use the part of that split with the same number.
+
+All the runs of a study use [one environment](#resume-and-retry), also when they
+come from several parts. `merge` refuses parts whose runs differ in it
+(`PARTS_OF_ANOTHER_ENVIRONMENT`, exit code 7) and names the difference, such as
+another `OMP_NUM_THREADS` in one job. Use one Python environment for every part and
+set the thread variables in the script that runs them, as below. The model of the
+processor is not compared: when you compare running times, ask the scheduler for one
+type of node.
+
+### Example: an array of Slurm jobs
+
+Short jobs usually start sooner than long ones, so make parts that end well within
+the limit you ask for. Time a few tasks first and work out the number of parts. With
+10 problems, 4 algorithms and 30 seeds, there are 1200 tasks; at 6 minutes each and
+4 at a time, they take 30 hours, so 30 parts take about 1 hour each and fit in a
+limit of 2 hours:
+
+```bash
+vamos study split study.json --parts 30 --output studies/comparison-parts
+```
+
+`run_part.sh` runs one part, the one with the index of its job in the array:
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=comparison
+#SBATCH --array=1-30
+#SBATCH --time=02:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=8G
+#SBATCH --output=logs/%x-%a.out
+
+# The same environment for every part: one thread per task, and 4 tasks at a time.
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+source .venv/bin/activate
+
+vamos study "${1:-run}" "studies/comparison-parts/part-${SLURM_ARRAY_TASK_ID}" --workers "$SLURM_CPUS_PER_TASK"
+```
+
+Submit it from the directory that holds `studies` and `.venv`, and merge the parts
+when every job has ended:
+
+```bash
+mkdir -p logs
+sbatch run_part.sh
+vamos study merge studies/comparison-parts --output studies/comparison
+vamos study summarize studies/comparison --format csv --output comparison.csv
+```
+
+Adapt the time, the memory and the options that your cluster asks for. A job that
+reaches its time limit leaves its part `running`, with the runs that it finished.
+`merge` then names the parts to resume, and some of the tasks left. Submit those
+parts again, for example 7 and 12, with `resume` instead of `run`:
+
+```bash
+sbatch --array=7,12 run_part.sh resume
+```
+
+Each part has one owner, so the jobs of an array never share one, and
+[the locks](#worker-processes-and-cancellation) of a part are used from one node
+only. They need a file system with `flock`. If the shared one of your cluster has
+none, copy the part to the local disk of the node, run it there and copy it back.
+
 ## Ownership boundary
 
 VAMOS 1.5.3 permits one mutating owner per study. Do not run `run`, `resume`, or `retry` concurrently against the same directory. Nothing detects a second owner: two processes can run the same task twice, and one of them usually stops with `EVENT_APPEND_COLLISION` when it finds the journal entry that the other has just written. Execution is sequential; distributed workers, multiprocess ownership, and cross-process cancellation are unsupported. See [Known limitations](../project/known-limitations.md).

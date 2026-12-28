@@ -40,10 +40,10 @@ def confined_study_path(
         raise _study_path_error(exc, role=role, operation=operation) from exc
 
 
-def refuse_unwritable_length(root: Path, *, operation: str, study_id: str) -> None:
-    """Refuse, before any write, to execute a study in a folder too long for Windows to write its attempts there."""
+def refuse_unwritable_length(root: Path, *, operation: str, study_id: str | None) -> None:
+    """Refuse, before any write, to execute or merge a study in a folder too long for Windows to write its attempts there."""
     length = len(str(root)) + 1 + LONGEST_WRITTEN_PATH
-    if windows_rejects_length(root, length):
+    if windows_rejects_length(root if root.exists() else root.parent, length):
         raise StudyInfrastructureError(
             operation=f"{operation} study",
             reason="STUDY_PATH_TOO_LONG",

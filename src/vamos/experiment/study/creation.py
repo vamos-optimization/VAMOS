@@ -9,7 +9,7 @@ import shutil
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 from vamos.experiment.artifacts.jsonio import sha256_bytes
 from vamos.experiment.artifacts.models import LoadLimits
@@ -34,6 +34,7 @@ from .serialization import stored_document_bytes
 from .writing import fsync_directory, write_bytes_atomic
 
 _PhaseHook = Callable[[str], None]
+PublishedT = TypeVar("PublishedT")
 
 
 def create_study(
@@ -58,7 +59,14 @@ def create_study(
             actual=type(spec).__name__,
             action="Construct vamos.StudySpec(...) before calling create_study.",
         )
-    destination = Path(output).absolute()
+    destination = absent_destination(Path(output))
+    plan = resolve_spec(spec)
+    return publish_study(spec, plan=plan, destination=destination, limits=limits, run_limits=run_limits)
+
+
+def absent_destination(output: Path) -> Path:
+    """The absolute path of a study to publish: its parent exists and nothing occupies it."""
+    destination = output.absolute()
     try:
         destination.parent.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
@@ -71,8 +79,7 @@ def create_study(
             action="Choose a writable output parent; no study directory was published.",
         ) from exc
     _reject_existing(destination)
-    plan = resolve_spec(spec)
-    return publish_study(spec, plan=plan, destination=destination, limits=limits, run_limits=run_limits)
+    return destination
 
 
 def publish_study(
@@ -86,7 +93,27 @@ def publish_study(
 ) -> Study:
     """Publish already resolved state; ``phase_hook`` is an internal test seam."""
     configured = limits or StudyLoadLimits()
+    hook = phase_hook or _publication_phase
+
+    def fill(staging: Path) -> None:
+        write_study(staging, spec=spec, plan=plan, limits=configured, run_limits=run_limits, hook=hook)
+
     destination = destination.absolute()
+    return publish_directory(
+        destination, fill, lambda: load_study(destination, limits=configured, run_limits=run_limits), operation="create study", hook=hook
+    )
+
+
+def publish_directory(
+    destination: Path,
+    fill: Callable[[Path], None],
+    load: Callable[[], PublishedT],
+    *,
+    operation: str,
+    hook: _PhaseHook | None = None,
+) -> PublishedT:
+    """Fill and verify a private directory next to ``destination``, rename it there once complete, and load the result."""
+    hook = hook or _publication_phase
     _reject_existing(destination)
     # Keep the full 128 bits of entropy while limiting transient path growth on
     # Windows, where otherwise an ordinary pytest/user temp root can hit MAX_PATH.
@@ -94,15 +121,11 @@ def publish_study(
     staging = destination.parent / f".{destination.name}.vamos-study-staging-{token}"
     owns_staging = False
     published = False
-    hook = phase_hook or _publication_phase
     try:
         staging.mkdir(exist_ok=False)
         owns_staging = True
         hook("staging_created")
-        _populate_staging(staging, spec=spec, plan=plan, hook=hook)
-        fsync_directory(staging)
-        hook("documents_written")
-        load_study(staging, limits=configured, run_limits=run_limits)
+        fill(staging)
         hook("staging_verified")
         _reject_existing(destination)
         hook("before_publish")
@@ -110,12 +133,12 @@ def publish_study(
         published = True
         fsync_directory(destination.parent)
         hook("published")
-        return load_study(destination, limits=configured, run_limits=run_limits)
+        return load()
     except StudyError:
         raise
     except Exception as exc:
         raise StudyInfrastructureError(
-            operation="create study",
+            operation=operation,
             reason="ATOMIC_PUBLICATION_FAILED",
             path=destination,
             expected="complete study directory published once or no destination",
@@ -130,6 +153,23 @@ def publish_study(
     finally:
         if owns_staging and not published:
             _remove_owned_staging(staging, parent=destination.parent, token=token)
+
+
+def write_study(
+    directory: Path,
+    *,
+    spec: StudySpec,
+    plan: ResolvedStudyPlan,
+    limits: StudyLoadLimits | None = None,
+    run_limits: LoadLimits | None = None,
+    hook: _PhaseHook | None = None,
+) -> Study:
+    """Write a study without attempts in an empty directory that nobody else sees yet, and load it."""
+    hook = hook or _publication_phase
+    _populate_staging(directory, spec=spec, plan=plan, hook=hook)
+    fsync_directory(directory)
+    hook("documents_written")
+    return load_study(directory, limits=limits, run_limits=run_limits)
 
 
 def _failure(exc: Exception) -> str:
@@ -238,4 +278,4 @@ def _publication_phase(_phase: str) -> None:
     """Internal monkeypatch seam for deterministic crash-boundary tests."""
 
 
-__all__ = ["create_study", "publish_study"]
+__all__ = ["absent_destination", "create_study", "publish_directory", "publish_study", "write_study"]
