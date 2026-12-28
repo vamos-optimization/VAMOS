@@ -50,7 +50,9 @@ Each variable is mutated independently with probability p_m (1/n by default).
 - **Boundary** sets the value to its lower or its upper bound, with equal
   probability.
 - **Integer polynomial mutation** applies the bounded polynomial mutation [5]
-  to the value as a float, clamps it and rounds it to the nearest integer.
+  to the value as a float, clamps it and rounds it to the nearest integer. With
+  the option `min_step`, a mutated variable moves by at least that much
+  ([below](#why-the-nearest-integer)). **VAMOS 2.0.0:** `min_step` is new.
 
 ## Rounding and bounds
 
@@ -94,9 +96,14 @@ parent. Polynomial mutation behaves the same way. For the value 5 in [0, 10],
 the formula of lesson [Real-coded operators](real-coded.md#polynomial-mutation)
 gives a step δ_q·10 with |δ_q| > 0.05, the half unit that changes the rounded
 value, with probability 0.95^(η+1) (the bound terms are negligible here): 34%
-for η = 20 and 74% for η = 5. Two of three "mutations" with the default η leave
-the value unchanged. On integer variables with few values, a smaller η, random
-reset or creep makes the mutation probability mean what it says.
+for η = 20 and 74% for η = 5. With η = 20, two of three "mutations" leave the
+value unchanged.
+
+The option `min_step=1` of the polynomial mutation removes this loss: a variable
+that would keep its value moves by 1 in the direction of its mutation, or in the
+other one from a bound. VAMOS's default configurations use it. When you name the
+mutation yourself, `min_step` is 0 unless you write it. A smaller η, random reset
+or creep also makes the mutation probability mean what it says.
 
 ## In VAMOS
 
@@ -111,12 +118,16 @@ clipped back.
 The builder names are `uniform`, `arithmetic` (`blend`) and `sbx` for the
 crossovers, and `reset` (`random_reset`), `creep`, `gaussian`, `boundary` and
 `pm` (`polynomial`) for the mutations; `step`, `sigma` and `eta` are passed as
-parameters. On an integer problem these names select the integer operators,
+parameters, and so is the `min_step` of `pm`. On an integer problem these names select the integer operators,
 not the real-coded ones of the same name. `NSGAIIConfig.default(encoding="integer")`
-uses integer SBX (0.9, η = 20) and integer polynomial mutation (1/n, η = 20).
-Three mutations on `int_alloc`, twenty allocations from 0 to 10:
+uses integer SBX (0.9, η = 20) and integer polynomial mutation (1/n, η = 20,
+`min_step` 1).
+Three mutations on `int_alloc`, twenty allocations from 0 to 10, one of them with
+and without `min_step`, with ten seeds each:
 
 ```python
+import numpy as np
+
 from vamos import make_problem_selection, optimize
 from vamos.algorithms import NSGAIIConfig, available_crossover_methods, available_mutation_methods
 
@@ -125,7 +136,8 @@ print("mutations:", ", ".join(available_mutation_methods("integer")))
 
 problem = make_problem_selection("int_alloc").instantiate()
 print("variables:", problem.n_var, "bounds:", int(problem.xl[0]), "to", int(problem.xu[0]))
-for mutation, params in (("pm", {"eta": 20.0}), ("reset", {}), ("creep", {"step": 1})):
+mutations = (("pm", {"eta": 20.0}), ("pm", {"eta": 20.0, "min_step": 1}), ("reset", {}), ("creep", {"step": 1}))
+for mutation, params in mutations:
     config = (
         NSGAIIConfig.builder()
         .pop_size(60)
@@ -134,9 +146,11 @@ for mutation, params in (("pm", {"eta": 20.0}), ("reset", {}), ("creep", {"step"
         .selection("tournament", size=2)
         .build()
     )
-    result = optimize(problem, algorithm="nsgaii", algorithm_config=config, max_evaluations=6_000, seed=1)
-    integral = bool((result.X == result.X.round()).all())
-    print(f"{mutation:<6} lowest f1: {result.F[:, 0].min():.3f}, lowest f2: {result.F[:, 1].min():.3f}, integral: {integral}")
+    results = [optimize(problem, algorithm="nsgaii", algorithm_config=config, max_evaluations=6_000, seed=seed) for seed in range(1, 11)]
+    cost, returns = np.median([result.F.min(axis=0) for result in results], axis=0)
+    integral = all(bool((result.X == result.X.round()).all()) for result in results)
+    name = "pm, min_step 1" if "min_step" in params else mutation
+    print(f"{name:<14} median lowest f1: {cost:.1f}, median lowest f2: {returns:.1f}, integral: {integral}")
 ```
 
 Output:
@@ -145,14 +159,15 @@ Output:
 crossovers: arithmetic, blend, sbx, uniform
 mutations: boundary, creep, gaussian, pm, polynomial, random_reset, reset
 variables: 20 bounds: 0 to 10
-pm     lowest f1: 25.949, lowest f2: -109.702, integral: True
-reset  lowest f1: 24.248, lowest f2: -117.497, integral: True
-creep  lowest f1: 27.523, lowest f2: -110.067, integral: True
+pm             median lowest f1: 42.3, median lowest f2: -110.8, integral: True
+pm, min_step 1 median lowest f1: 41.7, median lowest f2: -113.5, integral: True
+reset          median lowest f1: 31.7, median lowest f2: -116.3, integral: True
+creep          median lowest f1: 36.8, median lowest f2: -111.7, integral: True
 ```
 
 `int_alloc` minimizes a total cost (f1) and the negative of a sum of
-diminishing returns (f2); in this single run, random reset reached the lowest
-values of both. The encodings tutorial runs the same problem with uniform
+diminishing returns (f2); in these runs, random reset, which can reach any value in
+one mutation, came lowest in both, and `min_step=1` changed little. The encodings tutorial runs the same problem with uniform
 crossover and reset mutation: [Decision representations](../../../tutorials/encodings.md#bounded-integers).
 
 ## Key points
@@ -165,9 +180,10 @@ crossover and reset mutation: [Decision representations](../../../tutorials/enco
 - Rounding to the nearest integer keeps SBX unbiased, where truncation pulls
   children towards zero.
 - Rounding absorbs steps smaller than half a unit, so on small ranges integer
-  SBX and polynomial mutation with η = 20 often reproduce their parents.
+  SBX and polynomial mutation with η = 20 often reproduce their parents;
+  `min_step=1` makes every polynomial mutation move the variable.
 - VAMOS's integer default is integer SBX (0.9, 20) with integer polynomial
-  mutation (1/n, 20).
+  mutation (1/n, 20, `min_step` 1).
 
 ## References
 

@@ -87,11 +87,11 @@ evolution takes each variable from its mutant with probability CR.
 Permutation mutations are different. A swap, an inversion or a 2-opt move
 changes the whole tour at once, so for them, and for the binary segment
 inversion, `prob` is the probability that a **child** is mutated, not each
-variable. A configuration that leaves `prob` out gets the algorithm's
-fallback, and the fallbacks are not all equal: NSGA-II's default permutation
-setup, `crossover("ox")` and `mutation("swap")`, crosses every pair and mutates
-a child with probability 2/n. State `prob` explicitly when a comparison
-depends on it.
+variable. An operator that you name without `prob` gets the same probability in
+every algorithm: 0.9 for a crossover, 1/n for a mutation and 2/n for a permutation
+mutation, except in PAES, whose permutation mutations then change every child.
+**VAMOS 2.0.0:** in VAMOS 1.6.0 and earlier the value depended on the algorithm.
+State `prob` explicitly when a comparison depends on it.
 
 ## Distribution and step-size parameters
 
@@ -227,10 +227,9 @@ problem gets the algorithm's own real-coded operators. The other encodings get
 the same operators in every algorithm, those that the example below prints for
 NSGA-II: a crossover with probability 0.9 and a mutation with probability 1/n,
 or 0.1 when the number of variables is unknown. `config.crossover` and
-`config.mutation` hold each operator's name and its parameters. Permutations are
-the exception. OX gets no `prob`, so it crosses every pair, and swap mutation gets
-0.1 per child; NSGA-II leaves that probability out too, so its swap mutation
-takes the 2/n fallback of the previous section:
+`config.mutation` hold each operator's name and its parameters. For permutations,
+the crossover, OX, also has probability 0.9, and the swap mutation changes 1 child
+in 10:
 
 ```python
 from vamos.algorithms import NSGAIIConfig

@@ -3230,7 +3230,8 @@
         out[i] = donor[i];
         used.add(donor[i]);
       }
-      const rest = filler.filter((g) => !used.has(g));
+      // The other parent is read from the position after the segment too, wrapping around.
+      const rest = filler.slice(hi).concat(filler.slice(0, hi)).filter((g) => !used.has(g));
       const positions = [];
       for (let i = hi; i < n; i++) positions.push(i);
       for (let i = 0; i < lo; i++) positions.push(i);
@@ -11980,21 +11981,17 @@
     function buildParams() {
       clear(params);
       if (state.op === "pmx" || state.op === "ox") {
-        const maxEnd = state.op === "pmx" ? n - 1 : n - 2;
-        state.b = Math.min(state.b, maxEnd);
-        state.a = Math.min(state.a, state.b - (state.op === "pmx" ? 1 : 0));
         let endCtl = null;
         const startCtl = slider(params, {
           label: "Segment start",
           min: 0,
-          max: maxEnd - (state.op === "pmx" ? 1 : 0),
+          max: n - 2,
           step: 1,
           value: state.a,
           onInput: (v) => {
             state.a = v;
-            const minLen = state.op === "pmx" ? 1 : 0;
-            if (state.b < v + minLen) {
-              state.b = v + minLen;
+            if (state.b < v + 1) {
+              state.b = v + 1;
               endCtl.set(state.b);
             }
             render();
@@ -12002,15 +11999,14 @@
         });
         endCtl = slider(params, {
           label: "Segment end (included)",
-          min: state.op === "pmx" ? 1 : 0,
-          max: maxEnd,
+          min: 1,
+          max: n - 1,
           step: 1,
           value: state.b,
           onInput: (v) => {
             state.b = v;
-            const minLen = state.op === "pmx" ? 1 : 0;
-            if (state.a > v - minLen) {
-              state.a = v - minLen;
+            if (state.a > v - 1) {
+              state.a = v - 1;
               startCtl.set(state.a);
             }
             render();
@@ -12083,6 +12079,7 @@
       if (state.op === "pmx") {
         if (state.step === 0) return head + `Positions ${state.a} to ${state.b} form the matching section of P1 = ${list(P1)} and P2 = ${list(P2)}.`;
         const pairs = [];
+        if (hi - lo === n) return head + "The segment covers every position, so each child equals its parent.";
         for (let i = state.a; i <= state.b; i++) pairs.push(`${P2[i]}↔${P1[i]}`);
         if (state.step === 1) return head + `C1 receives P2's section and C2 receives P1's. The section defines the mapping ${pairs.join(", ")}.`;
         return head + `Every other position of C1 copies P1; a gene already in the section is replaced through the mapping, repeatedly, until it is new. C1 = ${list(c1)}, C2 = ${list(c2)}.`;
@@ -12093,7 +12090,8 @@
         if (state.step === 0) return head + `The segment covers positions ${lo} to ${hi - 1} of P1 = ${list(P1)} and P2 = ${list(P2)}.`;
         if (state.step === 1) return head + `C1 copies P1's segment and C2 copies P2's, in place.`;
         const used = new Set(P1.slice(lo, hi));
-        return head + `C1 is completed with P2's remaining genes in P2's order, ${list(P2.filter((g) => !used.has(g)))}, written from position ${hi % n} onwards and wrapping around. C1 = ${list(c1)}, C2 = ${list(c2)}.`;
+        const rest = P2.slice(hi).concat(P2.slice(0, hi)).filter((g) => !used.has(g));
+        return head + `P2 is read from position ${hi % n}, the one after the segment, wrapping around; its genes that C1 lacks, ${list(rest)}, fill C1 from that same position. C1 = ${list(c1)}, C2 = ${list(c2)}.`;
       }
       if (state.op === "cx") {
         if (state.step === 0) return head + `Start at position ${state.start}. A cycle follows P2's gene at the current position to its position in P1.`;
