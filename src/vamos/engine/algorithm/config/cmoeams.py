@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Self
+from typing import Any, ClassVar, Self
 
 from vamos.engine.archive import ExternalArchiveConfig
 from vamos.foundation.encoding import EncodingLike
@@ -25,9 +25,9 @@ from .base import (
     _require_fields,
     _ResultArchiveBuilder,
     _SerializableConfig,
-    _validate_operators,
 )
 from .types import RepairConfigValue
+from .validation import DE_OPERATORS, OwnOperatorTables
 
 _DE_VARIANTS = ("rand_1_bin", "rand_1_exp")
 
@@ -45,6 +45,7 @@ class CMOEAMSConfig(_SerializableConfig):
     it, and at least 10% of the evaluations have been done.
     """
 
+    _own_operators: ClassVar[OwnOperatorTables] = DE_OPERATORS
     pop_size: int
     crossover: tuple[str, dict[str, Any]]
     mutation: tuple[str, dict[str, Any]]
@@ -66,11 +67,6 @@ class CMOEAMSConfig(_SerializableConfig):
         is_de = isinstance(name, str) and name.strip().lower() == "de"
         if self.de_variant != "rand_1_bin" and not is_de:
             raise ConfigurationError(f"CMOEA-MS's de_variant applies to the DE variation (crossover 'de'), not to crossover {name!r}.")
-        if is_de:
-            params = self.crossover[1]
-            unknown = sorted(set(params) - {"cr", "CR", "f", "F"})
-            if unknown:
-                raise ConfigurationError(f"CMOEA-MS's crossover 'de' takes the parameters cr and f; got {', '.join(unknown)}.")
 
     @classmethod
     def default(
@@ -134,7 +130,6 @@ class _CMOEAMSConfigBuilder(
 
     def build(self) -> CMOEAMSConfig:
         _require_fields(self._cfg, ("pop_size", "crossover", "mutation"), "CMOEA-MS")
-        _validate_operators(self._cfg)
         return CMOEAMSConfig(
             pop_size=self._cfg["pop_size"],
             crossover=self._cfg["crossover"],

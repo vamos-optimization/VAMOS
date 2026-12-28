@@ -696,7 +696,7 @@ def test_configuration_validates_the_variation_and_lambda() -> None:
         builder.de_variant("rand_1_exp").build()
     with pytest.raises(ConfigurationError, match="de_variant must be one of"):
         builder.crossover("de", cr=1.0, f=0.5).de_variant("rand_2_bin").build()
-    with pytest.raises(ConfigurationError, match="takes the parameters cr and f"):
+    with pytest.raises(ConfigurationError, match="Unsupported de crossover options: scale; it takes cr, f"):
         builder.crossover("de", cr=1.0, scale=0.5).de_variant("rand_1_bin").build()
     with pytest.raises(ConfigurationError, match="feasible_ratio_threshold"):
         builder.crossover("de", cr=1.0, f=0.5).feasible_ratio_threshold(1.2).build()

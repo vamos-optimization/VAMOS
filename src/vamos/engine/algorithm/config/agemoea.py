@@ -28,9 +28,10 @@ from .base import (
     _require_fields,
     _ResultArchiveBuilder,
     _SerializableConfig,
-    _validate_operators,
 )
 from .types import AGEMOEAVariant, RepairConfigValue, resolve_agemoea_variant
+
+_REMOVED_FIELDS = {"track_genealogy": "AGE-MOEA records no genealogy"}
 
 
 class _AGEMOEAConfigBuilder(
@@ -49,6 +50,8 @@ class _AGEMOEAConfigBuilder(
     Fluent builder for AGE-MOEA configs.
     """
 
+    _removed_fields: ClassVar[Mapping[str, str]] = _REMOVED_FIELDS
+
     def variant(self, value: AGEMOEAVariant) -> Self:
         """The survival: ``"agemoea"`` (the default) or ``"agemoea_ii"``, AGE-MOEA-II's (Panichella, GECCO 2022).
 
@@ -65,7 +68,6 @@ class _AGEMOEAConfigBuilder(
             ("pop_size", "crossover", "mutation"),
             "AGE-MOEA",
         )
-        _validate_operators(self._cfg)
         return AGEMOEAConfig(
             pop_size=self._cfg["pop_size"],
             crossover=self._cfg["crossover"],
@@ -86,7 +88,7 @@ class _AGEMOEAConfigBuilder(
 class AGEMOEAConfig(_SerializableConfig):
     #: The techniques that rank a population into fronts; ``two_rankings`` is defined for NSGA-II only.
     constraint_handling_techniques: ClassVar[tuple[str, ...]] = FRONT_TECHNIQUES
-    _removed_fields: ClassVar[Mapping[str, str]] = {"track_genealogy": "AGE-MOEA records no genealogy"}
+    _removed_fields: ClassVar[Mapping[str, str]] = _REMOVED_FIELDS
     pop_size: int
     crossover: tuple[str, dict[str, Any]]
     mutation: tuple[str, dict[str, Any]]

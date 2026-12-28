@@ -9,7 +9,7 @@ from vamos.foundation.encoding import EncodingLike, normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.problem.incremental import default_neighborhood
 
-from .base import _ConfigBuilderState, _InitializerBuilder, _SerializableConfig, _validate_operators
+from .base import _ConfigBuilderState, _InitializerBuilder, _SerializableConfig
 from .trajectory import Improvement, check_name, check_neighborhood, check_same_encoding
 
 ILSAcceptance = Literal["better", "random_walk"]
@@ -136,7 +136,6 @@ class _ILSConfigBuilder(_ConfigBuilderState, _InitializerBuilder):
         return self
 
     def build(self) -> ILSConfig:
-        _validate_operators(self._cfg)
         return ILSConfig(**self._cfg)
 
 

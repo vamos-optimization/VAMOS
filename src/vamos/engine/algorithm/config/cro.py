@@ -26,7 +26,6 @@ from .base import (
     _require_fields,
     _ResultModeBuilder,
     _SerializableConfig,
-    _validate_operators,
 )
 from .types import RepairConfigValue
 
@@ -217,7 +216,6 @@ class _CROConfigBuilder(_ReefBuilder, _CrossoverBuilder, _MutationBuilder):
 
     def build(self) -> CROConfig:
         _require_fields(self._cfg, ("pop_size", "crossover", "mutation"), "CRO")
-        _validate_operators(self._cfg)
         return CROConfig(**self._cfg)
 
 

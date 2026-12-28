@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Any, Self
+from typing import Any, ClassVar, Self
 
 from vamos.engine.algorithm.components.weight_vectors import bind_default_weights, largest_weighted_population, vector_source
 from vamos.engine.archive import ExternalArchiveConfig
@@ -24,9 +24,9 @@ from .base import (
     _require_fields,
     _ResultArchiveBuilder,
     _SerializableConfig,
-    _validate_operators,
 )
 from .types import RepairConfigValue
+from .validation import DE_OPERATORS, OwnOperatorTables, check_differential_crossover
 
 #: The paper's population size and neighbourhood size (Fan et al., 2019, section 4.1).
 _PAPER_POP_SIZE = 300
@@ -83,6 +83,7 @@ class PPSConfig(_SerializableConfig):
     1000 generations, DE with CR = 1.0 and F = 0.5 and polynomial mutation ``1/n`` and 20.
     """
 
+    _own_operators: ClassVar[OwnOperatorTables] = DE_OPERATORS
     pop_size: int
     crossover: tuple[str, dict[str, Any]]
     mutation: tuple[str, dict[str, Any]]
@@ -104,13 +105,10 @@ class PPSConfig(_SerializableConfig):
     live_callback_mode: LiveCallbackMode = "population"
 
     def __post_init__(self) -> None:
+        # Before the checks of every configuration, whose message for another crossover lists them all.
+        check_differential_crossover("PPS", self.crossover)
         super().__post_init__()
-        name, params = self.crossover if isinstance(self.crossover, tuple) else (None, {})
-        if not isinstance(name, str) or name.strip().lower() != "de":
-            raise ConfigurationError(f"PPS's variation is differential evolution: its crossover must be 'de', got {name!r}.")
-        unknown = sorted(set(params) - {"cr", "CR", "f", "F"})
-        if unknown:
-            raise ConfigurationError(f"PPS's crossover 'de' takes the parameters cr and f; got {', '.join(unknown)}.")
+        params = self.crossover[1]
         f = params.get("f", params.get("F", 0.5))
         if isinstance(f, bool) or not isinstance(f, (int, float)) or not (math.isfinite(f) and f > 0.0):
             raise ConfigurationError(f"PPS's crossover 'de' parameter f must be positive and finite; got {f!r}.")
@@ -232,7 +230,6 @@ class _PPSConfigBuilder(
 
     def build(self) -> PPSConfig:
         _require_fields(self._cfg, ("pop_size", "crossover", "mutation"), "PPS")
-        _validate_operators(self._cfg)
         pop_size = self._cfg["pop_size"]
         return PPSConfig(
             pop_size=pop_size,

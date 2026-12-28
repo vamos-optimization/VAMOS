@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Container, Mapping
 from typing import TYPE_CHECKING, Any, TypeAlias, cast
 
 import numpy as np
@@ -29,10 +29,12 @@ from vamos.engine.operators.policies.discrete_operator_maps import (
     PermCrossoverOp,
     PermMutationOp,
 )
+from vamos.engine.operators.policies.operator_names import unsupported_operator
 from vamos.engine.operators.policies.operator_options import check_discrete_options
-from vamos.engine.variation.helpers import apply_mutation_prob_factor, resolve_prob_expression
+from vamos.engine.variation.helpers import apply_mutation_prob_factor, operator_tables, resolve_prob_expression
 from vamos.engine.variation.protocol import RepairConfigValue
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
+from vamos.foundation.exceptions import ConfigurationError
 
 if TYPE_CHECKING:
     from vamos.foundation.kernel.backend import VariationKernels
@@ -155,6 +157,12 @@ def _normalize_operator_entry(value: Any, default_method: str) -> tuple[str, dic
     return default_method, dict(value or {})
 
 
+def _check_names(encoding: str, algorithm_label: str, crossover: tuple[str, Container[str]], mutation: tuple[str, Container[str]]) -> None:
+    for kind, (method, names) in (("crossover", crossover), ("mutation", mutation)):
+        if method not in names:
+            raise ConfigurationError(unsupported_operator(kind, method, operator_tables(), encoding=encoding, algorithm=algorithm_label))
+
+
 def _build_binary_operators(
     algorithm_label: str,
     cross_method: str,
@@ -166,10 +174,7 @@ def _build_binary_operators(
     crossover_map: Mapping[str, BinaryCrossoverOp],
     mutation_map: Mapping[str, BinaryMutationOp],
 ) -> tuple[VariationFn, VariationFn]:
-    if cross_method not in crossover_map:
-        raise ValueError(f"Unsupported {algorithm_label} crossover '{cross_method}' for binary encoding.")
-    if mut_method not in mutation_map:
-        raise ValueError(f"Unsupported {algorithm_label} mutation '{mut_method}' for binary encoding.")
+    _check_names("binary", algorithm_label, (cross_method, crossover_map), (mut_method, mutation_map))
 
     cross_fn = crossover_map[cross_method]
     check_discrete_options("crossover", cross_method, cross_fn, cross_params)
@@ -201,10 +206,7 @@ def _build_integer_operators(
     crossover_map: Mapping[str, IntCrossoverOp],
     mutation_map: Mapping[str, IntMutationOp],
 ) -> tuple[VariationFn, VariationFn]:
-    if cross_method not in crossover_map:
-        raise ValueError(f"Unsupported {algorithm_label} crossover '{cross_method}' for integer encoding.")
-    if mut_method not in mutation_map:
-        raise ValueError(f"Unsupported {algorithm_label} mutation '{mut_method}' for integer encoding.")
+    _check_names("integer", algorithm_label, (cross_method, crossover_map), (mut_method, mutation_map))
 
     cross_fn = crossover_map[cross_method]
     check_discrete_options("crossover", cross_method, cross_fn, cross_params)
@@ -266,10 +268,7 @@ def _build_permutation_operators(
     crossover_map: Mapping[str, PermCrossoverOp],
     mutation_map: Mapping[str, PermMutationOp],
 ) -> tuple[VariationFn, VariationFn]:
-    if cross_method not in crossover_map:
-        raise ValueError(f"Unsupported {algorithm_label} crossover '{cross_method}' for permutation encoding.")
-    if mut_method not in mutation_map:
-        raise ValueError(f"Unsupported {algorithm_label} mutation '{mut_method}' for permutation encoding.")
+    _check_names("permutation", algorithm_label, (cross_method, crossover_map), (mut_method, mutation_map))
 
     cross_fn = crossover_map[cross_method]
     check_discrete_options("crossover", cross_method, cross_fn, cross_params)
@@ -301,10 +300,7 @@ def _build_mixed_operators(
     mixed_spec: dict[str, NDArray[np.generic]],
     rng: np.random.Generator,
 ) -> tuple[VariationFn, VariationFn]:
-    if cross_method not in {"mixed", "uniform"}:
-        raise ValueError(f"Unsupported {algorithm_label} crossover '{cross_method}' for mixed encoding.")
-    if mut_method not in {"mixed", "gaussian"}:
-        raise ValueError(f"Unsupported {algorithm_label} mutation '{mut_method}' for mixed encoding.")
+    _check_names("mixed", algorithm_label, (cross_method, {"mixed", "uniform"}), (mut_method, {"mixed", "gaussian"}))
     check_discrete_options("crossover", cross_method, mixed_crossover, cross_params)
     check_discrete_options("mutation", mut_method, mixed_mutation, mut_params)
 

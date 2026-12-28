@@ -22,7 +22,6 @@ from .base import (
     _require_fields,
     _ResultModeBuilder,
     _SerializableConfig,
-    _validate_operators,
 )
 from .types import RepairConfigValue
 
@@ -186,7 +185,6 @@ class _SHADEConfigBuilder(_HistoryBuilder):
 
     def build(self) -> SHADEConfig:
         _require_fields(self._cfg, ("pop_size",), "SHADE")
-        _validate_operators(self._cfg)
         return SHADEConfig(**self._cfg)
 
 
@@ -209,7 +207,6 @@ class _LSHADEConfigBuilder(_HistoryBuilder):
 
     def build(self) -> LSHADEConfig:
         _require_fields(self._cfg, ("pop_size",), "L-SHADE")
-        _validate_operators(self._cfg)
         return LSHADEConfig(**self._cfg)
 
 

@@ -25,7 +25,6 @@ from .base import (
     _require_fields,
     _ResultArchiveBuilder,
     _SerializableConfig,
-    _validate_operators,
 )
 from .paes import PAES_DEFAULT_BISECTIONS, PAES_MAX_BISECTIONS
 from .types import RepairConfigValue
@@ -152,7 +151,6 @@ class _PESA2ConfigBuilder(
 
     def build(self) -> PESA2Config:
         _require_fields(self._cfg, ("pop_size", "crossover", "mutation"), "PESA-II")
-        _validate_operators(self._cfg)
         return PESA2Config(
             pop_size=self._cfg["pop_size"],
             crossover=self._cfg["crossover"],
