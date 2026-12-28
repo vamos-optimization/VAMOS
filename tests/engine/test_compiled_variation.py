@@ -76,7 +76,9 @@ def test_the_compiled_donors_are_those_of_the_reference(n: int, count: int) -> N
 
 
 def test_a_variable_with_equal_bounds_stays_there_in_both_engines() -> None:
-    problem = make_problem(lambda X: (X**2).sum(axis=1), n_var=3, n_obj=1, xl=[-1.0, 2.0, -1.0], xu=[1.0, 2.0, 1.0], vectorized=True)
+    problem = make_problem(
+        lambda X: (X**2).sum(axis=1), n_var=3, n_obj=1, xl=[-1.0, 2.0, -1.0], xu=[1.0, 2.0, 1.0], vectorized=True, encoding="real"
+    )
     for algorithm, config in (RUNS[0], RUNS[5], RUNS[8]):
         rows = [
             optimize(problem, algorithm=algorithm, algorithm_config=config, max_evaluations=500, seed=3, engine=engine).data["population"]
