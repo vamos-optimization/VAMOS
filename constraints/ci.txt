@@ -22,7 +22,7 @@ numba==0.68.1
 dask==2026.11.0
 distributed==2026.11.0
 moocore==0.3.2
-pandas==3.1.1
+pandas==3.1.2
 matplotlib==3.11.2
 seaborn==0.13.2
 networkx==3.6.1
