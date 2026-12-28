@@ -270,6 +270,18 @@ anything, as the split-based example below did with `--backend racing`. With
 warm starts, each block now resumes only its own run: a block whose run failed
 starts again from scratch, where it used to receive another block's checkpoint.
 
+**Development after 1.6.0:** when `--tune-budget` pays for the first level but not
+for the last, the search still ends with the configurations of the last level it
+paid for, and it now says so. A warning names the level it could not pay for and
+the budget of the runs that decide, the last message counts the levels that ran,
+and `tuning_summary.json` has `fidelity_levels_run` and `best_config_budget`, the
+largest budget with which the returned configuration ran. While that is less than
+`budget_per_run`, the configuration was never tried with the budget asked for:
+raise `--tune-budget`, or lower `--initial-configs`. In that case `best_score`
+averages its runs at all the levels. VAMOS 1.6.0 and earlier reported all the
+levels as run. In Python, a `max_experiments` below the first level raises a
+`RuntimeError` that says how many experiments that level needs.
+
 **VAMOS 1.3.0:** the statistical race eliminates with F-race
 (Birattari et al., 2002), as irace does. Each instance/seed block ranks the
 alive configurations, so problems whose scores lie on different scales weigh

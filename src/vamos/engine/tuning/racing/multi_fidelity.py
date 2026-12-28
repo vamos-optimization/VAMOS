@@ -89,6 +89,7 @@ def _run_multi_fidelity(
             fidelity_levels,
         )
 
+    levels_run: list[int] = []
     for fidelity_idx, budget in enumerate(fidelity_levels):
         alive_count = tuner._num_alive(configs)
         if alive_count == 0:
@@ -98,8 +99,20 @@ def _run_multi_fidelity(
 
         stage_evals = alive_count * n_blocks
         if num_experiments + stage_evals > tuner.scenario.max_experiments:
-            if verbose_flag:
-                _logger().info("[multi-fidelity] Experiment budget exhausted.")
+            unpaid = (
+                f"the experiment budget of {tuner.scenario.max_experiments} does not pay for fidelity level {fidelity_idx + 1} of "
+                f"{len(fidelity_levels)} ({budget} evaluations per run), which needs {stage_evals} experiments: {alive_count} "
+                f"configurations on {n_blocks} instance/seed blocks"
+            )
+            if not levels_run:
+                raise RuntimeError(f"Multi-fidelity tuning ran nothing: {unpaid}.")
+            _logger().warning(
+                "[multi-fidelity] After %d experiments, %s. The configuration is chosen by its runs of %d evaluations, not of %d.",
+                num_experiments,
+                unpaid,
+                levels_run[-1],
+                fidelity_levels[-1],
+            )
             break
 
         if verbose_flag:
@@ -116,6 +129,7 @@ def _run_multi_fidelity(
             _run_stage_with_budget(tuner, configs, inst_idx, seed_idx, eval_fn, budget, fidelity_idx)
 
         num_experiments += stage_evals
+        levels_run.append(budget)
 
         scored_configs: list[tuple[int, float]] = []
         for idx, state in enumerate(configs):
@@ -161,9 +175,11 @@ def _run_multi_fidelity(
 
     if verbose_flag and best_state.score is not None:
         _logger().info(
-            "[multi-fidelity] Best score=%.6f after %d fidelity levels.",
+            "[multi-fidelity] Best score=%.6f after %d of %d fidelity levels, with %d evaluations per run.",
             best_state.score,
+            len(levels_run),
             len(fidelity_levels),
+            levels_run[-1],
         )
 
     return best_state.config, history

@@ -459,6 +459,8 @@ class RacingTuner:
                 final_scores = state.fidelity_scores.get(final_level) or []
                 details["final_fidelity_level"] = int(final_level)
                 details["num_final_evals"] = int(len(final_scores))
+                # The evaluations per run of the levels that this configuration reached.
+                details["fidelity_budgets"] = [int(self.scenario.fidelity_levels[level]) for level in sorted(state.fidelity_scores)]
                 if final_scores:
                     scores = final_scores
 
