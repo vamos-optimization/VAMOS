@@ -26,6 +26,17 @@ merged since the previous release; those pull requests do not edit
 commit changes, produce new evidence before publishing. Verify the actual
 publication date before freezing.
 
+Pages, docstrings and comments mark what the published version `X.Y.Z` lacks with
+"Development after X.Y.Z". Replace every marker by the candidate's version, `A.B.C`:
+
+```bash
+python tools/release_markers.py X.Y.Z A.B.C --write
+```
+
+The command lists what it cannot replace, with the gaps left in the release notes,
+and exits with 1 until nothing is left; a second run replaces nothing.
+Then run `ruff format` on the changed Python files and regenerate the generated pages.
+
 Run full local and hosted release validation. The candidate workflow accepts
 `release/final-1.6.0` pull requests and manual dispatch. After merging, dispatch
 `release.yml` on the final `main` commit and wait for all source and installed

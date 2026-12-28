@@ -40,8 +40,8 @@ BUILT_IN_ALGORITHMS = (
     "top",
 )
 BUILT_IN_BACKENDS = ("numpy", "numba", "moocore")
-# Recorded names of the operators. After 1.6.0: every operator of VAMOS except the ones that need something of the caller, the
-# `custom` initializer (a function) and the `gradient` repair (functions). VAMOS 1.6.0 and earlier: the default operators only.
+# Recorded names of the operators. Development after 1.6.0: every operator of VAMOS except the ones that need something of the
+# caller, the `custom` initializer (a function) and the `gradient` repair (functions). VAMOS 1.6.0 and earlier: the default operators only.
 BUILT_IN_OPERATORS = (
     *("aex", "arithmetic", "bitflip", "blx_alpha", "blx_alpha_beta", "boltzmann", "boundary", "cauchy", "clip", "creep"),
     *("cycle", "differential_evolution", "displacement", "edge", "fuzzy", "gaussian", "halton", "hux", "insert", "inversion"),
