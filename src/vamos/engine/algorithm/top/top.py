@@ -14,6 +14,7 @@ from typing import Any
 
 import numpy as np
 
+from vamos.engine.algorithm.catalog import check_encoding
 from vamos.engine.algorithm.components.evaluation import combine_constraints, extract_evaluation_arrays
 from vamos.engine.algorithm.components.hooks import get_live_viz, live_should_stop, send_live_generation
 from vamos.engine.algorithm.components.metrics import setup_hv_tracker
@@ -88,8 +89,7 @@ def build_top_variation(
     ``de``, is never called, and its repair (``clip`` by default) and mutation (any real-coded
     mutation; polynomial by default) are applied to the trial vectors.
     """
-    if normalize_encoding(encoding) != "real":
-        raise ValueError(f"ToP's differential evolution needs real variables; the problem's encoding is {encoding!r}.")
+    check_encoding("top", normalize_encoding(encoding))
     overrides: dict[str, Any] = {key: config[key] for key in ("crossover", "mutation") if key in config}
     if "repair" in config and config["repair"] != "auto":
         overrides["repair"] = config["repair"]
@@ -244,8 +244,6 @@ class ToP:
         fraction = _threshold(self.cfg, "phase_one_evaluation_fraction", PHASE_ONE_EVALUATION_FRACTION, maximum=1.0)
 
         encoding = normalize_encoding(getattr(problem, "encoding", "real"))
-        if encoding != "real":
-            raise ValueError(f"ToP's differential evolution needs real variables; the problem's encoding is {encoding!r}.")
         xl, xu = resolve_bounds(problem, encoding)
         # Build (and validate) the variation before any evaluation.
         variation, cr, f = build_top_variation(self.cfg, encoding, xl, xu, problem, self.kernel.variation_kernels())

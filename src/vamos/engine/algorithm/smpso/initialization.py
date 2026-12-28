@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
+from vamos.engine.algorithm.catalog import check_encoding
 from vamos.engine.algorithm.components.archive import CrowdingDistanceArchive
 from vamos.engine.algorithm.components.constraint_handling import PAIRWISE_TECHNIQUES, run_technique
 from vamos.engine.algorithm.components.hooks import get_live_viz, setup_genealogy
@@ -30,7 +31,6 @@ from vamos.engine.operators.policies.smpso import (
     build_repair_operator,
 )
 from vamos.foundation.encoding import normalize_encoding
-from vamos.foundation.exceptions import ConfigurationError
 
 from .state import SMPSOState
 
@@ -194,14 +194,7 @@ def initialize_smpso_run(
         raise ValueError("result_mode must be one of: non_dominated, population")
 
     encoding = normalize_encoding(getattr(problem, "encoding", "real"))
-    if encoding not in {"real", "mixed"}:
-        raise ValueError(f"SMPSO does not support encoding '{encoding}'.")
-    if encoding == "mixed" and np.size((getattr(problem, "mixed_spec", None) or {}).get("perm_idx", ())):
-        raise ConfigurationError(
-            "SMPSO does not support a mixed problem with a permutation segment (perm_idx): its particles move by adding "
-            "a velocity, which does not keep a permutation.",
-            suggestion="Use another algorithm for mixed problems, such as nsgaii, moead or spea2.",
-        )
+    check_encoding("smpso", encoding, getattr(problem, "mixed_spec", None))
 
     n_var = int(problem.n_var)
     n_obj = int(problem.n_obj)

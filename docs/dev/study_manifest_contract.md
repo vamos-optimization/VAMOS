@@ -224,6 +224,8 @@ run: an evaluation backend other than serial (`UNSUPPORTED_EVALUATION_BACKEND`,
 the predicate exact reconstruction applies), a negative seed
 (`INVALID_STUDY_SPEC`), and a population or number of objectives below the
 algorithm's minimum (`INVALID_POPULATION_SIZE`, `UNSUPPORTED_OBJECTIVE_COUNT`).
+**Development after 1.6.0:** it also rejects an algorithm that cannot run the
+problem's encoding (`UNSUPPORTED_ENCODING`).
 Plan tasks are serialized in ascending `task_id` order.
 Each task's `plan_index` is its position in the product of the problem,
 algorithm and seed entries, in that order, which lets a data-only projection

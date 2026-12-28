@@ -29,6 +29,7 @@ from vamos.engine.variation.protocol import RepairConfigValue
 from vamos.foundation.constraints.utils import compute_violation
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
 from vamos.foundation.eval.backends import EvaluationBackend, SerialEvalBackend
+from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.kernel import default_kernel
 from vamos.foundation.kernel.backend import KernelBackend, VariationKernels
 from vamos.foundation.observer import RunContext
@@ -73,7 +74,7 @@ def build_ccmo_variation(
     differential = c_name.strip().lower() == "de"
     if differential:
         if normalize_encoding(encoding) != "real":
-            raise ValueError(f"CCMO's DE variation (crossover 'de') needs real variables; the problem's encoding is {encoding!r}.")
+            raise ConfigurationError(f"CCMO's DE variation (crossover 'de') needs real variables; the problem's encoding is {encoding!r}.")
         c_params = _differential_evolution_parameters(dict(c_params))
     cross_name, mut_name = ensure_supported_operator_names(encoding, c_name, m_name)
     repair_cfg: RepairConfigValue = "auto"
