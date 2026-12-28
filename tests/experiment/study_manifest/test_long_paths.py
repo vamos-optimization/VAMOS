@@ -97,6 +97,24 @@ def test_a_run_file_hidden_by_its_length_is_not_reported_as_missing(tmp_path: Pa
         vamos.load_run(root)
 
 
+def test_only_a_long_path_that_windows_hides_is_explained(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen, unseen, hidden = tmp_path / "visible", tmp_path / "unseen", tmp_path / "hidden"
+    seen.touch()
+    hidden.touch()
+    monkeypatch.setattr(paths, "_extended_length_path", lambda text: str(hidden))
+    monkeypatch.setattr(paths, "_WINDOWS_MAX_DIRECTORY_PATH", len(str(unseen)))
+
+    monkeypatch.setattr(paths, "_WINDOWS", True)
+    assert paths.windows_hidden_path(unseen) is not None
+    assert paths.windows_hidden_path(seen) is None
+    assert paths.windows_hidden_path(tmp_path / "short") is None
+    # Elsewhere a path of any length is what it looks, and Windows is not asked.
+    monkeypatch.setattr(paths, "_WINDOWS", False)
+    monkeypatch.setattr(paths.os, "lstat", lambda path: pytest.fail("asked"))
+    assert paths.windows_hidden_path(unseen) is None
+    assert paths.windows_rejects_length(tmp_path, 300) is False
+
+
 def test_the_longest_written_path_is_the_one_of_an_attempt(tmp_path: Path) -> None:
     _study(tmp_path / "study").run()
 
