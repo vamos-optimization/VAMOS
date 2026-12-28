@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
+import numpy as np
+
 from vamos.foundation.checks import check_finite, check_positive_int, did_you_mean
 from vamos.foundation.exceptions import ConfigurationError
 
@@ -37,6 +39,13 @@ def normalize_ibea_indicator(value: object) -> Literal["epsilon", "hypervolume"]
 def normalize_ibea_kappa(value: object) -> float:
     """IBEA's fitness scaling factor as a float, or raise ``ConfigurationError`` unless it is finite and positive."""
     return check_finite("kappa", value, minimum=0.0, strict=True)
+
+
+def check_normalize(value: object) -> bool:
+    """C-TAEA's ``normalize`` as a ``bool``, or raise ``ConfigurationError`` for another value."""
+    if not isinstance(value, (bool, np.bool_)):
+        raise ConfigurationError(f"C-TAEA's normalize must be True or False; got {value!r}.")
+    return bool(value)
 
 
 def _check_operator_params(field: str, method: str, params: dict[str, Any]) -> None:
@@ -104,6 +113,8 @@ def validate_config_fields(config: Any, fields: dict[str, Any]) -> None:
             check_finite(name, getattr(config, name), **bounds)
     if "result_mode" in fields and config.result_mode is not None and config.result_mode not in _RESULT_MODES:
         raise ConfigurationError(f"result_mode must be 'non_dominated' or 'population'; got {config.result_mode!r}.")
+    if "normalize" in fields:
+        check_normalize(config.normalize)
     if "indicator" in fields:
         normalize_ibea_indicator(config.indicator)
     if "live_callback_mode" in fields and str(config.live_callback_mode).lower() not in _LIVE_CALLBACK_MODES:

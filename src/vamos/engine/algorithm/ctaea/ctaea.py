@@ -20,6 +20,7 @@ from vamos.engine.algorithm.components.population import initialize_evaluated_po
 from vamos.engine.algorithm.components.state import record_archive_rows
 from vamos.engine.algorithm.components.termination import capped_offspring_size, hv_target_reached, parse_termination
 from vamos.engine.algorithm.config.base import normalize_constraint_mode
+from vamos.engine.algorithm.config.validation import check_normalize
 from vamos.engine.archive.factory import resolve_external_archive, setup_archive
 from vamos.engine.config.variation import ensure_operator_tuple, resolve_default_variation_config
 from vamos.engine.hooks.live_viz import LiveVisualization
@@ -103,13 +104,15 @@ class CTAEA:
     Each generation creates one offspring per weight vector. The first parent of every offspring
     comes from the CA when the proportion of non-dominated solutions of ``CA + DA`` that belong to
     the CA is larger than that of the DA, and from the DA otherwise; the second parent comes from
-    the CA with a probability equal to the proportion of non-dominated solutions of the CA, and from
-    the DA otherwise (see :mod:`vamos.engine.algorithm.ctaea.mating`). Each parent wins a binary
-    tournament in its archive, and the offspring is the first child of the crossover, mutated. The
-    CA and then the DA are updated with the offspring. The result is the CA. This follows jMetal's
+    the CA with a probability equal to the CA's part of the non-dominated solutions of ``CA + DA``,
+    and from the DA otherwise (see :mod:`vamos.engine.algorithm.ctaea.mating`). Each parent wins a
+    binary tournament in its archive, and the offspring is the first child of the crossover, mutated.
+    The CA and then the DA are updated with the offspring. The result is the CA. This follows jMetal's
     port (pull request jMetal/jMetal#524), which follows PlatEMO's implementation where it differs
-    from the paper. **Development after 1.6.0:** the ideal point of the Tchebycheff function is the
-    paper's, no longer the port's.
+    from the paper. **Development after 1.6.0:** the ideal point of the Tchebycheff function, the
+    probability of the second parent's archive and the distance between equal solutions are the
+    paper's, no longer the port's, and the truncation of the CA uses the subregions of the objectives
+    as they are, unless ``normalize`` is true.
 
     The crossover receives the second parent first. jMetal's SBX gives a variable that it does
     not cross to the other child, so jMetal's first child takes those variables from the second
@@ -185,6 +188,7 @@ class CTAEA:
         n_obj = int(problem.n_obj)
         if n_obj < 2:
             raise ValueError(f"C-TAEA needs at least two objectives, got {n_obj}.")
+        normalize = check_normalize(self.cfg.get("normalize", False))
         source = self.cfg.get("weight_vectors")
         weights = configured_weight_vectors(requested, n_obj, source)
         size = int(weights.shape[0])
@@ -227,7 +231,7 @@ class CTAEA:
             algorithm="C-TAEA",
         )
         violation = _violation(G, F.shape[0])
-        kept = convergence_archive_update(F, violation, weights)
+        kept = convergence_archive_update(F, violation, weights, normalize=normalize)
         diverse = diversity_archive_update(F[kept], F, weights)
 
         ext_cfg = resolve_external_archive(self.cfg, seed=seed)
@@ -254,6 +258,7 @@ class CTAEA:
             live_callback_mode=str(self.cfg.get("live_callback_mode", "population")),
             hv_tracker=setup_hv_tracker(hv_config, self.kernel),
             weights=weights,
+            normalize=normalize,
             diversity_X=X[diverse],
             diversity_F=F[diverse],
             diversity_G=None if G is None else G[diverse],
@@ -298,7 +303,7 @@ class CTAEA:
             first = st.X[ctaea_tournament(st.F, feasible, n, st.rng)]
         else:
             first = st.diversity_X[ctaea_tournament(st.diversity_F, diversity_feasible, n, st.rng)]
-        from_convergence = st.rng.random(n) < proportions.non_dominated_share_of_convergence_archive
+        from_convergence = st.rng.random(n) < proportions.second_parent_from_convergence_archive
         in_convergence = st.X[ctaea_tournament(st.F, feasible, n, st.rng)]
         in_diversity = st.diversity_X[ctaea_tournament(st.diversity_F, diversity_feasible, n, st.rng)]
         second = np.where(from_convergence[:, None], in_convergence, in_diversity)
@@ -353,7 +358,7 @@ class CTAEA:
         X_union = np.vstack([st.X, X_off])
         F_union = np.vstack([st.F, F_off])
         G_union = combine_constraints(st.G, G_off, st.constraint_mode, algorithm="C-TAEA")
-        kept = convergence_archive_update(F_union, _violation(G_union, F_union.shape[0]), st.weights)
+        kept = convergence_archive_update(F_union, _violation(G_union, F_union.shape[0]), st.weights, normalize=st.normalize)
         st.X, st.F = X_union[kept], F_union[kept]
         st.G = G_union[kept] if G_union is not None else None
 
