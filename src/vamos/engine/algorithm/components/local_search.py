@@ -48,6 +48,8 @@ _MIN_GAIN = 1e-12
 _DRIFT = 1e-7
 # Evaluations of one call of the kernel: long enough to hide the call, short enough for its logs to stay small.
 _SLICE = 4096
+# Moves evaluated in the kernel between two checks of the stop conditions of a run: some milliseconds.
+_STOP_INTERVAL = 65536
 
 
 class LocalSearch:
@@ -90,10 +92,12 @@ class LocalSearch:
         self._x: IntArray | None = None
         self._state = np.zeros(1)
         self._violation = 0.0
+        self._constraints: FloatArray | None = None
         self._cursor = np.zeros(CURSOR_LENGTH, dtype=np.int64)
         self._record = np.full(RECORD_LENGTH, np.inf)
         self._best_x = np.zeros(int(problem.n_var), dtype=np.int64)
         self._pick_violation = np.inf
+        self._pick_constraints: FloatArray | None = None
         self._asked: list[tuple[int, int]] = []
         self._log_at = np.zeros(_SLICE, dtype=np.int64)
         self._log_f = np.zeros(_SLICE)
@@ -114,22 +118,51 @@ class LocalSearch:
         return self._violation
 
     @property
+    def constraints(self) -> FloatArray | None:
+        """The constraint values of the current solution, ``None`` without constraints."""
+        return None if self._constraints is None else self._constraints.copy()
+
+    @property
+    def stop_interval(self) -> int:
+        """The evaluations that a run makes between two checks of its stop conditions.
+
+        Without an incremental objective, each evaluation is a whole solution, which may take any time.
+        """
+        return 1 if self._descent is None else _STOP_INTERVAL
+
+    @property
     def at_optimum(self) -> bool:
         """Whether every move of the current solution has been evaluated and none improves it."""
         return self._x is not None and int(self._cursor[SCANNED]) >= self.size
 
-    def start(self, x: NDArray[np.generic], objective: float | None = None, violation: float = 0.0) -> None:
-        """Begin a descent from ``x``. Without its ``objective``, evaluate it, which costs one evaluation."""
+    @property
+    def pick(self) -> tuple[IntArray, float, FloatArray | None] | None:
+        """The best neighbour evaluated since the last move, with its objective and its constraint values.
+
+        It is where a steepest descent would move if its scan ended now; ``None`` with first improvement.
+        """
+        if not self._steepest or self._record[PICK] == np.inf:
+            return None
+        x = self.x
+        self.neighborhood.apply(x, int(self._cursor[PICK_I]), int(self._cursor[PICK_J]))
+        constraints = self._pick_constraints
+        return x, float(self._record[PICK]), None if constraints is None else np.array(constraints, dtype=float)
+
+    def start(self, x: NDArray[np.generic], objective: float | None = None, constraints: FloatArray | None = None) -> None:
+        """Begin a descent from ``x``. Without its ``objective``, evaluate it, which costs one evaluation.
+
+        ``constraints`` are the constraint values that come with a given ``objective``.
+        """
         row = np.array(x, dtype=np.int64).ravel()
         if row.shape[0] != int(self.problem.n_var):
             raise ConfigurationError(f"The solution has {row.shape[0]} variables; the problem has {self.problem.n_var}.")
         if objective is None:
             result = self.eval_strategy.evaluate(row[None, :], self.problem)
-            objective = float(result.F[0, 0])
-            violation = float(compute_violation(result.G, n=1)[0])
+            objective, constraints = float(result.F[0, 0]), result.G
             self.evaluations += 1
         self._x = row
-        self._violation = float(violation)
+        self._constraints = None if constraints is None else np.array(constraints, dtype=float).reshape(-1)
+        self._violation = float(compute_violation(None if self._constraints is None else self._constraints[None, :], n=1)[0])
         self._state = np.array([float(objective)]) if self._incremental is None else self._incremental.initial_state(row, objective)
         self._cursor[:] = 0
         self._cursor[NEXT_I], self._cursor[NEXT_J] = self.neighborhood.first
@@ -248,18 +281,21 @@ class LocalSearch:
         self.evaluations += len(moves)
         if self._descent is not None and moves:  # What the kernel must improve from now on.
             self._record[BEST] = min(float(self._record[BEST]), float(F.min()))
-        for move, f, violation in zip(moves, F[:, 0].tolist(), violations.tolist(), strict=True):
+        rows = [None] * len(moves) if G is None else list(G)
+        for move, f, violation, row in zip(moves, F[:, 0].tolist(), violations.tolist(), rows, strict=True):
             self._cursor[SCANNED] += 1
             self._cursor[NEXT_I], self._cursor[NEXT_J] = self.neighborhood.next_move(x.shape[0], *move)
             if self._steepest:
                 if (violation, f) < (self._pick_violation, self._record[PICK]):
                     self._pick_violation, self._record[PICK] = violation, f
                     self._cursor[PICK_I], self._cursor[PICK_J] = move
+                    self._pick_constraints = row
                 if not self.at_optimum:
                     continue
                 move = (int(self._cursor[PICK_I]), int(self._cursor[PICK_J]))
-                violation, f = self._pick_violation, float(self._record[PICK])
+                violation, f, row = self._pick_violation, float(self._record[PICK]), self._pick_constraints
             if violation < self._violation or (violation == self._violation and f < self._state[0] - gain):
+                self._constraints = None if row is None else np.array(row, dtype=float)
                 self._move(x, move, f, violation)
                 return
 

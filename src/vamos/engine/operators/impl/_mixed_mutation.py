@@ -89,8 +89,12 @@ def mixed_mutation(X: np.ndarray, prob: float, spec: dict[str, Any], rng: np.ran
     int_lower = np.asarray(spec.get("int_lower") if spec.get("int_lower") is not None else [], dtype=int)
     int_upper = np.asarray(spec.get("int_upper") if spec.get("int_upper") is not None else [], dtype=int)
     cat_cardinality = np.asarray(spec.get("cat_cardinality") if spec.get("cat_cardinality") is not None else [], dtype=int)
-    validate_segment_bounds(index_name="real_idx", idx=real_idx, lower_name="real_lower", lower=real_lower, upper_name="real_upper", upper=real_upper)
-    validate_segment_bounds(index_name="int_idx", idx=int_idx, lower_name="int_lower", lower=int_lower, upper_name="int_upper", upper=int_upper)
+    validate_segment_bounds(
+        index_name="real_idx", idx=real_idx, lower_name="real_lower", lower=real_lower, upper_name="real_upper", upper=real_upper
+    )
+    validate_segment_bounds(
+        index_name="int_idx", idx=int_idx, lower_name="int_lower", lower=int_lower, upper_name="int_upper", upper=int_upper
+    )
     if cat_idx.size and cat_cardinality.shape[0] != cat_idx.size:
         raise ValueError("cat_cardinality length must match cat_idx size.")
 
@@ -98,7 +102,9 @@ def mixed_mutation(X: np.ndarray, prob: float, spec: dict[str, Any], rng: np.ran
     real_prob = resolve_probability(spec, "real_mutation_prob", prob)
     int_prob = resolve_probability(spec, "int_mutation_prob", prob)
     cat_prob = resolve_probability(spec, "cat_mutation_prob", prob)
-    real_method = resolve_choice(spec, "real_mutation", "gaussian", allowed={"gaussian", "reset", "uniform_reset", "random_reset", "polynomial"})
+    real_method = resolve_choice(
+        spec, "real_mutation", "gaussian", allowed={"gaussian", "reset", "uniform_reset", "random_reset", "polynomial"}
+    )
     int_method = resolve_choice(spec, "int_mutation", "reset", allowed={"reset", "random_reset", "creep", "polynomial"})
     cat_method = resolve_choice(spec, "cat_mutation", "reset", allowed={"reset", "uniform_reset", "random_reset"})
 

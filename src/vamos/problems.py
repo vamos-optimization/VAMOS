@@ -10,7 +10,8 @@ registered problem's reference front as a `ReferenceFront` (its points, the sour
 or None when VAMOS has none; `REFERENCE_FRONT_SOURCES` lists the sources. All three are stable.
 
 **Development after 1.6.0:** `KnownOptimum(value, source, proven=True)` is the optimal or best known objective
-value of a problem with one objective.
+value of a problem with one objective. `TourLengthProblem(coordinates=...)` is the travelling salesman problem with the
+length of the tour as its only objective, for your own cities.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ from vamos.foundation.problem.real_world.engineering import WeldedBeamDesignProb
 from vamos.foundation.problem.real_world.feature_selection import FeatureSelectionProblem
 from vamos.foundation.problem.real_world.hyperparam import HyperparameterTuningProblem
 from vamos.foundation.problem.reference_front import REFERENCE_FRONT_SOURCES, ReferenceFront, reference_front
-from vamos.foundation.problem.tsp import TSPProblem
+from vamos.foundation.problem.tsp import TourLengthProblem, TSPProblem
 from vamos.foundation.problem.wfg import (
     WFG1Problem,
     WFG2Problem,
@@ -110,6 +111,7 @@ __all__ = [
     "FeatureSelectionProblem",
     "HyperparameterTuningProblem",
     "KnownOptimum",
+    "TourLengthProblem",
     "WeldedBeamDesignProblem",
     "REFERENCE_FRONT_SOURCES",
     "ReferenceFront",

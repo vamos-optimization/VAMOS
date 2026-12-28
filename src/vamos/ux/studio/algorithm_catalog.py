@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
+from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, objective_range
 from vamos.engine.algorithm.config.types import AlgorithmConfigProtocol
 from vamos.engine.tuning.grammar import ParameterSpace, builtin_parameter_space, builtin_parameter_space_names
 from vamos.engine.tuning.racing import bridge_spaces
@@ -28,6 +28,8 @@ ALGORITHM_LABELS: dict[str, str] = {
     "paes": "PAES",
     "gde3": "GDE3",
     "pesa2": "PESA-II",
+    "de": "DE",
+    "ils": "ILS",
 }
 
 _SPACE_SUFFIX = {
@@ -49,7 +51,8 @@ _LIMITED_ENCODINGS = {"smpso": ("real", "mixed"), "top": ("real",), "pps": ("rea
 
 
 def studio_algorithms() -> tuple[str, ...]:
-    return tuple(ENABLED_ALGORITHMS)
+    """The algorithms Studio offers: those for several objectives, since it compares fronts."""
+    return tuple(name for name in ENABLED_ALGORITHMS if objective_range(name).maximum is None)
 
 
 def algorithm_label(algorithm: str) -> str:

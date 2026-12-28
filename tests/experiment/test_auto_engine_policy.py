@@ -109,11 +109,13 @@ def test_broken_optional_install_falls_back_end_to_end(error):
             return original_import_module(name)
         catalog.import_module = blocked_module
         from vamos.engine.algorithm.registry import get_builtin_algorithm_names
+        problems = dict(de='sphere', ils='tsp_kroa100')
         for algorithm in get_builtin_algorithm_names():
+            problem = problems.get(algorithm, 'zdt1')
             # CCMO's two initial populations of 200 take 400 evaluations.
             kwargs = dict(algorithm=algorithm, seed=19, max_evaluations=500 if algorithm == 'ccmo' else 300)
-            reference = vamos.optimize('zdt1', engine='numpy', **kwargs)
-            fallback = vamos.optimize('zdt1', engine='auto', **kwargs)
+            reference = vamos.optimize(problem, engine='numpy', **kwargs)
+            fallback = vamos.optimize(problem, engine='auto', **kwargs)
             assert fallback.meta['engine'] == 'numpy'
             assert fallback.meta['default_sources']['engine'] == 'auto'
             np.testing.assert_array_equal(reference.X, fallback.X)

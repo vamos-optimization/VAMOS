@@ -192,9 +192,11 @@ def test_cli_guide_tune_smoke_command_smoke(tmp_path: Path) -> None:
 
 @pytest.mark.smoke
 def test_cli_guide_both_smoke(tmp_path: Path) -> None:
-    from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
+    from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, runs_on
 
     source_path = "docs/guide/cli.md"
+    # ZDT1 has two objectives, so the algorithms for one objective do not run.
+    expected = [name for name in ENABLED_ALGORITHMS if runs_on(name, n_obj=2, encoding="real")]
     output_root = tmp_path / "results"
     proc = _run_vamos(
         "--problem",
@@ -210,4 +212,4 @@ def test_cli_guide_both_smoke(tmp_path: Path) -> None:
         timeout=300,
     )
     assert proc.returncode == 0, f"{source_path}: {proc.stderr or proc.stdout}"
-    assert len(list(output_root.rglob("manifest.json"))) == len(ENABLED_ALGORITHMS), source_path
+    assert len(expected) == 17 and len(list(output_root.rglob("manifest.json"))) == len(expected), source_path

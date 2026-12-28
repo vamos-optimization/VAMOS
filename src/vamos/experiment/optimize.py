@@ -7,7 +7,12 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, cast
 
-from vamos.engine.algorithm.catalog import INTERNAL_POPULATION_STARTS, WEIGHT_VECTOR_POPULATIONS, initial_evaluations
+from vamos.engine.algorithm.catalog import (
+    ALGORITHM_MAX_OBJECTIVES,
+    INTERNAL_POPULATION_STARTS,
+    WEIGHT_VECTOR_POPULATIONS,
+    initial_evaluations,
+)
 from vamos.engine.algorithm.config.base import ResultMode
 from vamos.engine.algorithm.config.types import AlgorithmConfigProtocol, EngineName
 from vamos.engine.algorithm.registry import (
@@ -290,8 +295,10 @@ def _build_algorithm_config(
 ) -> AlgorithmConfigProtocol:
     from vamos.engine.algorithm.config.defaults import build_algorithm_config
 
-    # SMPSO's swarm is not elitist: its result is the leaders archive, as in SMPSOConfig.default().
-    result_mode: ResultMode = "non_dominated" if algorithm.lower() == "smpso" else "population"
+    # SMPSO's swarm is not elitist: its result is the leaders archive, as in SMPSOConfig.default(). An algorithm for one
+    # objective gives its best solution; its population stays in ``result.data["population"]``.
+    key = algorithm.lower()
+    result_mode: ResultMode = "non_dominated" if key == "smpso" or ALGORITHM_MAX_OBJECTIVES.get(key) == 1 else "population"
     return build_algorithm_config(algorithm, pop_size=pop_size, n_var=n_var, n_obj=n_obj, encoding=encoding, result_mode=result_mode)
 
 

@@ -7,7 +7,7 @@ import numbers
 from collections.abc import Mapping
 from typing import Any, cast
 
-from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, limit_violation
+from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, POPULATION_FREE_ALGORITHMS, algorithm_label, limit_violation
 from vamos.engine.algorithm.components.weight_vectors import bind_config_vector_files
 from vamos.engine.algorithm.config import GenericAlgorithmConfig
 from vamos.engine.algorithm.config.defaults import config_algorithm
@@ -159,6 +159,18 @@ def check_algorithm_limits(algorithm: str, *, pop_size: int | None = None, n_obj
         )
 
 
+def check_population(algorithm: str, pop_size: int | None) -> bool:
+    """Whether ``algorithm`` has a population; reject a ``pop_size`` for one that has none."""
+    if algorithm.lower() not in POPULATION_FREE_ALGORITHMS:
+        return True
+    if pop_size is not None:
+        raise ConfigurationError(
+            f"{algorithm_label(algorithm)} follows one solution and has no population; it does not take pop_size.",
+            suggestion="Drop pop_size.",
+        )
+    return False
+
+
 def problem_label_of(problem: object, instance: ProblemProtocol) -> str:
     if isinstance(problem, str):
         return problem
@@ -173,6 +185,7 @@ __all__ = [
     "check_algorithm_config",
     "check_algorithm_limits",
     "check_budget",
+    "check_population",
     "check_problem_arguments",
     "coerce_int",
     "problem_label_of",

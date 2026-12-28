@@ -8,12 +8,11 @@ import numpy as np
 import pytest
 
 import vamos
-from vamos.algorithms import objective_range
-from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
+from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, runs_on
 from vamos.exceptions import ConfigurationError, ResultSelectionError
 from vamos.problems import KnownOptimum
 
-SINGLE_OBJECTIVE = tuple(name for name in ENABLED_ALGORITHMS if objective_range(name).minimum == 1)
+SINGLE_OBJECTIVE = tuple(name for name in ENABLED_ALGORITHMS if runs_on(name, n_obj=1, encoding="real"))
 
 
 class _Recording(vamos.Problem):

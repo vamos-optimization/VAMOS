@@ -18,8 +18,6 @@ def test_src_vamos_avoids_google_style_args_sections() -> None:
 def test_tests_avoid_global_np_random_rand_usage() -> None:
     tests_root = ROOT / "tests"
     banned = "np.random." + "rand("
-    violations = [
-        path.relative_to(ROOT).as_posix() for path in _python_files(tests_root) if banned in path.read_text(encoding="utf-8")
-    ]
+    violations = [path.relative_to(ROOT).as_posix() for path in _python_files(tests_root) if banned in path.read_text(encoding="utf-8")]
     message = "Found global np.random." + "rand() usage in tests:\n"
     assert not violations, message + "\n".join(violations)

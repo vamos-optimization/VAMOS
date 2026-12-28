@@ -375,7 +375,7 @@ when saving, and a series stopped at the first collision.
 Key flags
 ---------
 
-- `--algorithm`: agemoea, ccmo, cmoeams, ctaea, gde3, ibea, moead, nsgaii, nsgaiii, paes, pesa2, pps, rvea, smpso, smsemoa, spea2, top, or both
+- `--algorithm`: agemoea, ccmo, cmoeams, ctaea, gde3, ibea, moead, nsgaii, nsgaiii, paes, pesa2, pps, rvea, smpso, smsemoa, spea2, top, or both. **Development after 1.6.0:** `de` and `ils`, for problems with one objective; `both` runs, for each problem, the algorithms that take its number of objectives and its encoding, and ILS ignores `--population-size`
 - `--engine`: numpy | numba | moocore | auto. The deterministic default is `numpy`; `auto` prefers available Numba with a NumPy fallback. See the [automatic engine policy](../reference/algorithms.md#automatic-engine-selection) for the selection and replay rules in VAMOS 1.6.0.
 - `--problem`: any registry key (see [Problems](../reference/problems.md))
 - `--problem-set`: predefined sets (e.g., `families`)

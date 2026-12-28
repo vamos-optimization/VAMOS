@@ -77,6 +77,8 @@ Each guide includes runnable code, an actual result, and its limits.
 - [PAES](../algorithms/paes.md): a (1+1) evolution strategy with an archive of non-dominated solutions and an adaptive grid, and its agreement with jMetal's and Platypus's PAES.
 - [GDE3](../algorithms/gde3.md): differential evolution with constraint-domination, a population that grows and is pruned back, and its agreement with jMetal's and Platypus's GDE3.
 - [PESA-II](../algorithms/pesa2.md): region-based selection, whose units are the occupied hyperboxes of an adaptive grid over the archive, in PESA, and its agreement with jMetal's and Platypus's PESA-II.
+- [DE](../algorithms/de.md): differential evolution for one objective of real variables, its strategies and its agreement with the published results.
+- [ILS](../algorithms/ils.md): iterated local search for one objective over permutations and binary variables, how it counts evaluations, and its distance to the optima of TSPLIB.
 
 Use the [algorithm capability matrix](../reference/algorithms.md) to check
 encoding, constraint, archive, and backend support before choosing a family.

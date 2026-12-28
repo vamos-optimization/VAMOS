@@ -9,13 +9,14 @@ import numpy as np
 import pytest
 
 import vamos
-from vamos.algorithms import objective_range
-from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS
+from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, runs_on
 from vamos.engine.algorithm.components.termination import parse_termination
 from vamos.engine.hooks.live_viz import NoOpLiveVisualization
 from vamos.exceptions import ConfigurationError
 
-SINGLE_OBJECTIVE = tuple(name for name in ENABLED_ALGORITHMS if objective_range(name).minimum == 1)
+# ILS, for permutations and binary variables, is tested in test_ils.py.
+SINGLE_OBJECTIVE = tuple(name for name in ENABLED_ALGORITHMS if runs_on(name, n_obj=1, encoding="real"))
+BI_OBJECTIVE = tuple(name for name in ENABLED_ALGORITHMS if runs_on(name, n_obj=2, encoding="real"))
 
 
 def _sphere(**kwargs: Any) -> Any:
@@ -89,10 +90,10 @@ def test_the_first_criterion_met_stops_the_run() -> None:
     assert only_generations.data["evaluations"] == 60 and only_generations.meta["stopped_by"] == "n_gen"
 
 
-@pytest.mark.parametrize("algorithm", ENABLED_ALGORITHMS)
-def test_budgets_combine_for_every_algorithm(algorithm: str) -> None:
-    alone = vamos.optimize("zdt1", algorithm=algorithm, max_evaluations=130, pop_size=20, seed=1, engine="numpy")
-    combined = _run("zdt1", {"max_evaluations": 130, "n_gen": 50}, algorithm)
+@pytest.mark.parametrize(("algorithm", "problem"), [*((name, "zdt1") for name in BI_OBJECTIVE), ("de", "sphere")])
+def test_budgets_combine_for_every_algorithm(algorithm: str, problem: str) -> None:
+    alone = vamos.optimize(problem, algorithm=algorithm, max_evaluations=130, pop_size=20, seed=1, engine="numpy")
+    combined = _run(problem, {"max_evaluations": 130, "n_gen": 50}, algorithm)
 
     np.testing.assert_array_equal(combined.F, alone.F)
     assert combined.data["evaluations"] == alone.data["evaluations"] == 130

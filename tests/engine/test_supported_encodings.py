@@ -1,4 +1,4 @@
-"""GDE3, SMPSO, PPS and ToP say, with a VAMOS error, which problems they cannot run."""
+"""The algorithms for some encodings say, with a VAMOS error, which problems they cannot run."""
 
 from __future__ import annotations
 
@@ -10,16 +10,45 @@ import numpy as np
 import pytest
 
 import vamos
-from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, SUPPORTED_ENCODINGS, check_encoding, encoding_violation
+from vamos.engine.algorithm.catalog import (
+    ENABLED_ALGORITHMS,
+    SUPPORTED_ENCODINGS,
+    check_encoding,
+    encoding_violation,
+    runs_on,
+)
 from vamos.exceptions import ConfigurationError
 from vamos.experiment.cli.main import main
 from vamos.foundation.encoding import normalize_encoding
 from vamos.foundation.problem.registry import make_problem_selection
 from vamos.foundation.problem.registry.specs import get_problem_specs
 
-# A registry problem of each encoding other than real.
-PROBLEMS = {"binary": "zdt5", "integer": "int_alloc", "permutation": "tsp6", "mixed": "mixed_design"}
+from ._one_objective import ONE_OBJECTIVE, population
+
+# A registry problem of each encoding.
+PROBLEMS = {"real": "zdt1", "binary": "zdt5", "integer": "int_alloc", "permutation": "tsp6", "mixed": "mixed_design"}
 PAIRS = [(name, encoding) for name, supported in sorted(SUPPORTED_ENCODINGS.items()) for encoding in PROBLEMS if encoding not in supported]
+
+
+class _FirstObjective:
+    """A registry problem with its first objective alone."""
+
+    def __init__(self, name: str) -> None:
+        self._problem = make_problem_selection(name).instantiate()
+        self.n_obj = 1
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self._problem, name)
+
+    def evaluate(self, X: np.ndarray, out: dict[str, np.ndarray]) -> None:
+        full = dict(out, F=np.empty((X.shape[0], self._problem.n_obj)))
+        self._problem.evaluate(X, full)
+        out["F"][:] = full["F"][:, :1]
+
+
+def _problem_for(algorithm: str, encoding: str) -> object:
+    """A problem of this encoding with as many objectives as ``algorithm`` takes."""
+    return _FirstObjective(PROBLEMS[encoding]) if algorithm in ONE_OBJECTIVE else PROBLEMS[encoding]
 
 
 class _MixedWithPermutation:
@@ -37,7 +66,8 @@ class _MixedWithPermutation:
 @pytest.mark.parametrize("encoding", sorted(PROBLEMS))
 def test_the_table_of_encodings_is_what_the_algorithms_run(algorithm: str, encoding: str) -> None:
     def run() -> object:
-        return vamos.optimize(PROBLEMS[encoding], algorithm=algorithm, max_evaluations=24, pop_size=12, seed=1, engine="numpy")
+        problem = _problem_for(algorithm, encoding)
+        return vamos.optimize(problem, algorithm=algorithm, max_evaluations=24, seed=1, engine="numpy", **population(algorithm, 12))
 
     if encoding_violation(algorithm, encoding) is None:
         assert run() is not None
@@ -60,11 +90,10 @@ def test_the_algorithm_itself_rejects_the_problem_with_a_vamos_error(algorithm: 
     # With a configuration of the caller, no builder runs: the check of the algorithm is the only one.
     from vamos.experiment.optimize import _build_algorithm_config
 
-    config = _build_algorithm_config(algorithm, pop_size=12, n_var=12, n_obj=2, encoding="real")
+    problem, supported = _problem_for(algorithm, encoding), SUPPORTED_ENCODINGS[algorithm][0]
+    config = _build_algorithm_config(algorithm, n_var=12, n_obj=2, encoding=supported, **population(algorithm, 12))
     with pytest.raises(ConfigurationError, match=f"the problem's encoding is '{encoding}'"):
-        vamos.optimize(
-            PROBLEMS[encoding], algorithm=algorithm, algorithm_config=config, termination=("max_evaluations", 24), seed=1, engine="numpy"
-        )
+        vamos.optimize(problem, algorithm=algorithm, algorithm_config=config, termination=("max_evaluations", 24), seed=1, engine="numpy")
 
 
 @pytest.mark.parametrize("validate", [False, True], ids=["run", "validate-config"])
@@ -104,7 +133,7 @@ def test_the_registry_and_the_problem_agree_on_what_each_algorithm_runs() -> Non
 
 
 @pytest.mark.parametrize("validate", [False, True], ids=["run", "validate-config"])
-@pytest.mark.parametrize("algorithm", sorted(SUPPORTED_ENCODINGS))
+@pytest.mark.parametrize("algorithm", [name for name in sorted(SUPPORTED_ENCODINGS) if runs_on(name, n_obj=2, encoding="real")])
 def test_the_command_line_runs_a_problem_registered_as_continuous(
     algorithm: str, validate: bool, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

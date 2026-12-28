@@ -17,6 +17,8 @@ from vamos.foundation.eval.backends import SerialEvalBackend
 from vamos.foundation.kernel.registry import resolve_kernel
 from vamos.foundation.problem.registry import make_problem_selection
 
+from ._one_objective import ONE_OBJECTIVE, one_objective_problem
+
 CONFIGS = {name.removesuffix("Config").lower(): getattr(algorithms, name) for name in dir(algorithms) if name.endswith("Config")}
 BUDGET = 90
 POP_SIZE = 20
@@ -34,6 +36,12 @@ FORMS_WITHOUT_G: dict[str, Form] = {
     "mapping": lambda F, G: {"F": F},
     "array": lambda F, G: F,
 }
+
+
+def _problem(name: str, *, constrained: bool = False) -> Any:
+    if name in ONE_OBJECTIVE:
+        return one_objective_problem(name, 0.6 if constrained else None)
+    return make_problem_selection("osyczka2" if constrained else "zdt1").instantiate()
 
 
 def _algorithm(name: str, problem: Any, engine: str = "numpy", **fields: Any) -> Any:
@@ -72,14 +80,14 @@ def _run(name: str, problem: Any, engine: str = "numpy", **fields: Any) -> dict[
 @pytest.mark.parametrize("form", FORMS_WITHOUT_G.values(), ids=FORMS_WITHOUT_G.keys())
 @pytest.mark.parametrize("name", ENABLED_ALGORITHMS)
 def test_objectives_alone_are_enough_without_constraints(name: str, form: Form) -> None:
-    problem = make_problem_selection("zdt1").instantiate()
+    problem = _problem(name)
     _assert_same(_ask_tell(_algorithm(name, problem), problem, form), _run(name, problem))
 
 
 @pytest.mark.parametrize("form", FORMS.values(), ids=FORMS.keys())
 @pytest.mark.parametrize("name", ENABLED_ALGORITHMS)
 def test_constraints_reach_the_algorithm_in_every_form(name: str, form: Form) -> None:
-    problem = make_problem_selection("osyczka2").instantiate()
+    problem = _problem(name, constrained=True)
     _assert_same(_ask_tell(_algorithm(name, problem), problem, form), _run(name, problem))
 
 
@@ -102,13 +110,13 @@ def test_the_values_of_one_solution_can_be_flat(name: str) -> None:
 @pytest.mark.parametrize("name", ENABLED_ALGORITHMS)
 def test_a_malformed_result_changes_nothing(name: str) -> None:
     """Each step rejects every malformed result and then takes the right one, as if they had not arrived."""
-    problem = make_problem_selection("osyczka2").instantiate()
+    problem = _problem(name, constrained=True)
     complete = FORMS["object"]
     malformed: list[Form] = [
         lambda F, G: complete(np.vstack([F, F[:1]]), np.vstack([G, G[:1]])),
         lambda F, G: complete(F[:-1], G[:-1]),
         lambda F, G: complete(np.hstack([F, F[:, :1]]), G),
-        lambda F, G: complete(F[:, :1], G),
+        lambda F, G: complete(F[:, :-1], G),
         lambda F, G: complete(F, None),
         lambda F, G: complete(F, G[:, :-1]),
         lambda F, G: complete(F, np.vstack([G, G[:1]])),
@@ -119,10 +127,10 @@ def test_a_malformed_result_changes_nothing(name: str) -> None:
 
 @pytest.mark.parametrize("name", ENABLED_ALGORITHMS)
 def test_tell_needs_a_pending_ask(name: str) -> None:
-    problem = make_problem_selection("zdt1").instantiate()
+    problem = _problem(name)
     algorithm = _algorithm(name, problem)
     with pytest.raises(RuntimeError):
-        algorithm.tell(np.zeros((1, 2)))
+        algorithm.tell(np.zeros((1, problem.n_obj)))
     algorithm.initialize(problem, ("max_evaluations", BUDGET), SEED)
     F, _ = _evaluate(problem, np.array(algorithm.ask()))
     algorithm.tell(F)

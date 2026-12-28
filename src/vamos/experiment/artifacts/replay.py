@@ -80,6 +80,9 @@ def reproduce(
     completed_at = _now()
     runtime_ms = (time.perf_counter() - started_monotonic) * 1000.0
     replay_arrays = snapshot_result_arrays(result, limits=active_limits)
+    if "incumbent/F" not in source_arrays:
+        # The command line and VAMOS 1.6.0 and earlier do not record the best solution of a run with one objective.
+        replay_arrays = {role: array for role, array in replay_arrays.items() if not role.startswith("incumbent/")}
     replay_trace = result_trace(result)
     if source_trace is not None and replay_trace is not None:
         source_arrays.update(trace_arrays(source_trace))

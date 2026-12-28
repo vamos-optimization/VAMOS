@@ -8,7 +8,6 @@ from copy import deepcopy
 from types import SimpleNamespace
 from typing import TypeVar, cast
 
-from vamos.engine.algorithm.catalog import ENABLED_ALGORITHMS, check_encoding, encoding_violation
 from vamos.engine.algorithm.config.base import normalize_constraint_mode
 from vamos.engine.algorithm.config.validation import validate_config_fields
 from vamos.engine.algorithm.factory import GENEALOGY_ALGORITHMS
@@ -17,7 +16,8 @@ from vamos.engine.config.spec import ExperimentSpec, ProblemOverrides, SpecBlock
 from vamos.engine.config.variation import VariationOverrides, merge_variation_overrides
 from vamos.engine.hooks import LiveVisualization
 from vamos.experiment._execution_support import VariationConfigs
-from vamos.experiment.execution import build_hook_manager, execute_problem_suite, raise_run_failures
+from vamos.experiment.cli.preflight import check_algorithm_problems
+from vamos.experiment.execution import build_hook_manager, execute_problem_suite, raise_run_failures, selected_algorithms
 from vamos.experiment.run_destinations import check_run_destinations, planned_run_dirs
 from vamos.experiment.services.orchestrator import run_single
 from vamos.foundation.core.experiment_config import ExperimentConfig
@@ -100,13 +100,13 @@ _OPERATOR_FIELDS = ("crossover", "mutation", "selection", "repair", "aggregation
 
 
 def _check_algorithm_fields(
-    args: Namespace, override: SpecBlock, algorithm: object, problem_key: str, population: int, offspring: object
+    args: Namespace, override: SpecBlock, algorithms: list[str], problem_key: str, population: int, offspring: object
 ) -> None:
     """Reject the out-of-domain fields of the algorithm blocks a problem runs with.
 
     Building the configuration checks them again, with the fields that depend on each other.
     """
-    for name in ENABLED_ALGORITHMS if algorithm == "both" else (str(algorithm),):
+    for name in algorithms:
         block = _effective_variation(args, override, name)
         values = {key: value for key, value in block.items() if key not in _OPERATOR_FIELDS and value is not None}
         try:
@@ -155,10 +155,7 @@ def _check_effective_settings(
     and with the stopping and archive hooks its runs build.
     """
     config_spec: ExperimentSpec | None = getattr(args, "config_spec", None)
-    # With several problems, one that its algorithm cannot run fails on its own and the others still run.
-    pairs = [(str((overrides.get(item.spec.key) or {}).get("algorithm", args.algorithm)), item.spec.encoding) for item in selections]
-    if pairs and all(encoding_violation(*pair) for pair in pairs):
-        check_encoding(*pairs[0])
+    check_algorithm_problems(str(args.algorithm), selections, overrides)
     for selection in selections:
         key = selection.spec.key
         raw = overrides.get(key)
@@ -174,9 +171,8 @@ def _check_effective_settings(
                 f"selection_pressure ({pressure}) cannot exceed population_size ({population}) for problem '{key}'.",
                 suggestion="Lower --selection-pressure (selection_pressure in a config) or raise the population size.",
             )
-        untracked = [
-            name for name in (ENABLED_ALGORITHMS if algorithm == "both" else (str(algorithm),)) if name not in GENEALOGY_ALGORITHMS
-        ]
+        algorithms = selected_algorithms(str(algorithm), selection)
+        untracked = [name for name in algorithms if name not in GENEALOGY_ALGORITHMS]
         if override.get("track_genealogy", getattr(args, "track_genealogy", False)) and untracked:
             raise ConfigurationError(
                 f"track_genealogy is not supported by {', '.join(untracked)}; problem '{key}' runs '{algorithm}'.",
@@ -188,7 +184,7 @@ def _check_effective_settings(
         _check_unnamed_operators(args, override, algorithm, key)
         _warn_unused_external_archive(args, override, algorithm, key)
         offspring = override.get("offspring_population_size", config.offspring_population_size)
-        _check_algorithm_fields(args, override, algorithm, key, population, offspring)
+        _check_algorithm_fields(args, override, algorithms, key, population, offspring)
         build_hook_manager(config_spec, key)
 
 
@@ -311,6 +307,8 @@ def _effective_run(
     effective_args.paes_variation = merge_variation_overrides(getattr(args, "paes_variation", None), _override_mapping(override, "paes"))
     effective_args.gde3_variation = merge_variation_overrides(getattr(args, "gde3_variation", None), _override_mapping(override, "gde3"))
     effective_args.pesa2_variation = merge_variation_overrides(getattr(args, "pesa2_variation", None), _override_mapping(override, "pesa2"))
+    effective_args.de_variation = merge_variation_overrides(getattr(args, "de_variation", None), _override_mapping(override, "de"))
+    effective_args.ils_variation = merge_variation_overrides(getattr(args, "ils_variation", None), _override_mapping(override, "ils"))
     effective_args.effective_problem_override = override
     return effective_selection, effective_config, effective_args, override
 

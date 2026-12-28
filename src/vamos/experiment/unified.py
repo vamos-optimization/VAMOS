@@ -22,6 +22,7 @@ from vamos.experiment._optimize_inputs import (
     check_algorithm_config,
     check_algorithm_limits,
     check_budget,
+    check_population,
     check_problem_arguments,
     coerce_int,
     problem_label_of,
@@ -335,6 +336,7 @@ def _run_single(
     if algorithm == "auto":
         algorithm = _select_algorithm(n_obj, encoding)
         _auto_defaults["algorithm"] = algorithm
+    has_population = check_population(algorithm, pop_size)
     # An algorithm_config's population is checked below, with its selection.
     check_algorithm_limits(algorithm, pop_size=pop_size if algorithm_config is None else None, n_obj=n_obj)
 
@@ -394,9 +396,9 @@ def _run_single(
     resolved_pop_size = algo_cfg_dict.get("pop_size")
     if algorithm_config is not None and isinstance(resolved_pop_size, int) and not isinstance(resolved_pop_size, bool):
         check_algorithm_limits(algorithm, pop_size=resolved_pop_size, selection=algo_cfg_dict.get("selection"))
-    if resolved_pop_size is None and algorithm_config is None:
+    if resolved_pop_size is None and algorithm_config is None and has_population:
         resolved_pop_size = effective_pop_size
-    if algorithm_config is None and pop_size is None:
+    if algorithm_config is None and pop_size is None and has_population:
         # The size the run uses: MOEA/D, NSGA-III and RVEA take their reference lattice's, PPS the largest with weights.
         _auto_defaults["pop_size"] = resolved_pop_size
     if _auto_defaults:
@@ -439,6 +441,8 @@ def _run_single(
         "engine": engine_source,
         "algorithm_config": "auto" if algorithm_config is None else "explicit",
     }
+    if not has_population:
+        del result.meta["default_sources"]["pop_size"]
     # Built in only when replay can rebuild it from the registry: never user code under a registry name.
     problem_built_in = is_registry_problem(problem, problem_instance, problem_label)
     requested_spec, resolved_spec = build_run_specs(

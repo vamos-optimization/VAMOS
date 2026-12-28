@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from vamos.foundation.encoding import normalize_encoding
-from vamos.foundation.problem.registry import get_problem_specs
+from vamos.foundation.problem.registry import ProblemSpec, get_problem_specs
 from vamos.foundation.problem.resolver import resolve_reference_front_path
 from vamos.ux.studio.algorithm_catalog import (
     algorithm_label,
@@ -44,11 +44,16 @@ class AlgorithmEntry:
     encodings: tuple[str, ...]
 
 
+def studio_problem_specs() -> dict[str, ProblemSpec]:
+    """The registered problems Studio offers, in registry order: those with several objectives, since it compares fronts."""
+    return {key: spec for key, spec in get_problem_specs().items() if spec.default_n_obj > 1}
+
+
 def problem_entries() -> list[ProblemEntry]:
-    """Every registered problem, in registry order."""
+    """Every problem Studio offers, in registry order."""
     algorithms = {encoding: algorithms_for_encoding(encoding) for encoding in ENCODINGS}
     entries: list[ProblemEntry] = []
-    for key, spec in get_problem_specs().items():
+    for key, spec in studio_problem_specs().items():
         n_var, n_obj = spec.resolve_dimensions(n_var=None, n_obj=None)
         encoding = normalize_encoding(spec.encoding)
         entries.append(

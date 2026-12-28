@@ -30,7 +30,8 @@ def test_the_guide_runs_in_order(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_the_guide_states_how_many_algorithms_accept_one_objective() -> None:
-    accepting = [name for name in ENABLED_ALGORITHMS if objective_range(name).minimum == 1]
+    ranges = {name: objective_range(name) for name in ENABLED_ALGORITHMS}
+    accepting = [name for name, limits in ranges.items() if limits.minimum == 1 and limits.maximum is None]
 
     assert set(ENABLED_ALGORITHMS) <= set(available_algorithms())
     assert len(accepting) == 12 and "the twelve multi-objective ones" in GUIDE.read_text(encoding="utf-8")

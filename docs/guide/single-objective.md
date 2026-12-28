@@ -4,7 +4,7 @@ description: Optimize one objective with VAMOS, read the best solution of the wh
 
 # Optimize one objective
 
-**Development after 1.6.0:** `optimize` records the best solution of a run with one objective, can stop at a target or when the search stagnates, and can keep how the best solution improved. VAMOS has no algorithm designed for one objective yet: these functions work with the twelve multi-objective ones that accept it. `vamos.algorithms.objective_range(name)` gives the smallest and largest number of objectives of each one.
+**Development after 1.6.0:** `optimize` records the best solution of a run with one objective, can stop at a target or when the search stagnates, and can keep how the best solution improved. Two algorithms are for one objective only: [DE](../algorithms/de.md), for real variables, and [ILS](../algorithms/ils.md), for permutations and binary variables. These functions also work with the twelve multi-objective ones that accept one objective. `vamos.algorithms.objective_range(name)` gives the smallest and largest number of objectives of each one.
 
 ## Run and read the best solution
 
@@ -30,21 +30,21 @@ problem = make_problem(
     encoding="real",
     known_optimum=KnownOptimum(0.0, "analytical"),
 )
-result = optimize(problem, algorithm="gde3", max_evaluations=20000, pop_size=50, seed=1)
+result = optimize(problem, algorithm="de", max_evaluations=20000, pop_size=50, seed=1)
 
 best = result.incumbent
 print(best["value"], best["X"], best["feasible"], best["evaluations"])
 print(result.optimum_gap)
 ```
 
-`result.incumbent` is the best solution **of every evaluation**. `result.X` and `result.F` are still the rows that the algorithm returns, which may not keep it: PPS, for example, ignores the constraints during its push stage, so its final population can lose a feasible solution it evaluated. A solution is better with less constraint violation or, at equal violation, a lower objective, so an infeasible incumbent means that the run found no feasible solution. `best["evaluations"]` is the evaluation, counted from 1, that found it.
+`result.incumbent` is the best solution **of every evaluation**. `result.X` and `result.F` are the rows that the algorithm returns. DE and ILS return one, their best solution. A multi-objective algorithm returns its population, which may not keep the best solution: PPS, for example, ignores the constraints during its push stage, so its final population can lose a feasible solution it evaluated. A solution is better with less constraint violation or, at equal violation, a lower objective, so an infeasible incumbent means that the run found no feasible solution. `best["evaluations"]` is the evaluation, counted from 1, that found it.
 
 `result.optimum_gap` is the value of the incumbent minus the known optimum, or `None` without a known optimum or a feasible solution. Pass `proven=False` to `KnownOptimum` for a best known value that nobody has proved optimal; the gap is negative when the run improves it. A class derived from `vamos.Problem` sets the attribute `known_optimum`.
 
 With several seeds, `StudyResult` aggregates these values by name:
 
 ```python
-runs = optimize(problem, algorithm="gde3", max_evaluations=5000, pop_size=50, seed=[1, 2, 3])
+runs = optimize(problem, algorithm="de", max_evaluations=5000, pop_size=50, seed=[1, 2, 3])
 print(runs.mean("incumbent.value"), runs.std("incumbent.value", ddof=1))
 ```
 
@@ -55,7 +55,7 @@ print(runs.mean("incumbent.value"), runs.std("incumbent.value", ddof=1))
 ```python
 result = optimize(
     problem,
-    algorithm="gde3",
+    algorithm="de",
     pop_size=50,
     seed=1,
     termination=("any", {"max_evaluations": 50000, "target": 1e-8, "stagnation": 10000}),
@@ -66,7 +66,7 @@ print(result.meta["stopped_by"], result.data["evaluations"])
 | Criterion | Value | The run stops |
 | --- | --- | --- |
 | `max_evaluations` | A count | At exactly that number of evaluations. |
-| `n_gen` | A count | After that many generations of `pop_size` evaluations, the initial population included. |
+| `n_gen` | A count | After that many generations of `pop_size` evaluations, the initial population included. ILS, which has no population, rejects it. |
 | `max_time` | Seconds | When the time has passed. The run is then [not reproducible](../reference/algorithms.md). |
 | `hv` | `target_value` and `reference_point` | When the hypervolume reaches the target. |
 | `target` | A number | When a feasible solution has an objective of at most that value. |
@@ -74,7 +74,7 @@ print(result.meta["stopped_by"], result.data["evaluations"])
 
 - `target` and `stagnation` need one objective. The others combine with any number of objectives.
 - One of `max_evaluations`, `n_gen` and `max_time` is required, so that the run always ends.
-- The target, the stagnation and the time are checked after each generation, so the run ends with the generation that met them. The incumbent and the trace still give the exact evaluation.
+- The target, the stagnation and the time are checked after each generation, so the run ends with the generation that met them. ILS also checks them inside a generation, which is a whole descent. The incumbent and the trace still give the exact evaluation.
 - `result.meta["stopped_by"]` names the criterion that stopped the run, or `callback` when your live callback did. The saved run keeps it in `outcome.termination_reason`.
 
 A run without `max_time` is as reproducible as one with a fixed budget.
@@ -84,7 +84,7 @@ A run without `max_time` is as reproducible as one with a fixed budget.
 `trace=True` keeps every improvement of the incumbent. It does not change the run.
 
 ```python
-result = optimize(problem, algorithm="gde3", max_evaluations=20000, pop_size=50, seed=1, trace=True)
+result = optimize(problem, algorithm="de", max_evaluations=20000, pop_size=50, seed=1, trace=True)
 
 trace = result.trace
 print(len(trace), trace.n_evaluations)
@@ -100,4 +100,5 @@ print(trace.evaluations_to(1.0))
 
 - The incumbent comes from `vamos.optimize`. Driving an algorithm yourself with `ask` and `tell`, or running it from the command line, does not record it.
 - Studies stop at an evaluation budget and do not keep traces.
+- DE and ILS have no tuning space, so `vamos tune` does not take them, and Studio, which compares fronts, offers neither them nor problems with one objective.
 - VAMOS 1.6.0 and earlier cannot load the results of a saved single-objective run that has an incumbent. Runs with several objectives do not change.

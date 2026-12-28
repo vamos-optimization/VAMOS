@@ -15,6 +15,14 @@ _FILE_NAME_MAP = {
     "kroe100": "kroE100.tsp",
 }
 
+# The optimal tour lengths that TSPLIB95 publishes, with its rounded distances.
+_OPTIMAL_LENGTHS = {"kroa100": 21282.0, "krob100": 22141.0, "kroc100": 20749.0, "krod100": 21294.0, "kroe100": 22068.0}
+
+
+def tsplib_optimum(name: str) -> float | None:
+    """The published optimal length of a packaged instance, or ``None`` for another one."""
+    return _OPTIMAL_LENGTHS.get(name.lower())
+
 
 def _data_dir() -> Traversable:
     return resources.files("vamos.resources.tsplib")

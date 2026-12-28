@@ -138,7 +138,7 @@ def test_a_malformed_trace_is_rejected(change: dict[str, Any], message: str, tmp
 
 @pytest.fixture
 def registered(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
-    """A single-objective problem in the registry, which exact replay needs and VAMOS does not have yet."""
+    """A constrained problem with one objective in the registry, which exact replay needs."""
     from vamos.foundation.problem.registry import get_problem_specs
 
     entry = ProblemSpec("so_sphere", "Sphere", 4, 1, False, lambda n_var, n_obj: _Sphere(), fixed_n_var=True)
@@ -223,3 +223,18 @@ def test_a_combined_time_limit_is_not_replayable(tmp_path: Path) -> None:
     assert stored.manifest["outcome"]["termination_reason"] == "max_evaluations"
     assert vamos.load_result(tmp_path / "run").meta["time_limit_reached"] is False
     assert vamos.verify_run(tmp_path / "run").effective_replayability != "exact"
+
+
+@pytest.mark.parametrize(("problem", "algorithm"), [("sphere", "gde3"), ("sphere", "de"), ("tsp_kroa100", "ils")])
+def test_a_run_that_did_not_record_its_incumbent_replays_exactly(problem: str, algorithm: str, tmp_path: Path) -> None:
+    # The command line does not record it, and neither did VAMOS 1.6.0 and earlier.
+    from vamos.experiment.cli.main import _run_standard_cli
+
+    options = ["--max-evaluations=200", "--population-size=20", "--seed=2", "--engine=numpy", f"--output-root={tmp_path / 'cli'}"]
+    _run_standard_cli([f"--problem={problem}", f"--algorithm={algorithm}", *options])
+    (stored,) = (path.parent for path in (tmp_path / "cli").rglob("manifest.json"))
+    assert vamos.load_result(stored).incumbent is None
+
+    report = vamos.reproduce(stored, output=tmp_path / "replay")
+
+    assert report.exact and not {item.role for item in report.comparisons if item.role.startswith("incumbent/")}

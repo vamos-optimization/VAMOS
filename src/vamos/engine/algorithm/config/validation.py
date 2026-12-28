@@ -10,7 +10,7 @@ from vamos.foundation.exceptions import ConfigurationError
 _IBEA_EPSILON_NAMES = ("eps", "epsilon", "additive_epsilon")
 _RESULT_MODES = ("non_dominated", "population")
 _LIVE_CALLBACK_MODES = ("nd_only", "population", "population_archive")
-OPERATOR_PAIR_FIELDS = ("crossover", "mutation", "selection", "aggregation", "repair")
+OPERATOR_PAIR_FIELDS = ("crossover", "mutation", "selection", "aggregation", "repair", "perturbation")
 # Operator parameters that are probabilities and distribution indices.
 _PROBABILITY_PARAMS = ("prob", "cr", "CR")
 _DISTRIBUTION_INDEX_PARAMS = ("eta",)

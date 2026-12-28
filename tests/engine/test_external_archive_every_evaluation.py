@@ -9,13 +9,14 @@ import numpy as np
 import pytest
 
 from vamos import make_problem, optimize
-from vamos.algorithms import available_algorithms
 from vamos.engine.algorithm.config.defaults import build_algorithm_config
 from vamos.engine.algorithm.moead import MOEAD
 from vamos.engine.algorithm.registry import resolve_algorithm
 from vamos.engine.archive import ExternalArchiveConfig
 from vamos.foundation.eval.backends import SerialEvalBackend
 from vamos.foundation.kernel.registry import resolve_kernel
+
+from ._one_objective import SEVERAL_OBJECTIVES
 
 N_VAR = 6
 WEIGHTS = np.arange(1.0, N_VAR + 1.0)
@@ -70,7 +71,7 @@ def _rows(F: Any) -> set[tuple[float, ...]]:
 
 
 @pytest.mark.parametrize("constrained", [False, True], ids=["free", "constrained"])
-@pytest.mark.parametrize("algorithm", sorted(available_algorithms()))
+@pytest.mark.parametrize("algorithm", SEVERAL_OBJECTIVES)
 def test_the_archive_holds_the_best_of_all_the_evaluations(algorithm: str, constrained: bool) -> None:
     recorder = _Recorder(constrained)
     result = optimize(
@@ -80,7 +81,7 @@ def test_the_archive_holds_the_best_of_all_the_evaluations(algorithm: str, const
     assert _rows(result.F) == recorder.best()
 
 
-@pytest.mark.parametrize("algorithm", sorted(available_algorithms()))
+@pytest.mark.parametrize("algorithm", SEVERAL_OBJECTIVES)
 def test_the_archive_of_ask_and_tell_holds_the_best_of_all_the_evaluations(algorithm: str) -> None:
     recorder = _Recorder()
     run = resolve_algorithm(algorithm)(_config(algorithm).to_dict(), resolve_kernel("numpy"))
