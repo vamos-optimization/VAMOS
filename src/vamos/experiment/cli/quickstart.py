@@ -172,7 +172,7 @@ def _pick_engine(engine: str | None, *, default: str, interactive: bool) -> str:
 
 
 def _pick_budget(budget: int | None, *, default: int, interactive: bool) -> int:
-    if budget is not None and budget > 0:
+    if budget is not None:
         return budget
     if not interactive:
         return default
@@ -180,7 +180,7 @@ def _pick_budget(budget: int | None, *, default: int, interactive: bool) -> int:
 
 
 def _pick_pop_size(pop_size: int | None, *, default: int, interactive: bool) -> int:
-    if pop_size is not None and pop_size > 0:
+    if pop_size is not None:
         return pop_size
     if not interactive:
         return default
@@ -188,7 +188,7 @@ def _pick_pop_size(pop_size: int | None, *, default: int, interactive: bool) -> 
 
 
 def _pick_seed(seed: int | None, *, default: int, interactive: bool) -> int:
-    if seed is not None and seed >= 0:
+    if seed is not None:
         return seed
     if not interactive:
         return default
@@ -256,6 +256,9 @@ def run_quickstart(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--no-preflight", action="store_true", help="Skip optional dependency warnings.")
     parser.add_argument("--yes", action="store_true", help="Accept defaults without prompting.")
     args = parser.parse_args(argv)
+    for option, value, smallest in (("--budget", args.budget, 1), ("--pop-size", args.pop_size, 1), ("--seed", args.seed, 0)):
+        if value is not None and value < smallest:
+            parser.error(f"{option} must be >= {smallest}, got {value}.")
 
     interactive = sys.stdin.isatty() and not args.yes
     if not sys.stdin.isatty() and not args.yes:
@@ -297,13 +300,20 @@ def run_quickstart(argv: Sequence[str] | None = None) -> None:
             "plot": plot,
         },
     )
+    replaced = args.config_path is not None and os.path.lexists(args.config_path)
     config_path = _write_spec_data(spec=spec, output_root=output_root, config_path=args.config_path)
 
     default_config = ExperimentConfig()
     parse_argv = ["--config", str(config_path)]
     if args.no_preflight:
         parse_argv.append("--no-preflight")
-    parsed_args = parse_args(default_config, argv=parse_argv)
+    try:
+        parsed_args = parse_args(default_config, argv=parse_argv)
+    except SystemExit:
+        # The config was refused, for example for an unknown problem: leave no file that cannot be run.
+        if not replaced:
+            config_path.unlink()
+        raise
     config = ExperimentConfig(
         title=default_config.title,
         output_root=parsed_args.output_root,
