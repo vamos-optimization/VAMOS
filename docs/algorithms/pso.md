@@ -6,7 +6,7 @@ description: 'PSO, the standard particle swarm of Bratton and Kennedy (2007) for
 
 **PSO**, *particle swarm optimization*, optimizes **one objective** of real variables with a swarm of **particles that fly** over the search space. Each particle remembers the best position it has found and is attracted by it and by the best one of its neighbours. This is the **standard** that Bratton and Kennedy defined in 2007 [1], with the **constriction factor** of Clerc and Kennedy [2] instead of the inertia weight. The PSO of 1995 [3] has neither, and is much worse in their results.
 
-**Development after 1.6.0.** The algorithm and its default parameters are those of the standard. Its runs are [compared with the results that the paper publishes](#agreement-with-the-published-results). For several objectives, see [SMPSO](smpso.md).
+**Development after 1.6.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** The algorithm and its default parameters are those of the standard. Its runs are [compared with the results that the paper publishes](#agreement-with-the-published-results). For several objectives, see [SMPSO](smpso.md).
 
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/pso.md) · [Optimize one objective](../guide/single-objective.md)
 

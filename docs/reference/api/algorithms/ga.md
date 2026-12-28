@@ -2,7 +2,7 @@
 
 Configure `ga` through `vamos.algorithms.GAConfig`. This page is the parameter reference, not a tutorial about the algorithm; see [GA](../../../algorithms/ga.md) for the algorithm, its replacements, the operators of each encoding and its agreement with the published results.
 
-**Development after 1.6.0.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover GA and `GAConfig`.
+**Development after 1.6.0, experimental.** The [2.x compatibility policy](../../../project/stability-and-versioning.md#algorithms-for-one-objective) does not cover GA and `GAConfig`, at least until VAMOS 2.1: a minor release may change them.
 
 ```python
 from vamos.algorithms import GAConfig

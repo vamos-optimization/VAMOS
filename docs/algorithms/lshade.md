@@ -6,7 +6,7 @@ description: 'L-SHADE: SHADE with linear population size reduction for one objec
 
 **L-SHADE** [1] optimizes **one objective** of real variables. It is [SHADE](shade.md), a differential evolution that learns its crossover rate CR and its scale factor F during the run, with a **population that shrinks linearly** as the budget is spent: it starts wide, to explore, and ends with four vectors, to refine the best solution.
 
-**Development after 1.6.0.** The algorithm and its default parameters are as Tanabe and Fukunaga describe them. Its runs are [compared with the results they sent to the CEC 2014 competition](#agreement-with-the-published-results), and with those of their program.
+**Development after 1.6.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** The algorithm and its default parameters are as Tanabe and Fukunaga describe them. Its runs are [compared with the results they sent to the CEC 2014 competition](#agreement-with-the-published-results), and with those of their program.
 
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/lshade.md) · [Optimize one objective](../guide/single-objective.md)
 

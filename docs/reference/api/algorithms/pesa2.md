@@ -2,7 +2,7 @@
 
 Configure `pesa2` through `vamos.algorithms.PESA2Config`. This page is the parameter reference, not a tutorial about the algorithm; see [PESA-II](../../../algorithms/pesa2.md) for the algorithm, its region-based selection, its archive and its budget rule.
 
-**VAMOS 1.5.3.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover PESA-II and `PESA2Config`.
+**Stable public API since VAMOS 2.0**, new in VAMOS 1.5.3. The [2.x compatibility policy](../../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
 
 ```python
 from vamos.algorithms import PESA2Config

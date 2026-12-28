@@ -1,24 +1,23 @@
 # Stability and versioning
 
-VAMOS 1.0.0 is the first official public release and the first compatibility
-baseline. Earlier version strings, Git tags, artifacts, and undocumented APIs
-were internal development markers and are not public compatibility contracts.
+VAMOS follows semantic versioning. VAMOS 2.0.0 is the current compatibility
+baseline: what this document calls stable stays compatible for the complete 2.x
+series. VAMOS 1.0.0 was the first official public release; earlier version
+strings, Git tags, artifacts, and undocumented APIs were internal development
+markers and are not public compatibility contracts.
 
-This document defines the surfaces covered by semantic versioning. The
-machine-readable baseline is the enforcement companion to this policy.
-
-**Development after 1.6.0:** VAMOS 2.0 starts a new baseline, under
-`tests/compatibility/v2_0_0/`. The one of 1.0, which every 1.x release kept, is
-in the Git tags of those releases. [Migrating to VAMOS 2.0](migrating-to-2.0.md)
-lists what changes. The run and study artifacts of VAMOS 1.0.0 stay under
-`tests/compatibility/v1_0_0/`, because VAMOS 2.0 reads them too.
+`tests/compatibility/v2_0_0/` holds the baseline in machine-readable form, and
+the test suite compares every change with it. [Migrating to VAMOS 2.0](migrating-to-2.0.md)
+lists what changes from 1.x. The baseline of 1.0, which every 1.x release kept,
+is in the Git tags of those releases. The run and study artifacts of VAMOS 1.0.0
+stay under `tests/compatibility/v1_0_0/`, because VAMOS 2.x reads them too.
 
 ## Stability labels
 
 Every supported surface has one of three labels:
 
 - **Stable** means that the compatibility rules in this document apply for the
-  complete 1.x series.
+  complete 2.x series.
 - **Experimental** means that the feature is supported for evaluation but may
   change incompatibly in a minor release. Experimental status is stated in
   its documentation and help.
@@ -26,43 +25,46 @@ Every supported surface has one of three labels:
   no compatibility guarantee.
 
 An importable name is not automatically stable. A surface is stable only when
-it is listed here and represented in the VAMOS 1.0 compatibility baseline.
+it is listed here and represented in the VAMOS 2.0 compatibility baseline. A
+later 2.x release may make more surfaces stable; this policy then lists each one
+with the release that made it stable.
 
-**VAMOS 1.6.0:** a surface made stable after VAMOS 1.0, such as
-`vamos.exceptions` (VAMOS 1.2.0) or the
-[names added after 1.5.3](#indicators-vectors-live-callbacks-and-parameter-spaces),
-is stable because this policy lists it with the release that made it stable;
-the VAMOS 1.0 baseline does not represent it.
-
-**VAMOS 1.3.0:** during 1.x, a stable function, method or class may
-gain optional keyword-only arguments, so every call that worked keeps working.
-The compatibility check accepts such an argument when it has a default and still
-fails when a parameter is removed, renamed, reordered, changes kind or default,
-or when a new argument is positional or has no default. `load_study` and
-`create_study` are the first to use this (see [Studies](../guide/studies.md)).
+During 2.x, a stable function, method or class may gain optional keyword-only
+arguments, so every call that worked keeps working. The compatibility check
+accepts such an argument when it has a default. It fails when a parameter is
+removed, renamed or reordered, when its kind or default changes, and when a new
+argument is positional or has no default.
 
 ## Stable Python API
 
-The stable Python surface is exposed through `vamos`, `vamos.api`,
-`vamos.algorithms`, `vamos.problems`, `vamos.run_artifacts`, and
-`vamos.study_artifacts`. `vamos.api` exports the same stable names as `vamos`;
-examples import from `vamos`. `vamos.ux.api` is an experimental facade.
+The stable Python surface is exposed through these modules:
 
-These facades also export a few experimental names, which this policy does not
-cover even though a stable facade exports them: `select_survivors` and
-`EnvironmentalSelectionResult` (direct environmental selection),
-`configure_logging` and `run_self_check` (development diagnostics) from `vamos`
-and `vamos.api`, and `GenericAlgorithmConfig`, `discover_algorithm_plugins`,
-and `resolve_algorithm` (custom and plugin algorithms) from `vamos.algorithms`.
-Their docstrings say so.
+- `vamos`, and `vamos.api`, which exports the same stable names; examples import
+  from `vamos`;
+- `vamos.algorithms` and `vamos.problems`;
+- `vamos.indicators`, `vamos.statistics` and `vamos.parameter_spaces`;
+- `vamos.exceptions`;
+- `vamos.run_artifacts` and `vamos.study_artifacts`.
 
-**VAMOS 1.6.0:** `vamos.indicators` and `vamos.parameter_spaces`
-are stable facades too, and `vamos`, `vamos.api`, `vamos.algorithms` and
-`vamos.problems` gain stable names; see
-[Indicators, vectors, live callbacks and parameter spaces](#indicators-vectors-live-callbacks-and-parameter-spaces).
+### Names that are not stable
 
-**Development after 1.6.0:** `vamos.statistics` is a stable facade too; see
-[Statistics](#statistics).
+These modules also export names that this policy does not cover. They are
+experimental, and a minor release may change them:
+
+- `select_survivors` and `EnvironmentalSelectionResult`, direct environmental
+  selection, and `configure_logging` and `run_self_check`, development
+  diagnostics, from `vamos` and `vamos.api`;
+- `GenericAlgorithmConfig`, `discover_algorithm_plugins`, and
+  `resolve_algorithm`, for custom and plugin algorithms, from
+  `vamos.algorithms`;
+- from `vamos.algorithms`, the configuration classes of the
+  [algorithms for one objective](#algorithms-for-one-objective): `DEConfig`,
+  `SHADEConfig`, `LSHADEConfig`, `CMAESConfig`, `PSOConfig`, `GAConfig`,
+  `ILSConfig`, `SAConfig`, `VNSConfig`, and `TabuConfig`;
+- `objective_range` and `ObjectiveRange`, from `vamos.algorithms`, and
+  `KnownOptimum`, `TourLengthProblem`, and `QuadraticAssignmentProblem`, from
+  `vamos.problems`;
+- `split_study` and `merge_study`, from `vamos.study_artifacts`.
 
 ### Core optimization
 
@@ -73,25 +75,24 @@ The stable core consists of:
 - `optimize`;
 - `OptimizationResult` and `StudyResult`;
 - the documented problem classes exported by `vamos.problems`;
-- the built-in algorithm configuration classes exported by
+- the configuration classes of the stable built-in algorithms, exported by
   `vamos.algorithms`;
 - `available_algorithms`, `available_crossover_methods`, and
   `available_mutation_methods`;
 - the `__version__` runtime version.
 
-The stable built-in algorithm identifiers are `agemoea`, `ibea`, `moead`,
-`nsgaii`, `nsgaiii`, `rvea`, `smpso`, `smsemoa`, and `spea2`. Their public
-configuration fields are frozen in
-`tests/compatibility/v2_0_0/stable_algorithm_configs.json`.
+The stable built-in algorithms are `agemoea`, `ccmo`, `cmoeams`, `ctaea`, `gde3`,
+`ibea`, `moead`, `nsgaii`, `nsgaiii`, `paes`, `pesa2`, `pps`, `rvea`, `smpso`,
+`smsemoa`, `spea2`, and `top`. The identifiers, and the fields of the
+configuration classes with their defaults, are frozen in
+`tests/compatibility/v2_0_0/stable_algorithm_configs.json`. Eight of them are
+stable since VAMOS 2.0: `ccmo`, `cmoeams`, `ctaea`, `gde3`, `paes`, `pesa2`,
+`pps`, and `top`, with `CCMOConfig`, `CMOEAMSConfig`, `CTAEAConfig`,
+`GDE3Config`, `PAESConfig`, `PESA2Config`, `PPSConfig`, and `ToPConfig`.
 
-**VAMOS 1.2.0:** built-in algorithms may be added during 1.x; the
-compatibility check accepts identifiers added after the frozen ones and still
-fails when a 1.0 identifier disappears. `ccmo` and its `CCMOConfig` are the
-first such addition, `ctaea` with its `CTAEAConfig` the second, `top` with
-its `ToPConfig` the third and `cmoeams` with its `CMOEAMSConfig` the fourth.
-Until a later release lists them here, they are not part of the stable surface,
-although `vamos.algorithms` exports `CCMOConfig`, `CTAEAConfig`, `ToPConfig`
-and `CMOEAMSConfig`. **VAMOS 1.5.3:** `pps` with its `PPSConfig` is the fifth, `paes` with its `PAESConfig` the sixth, `gde3` with its `GDE3Config` the seventh, and `pesa2` with its `PESA2Config` the eighth. **Development after 1.6.0:** `de` with its `DEConfig`, `ils` with its `ILSConfig`, `shade` with its `SHADEConfig`, `lshade` with its `LSHADEConfig`, `sa` with its `SAConfig`, `vns` with its `VNSConfig`, `tabu` with its `TabuConfig`, `cmaes` with its `CMAESConfig`, `pso` with its `PSOConfig` and `ga` with its `GAConfig`, for one objective, are the ninth to the eighteenth.
+Built-in algorithms may be added during 2.x. A new one is experimental until this
+policy lists it, and the compatibility check fails only when a stable one
+disappears.
 
 For these entry points:
 
@@ -108,12 +109,23 @@ For these entry points:
 - `numpy` is the deterministic reference backend. Cross-backend bitwise
   equality is not promised.
 
-Omitting `engine` continues to select NumPy throughout 1.x. Explicit `auto`
+Omitting `engine` selects NumPy throughout 2.x. Explicit `auto`
 opts into an environment-dependent acceleration heuristic; its coverage may
 expand as built-in backends gain support. Persisted runs and created studies
 retain their resolved engine and never reapply that heuristic for exact replay
 or execution of an existing study plan. See the
 [automatic engine policy](../reference/algorithms.md#automatic-engine-selection).
+
+#### Algorithms for one objective
+
+`de`, `shade`, `lshade`, `cmaes`, `pso`, `ga`, `ils`, `sa`, `vns`, and `tabu` are
+new in VAMOS 2.0 and experimental, with their configuration classes. They stay
+experimental at least until VAMOS 2.1. Until then a minor release may change
+their options, their defaults and their results.
+
+So are what they add to a run: `optimize`'s `trace`, the `any` termination, the
+`incumbent`, `trace` and `optimum_gap` of a result, and the names of
+[the list above](#names-that-are-not-stable).
 
 ### Canonical run lifecycle
 
@@ -133,18 +145,11 @@ separate executable operation and supports exact replay only for reconstructable
 built-in components in the same materially relevant environment and backend.
 
 The successful run layout contains `manifest.json`, `result.npz`, and
-`environment.json`. A failed canonical run contains `manifest.json` and
-`environment.json` and does not pretend to have numerical results. Relative,
-root-confined artifact references and their integrity evidence are part of the
-stable contract.
-
-**Development after 1.6.0:** a run with one objective whose caller passed
-`trace=True` also has `trace.json`. The other runs keep the three files. The
-names that this adds (`optimize`'s `trace`, the `any` termination, the
-`incumbent`, `trace` and `optimum_gap` of a result, `KnownOptimum`,
-`TourLengthProblem`, `QuadraticAssignmentProblem`, `objective_range` and
-`ObjectiveRange`) are not stable until a release lists them
-here.
+`environment.json`. A run with one objective whose caller passed `trace=True`
+also has the experimental `trace.json`. A failed canonical run contains
+`manifest.json` and `environment.json` and does not pretend to have numerical
+results. Relative, root-confined artifact references and their integrity evidence
+are part of the stable contract.
 
 ### Canonical single-owner study lifecycle
 
@@ -156,38 +161,34 @@ The stable study lifecycle consists of:
   and `retry` methods;
 - `StudyReport` and `StudySummary`.
 
-Study mutation is single-owner in VAMOS 1.5.3. Do not run concurrent
-`run`, `resume`, or `retry` operations against the same study. There is no
-cross-process cancellation command. Inspection and summary are immutable,
-data-only projections.
+Study mutation is single-owner. While one process runs, resumes, or retries a
+study, the same operation from another process stops with `StudyLockedError`, a
+`StudyError` (exit code 5), before it changes a canonical file. Inspection and
+summary are immutable, data-only projections, and reading a study while another
+process runs it is supported.
 
-**VAMOS 1.6.0:** VAMOS enforces the single owner. While one
-process runs, resumes, or retries a study, the same operation from another
-process stops with `StudyLockedError`, a `StudyError` (exit code 5), before it changes a
-canonical file. `run`, `resume`, and `retry` accept an optional `workers=N`
-that runs up to N tasks at a time, each in a worker process of the owning
-process, with the same results as a sequential run. `Study.cancel()` called
-from another process records a durable cancellation request that the owner
-honors. Inspection and summary remain immutable, data-only projections, and
-reading a study while another process runs it is supported. The study
-documents these operations write are the stable 1.0.0 documents, so a study
-run with workers loads, inspects, resumes, and retries like any other. The
-`workers` argument, the `--workers` option, the `vamos study cancel` command,
-and the coordination protocol behind them (the operational `coordination/`
-files, the lock and lease timings, and the point at which a running task is
-cancelled) are experimental, so a minor release may change them; calls without
-`workers` keep the stable sequential behavior.
+These parts of the study lifecycle are experimental, so a minor release may change
+them:
 
-**Development after 1.6.0:** `split_study` and `merge_study` in
-`vamos.study_artifacts`, the `vamos study split` and `vamos study merge`
-commands, and the `vamos.study_split` entry that they keep in the `metadata` of a
-part are experimental. The parts and the merged study are studies written in the
-stable 1.0.0 documents.
+- `run`, `resume`, and `retry` with `workers=N`, and the `--workers` option, which
+  run up to N tasks at a time, each in a worker process of the owning process, with
+  the same results as a sequential run. Calls without `workers` keep the stable
+  sequential behavior.
+- `Study.cancel()` called from another process, and the `vamos study cancel`
+  command, which record a durable cancellation request that the owner honors.
+- The coordination protocol behind them: the operational `coordination/` files, the
+  lock and lease timings, and the point at which a running task is cancelled.
+- `split_study`, `merge_study`, the `vamos study split` and `vamos study merge`
+  commands, and the `vamos.study_split` entry that they keep in the `metadata` of a
+  part.
+
+What they write are studies in the stable 1.0.0 documents: a study run with
+workers, a part, and a merged study load, inspect, resume, and retry like any other.
 
 ### Indicators, vectors, live callbacks and parameter spaces
 
-**VAMOS 1.6.0:** tools built on VAMOS, such as VAMOS-Studio,
-used internal or experimental modules for these surfaces. They are stable now:
+These surfaces serve the tools built on VAMOS, such as VAMOS-Studio. They are
+stable since VAMOS 1.6.0:
 
 - `vamos.indicators`, the quality indicators: `get_indicator`,
   `available_indicators`, `canonical_indicator_name`,
@@ -197,9 +198,9 @@ used internal or experimental modules for these surfaces. They are stable now:
   `WHVRectIndicator`, `IGDIndicator`, `IGDPlusIndicator`,
   `EpsilonAdditiveIndicator`, `EpsilonMultiplicativeIndicator` and
   `AvgHausdorffIndicator`. They compute with MooCore, which the `compute` extra
-  installs. The experimental `vamos.ux.api` keeps exporting `HVIndicator`,
-  `HVApproxIndicator`, `HV_APPROX_METHODS` and `IndicatorResult`, the same
-  objects; until now the exact hypervolume was not stable either.
+  installs. The experimental `vamos.ux.api` exports `HVIndicator`,
+  `HVApproxIndicator`, `HV_APPROX_METHODS` and `IndicatorResult` too, the same
+  objects.
 - `vamos.problems.reference_front(name, n_obj=None, *, source="vamos")`, which
   returns a `ReferenceFront` with the `points`, the `source` and the `file`
   read, or `None` when the problem has no front of that source and number of
@@ -210,7 +211,9 @@ used internal or experimental modules for these surfaces. They are stable now:
   that `external_archive(final_selection=method, final_size=k)` reports when a
   run ends; `read_vector_file(path, n_obj)`, which reads and checks a weight or
   reference vector file as a run does, and `packaged_vector_files(n_obj)`,
-  which lists the packaged ones; and `config_from_values(space, values, *,
+  which lists the packaged ones; `moead_populations(n_obj, *, max_pop_size=1000)`,
+  which lists the populations that MOEA/D runs without weight options (stable since
+  VAMOS 2.0); and `config_from_values(space, values, *,
   n_obj=None, pop_size=None)`, which builds the algorithm configuration of a
   parameter space's values.
 - In `vamos` and `vamos.api`: `LiveVisualization`, the interface of
@@ -233,7 +236,7 @@ used internal or experimental modules for these surfaces. They are stable now:
   1.0.0 and `vamos.parameter-configuration` 1.0.0. The built-in spaces are not
   covered: which spaces exist, and their parameters, ranges and defaults, may
   change in any release (VAMOS 1.5.3 added constraint-handling options, for
-  example). Each space's SHA-256, in its `identity`, identifies its content; a
+  example, and VAMOS 2.0 changed the defaults of the integer ones). Each space's SHA-256, in its `identity`, identifies its content; a
   `ParameterConfiguration` records it, and `configuration_from_document` and
   `config_from_values` reject a configuration of another content.
   `config_from_values` reads only the space's own parameter names; the
@@ -241,7 +244,7 @@ used internal or experimental modules for these surfaces. They are stable now:
 
 ### Statistics
 
-**Development after 1.6.0:** `vamos.statistics` has the functions that Studio,
+`vamos.statistics`, stable since VAMOS 2.0, has the functions that Studio,
 `vamos bench` and `vamos tune` use to compare algorithms: the tests
 `rank_sum_test`, `signed_rank_test` and `friedman`, the corrections `holm`,
 `benjamini_hochberg` and `adjust_p_values`, the effect size `a12` and its label
@@ -254,26 +257,28 @@ p-value. The tools that report these numbers stay experimental.
 
 ### Exceptions
 
-**VAMOS 1.2.0:** the stable API raises errors of one hierarchy,
-exported by `vamos.exceptions`. Catch them by class; their messages may change.
+The stable API raises errors of one hierarchy, exported by `vamos.exceptions`. The
+stable contract is the classes and what each one derives from, so catch them by
+class; their messages and constructors may change.
 
 - `VAMOSError` is the base of every error below.
 - `ConfigurationError` (also a `ValueError`) and its subclass
   `InvalidAlgorithmError` report invalid arguments and configurations.
-- `ProblemError` and its subclasses `InvalidProblemError` (also a `KeyError`,
-  the type an unknown problem name raised in VAMOS 1.1.0),
+- `ProblemError` and its subclasses `InvalidProblemError` (also a `KeyError`),
   `ProblemDimensionError`, and `BoundsError` report invalid problems.
 - `OptimizationError` and its subclass `EvaluationError` report failures while
   a run executes.
 - `ResultSelectionError` (also a `ValueError`) and its subclass
   `NoSolutionsError` report selections that a result cannot satisfy.
+- `DataError` and its subclass `InvalidResultsError` are base classes: they catch
+  `ResultSelectionError`, which derives from them. VAMOS does not raise them
+  directly.
 - `DependencyError` reports a missing optional dependency.
 - `RunArtifactError` is the base of the errors of the run lifecycle, and
-  `StudyError` the base of the errors of the study lifecycle. In VAMOS 1.1.0
-  they derived only from `Exception`.
+  `StudyError` the base of the errors of the study lifecycle.
 
-**Development after 1.6.0:** VAMOS 2.0 removes seven classes that VAMOS never
-raised; see [Migrating to VAMOS 2.0](migrating-to-2.0.md#exceptions).
+VAMOS 2.0 removed seven classes that VAMOS never raised; see
+[Migrating to VAMOS 2.0](migrating-to-2.0.md#exceptions).
 
 ## Stable CLI
 
@@ -292,20 +297,20 @@ The stable command surface is:
 - `vamos study summarize`.
 
 The command tree, documented argument names, JSON output shapes, and exit-code
-semantics are frozen in `tests/compatibility/v2_0_0/`. During 1.x, a stable
+semantics are frozen in `tests/compatibility/v2_0_0/`. During 2.x, a stable
 command may gain an optional argument or a JSON object may gain an additive
 field, but existing valid invocations and fields retain their meaning. JSON
 mode writes exactly one JSON document to stdout; diagnostics and warnings use
 stderr.
 
-Other commands, including `studio`, `tune`, `ablation`, `profile`,
+Other commands, including `study cancel`, `study split`, `study merge`, `studio`, `tune`, `ablation`, `profile`,
 `bench`, `zoo`, `quickstart`, `create-problem`, `summarize`, `open-results`,
 and development diagnostics, are experimental unless a later stability policy
 explicitly promotes them.
 
 ## Stable artifact schemas and envelopes
 
-The first public artifact baseline uses:
+The artifact baseline is the one of VAMOS 1.0.0:
 
 - `vamos.run-manifest` schema `1.0.0`;
 - `vamos.environment` schema `1.0.0`;
@@ -317,8 +322,8 @@ The first public artifact baseline uses:
 - run inspection, verification, replay, and command-error envelopes at
   envelope version `1`.
 
-Future VAMOS 1.x releases must continue to load, verify where applicable, and
-inspect valid public 1.0.0 run and study artifacts. A breaking artifact change
+Every VAMOS 2.x release must load, verify where applicable, and inspect the valid
+public run and study artifacts that VAMOS 1.x and earlier 2.x releases wrote. A breaking artifact change
 requires a new schema identity or version and a supported transition for
 publicly released artifacts. Integrity hashes are tamper-detection evidence,
 not authenticity signatures.
@@ -326,7 +331,7 @@ not authenticity signatures.
 ## Stable configuration
 
 Documented fields of stable algorithm configuration classes and `StudySpec`
-retain their names and meanings during 1.x. New optional fields and stricter
+retain their names and meanings during 2.x. New optional fields and stricter
 rejection of previously invalid input are compatible changes. Removing a
 field, changing a default incompatibly, changing an identifier's meaning, or
 accepting a different backend silently is a breaking change.
@@ -334,43 +339,31 @@ accepting a different backend silently is a breaking change.
 Undocumented provider, plugin, tuning, Studio, and internal configuration is
 not covered by this promise.
 
-**VAMOS 1.3.0:** `mutation_prob_factor` sets the mutation
-probability to `factor / n_var` (at most 1) in MOEA/D, NSGA-III, SMS-EMOA,
-SPEA2, AGE-MOEA and RVEA, as it already did in NSGA-II and IBEA; in VAMOS
-1.2.0 those six algorithms ignored it. Five stable fields had no effect, and a
-`FutureWarning` reported them when they were set.
-
-**Development after 1.6.0:** VAMOS 2.0 removes those five and
-`NSGAIIConfig.replacement_size`, which had no effect either; see
+VAMOS 2.0 removed six fields that had no effect; see
 [configuration fields without effect](migrating-to-2.0.md#configuration-fields-without-effect).
 
 ## Experimental surface
 
-The following remain experimental in VAMOS 1.6.0:
+The following are experimental in VAMOS 2.0:
 
+- the [algorithms for one objective](#algorithms-for-one-objective) and their
+  configuration classes;
 - Studio;
 - plugin discovery and custom component interfaces without a frozen
   descriptor contract;
-- tuning and racing APIs outside the stable facade;
-- `vamos.ux.api`, statistical analysis, visualization, and MCDM helpers;
+- tuning and racing APIs outside the stable facades;
+- `vamos.ux.api`: analysis, visualization, and MCDM helpers;
 - direct environmental-selection helpers;
+- worker processes and cross-process cancellation of a study, and studies split
+  into parts, as described under
+  [Canonical single-owner study lifecycle](#canonical-single-owner-study-lifecycle);
 - optional third-party integrations without a compatibility contract;
 - profiling, research, development, and the non-stable CLI commands listed
-  above;
-- multiprocess ownership, worker pools, and distributed study execution.
+  above.
 
-**VAMOS 1.6.0:** the worker processes of one study execution and
-cross-process cancellation are implemented and experimental, as described under
-[Canonical single-owner study lifecycle](#canonical-single-owner-study-lifecycle);
-several processes still cannot share one execution, and distributed study
-execution remains unsupported. **Development after 1.6.0:**
-`vamos study split` divides a study into parts that run apart, each with one
-owner, instead of sharing one.
-
-**VAMOS 1.4.0:** the experimental `vamos.assist` package with the
-`vamos assist` command, Studio's Problem Builder, and the `openai`,
-`anthropic` and `gemini` extras are removed. VAMOS no longer calls an LLM
-provider, and Studio no longer runs Python typed into it.
+Several processes cannot share one study, and distributed study execution is not
+supported: `vamos study split` divides a study into parts that run apart, each with
+one owner.
 
 ## Internal surface
 
@@ -382,7 +375,7 @@ an internal module does not create a compatibility promise.
 
 ## Semantic-versioning policy
 
-VAMOS follows semantic versioning from 1.0.0 onward:
+VAMOS has followed semantic versioning since 1.0.0:
 
 - patch releases fix defects without intentionally changing stable behavior;
 - minor releases may add stable functionality and may change experimental
@@ -393,7 +386,7 @@ VAMOS follows semantic versioning from 1.0.0 onward:
 
 ## Scientific corrections
 
-**VAMOS 1.2.0:** a built-in algorithm, operator, problem, or
+A built-in algorithm, operator, problem, or
 indicator that departs from its published definition is a defect. Its fix
 ships in a patch or minor release even when it changes numerical results, or
 the default value of a stable signature, because results of the faulty
@@ -414,7 +407,7 @@ are not corrections; changing them follows the rules for stable defaults.
 ## Deprecation policy
 
 A stable API is documented as deprecated before removal and remains available
-through the rest of the 1.x series. Removal normally occurs only in a later
+through the rest of its major series. Removal normally occurs only in a later
 major release. Deprecation warnings identify the replacement and planned
 major-version boundary. Compatibility aliases are not added for pre-1.0
 internal prototypes.
@@ -428,33 +421,22 @@ replacement where available, and affected versions.
 
 ## Python and operating-system support
 
-VAMOS 1.6.0 supports only the Python versions and operating systems exercised
-by the final hosted release matrix and declared in package metadata. Dropping
-a supported Python version during 1.x requires advance documentation and a
+VAMOS supports only the Python versions and operating systems exercised by the
+final hosted release matrix and declared in package metadata. VAMOS 2.0 requires
+Python 3.11 or newer (`Requires-Python: >=3.11`) and declares Python 3.11 to 3.14.
+CI tests Python 3.11 to 3.14 on Linux and Python 3.12 to 3.14 on Windows for every
+change, and Python 3.12 to 3.14 on macOS every week and before each release.
+
+Dropping a supported Python version during 2.x requires advance documentation and a
 minor release. Optional dependencies may have narrower platform support and
 must fail clearly when unavailable.
 
-**VAMOS 1.2.0:** CI tests Python 3.10 to 3.14 on Linux and
-Python 3.12 to 3.14 on Windows and macOS, and the package metadata declares
-Python 3.10 to 3.14. The metadata also declares the development status
-"Production/Stable", which matches the commitments of this policy. VAMOS 1.1.0
-declared Python 3.10 to 3.12 and the status "Beta".
-
-**VAMOS 1.2.0:** Python 3.10 reached its end of life in October
-2026. VAMOS 1.2.0 is the last minor release that supports it: VAMOS 1.3.0 will
-require Python 3.11 or newer, and the 1.2 patch releases keep Python 3.10.
-
-**VAMOS 1.3.0:** VAMOS requires Python 3.11 or newer
-(`Requires-Python: >=3.11`), so pip does not install it on Python 3.10. CI
-tests Python 3.11 to 3.14 on Linux and Python 3.12 to 3.14 on Windows and
-macOS, and the package metadata declares Python 3.11 to 3.14.
-
 ## Support window
 
-The newest 1.x release is the primary supported release. Valid public 1.0.0
-artifacts remain loadable and inspectable throughout 1.x even when users are
+The newest 2.x release is the primary supported release. The valid public artifacts
+of VAMOS 1.x remain loadable and inspectable throughout 2.x, even when users are
 asked to update to the newest patch or minor release. Security backports to an
-older installer are made only when explicitly announced.
+older release, VAMOS 1.6.0 included, are made only when explicitly announced.
 
 ## Pre-1.0 development policy
 

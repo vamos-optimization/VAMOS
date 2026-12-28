@@ -2,7 +2,7 @@
 
 Configure `pps` through `vamos.algorithms.PPSConfig`. This page is the parameter reference, not a tutorial about the algorithm; see [PPS](../../../algorithms/pps.md) for the algorithm, its push and pull stages and its budget rule.
 
-**VAMOS 1.5.3.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover PPS and `PPSConfig`.
+**Stable public API since VAMOS 2.0**, new in VAMOS 1.5.3. The [2.x compatibility policy](../../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
 
 ```python
 from vamos.algorithms import PPSConfig

@@ -6,7 +6,7 @@ description: 'SA: simulated annealing for one objective over permutations and bi
 
 **Simulated annealing** [1] optimizes **one objective** by following **one solution**. It proposes one random move at a time. A move that does not worsen the solution is made; one that raises the objective by `d` is made with probability `exp(-d / T)`. The **temperature** `T` starts high, when the search accepts many worse solutions, and falls slowly, until it accepts none and the solution **freezes**.
 
-**Development after 1.6.0.** SA runs on permutations and on binary variables. It has no population: `optimize` rejects `pop_size` for it.
+**Development after 1.6.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** SA runs on permutations and on binary variables. It has no population: `optimize` rejects `pop_size` for it.
 
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/sa.md) · [Optimize one objective](../guide/single-objective.md)
 

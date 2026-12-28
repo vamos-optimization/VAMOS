@@ -2,7 +2,7 @@
 
 Configure `cmaes` through `vamos.algorithms.CMAESConfig`. This page is the parameter reference, not a tutorial about the algorithm; see [CMA-ES](../../../algorithms/cmaes.md) for the algorithm, its restarts, how it treats the bounds and its agreement with the published results.
 
-**Development after 1.6.0.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover CMA-ES and `CMAESConfig`.
+**Development after 1.6.0, experimental.** The [2.x compatibility policy](../../../project/stability-and-versioning.md#algorithms-for-one-objective) does not cover CMA-ES and `CMAESConfig`, at least until VAMOS 2.1: a minor release may change them.
 
 ```python
 from vamos.algorithms import CMAESConfig

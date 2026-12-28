@@ -108,7 +108,7 @@ def test_plugin_discovery_can_be_disabled(monkeypatch: pytest.MonkeyPatch) -> No
 
 
 def test_compatibility_snapshot_ignores_plugins(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The 1.0 snapshot lists the built-in algorithms, whatever plugins are installed."""
+    """The snapshot lists the stable built-in algorithms, whatever plugins are installed."""
     import importlib.util
     from pathlib import Path
 
@@ -119,4 +119,5 @@ def test_compatibility_snapshot_ignores_plugins(monkeypatch: pytest.MonkeyPatch)
     generator = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(generator)
 
-    assert generator._algorithm_snapshot()["algorithm_ids"] == list(registry_mod.get_builtin_algorithm_names())
+    assert generator._algorithm_snapshot()["algorithm_ids"] == list(generator.STABLE_ALGORITHMS)
+    assert set(generator.STABLE_ALGORITHMS) <= set(registry_mod.get_builtin_algorithm_names())

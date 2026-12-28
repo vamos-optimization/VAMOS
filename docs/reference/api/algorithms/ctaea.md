@@ -2,7 +2,7 @@
 
 Configure `ctaea` through `vamos.algorithms.CTAEAConfig`. This page is the parameter reference, not a tutorial about the algorithm; see [C-TAEA](../../../algorithms/ctaea.md) for the algorithm, its weight vectors and its budget rule.
 
-**New in VAMOS 1.2.0.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover C-TAEA and `CTAEAConfig` yet.
+**Stable public API since VAMOS 2.0**, new in VAMOS 1.2.0. The [2.x compatibility policy](../../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
 
 **VAMOS 1.5.3:** `weight_vectors` (field and builder method) gives the weight vectors, one per individual, from a file, a directory of jMetal's `W{n_obj}D_{pop_size}.dat` or a lattice; see [weight vectors from a file or a lattice](../../../algorithms/ctaea.md#weight-vectors-from-a-file-or-a-lattice).
 

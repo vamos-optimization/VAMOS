@@ -38,7 +38,7 @@ Choose a built-in algorithm through its public identifier in `optimize()`. Start
 | VNS | `vns` | [Variable neighbourhood search for one objective](../algorithms/vns.md) | [VNSConfig](api/algorithms/vns.md) |
 | Tabu search | `tabu` | [Tabu search for one objective](../algorithms/tabu.md) | [TabuConfig](api/algorithms/tabu.md) |
 
-To query the installed registry, use `available_algorithms()` from `vamos.algorithms`; see [discovery](api/discovery.md). **All nine built-in identifiers of VAMOS 1.1.0 and their public configuration classes are Stable** under the [1.x stability policy](../project/stability-and-versioning.md). **VAMOS 1.2.0:** `ccmo`, `ctaea`, `top`, `cmoeams`, `CCMOConfig`, `CTAEAConfig`, `ToPConfig` and `CMOEAMSConfig` are new and not yet covered by the 1.0 compatibility baseline. **VAMOS 1.5.3:** `pps`, `paes`, `gde3`, `pesa2`, `PPSConfig`, `PAESConfig`, `GDE3Config` and `PESA2Config` are new and not covered by it either. **Development after 1.6.0:** `de`, `shade`, `lshade`, `ils`, `sa`, `vns`, `tabu`, `cmaes`, `pso` and `ga`, with `DEConfig`, `SHADEConfig`, `LSHADEConfig`, `ILSConfig`, `SAConfig`, `VNSConfig`, `TabuConfig`, `CMAESConfig`, `PSOConfig` and `GAConfig`, take problems with **one objective** only; they are not covered by it either. Stable API status is a compatibility commitment, not evidence that every combination of algorithm, operator and problem has been validated.
+To query the installed registry, use `available_algorithms()` from `vamos.algorithms`; see [discovery](api/discovery.md). The 17 algorithms for several objectives and their configuration classes are **stable** under the [2.x stability policy](../project/stability-and-versioning.md); eight of them, `ccmo`, `cmoeams`, `ctaea`, `gde3`, `paes`, `pesa2`, `pps` and `top`, since VAMOS 2.0. **Development after 1.6.0:** `de`, `shade`, `lshade`, `ils`, `sa`, `vns`, `tabu`, `cmaes`, `pso` and `ga` take problems with **one objective** only. They and their configuration classes are [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1. Stable API status is a compatibility commitment, not evidence that every combination of algorithm, operator and problem has been validated.
 
 ## Capability matrix
 
@@ -55,24 +55,24 @@ This table describes the **VAMOS 1.6.0 package**. Changes since 1.0.0 are listed
 | SMPSO | R / M | Feasibility-based leaders/personal-best selection | Internal leaders archive; optional external result archive | NumPy / Numba / MooCore | Stable |
 | AGE-MOEA | R / B / I / P / M | Feasibility-based when enabled | Optional external result archive | NumPy / Numba / MooCore | Stable |
 | RVEA | R / B / I / P / M | Feasibility-based when enabled | Optional external result archive | NumPy / Numba / MooCore | Stable |
-| CCMO | R / B / I / P / M (DE variation: R) | Violation-first SPEA2 selection in population 1; population 2 ignores constraints | Optional external result archive | NumPy / Numba / MooCore | New in 1.2.0 |
-| C-TAEA | R / B / I / P / M (two-parent crossovers) | Convergence archive driven by feasibility; diversity archive ignores constraints | Optional external result archive | NumPy / Numba / MooCore | New in 1.2.0 |
-| ToP | R (differential evolution) | Feasibility rule on the mean objective in phase 1; constrained-domination NSGA-II in phase 2 | Optional external result archive | NumPy / Numba / MooCore | New in 1.2.0 |
-| CMOEA-MS | R / B / I / P / M (two-parent crossovers; DE variation: R) | SPEA2 fitness on [density, normalized violation] in stage A; violation first in stage B | Optional external result archive | NumPy / Numba / MooCore | New in 1.2.0 |
-| PPS | R (differential evolution) | None in the push stage; epsilon-level replacement shrinking to the feasibility rule in the pull stage | Output set of feasible solutions; optional external result archive | NumPy / Numba / MooCore | VAMOS 1.5.3 |
-| PAES | R / B / I / P / M (mutation only) | Constrained dominance, the violation before the objectives, against the current solution and the archive | Archive of `pop_size` non-dominated solutions with an adaptive grid (the result); optional external result archive | NumPy / Numba / MooCore | VAMOS 1.5.3 |
-| GDE3 | R (differential evolution) | Constraint-domination: feasibility first, then Pareto dominance on each constraint's violation or on the objectives | Optional external result archive | NumPy / Numba / MooCore | VAMOS 1.5.3 |
-| PESA-II | R / B / I / P / M (crossover and mutation) | Constrained dominance, the violation before the objectives, within the internal population and against the archive | Archive of `pop_size` non-dominated solutions with an adaptive grid (the result); optional external result archive | NumPy / Numba / MooCore | VAMOS 1.5.3 |
-| DE (one objective) | R (differential evolution) | Feasibility rule: the total violation, then the objective | None | NumPy / Numba / MooCore | Development after 1.6.0 |
-| SHADE (one objective) | R (differential evolution) | Feasibility rule: the total violation, then the objective | Its own archive of replaced vectors, for the variation | NumPy / Numba / MooCore | Development after 1.6.0 |
-| L-SHADE (one objective) | R (differential evolution) | Feasibility rule: the total violation, then the objective | Its own archive of replaced vectors, for the variation | NumPy / Numba / MooCore | Development after 1.6.0 |
-| CMA-ES (one objective) | R (samples of a normal distribution) | Feasibility rule: the total violation, then the objective | None | NumPy / Numba / MooCore | Development after 1.6.0 |
-| PSO (one objective) | R (moves of a swarm) | Feasibility rule: the total violation, then the objective | None; the best position of each particle | NumPy / Numba / MooCore | Development after 1.6.0 |
-| GA (one objective) | R / B / I / P / M (crossover and mutation) | Feasibility rule: the total violation, then the objective | None | NumPy / Numba / MooCore | Development after 1.6.0 |
-| ILS (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, in the descent and in the acceptance | None | NumPy / Numba / MooCore | Development after 1.6.0 |
-| SA (one objective) | B / P (moves of a neighbourhood) | No move raises the total violation; the acceptance rule compares the objective when the violation does not change | None | NumPy / Numba / MooCore | Development after 1.6.0 |
-| VNS (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, in the descent and in the decision to move | None | NumPy / Numba / MooCore | Development after 1.6.0 |
-| Tabu search (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, to choose a move and for the aspiration | None; a memory of the latest changes | NumPy / Numba / MooCore | Development after 1.6.0 |
+| CCMO | R / B / I / P / M (DE variation: R) | Violation-first SPEA2 selection in population 1; population 2 ignores constraints | Optional external result archive | NumPy / Numba / MooCore | Stable |
+| C-TAEA | R / B / I / P / M (two-parent crossovers) | Convergence archive driven by feasibility; diversity archive ignores constraints | Optional external result archive | NumPy / Numba / MooCore | Stable |
+| ToP | R (differential evolution) | Feasibility rule on the mean objective in phase 1; constrained-domination NSGA-II in phase 2 | Optional external result archive | NumPy / Numba / MooCore | Stable |
+| CMOEA-MS | R / B / I / P / M (two-parent crossovers; DE variation: R) | SPEA2 fitness on [density, normalized violation] in stage A; violation first in stage B | Optional external result archive | NumPy / Numba / MooCore | Stable |
+| PPS | R (differential evolution) | None in the push stage; epsilon-level replacement shrinking to the feasibility rule in the pull stage | Output set of feasible solutions; optional external result archive | NumPy / Numba / MooCore | Stable |
+| PAES | R / B / I / P / M (mutation only) | Constrained dominance, the violation before the objectives, against the current solution and the archive | Archive of `pop_size` non-dominated solutions with an adaptive grid (the result); optional external result archive | NumPy / Numba / MooCore | Stable |
+| GDE3 | R (differential evolution) | Constraint-domination: feasibility first, then Pareto dominance on each constraint's violation or on the objectives | Optional external result archive | NumPy / Numba / MooCore | Stable |
+| PESA-II | R / B / I / P / M (crossover and mutation) | Constrained dominance, the violation before the objectives, within the internal population and against the archive | Archive of `pop_size` non-dominated solutions with an adaptive grid (the result); optional external result archive | NumPy / Numba / MooCore | Stable |
+| DE (one objective) | R (differential evolution) | Feasibility rule: the total violation, then the objective | None | NumPy / Numba / MooCore | Experimental |
+| SHADE (one objective) | R (differential evolution) | Feasibility rule: the total violation, then the objective | Its own archive of replaced vectors, for the variation | NumPy / Numba / MooCore | Experimental |
+| L-SHADE (one objective) | R (differential evolution) | Feasibility rule: the total violation, then the objective | Its own archive of replaced vectors, for the variation | NumPy / Numba / MooCore | Experimental |
+| CMA-ES (one objective) | R (samples of a normal distribution) | Feasibility rule: the total violation, then the objective | None | NumPy / Numba / MooCore | Experimental |
+| PSO (one objective) | R (moves of a swarm) | Feasibility rule: the total violation, then the objective | None; the best position of each particle | NumPy / Numba / MooCore | Experimental |
+| GA (one objective) | R / B / I / P / M (crossover and mutation) | Feasibility rule: the total violation, then the objective | None | NumPy / Numba / MooCore | Experimental |
+| ILS (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, in the descent and in the acceptance | None | NumPy / Numba / MooCore | Experimental |
+| SA (one objective) | B / P (moves of a neighbourhood) | No move raises the total violation; the acceptance rule compares the objective when the violation does not change | None | NumPy / Numba / MooCore | Experimental |
+| VNS (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, in the descent and in the decision to move | None | NumPy / Numba / MooCore | Experimental |
+| Tabu search (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, to choose a move and for the aspiration | None; a memory of the latest changes | NumPy / Numba / MooCore | Experimental |
 
 **Evidence and scope.** The encoding families are exercised by repository operator-combination tests and encoding integration tests. Historical real-coded, unconstrained ZDT1 smoke runs were checked for all nine algorithms on each of the three backends against the installed 1.0.0 package. That is not a validation of the full encoding × constraints × archive × backend Cartesian product, nor a convergence or speed benchmark. Custom operators and untested combinations require a representative check before a large study. SMPSO rejects standalone binary, integer and permutation encodings; its mixed path requires mixed-variable mutation.
 
@@ -687,13 +687,12 @@ and NumPy with MooCore.
 
 ### Automatic engine selection
 
-VAMOS 1.1.0 expands the automatic Numba preference to all nine built-in
-algorithms. Version 1.0.2 applied it only to NSGA-II and MOEA/D.
+`engine="auto"` prefers Numba for every built-in algorithm.
 
 | Request | Effective engine |
 | --- | --- |
-| Omitted / `None` | NumPy, preserving the stable 1.x default |
-| `"auto"`, any of the nine built-in algorithms | Numba if its dependency and backend load and JIT is enabled; otherwise NumPy |
+| Omitted / `None` | NumPy, the stable default |
+| `"auto"`, any built-in algorithm | Numba if its dependency and backend load and JIT is enabled; otherwise NumPy |
 | `"auto"`, external/plugin/unknown algorithm | NumPy; no compatibility claim for custom algorithms |
 | `"numpy"`, `"numba"`, `"moocore"` | Exactly the requested engine; unavailable engines raise an error |
 

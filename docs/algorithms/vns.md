@@ -6,7 +6,7 @@ description: 'VNS: variable neighbourhood search for one objective over permutat
 
 **Variable neighbourhood search** [1, 2] optimizes **one objective** by following **one solution**, as [ILS](ils.md) does: it changes a local optimum, repeats the local search from there, and keeps the better of the two. What it adds is **how much it changes it**. The change starts small, so that the search first looks near the best solution, and grows each time that this fails.
 
-**Development after 1.6.0.** VNS runs on permutations and on binary variables. It has no population: `optimize` rejects `pop_size` for it.
+**Development after 1.6.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** VNS runs on permutations and on binary variables. It has no population: `optimize` rejects `pop_size` for it.
 
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/vns.md) · [Optimize one objective](../guide/single-objective.md)
 
