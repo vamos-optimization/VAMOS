@@ -279,14 +279,10 @@ class LocalSearch:
         violations = compute_violation(G, n=len(moves))
         gain = self._gain()
         self.evaluations += len(moves)
-<<<<<<< HEAD
-        rows = [None] * len(moves) if G is None else list(G)
-        for move, f, violation, row in zip(moves, F[:, 0].tolist(), violations.tolist(), rows, strict=True):
-=======
         if self._descent is not None and moves:  # What the kernel must improve from now on.
             self._record[BEST] = min(float(self._record[BEST]), float(F.min()))
-        for move, f, violation in zip(moves, F[:, 0].tolist(), violations.tolist(), strict=True):
->>>>>>> feat/local-search-moves
+        rows = [None] * len(moves) if G is None else list(G)
+        for move, f, violation, row in zip(moves, F[:, 0].tolist(), violations.tolist(), rows, strict=True):
             self._cursor[SCANNED] += 1
             self._cursor[NEXT_I], self._cursor[NEXT_J] = self.neighborhood.next_move(x.shape[0], *move)
             if self._steepest:
