@@ -277,6 +277,14 @@ def persist_artifacts(
         default=float("nan"),
     )
     best_history_score = max((float(h.score) for h in history), default=float("nan"))
+    # Only multi-fidelity racing records them, and its budget can run out before the last level.
+    levels_run = sorted({int(budget) for h in history for budget in h.details.get("fidelity_budgets", ())})
+    best_levels = {
+        int(budget)
+        for h in history
+        if filter_active_config(dict(h.config), task.param_space) == best_active
+        for budget in h.details.get("fidelity_budgets", ())
+    }
 
     # What each trial ran where the bridge replaced a given value (MOEA/D's population).
     n_obj = int(args.n_obj)
@@ -313,6 +321,7 @@ def persist_artifacts(
         "n_var": int(args.n_var),
         "n_obj": int(args.n_obj),
         "budget_per_run": int(task.budget_per_run),
+        **({"fidelity_levels_run": levels_run, "best_config_budget": max(best_levels, default=None)} if levels_run else {}),
         "seed": int(args.seed),
         "n_jobs_resolved": int(resolved_jobs),
         "aggregate_mode": str(args.aggregate_mode),
