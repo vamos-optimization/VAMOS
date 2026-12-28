@@ -30,6 +30,7 @@ from vamos.engine.variation.pipeline import VariationPipeline
 from vamos.engine.variation.protocol import RepairConfigValue
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
 from vamos.foundation.eval.backends import EvaluationBackend, SerialEvalBackend
+from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.kernel import default_kernel
 from vamos.foundation.kernel.backend import KernelBackend, VariationKernels
 from vamos.foundation.observer import RunContext
@@ -90,7 +91,9 @@ def build_cmoeams_variation(
     cr, f = _DE_DEFAULTS["cr"], _DE_DEFAULTS["f"]
     if differential:
         if normalize_encoding(encoding) != "real":
-            raise ValueError(f"CMOEA-MS's DE variation (crossover 'de') needs real variables; the problem's encoding is {encoding!r}.")
+            raise ConfigurationError(
+                f"CMOEA-MS's DE variation (crossover 'de') needs real variables; the problem's encoding is {encoding!r}."
+            )
         cr, f = _differential_evolution_parameters(dict(c_params))
         c_params = {"CR": cr, "F": f}
     elif de_variant_name(config.get("de_variant")) != "rand_1_bin":

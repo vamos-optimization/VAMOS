@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from vamos.engine.algorithm.catalog import check_encoding
 from vamos.engine.algorithm.components.evaluation import extract_evaluation_arrays
 from vamos.engine.algorithm.components.hooks import get_live_viz
 from vamos.engine.algorithm.components.lifecycle import get_eval_strategy
@@ -66,8 +67,7 @@ def initialize_gde3_run(
     """
     pop_size, cr, f = gde3_settings(config)
     encoding = normalize_encoding(getattr(problem, "encoding", "real"))
-    if encoding != "real":
-        raise ValueError(f"GDE3's differential evolution needs real variables; the problem's encoding is {encoding!r}.")
+    check_encoding("gde3", encoding)
     max_eval, hv_config = parse_termination(termination, "GDE3", pop_size=pop_size)
     validate_initial_budget(max_eval, pop_size, "GDE3")
     constraint_mode = normalize_constraint_mode(config.get("constraint_mode", "feasibility"))

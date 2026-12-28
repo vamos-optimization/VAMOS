@@ -11,6 +11,7 @@ from vamos.engine.algorithm._builder_common import (
     resolve_problem_encoding,
     resolve_variation_config,
 )
+from vamos.engine.algorithm.catalog import check_encoding
 from vamos.engine.algorithm.config import AlgorithmConfigProtocol, CCMOConfig, CMOEAMSConfig, CTAEAConfig, PPSConfig, ToPConfig
 from vamos.engine.config.variation import ensure_operator_tuple
 from vamos.foundation.kernel.backend import KernelBackend
@@ -126,8 +127,7 @@ def build_top_algorithm(
     ToP's differential evolution needs real variables; another encoding is rejected.
     """
     encoding = resolve_problem_encoding(problem)
-    if encoding != "real":
-        raise ValueError(f"ToP's differential evolution needs real variables; the problem's encoding is {encoding!r}.")
+    check_encoding("top", encoding)
     top_overrides = _lowercase_de_parameters(top_variation or {})
     defaults = {
         "crossover": ("de", {"cr": 1.0, "f": 0.5}),
@@ -199,8 +199,7 @@ def build_pps_algorithm(
     PPS's differential evolution needs real variables; another encoding is rejected.
     """
     encoding = resolve_problem_encoding(problem)
-    if encoding != "real":
-        raise ValueError(f"PPS's differential evolution needs real variables; the problem's encoding is {encoding!r}.")
+    check_encoding("pps", encoding)
     pps_overrides = _lowercase_de_parameters(pps_variation or {}, "PPS")
     defaults = {
         "crossover": ("de", {"cr": 1.0, "f": 0.5}),
