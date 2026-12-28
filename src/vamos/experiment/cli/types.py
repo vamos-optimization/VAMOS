@@ -38,3 +38,4 @@ class SpecDefaults:
     pso_defaults: SpecBlock
     ga_defaults: SpecBlock
     cro_defaults: SpecBlock
+    crosl_defaults: SpecBlock

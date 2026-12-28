@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 
+from vamos.engine.algorithm.components.single_objective import best_row, better
 from vamos.foundation.kernel.settlement import SingleObjectiveKernels, settled
 
 FloatArray = NDArray[np.float64]
@@ -25,6 +27,22 @@ class Corals:
     def rows(self, which: NDArray[Any]) -> Corals:
         """A copy of some of them."""
         return Corals(self.X[which], self.F[which], None if self.G is None else self.G[which], self.V[which])
+
+
+def together(groups: Sequence[Corals]) -> Corals:
+    """The solutions of every group, one group after another."""
+    G = [group.G for group in groups if group.G is not None]
+    return Corals(
+        np.concatenate([group.X for group in groups]),
+        np.concatenate([group.F for group in groups]),
+        np.concatenate(G) if G else None,
+        np.concatenate([group.V for group in groups]),
+    )
+
+
+def best_coral(corals: Corals) -> Corals:
+    """The best of them, as one row."""
+    return corals.rows(np.array([best_row(corals.F, corals.V)]))
 
 
 class Reef:
@@ -75,6 +93,17 @@ class Reef:
         alive = max(ranked.shape[0] - share(fraction, ranked.shape[0]), survivors)
         self.occupied[ranked[alive:]] = False
 
+    def replace(self, x: NDArray[Any], improved: Corals) -> None:
+        """Put ``improved`` in the place of the coral ``x`` or, if it is not in the reef, of the worst one when it is better."""
+        reef = self._corals
+        places = np.flatnonzero(self.occupied & (reef.X == x).all(axis=1))[:1]
+        if not places.shape[0]:
+            worst = self.ranked()[-1]
+            if not better(improved.V[0], improved.F[0, 0], reef.V[worst], reef.F[worst, 0]):
+                return
+            places = np.array([worst])
+        self._put(places, improved)
+
     def ranked(self) -> NDArray[np.intp]:
         """The squares with a coral, from the best to the worst by the feasibility rule; equally good ones, in their order."""
         places = np.flatnonzero(self.occupied)
@@ -92,4 +121,4 @@ def share(fraction: float, count: int) -> int:
     return int(np.floor(fraction * count + 0.5))
 
 
-__all__ = ["Corals", "Reef", "share"]
+__all__ = ["Corals", "Reef", "best_coral", "share", "together"]

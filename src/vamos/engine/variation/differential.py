@@ -8,18 +8,18 @@ from numpy.typing import NDArray
 IntArray = NDArray[np.int64]
 
 
-def draw_donors(n: int, rng: np.random.Generator, count: int = 3) -> tuple[IntArray, ...]:
-    """``count`` indices for each of ``n > count`` target vectors: mutually different and different from the target.
+def draw_donors(n: int, rng: np.random.Generator, count: int = 3, targets: IntArray | None = None) -> tuple[IntArray, ...]:
+    """``count`` indices for each of ``n > count`` target vectors, or only for ``targets``: mutually different and different from the target.
 
     Each ordered choice of the other ``n - 1`` indices is equally likely. The ``k``-th index is
     drawn among the ``n - 1 - k`` indices not yet taken by its row and mapped past the taken ones.
     """
     if n <= count:
         raise ValueError(f"Differential evolution with {count} donors needs at least {count + 1} vectors, got {n}.")
-    taken = np.arange(n, dtype=np.int64).reshape(n, 1)
+    taken = (np.arange(n, dtype=np.int64) if targets is None else targets).reshape(-1, 1)
     donors: list[IntArray] = []
     for k in range(count):
-        index = rng.integers(0, n - 1 - k, size=n, dtype=np.int64)
+        index = rng.integers(0, n - 1 - k, size=taken.shape[0], dtype=np.int64)
         for column in np.sort(taken, axis=1).T:
             index = index + (index >= column)
         donors.append(index)

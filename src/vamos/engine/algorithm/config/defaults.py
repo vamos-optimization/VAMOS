@@ -15,6 +15,7 @@ from .ccmo import CCMOConfig
 from .cmaes import CMAESConfig
 from .cmoeams import CMOEAMSConfig
 from .cro import CROConfig
+from .crosl import CROSLConfig
 from .ctaea import CTAEAConfig
 from .de import DEConfig
 from .ga import GAConfig
@@ -71,6 +72,7 @@ _DEFAULT_FACTORIES: dict[str, Callable[..., AlgorithmConfigProtocol]] = {
     "pso": PSOConfig.default,
     "ga": GAConfig.default,
     "cro": CROConfig.default,
+    "crosl": CROSLConfig.default,
 }
 
 # The built-in algorithm each configuration class configures.
@@ -103,6 +105,7 @@ _CONFIG_ALGORITHMS: dict[type, str] = {
     PSOConfig: "pso",
     GAConfig: "ga",
     CROConfig: "cro",
+    CROSLConfig: "crosl",
 }
 
 

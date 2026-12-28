@@ -38,6 +38,7 @@ ENABLED_ALGORITHMS = (
     "pso",
     "ga",
     "cro",
+    "crosl",
 )
 
 OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
@@ -61,7 +62,8 @@ OPTIONAL_ALGORITHMS: tuple[str, ...] = ()
 # DE draws, like GDE3, three vectors different from each other and from the target. L-SHADE's paper shrinks its
 # population to four vectors, the fewest its strategy takes, and SHADE has the same strategy. CMA-ES moves towards the
 # better half of its population, so it needs two solutions, and a particle of PSO learns from another one. GA
-# needs as many as its tournament, 2 by default, and a coral of CRO can give a larva on its own. The algorithms of POPULATION_FREE_ALGORITHMS have no population: they
+# needs as many as its tournament, 2 by default, and a coral of CRO can give a larva on its own; the reef of CRO-SL needs a square for each of its
+# substrates, which its configuration checks. The algorithms of POPULATION_FREE_ALGORITHMS have no population: they
 # follow one solution.
 ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "nsgaii": {"pop_size": 2, "n_obj": 1},
@@ -92,6 +94,7 @@ ALGORITHM_MINIMUMS: dict[str, dict[str, int]] = {
     "pso": {"pop_size": 2, "n_obj": 1},
     "ga": {"pop_size": 2, "n_obj": 1},
     "cro": {"pop_size": 1, "n_obj": 1},
+    "crosl": {"pop_size": 1, "n_obj": 1},
 }
 
 # The largest number of objectives of the algorithms that have one; the others take any number from their minimum up.
@@ -107,6 +110,7 @@ ALGORITHM_MAX_OBJECTIVES: dict[str, int] = {
     "pso": 1,
     "ga": 1,
     "cro": 1,
+    "crosl": 1,
 }
 
 # Built-in algorithms without a population: they follow one solution, and their configuration has no pop_size.
@@ -129,11 +133,11 @@ SINGLE_SOLUTION_STARTS: tuple[str, ...] = ("paes", "cmaes", *POPULATION_FREE_ALG
 # pop_size: PESA-II, whose pop_size is the size of its archive (VAMOS 1.5.3).
 INTERNAL_POPULATION_STARTS: tuple[str, ...] = ("pesa2",)
 
-# Built-in algorithms that start with fewer solutions than their pop_size: CRO, whose reef has empty squares.
-PARTLY_EMPTY_STARTS: tuple[str, ...] = ("cro",)
+# Built-in algorithms that start with fewer solutions than their pop_size: CRO and CRO-SL, whose reef has empty squares.
+PARTLY_EMPTY_STARTS: tuple[str, ...] = ("cro", "crosl")
 
 # The encodings of the built-in algorithms that run only some: the differential evolution of ToP, PPS, GDE3,
-# DE, SHADE and L-SHADE, the normal distribution of CMA-ES and the velocities of PSO need real variables; those of
+# DE, SHADE and L-SHADE, the normal distribution of CMA-ES, the velocities of PSO and the substrates of CRO-SL need real variables; those of
 # SMPSO also move the real, integer and categorical variables of a mixed problem, but not a permutation segment; the
 # algorithms of POPULATION_FREE_ALGORITHMS move permutations and binary strings. The other algorithms run every encoding.
 SUPPORTED_ENCODINGS: dict[str, tuple[str, ...]] = {
@@ -146,6 +150,7 @@ SUPPORTED_ENCODINGS: dict[str, tuple[str, ...]] = {
     "lshade": ("real",),
     "cmaes": ("real",),
     "pso": ("real",),
+    "crosl": ("real",),
     "ils": ("permutation", "binary"),
     "sa": ("permutation", "binary"),
     "vns": ("permutation", "binary"),
@@ -164,6 +169,7 @@ _ENCODING_REASONS = {
     "lshade": _DIFFERENTIAL_EVOLUTION,
     "cmaes": "normal distribution needs",
     "pso": _VELOCITY,
+    "crosl": "local search needs",
 }
 #: What to do about a problem that an algorithm cannot run.
 OTHER_ALGORITHM_SUGGESTION = "Use an algorithm that runs every encoding, such as nsgaii, moead or spea2, or ga for one objective."
@@ -197,6 +203,7 @@ _LABELS = {
     "pso": "PSO",
     "ga": "GA",
     "cro": "CRO",
+    "crosl": "CRO-SL",
 }
 
 

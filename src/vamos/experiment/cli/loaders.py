@@ -129,6 +129,7 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
         pso_defaults = _algo_defaults("pso")
         ga_defaults = _algo_defaults("ga")
         cro_defaults = _algo_defaults("cro")
+        crosl_defaults = _algo_defaults("crosl")
     return SpecDefaults(
         spec=spec,
         problem_overrides=problem_overrides,
@@ -161,4 +162,5 @@ def load_spec_defaults(config_path: str | None) -> SpecDefaults:
         pso_defaults=pso_defaults,
         ga_defaults=ga_defaults,
         cro_defaults=cro_defaults,
+        crosl_defaults=crosl_defaults,
     )

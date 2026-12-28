@@ -220,6 +220,12 @@ def _build_cro(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None)
     return CRO(dict(cfg), kernel=kernel)
 
 
+def _build_crosl(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) -> AlgorithmLike:
+    from .crosl import CROSL
+
+    return CROSL(dict(cfg), kernel=kernel)
+
+
 def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("nsgaii", _build_nsgaii)
     registry.register("nsgaiii", _build_nsgaiii)
@@ -249,6 +255,7 @@ def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("pso", _build_pso)
     registry.register("ga", _build_ga)
     registry.register("cro", _build_cro)
+    registry.register("crosl", _build_crosl)
 
 
 def get_builtin_algorithm_names() -> tuple[str, ...]:
@@ -269,6 +276,7 @@ def get_builtin_algorithm_names() -> tuple[str, ...]:
         "pso",
         "ga",
         "cro",
+        "crosl",
         "lshade",
         "moead",
         "nsgaii",
