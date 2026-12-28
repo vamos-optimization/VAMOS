@@ -221,6 +221,26 @@ run can print a lower hypervolume than a shorter one. To compare runs of
 different commands, compute the hypervolume against one fixed reference point,
 as in [Compute hypervolume](cookbook.md#19-compute-hypervolume).
 
+**Development after 1.6.0:** the command computes the exact hypervolume only
+where it takes seconds, because its cost grows exponentially with the number of
+objectives. With MooCore, which the `compute` extra installs, that means any
+front with up to five objectives, and at most 1000 points with six, 200 with
+seven, 100 with eight, 75 with nine, 50 with ten, 20 with 11 to 15 and 10 with
+more. For a larger front it prints
+`Hypervolume, approximate (reference [...]): ...`, or the column `HV approx` in
+the summary table. That value comes from `HVApproxIndicator` with
+`samples=100000` (see
+[Hypervolume, exact and approximate](../topics/analysis.md#hypervolume-exact-and-approximate));
+do not compare it with an exact one. One command uses the same method for all
+its runs of a problem. Without MooCore the exact value is computed for any front
+with up to three objectives, and for at most 100 points with four, 50 with five,
+20 with six or seven and 5 with more; otherwise the command says that it did not
+compute the hypervolume. It does the same above 31 objectives, MooCore's limit.
+VAMOS 1.6.0 always computed the exact value after saving the results. With the
+default population of 100 the command did not end in 100 seconds with 12
+objectives, nor in 60 with six and no MooCore, and above 31 objectives it ended
+with an error. The saved results were complete in every case.
+
 Run a predefined continuous problem set with one compatible algorithm:
 
 ```bash

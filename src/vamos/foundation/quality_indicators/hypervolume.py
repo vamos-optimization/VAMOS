@@ -127,6 +127,14 @@ def _load_optional_backends() -> None:
     _LIBHV_CLASS = hv_cls
 
 
+def exact_hypervolume_library() -> str:
+    """What :func:`hypervolume` computes with here: ``"moocore"``, ``"libhv"`` or ``"python"``."""
+    _load_optional_backends()
+    if _MOOCORE is not None:
+        return "moocore"
+    return "python" if _LIBHV_MODULE is None else "libhv"
+
+
 def hypervolume(points: ArrayLike, reference_point: ArrayLike, *, allow_ref_expand: bool = False) -> float:
     """Exact hypervolume of ``points`` (minimization) bounded by ``reference_point``.
 
