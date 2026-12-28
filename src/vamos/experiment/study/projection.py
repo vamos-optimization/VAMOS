@@ -72,7 +72,13 @@ def project_study(snapshot: Study) -> StudyProjection:
 def _report(study: Study, runs: Mapping[str, StoredRun], issues: tuple[StudyIssue, ...]) -> StudyReport:
     attempts = tuple(_attempt_report(item, runs.get(item.attempt_id)) for item in study.attempts)
     runnable_states = {"created", "running", "paused"}
-    runnable = tuple(item.task_id for item in study.tasks if study.status in runnable_states and item.state in {"pending", "interrupted"})
+    runnable = tuple(
+        item.task_id
+        for item in study.tasks
+        if study.status in runnable_states
+        # An interrupted task without attempts left cannot run again.
+        and (item.state == "pending" or (item.state == "interrupted" and item.retryability.retryable))
+    )
     retry_states = {"paused", "completed", "completed_with_failures"}
     retryable = tuple(
         item.task_id for item in study.tasks if study.status in retry_states and item.state == "failed" and item.retryability.retryable
