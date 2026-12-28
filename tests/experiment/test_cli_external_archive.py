@@ -16,7 +16,6 @@ from vamos.experiment.cli.main import _run_standard_cli
 # The algorithms that the option reaches.
 WITH_ARCHIVE = ("nsgaii", "smpso", "spea2")
 SIZE = {"external_archive_size": 15}
-PRUNING = {"external_archive_pruning": "hv"}
 
 
 Warnings = Callable[..., list[str]]
@@ -59,17 +58,31 @@ def test_both_warns_about_the_other_algorithms_once(warned: Warnings) -> None:
     assert "the other algorithms on zdt1" in message
 
 
-def test_the_pruning_without_a_size_warns(warned: Warnings) -> None:
+@pytest.mark.parametrize("policy", ["hv", "crowding"])
+def test_the_pruning_without_a_size_warns(policy: str, warned: Warnings) -> None:
+    asked = {"external_archive_pruning": policy}
     for found in (
-        warned("--external-archive-pruning=hv"),
-        warned(defaults=PRUNING),
-        warned(problems={"zdt1": PRUNING}),
+        warned(f"--external-archive-pruning={policy}"),
+        warned(defaults=asked),
+        warned(problems={"zdt1": asked}),
     ):
         assert found == ["external_archive_pruning has no effect on zdt1 without external_archive_size: the run has no external archive."]
-    assert warned(defaults={**SIZE, **PRUNING}) == []
-    assert warned(defaults=SIZE, problems={"zdt1": PRUNING}) == []
-    # The default pruning is not a request for an archive.
+    assert warned(defaults={**SIZE, **asked}) == []
+    assert warned(defaults=SIZE, problems={"zdt1": asked}) == []
+    # Nobody asked for an archive.
     assert warned() == []
+
+
+@pytest.mark.parametrize("pruning", [None, "crowding", "knn"])
+def test_the_archive_prunes_by_crowding_unless_told_otherwise(pruning: str | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    archives: list[Any] = []
+    monkeypatch.setattr(orchestration, "execute_problem_suite", lambda args, *_args, **_kwargs: archives.append(args.external_archive))
+    path = tmp_path / "config.json"
+    asked = {} if pruning is None else {"external_archive_pruning": pruning}
+    for defaults, block in (({**SIZE, **asked}, {}), (SIZE, asked), (asked, SIZE), ({}, {**SIZE, **asked})):
+        path.write_text(json.dumps({"version": "1", "defaults": defaults, "problems": {"zdt1": block}}), encoding="utf-8")
+        _run_standard_cli([f"--config={path}", "--problem=zdt1", f"--output-root={tmp_path / 'results'}"])
+    assert [(archive.capacity, archive.pruning) for archive in archives] == [(15, pruning or "crowding")] * 4
 
 
 def test_validating_the_config_warns_too(warned: Warnings, caplog: pytest.LogCaptureFixture) -> None:

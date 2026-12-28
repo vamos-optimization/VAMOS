@@ -79,6 +79,7 @@ def add_output_arguments(
         parser,
         "--external-archive-pruning",
         choices=["crowding", "hv", "mc_hv", "knn", "maxmin", "ref_dirs"],
-        default=experiment_defaults.get("external_archive_pruning", "crowding"),
-        help="Pruning policy of the external archive; needs --external-archive-size.",
+        # No default, so that asking for crowding without a size can be told from asking for nothing.
+        default=experiment_defaults.get("external_archive_pruning"),
+        help="Pruning policy of the external archive, crowding by default; needs --external-archive-size.",
     )

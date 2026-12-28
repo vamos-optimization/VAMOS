@@ -157,7 +157,7 @@ def finalize_args(
     if args.external_archive_size is not None:
         args.external_archive = ExternalArchiveConfig(
             capacity=args.external_archive_size,
-            pruning=args.external_archive_pruning,
+            pruning=args.external_archive_pruning or "crowding",
         )
     else:
         args.external_archive = None

@@ -133,7 +133,7 @@ def _warn_unused_external_archive(args: Namespace, override: SpecBlock, algorith
     size = override.get("external_archive_size")
     pruning = override.get("external_archive_pruning", args.external_archive_pruning)
     if size is None and args.external_archive_size is None:
-        if pruning != "crowding":
+        if pruning is not None:
             _logger().warning(
                 "external_archive_pruning has no effect on %s without external_archive_size: the run has no external archive.", problem_key
             )
@@ -254,7 +254,7 @@ def _effective_run(
     effective_args.selection_pressure = override.get("selection_pressure", args.selection_pressure)
     _ea_override = override.get("external_archive_size")
     _ea_pruning = normalize_prune_policy(
-        str(override.get("external_archive_pruning", getattr(args, "external_archive_pruning", "crowding")))
+        str(override.get("external_archive_pruning", getattr(args, "external_archive_pruning", None)) or "crowding")
     )
     base_external_archive = getattr(args, "external_archive", None)
     if _ea_override is not None:
