@@ -22,12 +22,12 @@ from vamos.foundation.statistics import (
     Correction,
     a12,
     a12_magnitude,
-    adjust,
+    adjust_p_values,
     average_ranks,
     cd_groups,
     friedman,
     holm_against_pivot,
-    nemenyi_cd,
+    nemenyi_critical_difference,
     rank_sum_test,
 )
 from vamos.ux.studio.algorithm_catalog import contender_label
@@ -161,7 +161,7 @@ def compare_with_pivot(data: ComparisonData, indicator: str, pivot: str, *, corr
             if contender != pivot and sample.size and reference.size:
                 cells.append((problem, contender, sample, reference))
     p_values = [rank_sum_test(sample, reference)[1] for _, _, sample, reference in cells]
-    adjusted = adjust(p_values, correction)
+    adjusted = adjust_p_values(p_values, correction)
     comparisons: list[Comparison] = []
     for (problem, contender, sample, reference), p, p_adj in zip(cells, p_values, adjusted, strict=True):
         effect = a12(sample, reference, higher_is_better=higher)
@@ -228,7 +228,7 @@ def rank_algorithms(data: ComparisonData, indicator: str, pivot: str, *, alpha: 
         warnings.append("The Friedman test needs at least three algorithms.")
     if note := infeasible_note(data, indicator):
         warnings.append(note)
-    cd = nemenyi_cd(k, n, alpha) if k >= 2 else None
+    cd = nemenyi_critical_difference(k, n, alpha) if k >= 2 else None
     groups = tuple(cd_groups(list(ranks), cd)) if cd is not None else ()
     against = tuple(holm_against_pivot(ranks, data.algorithms.index(pivot), n)) if pivot in data.algorithms else ()
     friedman_result = friedman(matrix) if k >= 3 and n >= 2 else None

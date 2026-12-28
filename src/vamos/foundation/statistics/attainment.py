@@ -13,11 +13,17 @@ def attainment_surface_2d(fronts: Sequence[ArrayLike], level: int) -> NDArray[np
 
     A point is attained by a run when one of the run's points is no worse in both objectives.
     The surface is the staircase of the points attained by at least ``level`` of the runs, given by
-    its corners sorted by the first objective. Runs without points are left out; an empty array
-    comes back when ``level`` is not between 1 and the number of remaining runs.
+    its corners sorted by the first objective: level 1 is the best surface and ``len(fronts)`` the
+    worst. A run without points attains nothing, so the surface is empty when fewer than ``level``
+    runs have points.
     """
+    if not 1 <= level <= len(fronts):
+        raise ValueError(f"level must lie between 1 and the number of runs, {len(fronts)}; got {level}.")
     runs = [np.atleast_2d(np.asarray(front, dtype=float)) for front in fronts if np.size(front)]
-    if not runs or not 1 <= level <= len(runs):
+    for run in runs:
+        if run.ndim != 2 or run.shape[1] != 2:
+            raise ValueError(f"Each front needs two columns, one per objective; got an array of shape {run.shape}.")
+    if level > len(runs):
         return np.empty((0, 2))
     thresholds = np.unique(np.concatenate([front[:, 0] for front in runs]))
     best = np.full((len(runs), thresholds.size), np.inf)

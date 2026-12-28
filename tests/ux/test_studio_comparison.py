@@ -18,7 +18,7 @@ from vamos.foundation.statistics import (
     cd_groups,
     friedman,
     holm_against_pivot,
-    nemenyi_cd,
+    nemenyi_critical_difference,
     rank_sum_test,
 )
 from vamos.study_artifacts import StudySpec, create_study
@@ -63,7 +63,7 @@ def test_ranks_friedman_and_critical_difference() -> None:
     assert p == pytest.approx(stats.friedmanchisquare(matrix[:, 0], matrix[:, 1], matrix[:, 2]).pvalue)
     with pytest.raises(ValueError, match="at least 3 algorithms"):
         friedman(matrix[:, :2])
-    assert nemenyi_cd(3, 10) == pytest.approx(2.343 * math.sqrt(12 / 60))
+    assert nemenyi_critical_difference(3, 10) == pytest.approx(2.343 * math.sqrt(12 / 60))
     assert cd_groups([1.0, 1.5, 3.0], 1.0) == [(0, 1)]
     assert cd_groups([1.0, 1.4, 1.8], 1.0) == [(0, 2)]
     against = holm_against_pivot([1.0, 2.0, 3.0], pivot=0, n=10)
@@ -80,7 +80,9 @@ def test_attainment_surfaces_of_two_runs() -> None:
 
     assert best.tolist() == [[0.0, 2.0], [0.5, 1.5], [1.0, 1.0], [1.5, 0.5], [2.0, 0.0]]
     assert worst.tolist() == [[0.5, 2.0], [1.0, 1.5], [1.5, 1.0], [2.0, 0.5]]
-    assert attainment_surface_2d([first], 2).shape == (0, 2)
+    assert attainment_surface_2d([first, first[:0]], 2).shape == (0, 2)
+    with pytest.raises(ValueError, match="between 1 and the number of runs, 1; got 2"):
+        attainment_surface_2d([first], 2)
 
 
 def test_igd_plus_counts_only_shortfalls() -> None:

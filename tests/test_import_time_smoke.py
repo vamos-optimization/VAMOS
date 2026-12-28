@@ -39,6 +39,7 @@ PUBLIC_MODULES = (
     "vamos.exceptions",
     "vamos.selection",
     pytest.param("vamos.indicators", marks=_GUARDED_MOOCORE),
+    "vamos.statistics",
     pytest.param("vamos.parameter_spaces", marks=_GUARDED_MOOCORE),
     pytest.param("vamos.ux.api", marks=_GUARDED_MOOCORE),
 )

@@ -227,6 +227,19 @@
     "EnvironmentalSelectionResult",
     "select_survivors"
   ],
+  "vamos.statistics": [
+    "a12",
+    "a12_magnitude",
+    "adjust_p_values",
+    "attainment_surface_2d",
+    "average_ranks",
+    "benjamini_hochberg",
+    "friedman",
+    "holm",
+    "nemenyi_critical_difference",
+    "rank_sum_test",
+    "signed_rank_test"
+  ],
   "vamos.study_artifacts": [
     "Study",
     "StudyLoadLimits",

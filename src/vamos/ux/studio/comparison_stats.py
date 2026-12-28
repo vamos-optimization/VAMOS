@@ -9,7 +9,7 @@ from ``vamos.foundation.statistics``.
 
 from __future__ import annotations
 
-# The keys are the corrections of vamos.foundation.statistics.adjust.
+# The keys are the corrections of vamos.foundation.statistics.adjust_p_values.
 CORRECTIONS: dict[str, str] = {"holm": "Holm", "bh": "Benjamini-Hochberg", "none": "No correction"}
 
 
