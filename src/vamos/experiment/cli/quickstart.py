@@ -15,6 +15,7 @@ from vamos.experiment.runtime.catalog import EXPERIMENT_BACKENDS
 from vamos.foundation.core.experiment_config import ExperimentConfig
 from vamos.foundation.problem.registry import available_problem_names, make_problem_selection
 
+from .orchestration import check_run_settings
 from .parser import parse_args
 from .preflight import run_preflight_checks
 from .quickstart_output import _latest_plot_path, _summary, _write_spec_data, free_seed, run_destination
@@ -309,24 +310,26 @@ def run_quickstart(argv: Sequence[str] | None = None) -> None:
         parse_argv.append("--no-preflight")
     try:
         parsed_args = parse_args(default_config, argv=parse_argv)
-    except SystemExit:
+        config = ExperimentConfig(
+            title=default_config.title,
+            output_root=parsed_args.output_root,
+            population_size=parsed_args.population_size,
+            offspring_population_size=parsed_args.offspring_population_size,
+            max_evaluations=parsed_args.max_evaluations,
+            seed=parsed_args.seed,
+            eval_strategy=parsed_args.eval_strategy,
+            n_workers=parsed_args.n_workers,
+            live_viz=parsed_args.live_viz,
+            live_viz_interval=parsed_args.live_viz_interval,
+            live_viz_max_points=parsed_args.live_viz_max_points,
+        )
+        # The checks of --validate-config, which the config must pass to be run again.
+        check_run_settings(parsed_args, config)
+    except (SystemExit, Exception):
         # The config was refused, for example for an unknown problem: leave no file that cannot be run.
         if not replaced:
             config_path.unlink()
         raise
-    config = ExperimentConfig(
-        title=default_config.title,
-        output_root=parsed_args.output_root,
-        population_size=parsed_args.population_size,
-        offspring_population_size=parsed_args.offspring_population_size,
-        max_evaluations=parsed_args.max_evaluations,
-        seed=parsed_args.seed,
-        eval_strategy=parsed_args.eval_strategy,
-        n_workers=parsed_args.n_workers,
-        live_viz=parsed_args.live_viz,
-        live_viz_interval=parsed_args.live_viz_interval,
-        live_viz_max_points=parsed_args.live_viz_max_points,
-    )
     if not getattr(parsed_args, "no_preflight", False):
         run_preflight_checks(parsed_args)
     try:
