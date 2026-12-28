@@ -135,6 +135,19 @@ class LocalSearch:
         """Whether every move of the current solution has been evaluated and none improves it."""
         return self._x is not None and int(self._cursor[SCANNED]) >= self.size
 
+    @property
+    def pick(self) -> tuple[IntArray, float, FloatArray | None] | None:
+        """The best neighbour evaluated since the last move, with its objective and its constraint values.
+
+        It is where a steepest descent would move if its scan ended now; ``None`` with first improvement.
+        """
+        if not self._steepest or self._record[PICK] == np.inf:
+            return None
+        x = self.x
+        self.neighborhood.apply(x, int(self._cursor[PICK_I]), int(self._cursor[PICK_J]))
+        constraints = self._pick_constraints
+        return x, float(self._record[PICK]), None if constraints is None else np.array(constraints, dtype=float)
+
     def start(self, x: NDArray[np.generic], objective: float | None = None, constraints: FloatArray | None = None) -> None:
         """Begin a descent from ``x``. Without its ``objective``, evaluate it, which costs one evaluation.
 
@@ -266,8 +279,14 @@ class LocalSearch:
         violations = compute_violation(G, n=len(moves))
         gain = self._gain()
         self.evaluations += len(moves)
+<<<<<<< HEAD
         rows = [None] * len(moves) if G is None else list(G)
         for move, f, violation, row in zip(moves, F[:, 0].tolist(), violations.tolist(), rows, strict=True):
+=======
+        if self._descent is not None and moves:  # What the kernel must improve from now on.
+            self._record[BEST] = min(float(self._record[BEST]), float(F.min()))
+        for move, f, violation in zip(moves, F[:, 0].tolist(), violations.tolist(), strict=True):
+>>>>>>> feat/local-search-moves
             self._cursor[SCANNED] += 1
             self._cursor[NEXT_I], self._cursor[NEXT_J] = self.neighborhood.next_move(x.shape[0], *move)
             if self._steepest:

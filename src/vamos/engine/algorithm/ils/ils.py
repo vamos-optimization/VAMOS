@@ -17,6 +17,7 @@ from vamos.engine.algorithm.components.hooks import live_should_stop
 from vamos.engine.algorithm.components.local_search import LocalSearch
 from vamos.engine.algorithm.components.single_objective import SingleObjectiveAlgorithm, SingleObjectiveState, better
 from vamos.engine.algorithm.config.ils import ILSConfig
+from vamos.foundation.constraints.utils import compute_violation
 
 from .perturbation import perturb
 
@@ -153,15 +154,23 @@ class ILS(SingleObjectiveAlgorithm[ILSState]):
         assert search is not None
         search.settle()
         found = _solution(search)
+        self._remember(st, found)
+        return found
+
+    def _remember(self, st: ILSState, found: Solution) -> None:
         if better(found.violation, found.objective, float(st.V[0]), float(st.F[0, 0])):
             st.X, st.F, st.V = found.x[None, :], np.array([[found.objective]]), np.array([found.violation])
             st.G = None if found.constraints is None else found.constraints[None, :]
-        return found
 
     def _result_rows(self, st: ILSState) -> dict[str, Any]:
         """The best solution and, in ``current``, the local optimum that the next iteration would change."""
         self._remember_best(st)
-        assert st.current is not None
+        assert st.current is not None and st.search is not None
+        pick = st.search.pick
+        if pick is not None:  # A steepest descent that the end of the run leaves before its next move.
+            x, objective, G = pick
+            violation = compute_violation(None if G is None else G[None, :], n=1)
+            self._remember(st, Solution(x, objective, G, float(violation[0])))
         return {
             "X": st.X.copy(),
             "F": st.F.copy(),
