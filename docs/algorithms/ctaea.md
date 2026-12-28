@@ -14,7 +14,7 @@ The **two-archive evolutionary algorithm for constrained multi-objective optimiz
 
 ## Run an example
 
-Use **C1-DTLZ1** with three objectives and 7 variables (one constraint), the paper's configuration (100 requested weight vectors, which give **91**, SBX with probability 1.0 and distribution index 20, polynomial mutation with probability `1/n` and distribution index 20), **200 generations of 91 evaluations**, **NumPy** and **seed 42**.
+Use **C1-DTLZ1** with three objectives and 7 variables (one constraint), the paper's configuration (100 requested weight vectors, which give **91**, SBX with probability 1.0 and distribution index 20, polynomial mutation with probability `1/n` and distribution index 20), **300 generations of 91 evaluations**, **NumPy** and **seed 42**.
 
 ```python
 import numpy as np
@@ -28,20 +28,20 @@ result = optimize(
     problem,
     algorithm="ctaea",
     algorithm_config=config,
-    max_evaluations=91 * 200,
+    max_evaluations=91 * 300,
     engine="numpy",
     seed=42,
 )
 archive = result.data["population"]
 diversity = result.data["diversity_archive"]
-print(result.data["evaluations"])  # 18200
+print(result.data["evaluations"])  # 27300
 print(result.data["weights"].shape)  # (91, 3)
 print(archive["F"].shape)  # (91, 3)
 print(bool(np.all(archive["G"] <= 0)))  # True
-print(int(np.sum(np.any(diversity["G"] > 0, axis=1))))  # 30
+print(bool(np.any(diversity["G"] > 0)))  # True
 ```
 
-`result.data["population"]` is the whole CA, which is the result of PlatEMO's implementation and of jMetal, and `result.X` and `result.F` hold its feasible non-dominated solutions (all 91 here). `result.data["diversity_archive"]` is the DA: 30 of its 91 solutions are infeasible, because it ignores the constraints. `result.data["weights"]` holds the weight vectors, which a stored run keeps as its reference directions.
+`result.data["population"]` is the whole CA, which is the result of PlatEMO's implementation and of jMetal, and `result.X` and `result.F` hold its feasible non-dominated solutions (all 91 here). `result.data["diversity_archive"]` is the DA: part of its 91 solutions is infeasible, because it ignores the constraints. How many changes with the computer: the last bit of an operation can differ, and over 300 generations that leads to another run. The same seed gives the same results only [in the same environment](../guide/getting-started.md). `result.data["weights"]` holds the weight vectors, which a stored run keeps as its reference directions.
 
 ## How it works
 
