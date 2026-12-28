@@ -113,7 +113,7 @@ def test_compatibility_snapshot_ignores_plugins(monkeypatch: pytest.MonkeyPatch)
     from pathlib import Path
 
     _fresh_registry(monkeypatch, [_FakeEntryPoint("_pytest_snapshot_plugin", _plugin_builder)])
-    path = Path(__file__).resolve().parents[2] / "tools" / "generate_v1_compatibility_snapshots.py"
+    path = Path(__file__).resolve().parents[2] / "tools" / "generate_compatibility_snapshots.py"
     spec = importlib.util.spec_from_file_location("_v1_snapshot_generator_plugins", path)
     assert spec is not None and spec.loader is not None
     generator = importlib.util.module_from_spec(spec)

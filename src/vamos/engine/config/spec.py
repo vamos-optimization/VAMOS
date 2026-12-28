@@ -38,6 +38,7 @@ from vamos.engine.algorithm.config import (
     ToPConfig,
     VNSConfig,
 )
+from vamos.engine.algorithm.config.base import _SerializableConfig
 from vamos.engine.hooks.config_parse import check_hook_archive_field, check_hook_reference_point
 from vamos.engine.hooks.hv_convergence import HVConvergenceConfig, check_hv_convergence_field, coerce_hv_convergence_field
 from vamos.foundation.core.experiment_config import ExperimentConfig
@@ -91,7 +92,6 @@ _OPERATOR_SPEC_KEYS = ("crossover", "mutation", "selection", "repair", "aggregat
 # Algorithm fields a CLI config sets elsewhere, or that only the Python API can provide.
 _CLI_SET_ELSEWHERE = {
     "pop_size": "set population_size in defaults or the problem block",
-    "pop_size_auto": "set population_size in defaults or the problem block",
     "offspring_size": "set offspring_population_size in defaults or the problem block",
     "external_archive": "use the archive block",
     "track_genealogy": "set track_genealogy in defaults or the problem block",
@@ -191,11 +191,11 @@ def _validate_overrides_block(block: SpecBlock, *, path: str, allowed_keys: set[
         _validate_archive_block(block.get("archive"), path=f"{path}.archive")
 
 
-def _validate_algorithm_block(block: SpecBlock, *, config_cls: type, path: str) -> None:
+def _validate_algorithm_block(block: SpecBlock, *, config_cls: type[_SerializableConfig], path: str) -> None:
     allowed = set(_dataclass_field_names(config_cls))
     unknown = _unknown_keys(block, allowed)
     if unknown:
-        raise ValueError(f"Unknown keys in '{path}': {', '.join(unknown)}")
+        raise ValueError(f"Unknown keys in '{path}': {', '.join(unknown)}.{config_cls._removed_fields_note(unknown)}")
     for key, hint in _CLI_SET_ELSEWHERE.items():
         if key in block:
             raise ValueError(f"'{path}.{key}' cannot be set in an algorithm block: {hint}.")

@@ -537,11 +537,11 @@ def test_registry_and_optimize() -> None:
 
 
 def test_a_variation_override_sets_cr_and_f_in_either_case() -> None:
-    from vamos.engine.algorithm.builders import build_pps_algorithm
+    from vamos.engine.algorithm._block_config import configure_algorithm
 
     problem = _ShiftedFrontProblem()
     for crossover in (("de", {"CR": 0.7, "F": 0.4}), ("de", {"cr": 0.7, "f": 0.4})):
-        _, config = build_pps_algorithm(kernel=NumPyKernel(), problem=problem, pop_size=10, pps_variation={"crossover": crossover})
+        config = configure_algorithm("pps", problem, pop_size=10, block={"crossover": crossover})
         assert isinstance(config, PPSConfig) and config.crossover == ("de", {"cr": 0.7, "f": 0.4})
     with pytest.raises(ValueError, match="PPS's crossover takes cr or CR"):
-        build_pps_algorithm(kernel=NumPyKernel(), problem=problem, pop_size=10, pps_variation={"crossover": ("de", {"cr": 0.7, "CR": 0.4})})
+        configure_algorithm("pps", problem, pop_size=10, block={"crossover": ("de", {"cr": 0.7, "CR": 0.4})})

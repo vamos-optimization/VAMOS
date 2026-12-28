@@ -1,4 +1,4 @@
-"""Generate the permanent VAMOS 1.0 stable API and command snapshots."""
+"""Generate the stable API and command snapshots of the VAMOS 2.0 compatibility baseline."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-OUTPUT_ROOT = REPO_ROOT / "tests" / "compatibility" / "v1_0_0"
+OUTPUT_ROOT = REPO_ROOT / "tests" / "compatibility" / "v2_0_0"
 
 STABLE_API: dict[str, tuple[str, ...]] = {
     "vamos": (
@@ -537,10 +537,10 @@ _ALGORITHM_IDS = "algorithm_ids"
 
 
 def _added_config_fields(frozen: Mapping[str, Any], generated: Mapping[str, Any]) -> dict[str, list[str]] | None:
-    """The fields that each stable configuration class adds after its frozen 1.0 fields.
+    """The fields that each stable configuration class adds after its frozen 2.0 fields.
 
-    Stable configuration classes may gain optional fields during 1.x (see
-    ``docs/project/stability-and-versioning.md``). A new field goes after the 1.0 ones, so that the
+    Stable configuration classes may gain optional fields during 2.x (see
+    ``docs/project/stability-and-versioning.md``). A new field goes after the 2.0 ones, so that the
     constructor keeps the positions of its parameters, and has a default. None if a class loses,
     moves or reorders a frozen field, if a class appears or disappears, or if a new field has no default.
     """
@@ -563,9 +563,9 @@ def _without_added(section: Mapping[str, Mapping[str, Any]], added: Mapping[str,
 
 
 def _keeps_frozen_algorithm_ids(frozen: object, generated: object) -> bool:
-    """Whether the built-in algorithm identifiers are the frozen ones, plus algorithms added after 1.0.
+    """Whether the built-in algorithm identifiers are the frozen ones, plus algorithms added after 2.0.
 
-    Built-in algorithms may be added during 1.x (``ccmo`` is one); none of the 1.0 identifiers may go.
+    Built-in algorithms may be added during 2.x; none of the 2.0 identifiers may go.
     """
     if not isinstance(frozen, list) or not isinstance(generated, list) or len(set(generated)) != len(generated):
         return False
@@ -633,7 +633,7 @@ def _parameters(signature: str) -> list[tuple[str, str, str | None]] | None:
 def _adds_keyword_arguments(frozen: str, generated: str) -> bool:
     """Whether a stable callable's signature is the frozen one plus keyword-only arguments with defaults.
 
-    A stable function or method may gain optional keyword-only arguments during 1.x (see
+    A stable function or method may gain optional keyword-only arguments during 2.x (see
     ``docs/project/stability-and-versioning.md``): every call that worked keeps working. Each frozen
     parameter keeps its name, kind, default and order; a removed, renamed, reordered or retyped
     parameter, a new positional one, or a new one without a default changes the contract.
@@ -669,11 +669,11 @@ def _keeps_frozen_api(frozen: Mapping[str, Any], generated: Mapping[str, Any], a
 
 
 def _as_baseline(name: str, frozen: Mapping[str, Any], generated: Mapping[str, Any], added: Mapping[str, Sequence[str]]) -> dict[str, Any]:
-    """``generated`` without what the check accepts as added after 1.0, so that a rewritten snapshot stays the 1.0 baseline.
+    """``generated`` without what the check accepts as added after 2.0, so that a rewritten snapshot stays the 2.0 baseline.
 
     A reviewed change of a frozen value, such as a changed ``Config.default()``, then rewrites that
     value only: the algorithms, the configuration fields, the constructor parameters and the
-    keyword-only arguments added after 1.0 stay out of the snapshot, as when nothing frozen changes.
+    keyword-only arguments added after 2.0 stay out of the snapshot, as when nothing frozen changes.
     """
     baseline = dict(generated)
     if name == CONFIGS_SNAPSHOT:
@@ -746,17 +746,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             if current is None or not _matches(name, current, expected, added):
                 mismatches.append(path.relative_to(REPO_ROOT).as_posix())
         elif current is None or not _matches(name, current, expected, added):
-            # A snapshot that only lacks optional configuration fields added after 1.0 stays the 1.0 baseline,
+            # A snapshot that only lacks optional configuration fields added after 2.0 stays the 2.0 baseline,
             # and so does one with a changed frozen value: only that value is rewritten.
             if current is not None and added is not None and name in {CONFIGS_SNAPSHOT, API_SNAPSHOT}:
                 expected = _json_bytes(_as_baseline(name, json.loads(current), json.loads(expected), added))
             path.write_bytes(expected)
     if mismatches:
-        print("VAMOS 1.0 compatibility snapshots differ:")
+        print("VAMOS 2.0 compatibility snapshots differ:")
         for mismatch in mismatches:
             print(f"- {mismatch}")
         return 1
-    print("VAMOS 1.0 compatibility snapshots: PASS" if args.check else "VAMOS 1.0 compatibility snapshots: UPDATED")
+    print("VAMOS 2.0 compatibility snapshots: PASS" if args.check else "VAMOS 2.0 compatibility snapshots: UPDATED")
     return 0
 
 

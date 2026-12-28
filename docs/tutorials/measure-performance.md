@@ -132,9 +132,9 @@ python performance.py --output performance-example
 
 <!-- tutorial:output -->
 ```text
-numpy: first 0.014234s; subsequent median 0.016849s; range [0.012833, 0.024432]s
-numba: first 5.573692s; subsequent median 0.010559s; range [0.009962, 0.010575]s
-moocore: first 0.021906s; subsequent median 0.012381s; range [0.011463, 0.017351]s
+numpy: first 0.023047s; subsequent median 0.014496s; range [0.012493, 0.015917]s
+numba: first 4.448463s; subsequent median 0.006497s; range [0.006407, 0.006935]s
+moocore: first 0.014026s; subsequent median 0.010341s; range [0.006742, 0.011521]s
 Actual evaluations: 4800; fresh optimizer state for every call.
 Times describe this machine and tiny workload; no universal backend ranking follows.
 ```

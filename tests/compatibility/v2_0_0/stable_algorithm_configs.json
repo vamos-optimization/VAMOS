@@ -1,29 +1,50 @@
 {
   "algorithm_ids": [
     "agemoea",
+    "ccmo",
+    "cmoeams",
+    "ctaea",
+    "de",
+    "gde3",
     "ibea",
+    "ils",
+    "sa",
+    "vns",
+    "tabu",
+    "cmaes",
+    "pso",
+    "ga",
+    "lshade",
     "moead",
     "nsgaii",
     "nsgaiii",
+    "paes",
+    "pesa2",
+    "pps",
     "rvea",
+    "shade",
     "smpso",
     "smsemoa",
-    "spea2"
+    "spea2",
+    "top"
   ],
   "config_field_defaults": {
     "AGEMOEAConfig": {
+      "constraint_handling": null,
       "constraint_mode": "feasibility",
       "external_archive": null,
       "initializer": null,
+      "live_callback_mode": "population",
       "mutation_prob_factor": null,
       "repair": "auto",
       "result_mode": null,
-      "track_genealogy": false
+      "variant": "agemoea"
     },
     "IBEAConfig": {
       "constraint_mode": "feasibility",
       "external_archive": null,
       "initializer": null,
+      "live_callback_mode": "population",
       "mutation_prob_factor": null,
       "repair": "auto",
       "result_mode": null,
@@ -33,13 +54,17 @@
       "constraint_mode": "feasibility",
       "external_archive": null,
       "initializer": null,
+      "live_callback_mode": "population",
       "mutation_prob_factor": null,
       "repair": "auto",
       "result_mode": null,
+      "subproblem_order": "random_permutation",
+      "subproblem_update_criterion": null,
       "track_genealogy": false,
       "use_numba_variation": null
     },
     "NSGAIIConfig": {
+      "constraint_handling": null,
       "constraint_mode": "feasibility",
       "external_archive": null,
       "generation_callback": null,
@@ -51,48 +76,54 @@
       "offspring_size": null,
       "parent_selection_filter": null,
       "repair": "auto",
-      "replacement_size": null,
       "result_mode": null,
       "steady_state": false,
       "track_genealogy": false
     },
     "NSGAIIIConfig": {
+      "constraint_handling": null,
       "constraint_mode": "feasibility",
-      "enforce_ref_dirs": true,
       "external_archive": null,
       "initializer": null,
+      "live_callback_mode": "population",
       "mutation_prob_factor": null,
-      "pop_size_auto": false,
       "repair": "auto",
       "result_mode": null,
       "track_genealogy": false
     },
     "RVEAConfig": {
+      "constraint_handling": null,
       "constraint_mode": "feasibility",
       "external_archive": null,
       "initializer": null,
+      "live_callback_mode": "population",
       "mutation_prob_factor": null,
+      "reference_vectors": null,
       "repair": "auto",
       "result_mode": null,
-      "track_genealogy": false
+      "variant": "pymoo"
     },
     "SMPSOConfig": {
       "c1": 1.5,
       "c2": 1.5,
+      "constraint_handling": null,
       "constraint_mode": "feasibility",
       "external_archive": null,
       "inertia": 0.1,
       "initializer": null,
+      "live_callback_mode": "population",
       "repair": "auto",
       "result_mode": null,
       "track_genealogy": false,
       "vmax_fraction": 0.5
     },
     "SMSEMOAConfig": {
+      "constraint_handling": null,
       "constraint_mode": "feasibility",
       "eliminate_duplicates": false,
       "external_archive": null,
       "initializer": null,
+      "live_callback_mode": "population",
       "mutation_prob_factor": null,
       "repair": "auto",
       "result_mode": null,
@@ -103,6 +134,7 @@
       "external_archive": null,
       "initializer": null,
       "k_neighbors": null,
+      "live_callback_mode": "population",
       "mutation_prob_factor": null,
       "repair": "auto",
       "result_mode": null,
@@ -118,9 +150,11 @@
       "initializer",
       "mutation_prob_factor",
       "constraint_mode",
-      "track_genealogy",
       "result_mode",
-      "external_archive"
+      "external_archive",
+      "constraint_handling",
+      "live_callback_mode",
+      "variant"
     ],
     "IBEAConfig": [
       "pop_size",
@@ -135,7 +169,8 @@
       "constraint_mode",
       "track_genealogy",
       "result_mode",
-      "external_archive"
+      "external_archive",
+      "live_callback_mode"
     ],
     "MOEADConfig": [
       "pop_size",
@@ -154,7 +189,10 @@
       "use_numba_variation",
       "track_genealogy",
       "result_mode",
-      "external_archive"
+      "external_archive",
+      "subproblem_update_criterion",
+      "live_callback_mode",
+      "subproblem_order"
     ],
     "NSGAIIConfig": [
       "pop_size",
@@ -163,7 +201,6 @@
       "selection",
       "offspring_size",
       "steady_state",
-      "replacement_size",
       "repair",
       "external_archive",
       "initializer",
@@ -175,7 +212,8 @@
       "parent_selection_filter",
       "live_callback_mode",
       "generation_callback",
-      "generation_callback_copy"
+      "generation_callback_copy",
+      "constraint_handling"
     ],
     "NSGAIIIConfig": [
       "pop_size",
@@ -183,15 +221,15 @@
       "mutation",
       "selection",
       "reference_directions",
-      "enforce_ref_dirs",
-      "pop_size_auto",
       "constraint_mode",
       "repair",
       "initializer",
       "mutation_prob_factor",
       "track_genealogy",
       "result_mode",
-      "external_archive"
+      "external_archive",
+      "constraint_handling",
+      "live_callback_mode"
     ],
     "RVEAConfig": [
       "pop_size",
@@ -204,9 +242,12 @@
       "initializer",
       "mutation_prob_factor",
       "constraint_mode",
-      "track_genealogy",
       "result_mode",
-      "external_archive"
+      "external_archive",
+      "constraint_handling",
+      "live_callback_mode",
+      "reference_vectors",
+      "variant"
     ],
     "SMPSOConfig": [
       "pop_size",
@@ -221,7 +262,9 @@
       "constraint_mode",
       "track_genealogy",
       "result_mode",
-      "external_archive"
+      "external_archive",
+      "constraint_handling",
+      "live_callback_mode"
     ],
     "SMSEMOAConfig": [
       "pop_size",
@@ -236,14 +279,15 @@
       "mutation_prob_factor",
       "track_genealogy",
       "result_mode",
-      "external_archive"
+      "external_archive",
+      "constraint_handling",
+      "live_callback_mode"
     ],
     "SPEA2Config": [
       "pop_size",
       "archive_size",
       "crossover",
       "mutation",
-      "selection",
       "k_neighbors",
       "repair",
       "initializer",
@@ -251,11 +295,13 @@
       "constraint_mode",
       "track_genealogy",
       "result_mode",
-      "external_archive"
+      "external_archive",
+      "live_callback_mode"
     ]
   },
   "default_configs": {
     "AGEMOEAConfig": {
+      "constraint_handling": null,
       "constraint_mode": "feasibility",
       "crossover": [
         "sbx",
@@ -266,6 +312,7 @@
       ],
       "external_archive": null,
       "initializer": null,
+      "live_callback_mode": "population",
       "mutation": [
         "pm",
         {
@@ -277,7 +324,7 @@
       "pop_size": 100,
       "repair": "auto",
       "result_mode": "non_dominated",
-      "track_genealogy": false
+      "variant": "agemoea"
     },
     "IBEAConfig": {
       "constraint_mode": "feasibility",
@@ -292,6 +339,7 @@
       "indicator": "eps",
       "initializer": null,
       "kappa": 0.05,
+      "live_callback_mode": "population",
       "mutation": [
         "pm",
         {
@@ -328,6 +376,7 @@
       "delta": 0.9,
       "external_archive": null,
       "initializer": null,
+      "live_callback_mode": "population",
       "mutation": [
         "pm",
         {
@@ -341,6 +390,7 @@
       "repair": "auto",
       "replace_limit": 2,
       "result_mode": "non_dominated",
+      "subproblem_update_criterion": null,
       "track_genealogy": false,
       "use_numba_variation": null,
       "weight_vectors": {
@@ -349,6 +399,7 @@
       }
     },
     "NSGAIIConfig": {
+      "constraint_handling": null,
       "constraint_mode": "feasibility",
       "crossover": [
         "sbx",
@@ -375,7 +426,6 @@
       "parent_selection_filter": null,
       "pop_size": 100,
       "repair": "auto",
-      "replacement_size": null,
       "result_mode": "non_dominated",
       "selection": [
         "tournament",
@@ -385,6 +435,7 @@
       "track_genealogy": false
     },
     "NSGAIIIConfig": {
+      "constraint_handling": null,
       "constraint_mode": "feasibility",
       "crossover": [
         "sbx",
@@ -393,9 +444,9 @@
           "prob": 0.9
         }
       ],
-      "enforce_ref_dirs": true,
       "external_archive": null,
       "initializer": null,
+      "live_callback_mode": "population",
       "mutation": [
         "pm",
         {
@@ -405,7 +456,6 @@
       ],
       "mutation_prob_factor": null,
       "pop_size": 91,
-      "pop_size_auto": true,
       "reference_directions": {
         "divisions": 12,
         "path": null
@@ -421,6 +471,7 @@
     "RVEAConfig": {
       "adapt_freq": 0.1,
       "alpha": 2.0,
+      "constraint_handling": null,
       "constraint_mode": "feasibility",
       "crossover": [
         "sbx",
@@ -431,6 +482,7 @@
       ],
       "external_archive": null,
       "initializer": null,
+      "live_callback_mode": "population",
       "mutation": [
         "pm",
         {
@@ -442,17 +494,18 @@
       "n_partitions": 12,
       "pop_size": 91,
       "repair": "auto",
-      "result_mode": "non_dominated",
-      "track_genealogy": false
+      "result_mode": "non_dominated"
     },
     "SMPSOConfig": {
       "archive_size": 100,
       "c1": 1.5,
       "c2": 1.5,
+      "constraint_handling": null,
       "constraint_mode": "feasibility",
       "external_archive": null,
       "inertia": 0.1,
       "initializer": null,
+      "live_callback_mode": "population",
       "mutation": [
         "polynomial",
         {
@@ -467,6 +520,7 @@
       "vmax_fraction": 0.5
     },
     "SMSEMOAConfig": {
+      "constraint_handling": null,
       "constraint_mode": "feasibility",
       "crossover": [
         "sbx",
@@ -478,6 +532,7 @@
       "eliminate_duplicates": false,
       "external_archive": null,
       "initializer": null,
+      "live_callback_mode": "population",
       "mutation": [
         "pm",
         {
@@ -513,6 +568,7 @@
       "external_archive": null,
       "initializer": null,
       "k_neighbors": null,
+      "live_callback_mode": "population",
       "mutation": [
         "pm",
         {
@@ -524,10 +580,6 @@
       "pop_size": 100,
       "repair": "auto",
       "result_mode": "non_dominated",
-      "selection": [
-        "tournament",
-        {}
-      ],
       "track_genealogy": false
     }
   },

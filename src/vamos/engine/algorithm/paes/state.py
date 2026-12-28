@@ -69,8 +69,6 @@ def build_paes_result(state: PAESState) -> dict[str, Any]:
         "evaluations": state.n_eval,
         "generation": state.generation,
         "hv_reached": state.hv_reached,
-        # Alias of hv_reached, kept until VAMOS 2.0.
-        "hv_converged": state.hv_reached,
         "current": with_constraints(
             {"X": state.current_X.copy(), "F": state.current_F.copy()}, None if state.current_G is None else state.current_G.copy()
         ),

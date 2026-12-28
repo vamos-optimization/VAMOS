@@ -109,16 +109,14 @@ class TestOptimizationResultDefaults:
 class TestOptimizationResultBest:
     """Test best() method."""
 
-    def test_best_knee(self):
-        """best('knee') should return a solution."""
+    def test_best_returns_a_solution(self):
         from vamos.experiment.optimization_result import OptimizationResult
 
         F = np.array([[0.1, 0.9], [0.5, 0.5], [0.9, 0.1]])
         X = np.array([[1, 2], [3, 4], [5, 6]])
         result = OptimizationResult({"F": F, "X": X})
 
-        with pytest.warns(FutureWarning, match="alias of 'balanced_sum'"):
-            best = result.best("knee")
+        best = result.best("balanced_sum")
 
         assert "F" in best
         assert "X" in best
@@ -137,8 +135,8 @@ class TestOptimizationResultBest:
 
         assert named["index"] == default["index"]
 
-    def test_best_knee_uses_pareto_front_scaling(self):
-        """best('knee') should pick from the Pareto front with front-based normalization."""
+    def test_best_balanced_sum_uses_pareto_front_scaling(self):
+        """best('balanced_sum') should pick from the Pareto front with front-based normalization."""
         from vamos.experiment.optimization_result import OptimizationResult
 
         # Three non-dominated points plus an extreme dominated outlier.
@@ -153,8 +151,7 @@ class TestOptimizationResultBest:
         X = np.arange(F.shape[0] * 2).reshape(F.shape[0], 2)
         result = OptimizationResult({"F": F, "X": X})
 
-        with pytest.warns(FutureWarning):
-            best = result.best("knee")
+        best = result.best("balanced_sum")
 
         assert best["index"] == 2
         assert np.allclose(best["F"], F[2])
@@ -305,7 +302,7 @@ class TestOptimizationResultSave:
 class TestOptimizationResultTopK:
     """Test top-k ranking/report helpers."""
 
-    def test_top_k_archive_knee(self):
+    def test_top_k_of_the_archive(self):
         from vamos.experiment.optimization_result import OptimizationResult
 
         F = np.array([[0.3, 0.7], [0.5, 0.5]])
@@ -313,8 +310,7 @@ class TestOptimizationResultTopK:
         archive_X = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])
         result = OptimizationResult({"F": F, "archive": {"F": archive_F, "X": archive_X}})
 
-        with pytest.warns(FutureWarning):
-            top = result.top_k(k=2, source="archive", method="knee", nondominated_only=True)
+        top = result.top_k(k=2, source="archive", method="balanced_sum", nondominated_only=True)
 
         assert top["F"].shape == (2, 2)
         assert top["X"] is not None and top["X"].shape == (2, 2)
@@ -521,14 +517,17 @@ class TestOptimizationResultFeasibility:
         assert top["source"] == "archive"
         assert top["F"].shape == (3, 2)
 
-    def test_knee_is_a_deprecated_alias_of_balanced_sum(self):
+    def test_the_removed_alias_knee_names_its_replacements(self):
+        from vamos.exceptions import ResultSelectionError
         from vamos.experiment.optimization_result import OptimizationResult
 
         F = np.array([[0.1, 0.9], [0.5, 0.5], [0.9, 0.1]])
         result = OptimizationResult({"F": F, "archive": {"F": F, "X": None}})
 
-        with pytest.warns(FutureWarning, match="balanced_sum"):
-            knee = result.best("knee")
-        assert knee["index"] == result.best("balanced_sum")["index"]
-        with pytest.warns(FutureWarning, match="knee_point_scores"):
-            result.top_k(k=2, method="knee")
+        for select in (
+            result.best,
+            lambda method: result.top_k(k=2, method=method),
+            lambda method: result.top_k_report(k=2, method=method),
+        ):
+            with pytest.raises(ResultSelectionError, match="removed the alias 'knee' of 'balanced_sum'.*knee_point_scores"):
+                select("knee")

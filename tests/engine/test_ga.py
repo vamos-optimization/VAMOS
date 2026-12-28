@@ -332,9 +332,9 @@ def test_the_default_configuration_has_the_operators_of_the_encoding() -> None:
         names[encoding] = (config.crossover[0], config.mutation[0], config.crossover[1].get("prob"), config.mutation[1].get("prob"))
     assert names == {
         "real": ("sbx", "pm", 0.9, 0.05),
-        "integer": ("sbx", "polynomial", 0.9, 0.05),
+        "integer": ("sbx", "pm", 0.9, 0.05),
         "binary": ("uniform", "bitflip", 0.9, 0.05),
-        "permutation": ("ox", "swap", None, 0.1),
+        "permutation": ("ox", "swap", 0.9, 0.1),
         "mixed": ("mixed", "mixed", 0.9, 0.05),
     }
 

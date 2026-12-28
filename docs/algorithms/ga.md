@@ -67,7 +67,7 @@ config = (
 )
 ```
 
-`GAConfig.default(encoding=...)` gives the operators of the other encodings: uniform crossover and bit-flip mutation for binary variables, order crossover and swap mutation for permutations, SBX and polynomial mutation for integers, and the operator of each type for mixed variables. Any other [operator of the encoding](../foundations/intermediate/operators/overview.md) works too.
+`GAConfig.default(encoding=...)` gives the operators of the other encodings: uniform crossover and bit-flip mutation for binary variables, order crossover and swap mutation for permutations, SBX and polynomial mutation with a step of at least 1 for integers, and the operator of each type for mixed variables. Any other [operator of the encoding](../foundations/intermediate/operators/overview.md) works too.
 
 ### Replacement
 

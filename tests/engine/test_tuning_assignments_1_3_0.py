@@ -25,9 +25,16 @@ def _plain(value: object) -> Any:
     return json.loads(json.dumps(value, default=str))
 
 
-def _same_fields(built: dict[str, Any], stored: dict[str, Any]) -> dict[str, tuple[Any, Any]]:
+# The fields without effect that VAMOS 2.0 removed. SPEA2's stored selection is always its own binary tournament.
+REMOVED_IN_2_0 = {"enforce_ref_dirs", "pop_size_auto", "replacement_size"}
+REMOVED_BY_ALGORITHM = {"spea2": {"selection"}, "agemoea": {"track_genealogy"}, "rvea": {"track_genealogy"}}
+
+
+def _same_fields(name: str, built: dict[str, Any], stored: dict[str, Any]) -> dict[str, tuple[Any, Any]]:
     """The stored fields that the new configuration gives another value (fields added since 1.3.0 are not compared)."""
-    return {key: (value, built.get(key)) for key, value in stored.items() if built.get(key) != value}
+    removed = REMOVED_IN_2_0 | REMOVED_BY_ALGORITHM.get(name.split("_")[0], set())
+    assert not removed & built.keys()
+    return {key: (value, built.get(key)) for key, value in stored.items() if key not in removed and built.get(key) != value}
 
 
 def _built(name: str, assignment: dict[str, Any], stored: dict[str, Any]) -> dict[str, Any]:
@@ -51,7 +58,7 @@ def _built(name: str, assignment: dict[str, Any], stored: dict[str, Any]) -> dic
 def test_an_assignment_of_1_3_0_builds_the_same_configuration(name: str) -> None:
     for entry in FIXTURE[name]:
         built = _built(name, entry["assignment"], entry["config"])
-        assert _same_fields(built, entry["config"]) == {}, entry["assignment"]
+        assert _same_fields(name, built, entry["config"]) == {}, entry["assignment"]
 
 
 @pytest.mark.parametrize("name", sorted(FIXTURE))
@@ -59,7 +66,7 @@ def test_the_same_assignment_with_the_names_of_1_2_1_builds_it_too(name: str) ->
     for entry in FIXTURE[name]:
         earlier = bridge_assignment(entry["assignment"])
         built = _built(name, earlier, entry["config"])
-        assert _same_fields(built, entry["config"]) == {}, earlier
+        assert _same_fields(name, built, entry["config"]) == {}, earlier
 
 
 # Spaces added after VAMOS 1.3.0, of which no assignment was saved then.

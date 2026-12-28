@@ -226,8 +226,9 @@ encoding, and the other algorithms' `default()` do the same. A real-coded
 problem gets the algorithm's own real-coded operators. The other encodings get
 the same operators in every algorithm, those that the example below prints for
 NSGA-II: a crossover with probability 0.9 and a mutation with probability 1/n,
-or 0.1 when the number of variables is unknown. Permutations are the
-exception. OX gets no `prob`, so it crosses every pair, and swap mutation gets
+or 0.1 when the number of variables is unknown. `config.crossover` and
+`config.mutation` hold each operator's name and its parameters. Permutations are
+the exception. OX gets no `prob`, so it crosses every pair, and swap mutation gets
 0.1 per child; NSGA-II leaves that probability out too, so its swap mutation
 takes the 2/n fallback of the previous section:
 
@@ -236,17 +237,17 @@ from vamos.algorithms import NSGAIIConfig
 
 for encoding in ("real", "binary", "integer", "permutation", "mixed"):
     config = NSGAIIConfig.default(encoding=encoding, n_var=10)
-    print(f"{encoding:<12} crossover={config.crossover}  mutation={config.mutation}")
+    print(f"{encoding:<12} crossover {config.crossover[0]:<8} mutation {config.mutation[0]}")
 ```
 
 Output:
 
 ```text
-real         crossover=('sbx', {'prob': 0.9, 'eta': 20.0})  mutation=('pm', {'prob': 0.1, 'eta': 20.0})
-binary       crossover=('uniform', {'prob': 0.9})  mutation=('bitflip', {'prob': 0.1})
-integer      crossover=('sbx', {'prob': 0.9, 'eta': 20.0})  mutation=('pm', {'prob': 0.1, 'eta': 20.0})
-permutation  crossover=('ox', {})  mutation=('swap', {})
-mixed        crossover=('mixed', {'prob': 0.9})  mutation=('mixed', {'prob': 0.1})
+real         crossover sbx      mutation pm
+binary       crossover uniform  mutation bitflip
+integer      crossover sbx      mutation pm
+permutation  crossover ox       mutation swap
+mixed        crossover mixed    mutation mixed
 ```
 
 ## Choosing operators with the builder

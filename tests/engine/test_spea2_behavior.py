@@ -109,7 +109,6 @@ def test_spea2_numba_same_seed_reproducible():
         .archive_size(20)
         .crossover("sbx", prob=0.9, eta=20.0)
         .mutation("polynomial", prob="1/n", eta=20.0)
-        .selection("tournament", size=2)
         .build()
     ).to_dict()
     problem = ZDT1Problem(n_var=8)

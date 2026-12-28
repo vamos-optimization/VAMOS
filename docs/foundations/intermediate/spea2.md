@@ -249,6 +249,8 @@ A complete run on ZDT1, with an archive smaller than the population and the
 default k written out:
 
 ```python
+from dataclasses import replace
+
 import numpy as np
 
 from vamos import optimize
@@ -256,16 +258,7 @@ from vamos.algorithms import SPEA2Config
 from vamos.problems import ZDT1
 
 problem = ZDT1(n_var=30)
-config = (
-    SPEA2Config.builder()
-    .pop_size(100)
-    .archive_size(60)
-    .k_neighbors(1)
-    .crossover("sbx", prob=0.9, eta=20.0)
-    .mutation("pm", prob="1/n", eta=20.0)
-    .selection("tournament")
-    .build()
-)
+config = replace(SPEA2Config.default(pop_size=100, n_var=30), archive_size=60, k_neighbors=1)
 result = optimize(problem, algorithm="spea2", algorithm_config=config, max_evaluations=20_000, engine="numpy", seed=1)
 
 gap = np.abs(result.F[:, 1] - (1.0 - np.sqrt(result.F[:, 0])))  # ZDT1 front: f2 = 1 - sqrt(f1)

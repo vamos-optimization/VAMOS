@@ -809,13 +809,22 @@ what a bridge builds from it, changes without its snapshot. Compared with the sp
   RVEA, CCMO, C-TAEA, ToP and CMOEA-MS, and the binary and integer spaces of
   every algorithm but NSGA-II, sampled an absolute probability in [0.01, 0.5];
   NSGA-II's permutation space defaults to 2.0, the 2/n of
-  `NSGAIIConfig.default()`.
+  `NSGAIIConfig.default()`. **Development after 1.6.0:** that space tunes
+  `mutation_prob`, in [0.01, 0.5] and 0.1 by default, as the other permutation
+  spaces do and as `NSGAIIConfig.default()` has it now. A seeded tuning draws
+  other trials; a saved assignment with a factor builds the same mutation.
 - **Development after 1.6.0:** `crossover_probability` defaults to 0.9 in
   `nsgaii_permutation`, `ibea_permutation` and `agemoea_permutation`, as the
   algorithms' `default()` does now; it defaulted to 1.0. The range is still
   [0.6, 1.0]. A tuning run of these three spaces that evaluates the default
   configuration, as `racing`, `irace` and `optuna` do, can end differently
   with the same seed.
+- **Development after 1.6.0:** the integer spaces gain
+  `polynomial_mutation_min_step`, 0 or 1 (the default), the `min_step` of the
+  integer polynomial mutation, so their defaults still run as the algorithms'
+  defaults. A seeded tuning of an integer space draws other trials. An
+  assignment without it, such as one that VAMOS 1.x saved, builds the mutation
+  without a minimum step.
 - The segments of NSGA-II's mixed space sample their mutation probabilities in
   [0.01, 0.5], as the other mixed spaces do; they took the range of a factor,
   [0.25, 3.0], so above 1 every mutation applied.

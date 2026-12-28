@@ -1,7 +1,5 @@
 """Lightweight smoke tests for the algorithm cores."""
 
-import warnings
-
 import numpy as np
 import pytest
 
@@ -59,11 +57,6 @@ def _hv_stop_algorithm(name: str, pop_size: int, n_var: int):  # noqa: ANN202 - 
     raise AssertionError(name)
 
 
-def _reported_hv_target(result: dict) -> bool:
-    # NSGA-III, SMS-EMOA and IBEA still report the flag as ``hv_converged``.
-    return bool(result.get("hv_reached", result.get("hv_converged", False)))
-
-
 def _hv_inside(F: np.ndarray, ref: np.ndarray) -> float:
     inside = F[np.all(F <= ref, axis=1)]
     return hypervolume(inside, ref) if inside.shape[0] else 0.0
@@ -74,20 +67,14 @@ def test_hv_termination_does_not_stop_before_the_target(name: str) -> None:
     pop_size, n_var, target = 40, 10, 0.6
     ref = np.array([1.1, 1.1])
     algorithm = _hv_stop_algorithm(name, pop_size, n_var)
-    termination = (
-        "hv",
-        {"target_value": target, "reference_point": ref.tolist(), "max_evaluations": 30_000, "allow_ref_expand": True},
-    )
+    termination = ("hv", {"target_value": target, "reference_point": ref.tolist(), "max_evaluations": 30_000})
 
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        result = algorithm.run(ZDT1Problem(n_var=n_var), termination=termination, seed=11)
+    result = algorithm.run(ZDT1Problem(n_var=n_var), termination=termination, seed=11)
 
     hv = _hv_inside(np.asarray(result["F"], dtype=float), ref)
     assert result["evaluations"] > pop_size, f"{name} stopped after the initial population with HV {hv:.4f}"
-    assert _reported_hv_target(result) is True
+    assert result["hv_reached"] is True
     assert hv >= target
-    assert any(issubclass(w.category, FutureWarning) and "allow_ref_expand" in str(w.message) for w in caught)
 
 
 @pytest.mark.parametrize("name", HV_STOP_ALGORITHMS)
@@ -100,7 +87,7 @@ def test_hv_termination_ignores_points_outside_the_reference(name: str) -> None:
     # The random initial ZDT1 population lies far outside [1.1, 1.1].
     result = algorithm.run(ZDT1Problem(n_var=n_var), termination=termination, seed=11)
 
-    if _reported_hv_target(result):
+    if result["hv_reached"]:
         assert _hv_inside(np.asarray(result["F"], dtype=float), ref) >= target
     else:
         assert result["evaluations"] == budget
@@ -260,7 +247,6 @@ def test_spea2_smoke_runs_with_archive():
         .archive_size(pop_size)
         .crossover("sbx", prob=0.9, eta=20.0)
         .mutation("polynomial", prob="1/n", eta=20.0)
-        .selection("tournament", size=2)
         .build()
     )
     algorithm = SPEA2(cfg.to_dict(), kernel=NumPyKernel())

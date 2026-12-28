@@ -29,7 +29,7 @@ from vamos.foundation.problem.resolver import resolve_problem_selections
 
 # Algorithms whose tournament reads the selection pressure ("both" runs them too). VAMOS
 # 1.5.0: NSGA-III is not one of them; it selects its parents at random unless its block sets a tournament.
-_TOURNAMENT_ALGORITHMS = ("nsgaii", "spea2", "ibea", "ga", "both")
+_TOURNAMENT_ALGORITHMS = ("nsgaii", "ibea", "ga", "both")
 # Algorithms that --external-archive-size (external_archive_size in a config) gives an external archive.
 _EXTERNAL_ARCHIVE_ALGORITHMS = ("nsgaii", "smpso", "spea2")
 # Algorithms with CLI variation options, and their flag spelling when it differs from the name.

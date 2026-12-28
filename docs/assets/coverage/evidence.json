@@ -12,11 +12,11 @@
     "scikit-learn": "1.7.2",
     "numba": "0.67.0"
   },
-  "base_commit": "ccf525e5d58952b3011dd3475b3851681348b311",
+  "base_commit": "5197e81afe7a4e6bc296e6609a922a468b752544",
   "command": "python tools/build_coverage_tutorials.py --write --work-dir <new-directory>",
   "retention": "Derived teaching arrays and observations; canonical ablation studies and original tuner artifacts remain in the work directory.",
   "sources": {
-    "examples/tutorials/capability_examples.py": "4a43ec55bd6654d87f93d00aabb7f3984749bbf06dba26cd38d1155c735414a2",
+    "examples/tutorials/capability_examples.py": "8778e45cd50c51729a9ef95489df18348f668efa991267a08b56c408f2eba4e6",
     "examples/tutorials/advanced_workflows.py": "0e93ffc820c9c48b1d17e4263593cd7b19d7df356481005d24561951e3946eaf"
   },
   "outputs": {
@@ -35,12 +35,12 @@
     "model_tuning": "Algorithm: nsgaii; encoding: mixed; backend: numpy; seed: 42\nReturned X: (16, 4); F: (16, 2); result mode: population\nFeasible rows: 16/16; feasible non-dominated rows: 6\nEvaluations: 80\nDataset: wine; split random_state: 0; validation fraction: 0.3\nDecisions: log-scaled C, log-scaled gamma, kernel category, polynomial degree.\nObjectives: validation error; support-vector count + 0.1 * degree.\n",
     "tuning": "Experimental tuner: random; trials: 2; budget per run: 400\nBest training HV: 11.370008\nSeeds: {'train_seeds': [7], 'validation_seeds': [101, 102], 'test_seeds': [201, 202]}\nvalidation: 1 candidate summaries; successful evaluations of candidates: 2/2\ntest: 3 candidate summaries; successful evaluations of candidates: 6/6\nThe same ZDT1 instance is reused across splits; held-out seeds are not held-out problems.\n",
     "ablation": "Planned tasks: 6; evaluations: 2400\nbaseline: seed 11; evaluations 400; HV 10.912801\nbaseline: seed 22; evaluations 400; HV 10.843059\nbaseline: seed 33; evaluations 400; HV 10.841080\nwithout-mutation: seed 11; evaluations 400; HV 10.885577\nwithout-mutation: seed 22; evaluations 400; HV 10.552095\nwithout-mutation: seed 33; evaluations 400; HV 10.675069\nOne removed component, three seeds, one problem: descriptive evidence only.\n",
-    "performance": "numpy: first 0.014234s; subsequent median 0.016849s; range [0.012833, 0.024432]s\nnumba: first 5.573692s; subsequent median 0.010559s; range [0.009962, 0.010575]s\nmoocore: first 0.021906s; subsequent median 0.012381s; range [0.011463, 0.017351]s\nActual evaluations: 4800; fresh optimizer state for every call.\nTimes describe this machine and tiny workload; no universal backend ranking follows.\n"
+    "performance": "numpy: first 0.023047s; subsequent median 0.014496s; range [0.012493, 0.015917]s\nnumba: first 4.448463s; subsequent median 0.006497s; range [0.006407, 0.006935]s\nmoocore: first 0.014026s; subsequent median 0.010341s; range [0.006742, 0.011521]s\nActual evaluations: 4800; fresh optimizer state for every call.\nTimes describe this machine and tiny workload; no universal backend ranking follows.\n"
   },
   "assets": {
     "smsemoa.py": "a1c2d6d380861f1d8d0a327edb7c0c4eb4bde97d8c0af7f8c9f15dcfa1b67276",
     "smsemoa.svg": "014f6746eb5d21d5634cc472a4655e671f1c654d3721ab4a15ea05a4807bab89",
-    "spea2.py": "90401bad5898a636f86b29add608bdb82d03b52e0787433d5fe2d548530220ec",
+    "spea2.py": "d61abc7b5deea1868928c120a8b322cc688637035e89163395731f7e3b016434",
     "spea2.svg": "ee66b0853e35467b2302f3695baed1423870e640a1dfdf4ec3c5a04108353c95",
     "ibea.py": "fdef64e904efb976e0a482b6e8b5b66647c840f491976c8d7ed476389374f0ac",
     "ibea.svg": "b697da4f1b9e495c942c1fdd3035bfa9ac60c700d0a54b5235e0c3270e8cdbb7",
@@ -69,8 +69,8 @@
     "ablation.py": "258d6c9824efb565342d340e15f9b13536198f87953a548e0b3dd696463e1455",
     "ablation.svg": "b5ab77aafbbe32c23cdcac20e8d2c7ebbab979c063b9028b01eb7e70d35b3059",
     "performance.py": "dc6995d45599f95b2b1e676ee6f88af6b758de2928ee864817139db05332b92c",
-    "performance.svg": "86b3645f88935338ce78dbb9897c81ecb230ccfc7ad7a1f1af639e56fedd5848",
-    "observations.json": "3720e2c4725399de9f4733bf1087f2bc2b6644054eb922df02983f4e2a2aba48",
+    "performance.svg": "c9353da8aabfe4913622b075e406a6d6fa138b3a5b2dfb46764be5b9e90061ab",
+    "observations.json": "ecc0eb16993799f06d379ce99c07dc8b79f60ed84620bb471f73a0d230824a97",
     "requirements.txt": "7780a430019f9c1938935601f9aabcea03de4e58fcf0921c54d3db87e228aa54"
   },
   "size_budget_bytes": {

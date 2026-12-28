@@ -3,13 +3,8 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from vamos.engine.algorithm.builders import (
-    build_agemoea_algorithm,
-    build_moead_algorithm,
-    build_nsgaiii_algorithm,
-    build_rvea_algorithm,
-    build_smsemoa_algorithm,
-)
+from vamos.engine.algorithm._block_config import configure_algorithm
+from vamos.engine.algorithm.agemoea import AGEMOEA
 from vamos.foundation.kernel.backend import KernelBackend
 
 
@@ -34,51 +29,17 @@ def mock_kernel():
     return MagicMock(spec=KernelBackend)
 
 
-# ... (Keeping existing tests) ...
-def test_moead_binary_encoding_defaults(mock_kernel):
-    problem = MockBinaryProblem()
-    algo, config = build_moead_algorithm(
-        kernel=mock_kernel,
-        problem=problem,
-        pop_size=100,
-        moead_variation=None,
-    )
-
-    cfg_dict = config.to_dict()
-    mutation = cfg_dict.get("mutation")
-    assert mutation is not None
-    assert mutation[0] == "bitflip"
-    assert mutation[1] == {"prob": "1/n"}
+def test_binary_defaults_follow_the_encoding():
+    for algorithm in ("moead", "smsemoa"):
+        config = configure_algorithm(algorithm, MockBinaryProblem(), pop_size=100)
+        assert config.to_dict()["crossover"] == ("uniform", {"prob": 0.9})
+        assert config.to_dict()["mutation"] == ("bitflip", {"prob": 0.1})
 
 
-def test_smsemoa_binary_encoding_defaults(mock_kernel):
-    problem = MockBinaryProblem()
-    algo, config = build_smsemoa_algorithm(
-        kernel=mock_kernel,
-        problem=problem,
-        pop_size=100,
-        smsemoa_variation=None,
-    )
+def test_nsgaiii_permutation_encoding_defaults():
+    config = configure_algorithm("nsgaiii", MockPermutationProblem(), pop_size=100)
 
-    cfg_dict = config.to_dict()
-    mutation = cfg_dict.get("mutation")
-    assert mutation is not None
-    assert mutation[0] == "bitflip"
-
-
-def test_nsgaiii_permutation_encoding_defaults(mock_kernel):
-    problem = MockPermutationProblem()
-    algo, config = build_nsgaiii_algorithm(
-        kernel=mock_kernel,
-        problem=problem,
-        pop_size=100,
-        nsgaiii_variation=None,
-    )
-
-    cfg_dict = config.to_dict()
-    mutation = cfg_dict.get("mutation")
-    assert mutation is not None
-    assert mutation[0] == "swap"
+    assert config.to_dict()["mutation"] == ("swap", {"prob": 0.1})
 
 
 class MockRealProblem:
@@ -89,76 +50,33 @@ class MockRealProblem:
     xu = [1.0] * 12
 
 
-def test_nsgaiii_real_encoding_uses_the_reference_sbx(mock_kernel):
+def test_nsgaiii_real_encoding_uses_the_reference_sbx():
     # Deb and Jain (2014) run NSGA-III with SBX's distribution index 30, as NSGAIIIConfig.default() does.
-    _, config = build_nsgaiii_algorithm(
-        kernel=mock_kernel,
-        problem=MockRealProblem(),
-        pop_size=92,
-        nsgaiii_variation=None,
-    )
-    _, tuned = build_nsgaiii_algorithm(
-        kernel=mock_kernel,
-        problem=MockRealProblem(),
-        pop_size=92,
-        nsgaiii_variation={"crossover": {"method": "sbx", "eta": 15.0}},
-    )
+    config = configure_algorithm("nsgaiii", MockRealProblem(), pop_size=92)
+    tuned = configure_algorithm("nsgaiii", MockRealProblem(), pop_size=92, block={"crossover": {"method": "sbx", "eta": 15.0}})
 
     assert config.to_dict()["crossover"] == ("sbx", {"prob": 0.9, "eta": 30.0})
     assert tuned.to_dict()["crossover"] == ("sbx", {"prob": 0.9, "eta": 15.0})
 
 
-def test_repair_override_rejected_for_binary_encoding(mock_kernel):
-    problem = MockBinaryProblem()
+def test_repair_override_rejected_for_binary_encoding():
     with pytest.raises(ValueError, match="Repair operators are only supported for real encoding"):
-        build_moead_algorithm(
-            kernel=mock_kernel,
-            problem=problem,
-            pop_size=100,
-            moead_variation={"repair": {"method": "clip"}},
-        )
+        configure_algorithm("moead", MockBinaryProblem(), pop_size=100, block={"repair": {"method": "clip"}})
 
 
-def test_agemoea_builder_accepts_mapping_variation(mock_kernel):
-    problem = MockBinaryProblem()
-    variation = {"crossover": {"method": "hux", "prob": 0.5}}
-    algo, config = build_agemoea_algorithm(
-        kernel=mock_kernel,
-        problem=problem,
-        pop_size=100,
-        agemoea_variation=variation,
-    )
+def test_a_block_takes_operators_as_mappings():
+    agemoea = configure_algorithm("agemoea", MockBinaryProblem(), pop_size=100, block={"crossover": {"method": "hux", "prob": 0.5}})
+    rvea = configure_algorithm("rvea", MockBinaryProblem(), pop_size=100, block={"mutation": {"method": "bitflip", "prob": 0.1}})
 
-    cfg_dict = config.to_dict()
-    assert cfg_dict["pop_size"] == 100
-    assert cfg_dict["crossover"] == ("hux", {"prob": 0.5})
-
-
-def test_rvea_builder_accepts_mapping_variation(mock_kernel):
-    problem = MockBinaryProblem()
-    variation = {"mutation": {"method": "bitflip", "prob": 0.1}}
-    algo, config = build_rvea_algorithm(
-        kernel=mock_kernel,
-        problem=problem,
-        pop_size=100,
-        rvea_variation=variation,
-    )
-
-    cfg_dict = config.to_dict()
-    assert cfg_dict["pop_size"] == 100
-    assert cfg_dict["mutation"] == ("bitflip", {"prob": 0.1})
+    assert agemoea.to_dict()["pop_size"] == rvea.to_dict()["pop_size"] == 100
+    assert agemoea.to_dict()["crossover"] == ("hux", {"prob": 0.5})
+    assert rvea.to_dict()["mutation"] == ("bitflip", {"prob": 0.1})
 
 
 # We can also keep the pipeline tests if we want to ensure run() still works
 def test_agemoea_pipeline_run_integration(mock_kernel):
     problem = MockBinaryProblem()
-    # Build via builder
-    algo, _ = build_agemoea_algorithm(
-        kernel=mock_kernel,
-        problem=problem,
-        pop_size=100,
-        agemoea_variation=None,  # Uses defaults
-    )
+    algo = AGEMOEA(configure_algorithm("agemoea", problem, pop_size=100).to_dict(), kernel=mock_kernel)
 
     from unittest.mock import patch
 

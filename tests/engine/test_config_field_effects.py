@@ -1,4 +1,4 @@
-"""Fields of the stable algorithm configurations either change the run or warn that they have no effect."""
+"""The fields of the stable algorithm configurations change the run; VAMOS 2.0 removed those that did not."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from vamos.algorithms import (
     SMSEMOAConfig,
     SPEA2Config,
 )
+from vamos.exceptions import ConfigurationError
 
 N_VAR = 10
 
@@ -56,110 +57,53 @@ def test_mutation_prob_factor_changes_the_run(algorithm: str) -> None:
     assert baseline.shape != changed.shape or not np.array_equal(baseline, changed)
 
 
+def _spea2():
+    return SPEA2Config.builder().pop_size(20).archive_size(20).crossover("sbx", prob=0.9).mutation("pm", prob=0.1)
+
+
+REMOVED = [
+    ("nsgaii", "replacement_size", 5, "keeps the best pop_size solutions"),
+    ("nsgaiii", "pop_size_auto", True, "largest reference-direction lattice"),
+    ("nsgaiii", "enforce_ref_dirs", False, "largest reference-direction lattice"),
+    ("agemoea", "track_genealogy", True, "records no genealogy"),
+    ("rvea", "track_genealogy", True, "records no genealogy"),
+    ("spea2", "selection", ["random", {}], "its own binary tournament"),
+]
+
+
+@pytest.mark.parametrize(("algorithm", "field", "value", "reason"), REMOVED)
+def test_vamos_2_0_removed_the_fields_without_effect_and_says_why(algorithm: str, field: str, value: object, reason: str) -> None:
+    config = _defaults()[algorithm]
+    assert field not in config.to_dict()
+    with pytest.raises(ConfigurationError, match=rf"VAMOS 2\.0 removed `{field}`: .*{reason}"):
+        type(config).from_dict({**config.to_dict(), field: value})
+    with pytest.raises(TypeError, match=field):
+        dataclasses.replace(config, **{field: value})
+
+
 @pytest.mark.parametrize(
-    ("build", "field"),
+    ("builder", "method"),
     [
-        (
-            lambda: AGEMOEAConfig.builder().pop_size(20).crossover("sbx", prob=0.9).mutation("pm", prob=0.1).track_genealogy(True).build(),
-            "track_genealogy",
-        ),
-        (lambda: dataclasses.replace(RVEAConfig.default(pop_size=20, n_obj=2), track_genealogy=True), "track_genealogy"),
-        (
-            lambda: (
-                SPEA2Config.builder()
-                .pop_size(20)
-                .archive_size(20)
-                .crossover("sbx", prob=0.9)
-                .mutation("pm", prob=0.1)
-                .selection("random")
-                .build()
-            ),
-            "selection",
-        ),
-        (lambda: dataclasses.replace(SPEA2Config.default(pop_size=20), selection=("tournament", {"size": 5})), "selection"),
-        (lambda: SPEA2Config.from_dict({**SPEA2Config.default(pop_size=20).to_dict(), "selection": ["random", {}]}), "selection"),
-        (
-            lambda: (
-                NSGAIIIConfig.builder()
-                .pop_size(20)
-                .crossover("sbx", prob=0.9)
-                .mutation("pm", prob=0.1)
-                .selection("tournament")
-                .pop_size_auto(True)
-                .build()
-            ),
-            "pop_size_auto",
-        ),
-        (
-            lambda: (
-                NSGAIIIConfig.builder()
-                .pop_size(20)
-                .crossover("sbx", prob=0.9)
-                .mutation("pm", prob=0.1)
-                .selection("tournament")
-                .pop_size_auto(False)
-                .build()
-            ),
-            "pop_size_auto",
-        ),
-        (
-            lambda: (
-                NSGAIIIConfig.builder()
-                .pop_size(20)
-                .crossover("sbx", prob=0.9)
-                .mutation("pm", prob=0.1)
-                .selection("tournament")
-                .enforce_ref_dirs(True)
-                .build()
-            ),
-            "enforce_ref_dirs",
-        ),
-        (
-            lambda: (
-                NSGAIIIConfig.builder()
-                .pop_size(20)
-                .crossover("sbx", prob=0.9)
-                .mutation("pm", prob=0.1)
-                .selection("tournament")
-                .enforce_ref_dirs(False)
-                .build()
-            ),
-            "enforce_ref_dirs",
-        ),
-        (lambda: dataclasses.replace(NSGAIIIConfig.default(pop_size=20, n_obj=2), enforce_ref_dirs=False), "enforce_ref_dirs"),
-        (
-            lambda: NSGAIIIConfig.from_dict({**NSGAIIIConfig.default(pop_size=20, n_obj=2).to_dict(), "enforce_ref_dirs": False}),
-            "enforce_ref_dirs",
-        ),
-        (lambda: _nsgaii().replacement_size(5).build(), "replacement_size"),
-        (lambda: _nsgaii().replacement_size(1).build(), "replacement_size"),
-        (lambda: _nsgaii().offspring_size(1).replacement_size(5).build(), "replacement_size"),
-        (lambda: dataclasses.replace(_nsgaii().build(), replacement_size=5), "replacement_size"),
-        (lambda: NSGAIIConfig.from_dict({**_nsgaii().build().to_dict(), "replacement_size": 5}), "replacement_size"),
+        (NSGAIIConfig.builder, "replacement_size"),
+        (NSGAIIIConfig.builder, "pop_size_auto"),
+        (NSGAIIIConfig.builder, "enforce_ref_dirs"),
+        (SPEA2Config.builder, "selection"),
+        (AGEMOEAConfig.builder, "track_genealogy"),
+        (RVEAConfig.builder, "track_genealogy"),
     ],
 )
-def test_fields_without_effect_warn_once_when_the_user_sets_them(build, field: str) -> None:
-    with pytest.warns(FutureWarning, match=rf"`{field}` has no effect") as record:
-        build()
-    assert len([warning for warning in record if issubclass(warning.category, FutureWarning)]) == 1
+def test_the_builders_lose_the_methods_of_the_removed_fields(builder, method: str) -> None:
+    assert not hasattr(builder(), method)
 
 
-def test_defaults_and_their_round_trips_do_not_warn() -> None:
+def test_no_configuration_warns() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("error", FutureWarning)
         for config in _defaults().values():
             type(config).from_dict(config.to_dict())
-        # SPEA2's own binary tournament, as the command line sets it.
-        SPEA2Config.builder().pop_size(20).archive_size(20).crossover("sbx", prob=0.9).mutation("pm", prob=0.1).selection(
-            "tournament", size=2
-        ).build()
+        _spea2().build()
         NSGAIIIConfig.default(pop_size=100)
-        # Both spellings of steady-state NSGA-II, which replaces one solution at a time.
-        for builder in (
-            _nsgaii().steady_state(),
-            _nsgaii().steady_state().replacement_size(1),
-            _nsgaii().offspring_size(1).replacement_size(1),
-        ):
+        for builder in (_nsgaii().steady_state(), _nsgaii().offspring_size(1)):
             NSGAIIConfig.from_dict(builder.build().to_dict())
 
 

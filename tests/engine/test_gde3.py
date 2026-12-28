@@ -28,7 +28,7 @@ from vamos.engine.algorithm.gde3 import (
     weakly_constraint_dominates,
 )
 from vamos.engine.algorithm.registry import get_builtin_algorithm_names, resolve_algorithm
-from vamos.foundation.exceptions import BackendNotAvailableError, ConfigurationError
+from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.kernel.numpy_backend import NumPyKernel
 from vamos.foundation.kernel.registry import resolve_kernel
 from vamos.foundation.problem.registry import make_problem_selection
@@ -43,7 +43,7 @@ def _run(problem: Any, budget: int, *, seed: int = 1, pop_size: int = 10, kernel
 def _kernel(name: str) -> Any:
     try:
         return resolve_kernel(name)
-    except BackendNotAvailableError:
+    except ImportError:
         pytest.skip(f"the {name} engine is not installed")
 
 
@@ -210,7 +210,7 @@ def test_the_crowding_truncation_removes_one_vector_at_a_time_and_measures_again
     assert crowding_truncation(F, size).tolist() == expected
     try:
         kernels = resolve_kernel("numba").selection_kernels()
-    except BackendNotAvailableError:
+    except ImportError:
         return
     assert crowding_truncation(F, size, kernels).tolist() == expected
 

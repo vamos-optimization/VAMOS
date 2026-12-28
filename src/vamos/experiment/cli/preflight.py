@@ -22,6 +22,11 @@ _EXTRA_HINTS: dict[str, str] = {
     "examples": 'pip install "vamos-optimization[examples]"',
 }
 
+_OBJECTIVES_SUGGESTIONS = {
+    "maximum": "Use an algorithm for several objectives, such as nsgaii, moead or spea2.",
+    "minimum": "Use an algorithm for one objective, such as de, cmaes or ga.",
+}
+
 
 def _logger() -> logging.Logger:
     return logging.getLogger(__name__)
@@ -90,18 +95,18 @@ def run_preflight_checks(args: object) -> None:
 
 
 def _check_algorithm_runs(algorithm: str, *, n_obj: int, encoding: str) -> None:
-    """Raise ``ConfigurationError`` when ``algorithm`` does not run this encoding or this many objectives.
+    """Raise ``ConfigurationError`` when ``algorithm`` does not run this encoding or this many objectives, as ``optimize`` does.
 
-    Only the largest number of objectives counts: the command line runs an algorithm below its smallest one,
-    which ``optimize`` refuses.
+    VAMOS 2.0: also below its smallest number of objectives, where the command line ran AGE-MOEA, C-TAEA, NSGA-III,
+    RVEA and SMS-EMOA with one.
     """
     check_encoding(algorithm, encoding)
     violation = limit_violation(algorithm, n_obj=n_obj)
-    if violation is not None and violation.bound == "maximum":
+    if violation is not None:
         raise ConfigurationError(
             violation.message,
-            suggestion="Use an algorithm for several objectives, such as nsgaii, moead or spea2.",
-            details={"algorithm": algorithm, "n_obj": n_obj, "maximum": violation.limit},
+            suggestion=_OBJECTIVES_SUGGESTIONS[violation.bound],
+            details={"algorithm": algorithm, "n_obj": n_obj, violation.bound: violation.limit},
         )
 
 

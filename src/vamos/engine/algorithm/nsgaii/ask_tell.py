@@ -298,7 +298,6 @@ def tell_nsgaii(algo: NSGAII, eval_result: Any) -> bool:
 
     use_incremental = (
         st.incremental_enabled
-        and st.replacement_size == 1
         and st.G is None
         and G_off is None
         and X_off.shape[0] == 1

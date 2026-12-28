@@ -66,16 +66,9 @@ def initialize_run(
     pop_size = int(algo.cfg["pop_size"])
     validate_initial_budget(max_eval, pop_size, "NSGA-II")
     steady_state = bool(algo.cfg.get("steady_state", False))
-    offspring_setting, _ = normalize_nsgaii_steady_state(
-        steady_state=steady_state,
-        offspring_size=algo.cfg.get("offspring_size"),
-        replacement_size=algo.cfg.get("replacement_size"),
-    )
+    offspring_setting = normalize_nsgaii_steady_state(steady_state=steady_state, offspring_size=algo.cfg.get("offspring_size"))
     offspring_size = pop_size if offspring_setting is None else offspring_setting
     incremental_mode = bool(steady_state or offspring_size < pop_size)
-    # The incremental survival replaces one slot at a time. The configured value is
-    # not read: a configuration that sets another one warns when it is built.
-    replacement_size = 1
 
     constraint_mode = normalize_constraint_mode(algo.cfg.get("constraint_mode", "feasibility"))
     constraint_handling = run_technique(
@@ -142,7 +135,7 @@ def initialize_run(
     else:
         X, F, G, n_eval = setup_population(problem, eval_strategy, rng, pop_size, constraint_mode, initializer_cfg, max_eval)
 
-    incremental_enabled = bool(incremental_mode and replacement_size == 1 and G is None)
+    incremental_enabled = bool(incremental_mode and G is None)
 
     ranks = crowding = None
     fronts = None
@@ -231,7 +224,6 @@ def initialize_run(
         pressure=pressure,
         pop_size=pop_size,
         offspring_size=offspring_size,
-        replacement_size=replacement_size,
         incremental_mode=incremental_mode,
         constraint_mode=constraint_mode,
         constraint_handling=constraint_handling,

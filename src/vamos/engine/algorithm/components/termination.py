@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import math
 import numbers
-import warnings
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -31,14 +30,6 @@ class HVTracker:
         assert hv_config is not None
         self.target = float(hv_config["target_value"])
         self.ref_point: _FloatArray = np.asarray(hv_config["reference_point"], dtype=float)
-        if "allow_ref_expand" in hv_config:
-            warnings.warn(
-                "The 'allow_ref_expand' key of the 'hv' termination criterion is ignored: the target is always "
-                "measured against the fixed reference point, and rows outside it are dropped. "
-                "The key will be rejected in VAMOS 2.0.",
-                FutureWarning,
-                stacklevel=2,
-            )
         self.evaluator: Callable[[_FloatArray, _FloatArray], float]
         if kernel is not None and kernel.supports_quality_indicator("hypervolume"):
             self.evaluator = kernel.hypervolume
@@ -130,6 +121,11 @@ def parse_termination(
         if not isinstance(term_val, Mapping):
             raise ValueError(f"HV-based termination for {algorithm_name} takes a mapping with target_value and reference_point.")
         hv_config = dict(term_val)
+        if "allow_ref_expand" in hv_config:
+            raise ValueError(
+                f"HV-based termination for {algorithm_name} takes no allow_ref_expand: VAMOS 2.0 removed it. The target is "
+                "always measured against reference_point, and the rows outside it do not count."
+            )
         if hv_config.get("max_evaluations") is None:
             raise ValueError(f"HV-based termination for {algorithm_name} requires a positive max_evaluations value.")
         max_eval = parse_budget(hv_config["max_evaluations"], "max_evaluations", f"HV-based termination for {algorithm_name}")

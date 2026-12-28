@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, ClassVar, Self
 
@@ -33,7 +34,6 @@ from .base import (
     _SerializableConfig,
     _TrackGenealogyBuilder,
     _validate_operators,
-    _warn_without_effect,
 )
 from .types import RepairConfigValue
 
@@ -81,13 +81,15 @@ def nsgaiii_selection(selection: object) -> tuple[str, int]:
 class NSGAIIIConfig(_SerializableConfig):
     #: The techniques that rank a population into fronts; ``two_rankings`` is defined for NSGA-II only.
     constraint_handling_techniques: ClassVar[tuple[str, ...]] = FRONT_TECHNIQUES
+    _removed_fields: ClassVar[Mapping[str, str]] = {
+        "enforce_ref_dirs": _REFERENCE_LATTICE_RULE,
+        "pop_size_auto": _REFERENCE_LATTICE_RULE,
+    }
     pop_size: int
     crossover: tuple[str, dict[str, Any]]
     mutation: tuple[str, dict[str, Any]]
     selection: tuple[str, dict[str, Any]]
     reference_directions: dict[str, int | str | None]
-    enforce_ref_dirs: bool = True
-    pop_size_auto: bool = False
     constraint_mode: ConstraintModeStr = "feasibility"
     repair: RepairConfigValue = "auto"
     initializer: dict[str, Any] | None = None
@@ -104,11 +106,6 @@ class NSGAIIIConfig(_SerializableConfig):
         directions = vector_source(self.reference_directions, field="reference_directions", allow_method=True)
         object.__setattr__(self, "reference_directions", directions)
         nsgaiii_selection(self.selection)
-        # ``enforce_ref_dirs`` is true in every default, so ``False`` warns wherever it comes from.
-        # ``pop_size_auto`` is true in ``default()`` and false otherwise: only the builder method can
-        # tell that a user set it.
-        if not self.enforce_ref_dirs:
-            _warn_without_effect("NSGA-III", "enforce_ref_dirs", _REFERENCE_LATTICE_RULE, stacklevel=3)
 
     @classmethod
     def default(
@@ -149,17 +146,15 @@ class NSGAIIIConfig(_SerializableConfig):
         crossover, mutation = _encoding_operators(
             encoding, mut_prob, real=(("sbx", {"prob": 0.9, "eta": 30.0}), ("pm", {"prob": mut_prob, "eta": 20.0}))
         )
-        builder = (
+        return (
             cls.builder()
             .pop_size(pop_size)
             .crossover(crossover[0], **crossover[1])
             .mutation(mutation[0], **mutation[1])
             .selection("random")
             .reference_directions(divisions=divisions)
+            .build()
         )
-        # The stable default keeps ``pop_size_auto=True`` without the warning of the builder method.
-        builder._cfg["pop_size_auto"] = True
-        return builder.build()
 
     @classmethod
     def builder(cls) -> _NSGAIIIConfigBuilder:
@@ -239,20 +234,6 @@ class _NSGAIIIConfigBuilder(
         self._cfg["reference_directions"] = vector_source(source, allow_method=True)
         return self
 
-    def enforce_ref_dirs(self, enabled: bool = True) -> _NSGAIIIConfigBuilder:
-        """Kept for compatibility: it has no effect, warns, and goes in VAMOS 2.0."""
-        if enabled:
-            # ``False`` warns once, when the configuration is built.
-            _warn_without_effect("NSGA-III", "enforce_ref_dirs", _REFERENCE_LATTICE_RULE, stacklevel=2)
-        self._cfg["enforce_ref_dirs"] = bool(enabled)
-        return self
-
-    def pop_size_auto(self, enabled: bool = True) -> _NSGAIIIConfigBuilder:
-        """Kept for compatibility: it has no effect, warns, and goes in VAMOS 2.0."""
-        _warn_without_effect("NSGA-III", "pop_size_auto", _REFERENCE_LATTICE_RULE, stacklevel=2)
-        self._cfg["pop_size_auto"] = bool(enabled)
-        return self
-
     def build(self) -> NSGAIIIConfig:
         _require_fields(
             self._cfg,
@@ -267,8 +248,6 @@ class _NSGAIIIConfigBuilder(
             mutation=self._cfg["mutation"],
             selection=self._cfg["selection"],
             reference_directions=ref_dirs,
-            enforce_ref_dirs=bool(self._cfg.get("enforce_ref_dirs", True)),
-            pop_size_auto=bool(self._cfg.get("pop_size_auto", False)),
             constraint_mode=self._cfg.get("constraint_mode", "feasibility"),
             constraint_handling=self._cfg.get("constraint_handling"),
             repair=self._cfg.get("repair", "auto"),

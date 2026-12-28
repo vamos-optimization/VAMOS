@@ -253,11 +253,13 @@ class IntegerEncodingStrategy:
         mut_fn = cast(Any, INT_MUTATION[method])
         check_discrete_options("mutation", method, mut_fn, params)
         xl, xu = self.ctx.xl, self.ctx.xu
+        last: tuple[int, ...] = ()
         if method == "creep":
             step = int(params.get("step", 1))
             extra: float | int | None = step
         elif method in {"pm", "polynomial"}:
             extra = float(params.get("eta", 20.0))
+            last = (int(params.get("min_step", 0)),)
         elif method == "gaussian":
             extra = float(params.get("sigma", 1.0))
         else:
@@ -265,7 +267,7 @@ class IntegerEncodingStrategy:
 
         def mutate(offspring: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
             if extra is not None:
-                mut_fn(offspring, mut_prob, extra, xl, xu, rng)
+                mut_fn(offspring, mut_prob, extra, xl, xu, rng, *last)
             else:
                 mut_fn(offspring, mut_prob, xl, xu, rng)
             return offspring

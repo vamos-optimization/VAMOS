@@ -87,7 +87,7 @@ def _add_nsga_family_arguments(parser: argparse.ArgumentParser, *, spec_defaults
     parser.add_argument(
         "--nsgaii-crossover-prob",
         default=_as_float(nsgaii_crossover.get("prob")),
-        help="Crossover probability for NSGA-II real-coded operators (default: 1.0).",
+        help="Crossover probability for NSGA-II (default: 0.9).",
     )
     parser.add_argument(
         "--nsgaii-crossover-eta",
@@ -136,7 +136,7 @@ def _add_nsga_family_arguments(parser: argparse.ArgumentParser, *, spec_defaults
         "--moead-crossover",
         choices=("sbx", "uniform"),
         default=_as_str(moead_crossover.get("method")),
-        help="Crossover method for MOEA/D (sbx for real, uniform for binary/integer).",
+        help="Crossover method for MOEA/D (default: de for real, uniform for binary, sbx for integer).",
     )
     parser.add_argument("--moead-crossover-prob", default=_as_float(moead_crossover.get("prob")), help="Crossover probability for MOEA/D.")
     parser.add_argument(
@@ -146,7 +146,7 @@ def _add_nsga_family_arguments(parser: argparse.ArgumentParser, *, spec_defaults
         "--moead-mutation",
         choices=("polynomial", "bitflip", "reset"),
         default=_as_str(moead_mutation.get("method")),
-        help="Mutation method for MOEA/D (pm for real, bitflip for binary, reset for integer).",
+        help="Mutation method for MOEA/D (default: polynomial for real and integer, bitflip for binary).",
     )
     parser.add_argument(
         "--moead-mutation-prob",
@@ -178,7 +178,7 @@ def _add_nsga_family_arguments(parser: argparse.ArgumentParser, *, spec_defaults
         "--smsemoa-crossover",
         choices=("sbx", "uniform"),
         default=_as_str(smsemoa_crossover.get("method")),
-        help="Crossover method for SMS-EMOA (sbx for real, uniform for binary/integer).",
+        help="Crossover method for SMS-EMOA (default: sbx for real and integer, uniform for binary).",
     )
     parser.add_argument(
         "--smsemoa-crossover-prob", default=_as_float(smsemoa_crossover.get("prob")), help="Crossover probability for SMS-EMOA."
@@ -190,7 +190,7 @@ def _add_nsga_family_arguments(parser: argparse.ArgumentParser, *, spec_defaults
         "--smsemoa-mutation",
         choices=("polynomial", "bitflip", "reset"),
         default=_as_str(smsemoa_mutation.get("method")),
-        help="Mutation method for SMS-EMOA (pm for real, bitflip for binary, reset for integer).",
+        help="Mutation method for SMS-EMOA (default: polynomial for real and integer, bitflip for binary).",
     )
     parser.add_argument(
         "--smsemoa-mutation-prob",
@@ -215,7 +215,7 @@ def _add_nsga_family_arguments(parser: argparse.ArgumentParser, *, spec_defaults
         dest="nsgaiii_crossover",
         choices=("sbx", "uniform"),
         default=_as_str(nsgaiii_crossover.get("method")),
-        help="Crossover method for NSGA-III (sbx for real, uniform for binary/integer).",
+        help="Crossover method for NSGA-III (default: sbx for real and integer, uniform for binary).",
     )
     parser.add_argument(
         "--nsga3-crossover-prob",
@@ -235,7 +235,7 @@ def _add_nsga_family_arguments(parser: argparse.ArgumentParser, *, spec_defaults
         dest="nsgaiii_mutation",
         choices=("polynomial", "bitflip", "reset"),
         default=_as_str(nsgaiii_mutation.get("method")),
-        help="Mutation method for NSGA-III (pm for real, bitflip for binary, reset for integer).",
+        help="Mutation method for NSGA-III (default: polynomial for real and integer, bitflip for binary).",
     )
     parser.add_argument(
         "--nsga3-mutation-prob",

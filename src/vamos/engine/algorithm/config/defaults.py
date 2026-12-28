@@ -7,7 +7,10 @@ from collections.abc import Callable
 from dataclasses import fields, replace
 from typing import Any, cast
 
+from vamos.engine.algorithm.catalog import ALGORITHM_MAX_OBJECTIVES
+
 from .agemoea import AGEMOEAConfig
+from .base import ResultMode
 from .ccmo import CCMOConfig
 from .cmaes import CMAESConfig
 from .cmoeams import CMOEAMSConfig
@@ -128,6 +131,17 @@ def build_default_algorithm_config(
     return factory(**{name: value for name, value in arguments.items() if name in accepted})
 
 
+def default_result_mode(algorithm: str) -> ResultMode:
+    """The ``result_mode`` of a run whose caller sets none, for the command line and ``optimize``.
+
+    ``"population"``, except for SMPSO, whose swarm is not elitist (its result is the leaders archive, as in
+    ``SMPSOConfig.default()``), and for an algorithm for one objective, which gives its best solution: its
+    population stays in ``result.data["population"]``.
+    """
+    key = algorithm.lower()
+    return "non_dominated" if key == "smpso" or ALGORITHM_MAX_OBJECTIVES.get(key) == 1 else "population"
+
+
 def _with_result_mode(config: AlgorithmConfigProtocol, result_mode: str) -> AlgorithmConfigProtocol:
     """``config`` with ``result_mode``, when it is a dataclass with that field."""
     try:
@@ -146,12 +160,13 @@ def build_algorithm_config(
     n_var: int | None,
     n_obj: int | None,
     encoding: str | None = None,
-    result_mode: str,
+    result_mode: ResultMode | None = None,
 ) -> AlgorithmConfigProtocol:
     """The configuration of a run whose caller gives none: ``optimize``, studies and Studio.
 
     A built-in algorithm gets its ``default()`` configuration for the problem (see
-    :func:`build_default_algorithm_config`) with ``result_mode``; another registered algorithm
+    :func:`build_default_algorithm_config`) with ``result_mode``, by default that of
+    :func:`default_result_mode`; another registered algorithm
     gets a ``GenericAlgorithmConfig`` with the sizes that are given. An unknown name raises
     ``InvalidAlgorithmError``.
 
@@ -168,7 +183,7 @@ def build_algorithm_config(
     algorithm = algorithm.lower()
     default_config = build_default_algorithm_config(algorithm, pop_size=pop_size, n_var=n_var, n_obj=n_obj, encoding=encoding)
     if default_config is not None:
-        configured = _with_result_mode(default_config, result_mode)
+        configured = _with_result_mode(default_config, default_result_mode(algorithm) if result_mode is None else result_mode)
         return cast(AlgorithmConfigProtocol, bind_config_vector_files(configured, n_obj)) if n_obj is not None else configured
 
     registry = get_algorithms_registry()
@@ -178,4 +193,10 @@ def build_algorithm_config(
     raise InvalidAlgorithmError(algorithm, available=sorted(registry.keys()))
 
 
-__all__ = ["config_algorithm", "build_algorithm_config", "build_default_algorithm_config", "DefaultConfigBuilder"]
+__all__ = [
+    "DefaultConfigBuilder",
+    "build_algorithm_config",
+    "build_default_algorithm_config",
+    "config_algorithm",
+    "default_result_mode",
+]

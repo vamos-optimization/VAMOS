@@ -64,8 +64,6 @@ def build_pesa2_result(state: PESA2State) -> dict[str, Any]:
         "evaluations": state.n_eval,
         "generation": state.generation,
         "hv_reached": state.hv_reached,
-        # Alias of hv_reached, kept until VAMOS 2.0.
-        "hv_converged": state.hv_reached,
         "population": with_constraints({"X": state.X.copy(), "F": state.F.copy()}, None if state.G is None else state.G.copy()),
         "internal_population": with_constraints(
             {"X": state.internal_X.copy(), "F": state.internal_F.copy()}, None if state.internal_G is None else state.internal_G.copy()

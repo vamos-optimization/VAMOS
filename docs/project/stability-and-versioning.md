@@ -5,8 +5,13 @@ baseline. Earlier version strings, Git tags, artifacts, and undocumented APIs
 were internal development markers and are not public compatibility contracts.
 
 This document defines the surfaces covered by semantic versioning. The
-machine-readable baseline under `tests/compatibility/v1_0_0/` is the
-enforcement companion to this policy.
+machine-readable baseline is the enforcement companion to this policy.
+
+**Development after 1.6.0:** VAMOS 2.0 starts a new baseline, under
+`tests/compatibility/v2_0_0/`. The one of 1.0, which every 1.x release kept, is
+in the Git tags of those releases. [Migrating to VAMOS 2.0](migrating-to-2.0.md)
+lists what changes. The run and study artifacts of VAMOS 1.0.0 stay under
+`tests/compatibility/v1_0_0/`, because VAMOS 2.0 reads them too.
 
 ## Stability labels
 
@@ -74,7 +79,7 @@ The stable core consists of:
 The stable built-in algorithm identifiers are `agemoea`, `ibea`, `moead`,
 `nsgaii`, `nsgaiii`, `rvea`, `smpso`, `smsemoa`, and `spea2`. Their public
 configuration fields are frozen in
-`tests/compatibility/v1_0_0/stable_algorithm_configs.json`.
+`tests/compatibility/v2_0_0/stable_algorithm_configs.json`.
 
 **VAMOS 1.2.0:** built-in algorithms may be added during 1.x; the
 compatibility check accepts identifiers added after the frozen ones and still
@@ -245,10 +250,8 @@ exported by `vamos.exceptions`. Catch them by class; their messages may change.
   `StudyError` the base of the errors of the study lifecycle. In VAMOS 1.1.0
   they derived only from `Exception`.
 
-`InvalidEngineError`, `InvalidOperatorError`, `MissingConfigError`,
-`ConvergenceError`, `ConstraintViolationError`, `ResultsNotFoundError`, and
-`BackendNotAvailableError` are exported, but VAMOS never raises them. They stay
-importable during 1.x and are planned for removal in 2.0.
+**Development after 1.6.0:** VAMOS 2.0 removes seven classes that VAMOS never
+raised; see [Migrating to VAMOS 2.0](migrating-to-2.0.md#exceptions).
 
 ## Stable CLI
 
@@ -267,7 +270,7 @@ The stable command surface is:
 - `vamos study summarize`.
 
 The command tree, documented argument names, JSON output shapes, and exit-code
-semantics are frozen in `tests/compatibility/v1_0_0/`. During 1.x, a stable
+semantics are frozen in `tests/compatibility/v2_0_0/`. During 1.x, a stable
 command may gain an optional argument or a JSON object may gain an additive
 field, but existing valid invocations and fields retain their meaning. JSON
 mode writes exactly one JSON document to stdout; diagnostics and warnings use
@@ -312,23 +315,12 @@ not covered by this promise.
 **VAMOS 1.3.0:** `mutation_prob_factor` sets the mutation
 probability to `factor / n_var` (at most 1) in MOEA/D, NSGA-III, SMS-EMOA,
 SPEA2, AGE-MOEA and RVEA, as it already did in NSGA-II and IBEA; in VAMOS
-1.2.0 those six algorithms ignored it. Five stable fields have no effect, so a
-`FutureWarning` reports them when they are set, and they are planned for
-removal in 2.0:
+1.2.0 those six algorithms ignored it. Five stable fields had no effect, and a
+`FutureWarning` reported them when they were set.
 
-- `NSGAIIIConfig.pop_size_auto` and `enforce_ref_dirs`: NSGA-III runs the
-  largest reference-direction lattice that fits in `pop_size` and keeps at
-  least one individual per direction. The builder methods warn,
-  and so does `enforce_ref_dirs=False` in the constructor or `from_dict()`;
-  `NSGAIIIConfig.default()`, which sets `pop_size_auto`, does not.
-- `track_genealogy` of `AGEMOEAConfig` and `RVEAConfig`, when true: neither
-  algorithm records a genealogy.
-- `SPEA2Config.selection`, when it is not a binary tournament: SPEA2 always
-  mates with its own binary tournament on strength and density.
-
-**Development after 1.6.0:** a sixth field warns, `NSGAIIConfig.replacement_size`
-outside the steady state. NSGA-II never read it: its survival decides how many
-solutions each generation replaces.
+**Development after 1.6.0:** VAMOS 2.0 removes those five and
+`NSGAIIConfig.replacement_size`, which had no effect either; see
+[configuration fields without effect](migrating-to-2.0.md#configuration-fields-without-effect).
 
 ## Experimental surface
 

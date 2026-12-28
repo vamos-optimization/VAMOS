@@ -36,10 +36,10 @@ def check_finite(field: str, value: object, *, minimum: float, maximum: float = 
     return number
 
 
-def check_positive_int(field: str, value: object) -> int:
-    """``value`` as an int, or raise unless it is an integer of at least 1."""
-    if isinstance(value, bool) or not isinstance(value, Integral) or int(value) < 1:
-        raise ConfigurationError(f"{field} must be a positive integer; got {value!r}.")
+def check_positive_int(field: str, value: object, *, or_zero: bool = False) -> int:
+    """``value`` as an int, or raise unless it is an integer of at least 1, or of at least 0 with ``or_zero``."""
+    if isinstance(value, bool) or not isinstance(value, Integral) or int(value) < (0 if or_zero else 1):
+        raise ConfigurationError(f"{field} must be {'an integer of at least 0' if or_zero else 'a positive integer'}; got {value!r}.")
     return int(value)
 
 

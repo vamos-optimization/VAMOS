@@ -24,7 +24,7 @@ from vamos.experiment._execution_support import (
     LiveVizAdapter,
     VariationConfigs,
 )
-from vamos.experiment.final_hypervolume import attach_hypervolume, log_method
+from vamos.experiment.final_hypervolume import attach_hypervolume, log_method, result_front
 from vamos.experiment.observers.console import ConsoleObserver
 from vamos.experiment.observers.storage import StorageObserver
 from vamos.experiment.runner_abstractions import EvaluatorSpec, resolve_evaluator, resolve_termination
@@ -256,9 +256,8 @@ def run_single(
         termination_reason = "hv_threshold"
 
     # 5. Build Final Stats / Metrics
-    spread = None
-    if F.size and F.shape[1] >= 1:
-        spread = np.ptp(F[:, 0])
+    front = result_front(payload)
+    spread = np.ptp(front[:, 0]) if front.size else None
     evals_per_sec = actual_evaluations / max(1e-9, total_time_ms / 1000.0)
 
     metrics = {
@@ -270,6 +269,7 @@ def run_single(
         "spread": spread,
         "F": F,
         "X": payload.get("X"),
+        "front": front,
         "termination": termination_reason,
         "eval_strategy": getattr(config, "eval_strategy", "serial"),
         "n_workers": getattr(config, "n_workers", None),
@@ -455,7 +455,7 @@ def execute_problem_suite(
             _logger().info("No runs were executed. Check algorithm selection or install missing dependencies.")
         return
 
-    fronts = [res["F"] for res in results if res.get("F") is not None]
+    fronts = [res["front"] for res in results if res.get("front") is not None]
     hv_ref_point = compute_hv_reference(fronts)
     hv_method = attach_hypervolume(results, hv_ref_point)
     if len(results) > 1:

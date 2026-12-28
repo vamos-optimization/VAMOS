@@ -42,7 +42,7 @@ python tools/typecheck.py --scope stable
 
 Stable checks the supported public facade modules and requires zero diagnostics.
 The exact stable symbol inventory is frozen separately under
-`tests/compatibility/v1_0_0/`.
+`tests/compatibility/v2_0_0/`.
 
 Full development:
 

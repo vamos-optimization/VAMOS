@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, ClassVar
 
 from vamos.engine.algorithm.components.constraint_handling import TechniqueParameter
 from vamos.engine.archive import ExternalArchiveConfig
-from vamos.foundation.encoding import normalize_encoding
 
 from .base import (
     DEFAULT_POP_SIZE,
@@ -18,6 +18,7 @@ from .base import (
     _ConstraintHandlingBuilder,
     _ConstraintModeBuilder,
     _CrossoverBuilder,
+    _encoding_operators,
     _InitializerBuilder,
     _MutationBuilder,
     _MutationProbFactorBuilder,
@@ -29,7 +30,6 @@ from .base import (
     _SerializableConfig,
     _TrackGenealogyBuilder,
     _validate_operators,
-    _warn_without_effect,
 )
 from .selection import parent_selection
 from .types import RepairConfigValue
@@ -37,38 +37,28 @@ from .types import RepairConfigValue
 _SURVIVAL_RULE = "each generation keeps the best pop_size solutions of the population and its offspring, however many that replaces"
 
 
-def normalize_nsgaii_steady_state(
-    *,
-    steady_state: bool,
-    offspring_size: int | None,
-    replacement_size: int | None,
-) -> tuple[int | None, int | None]:
-    """Validate NSGA-II incremental settings and resolve steady-state sizes.
+def normalize_nsgaii_steady_state(*, steady_state: bool, offspring_size: int | None) -> int | None:
+    """Validate NSGA-II incremental settings and resolve the offspring size of the steady state.
 
     ``steady_state=True`` is the public shorthand for classic one-offspring
     NSGA-II: one offspring is evaluated and environmental selection is applied
-    immediately, so both the offspring and replacement sizes resolve to one.
+    immediately, so the offspring size resolves to one.
 
-    Explicit contradictory sizes are rejected rather than silently ignored.
-    When steady-state mode is disabled, the supplied values are preserved so
+    An explicit contradictory size is rejected rather than silently ignored.
+    When steady-state mode is disabled, the supplied value is preserved so
     the existing ``offspring_size`` incremental-batch behavior is unchanged.
     """
     resolved_offspring = None if offspring_size is None else int(offspring_size)
-    resolved_replacement = None if replacement_size is None else int(replacement_size)
 
     if resolved_offspring is not None and resolved_offspring <= 0:
         raise ValueError("offspring size must be positive.")
-    if resolved_replacement is not None and resolved_replacement <= 0:
-        raise ValueError("replacement size must be positive.")
 
     if not steady_state:
-        return resolved_offspring, resolved_replacement
+        return resolved_offspring
 
     if resolved_offspring not in {None, 1}:
         raise ValueError("steady-state NSGA-II requires offspring_size=1 when offspring_size is specified.")
-    if resolved_replacement not in {None, 1}:
-        raise ValueError("steady-state NSGA-II requires replacement_size=1 when replacement_size is specified.")
-    return 1, 1
+    return 1
 
 
 class _NSGAIIConfigBuilder(
@@ -98,20 +88,10 @@ class _NSGAIIConfigBuilder(
     def steady_state(self, enabled: bool = True) -> _NSGAIIConfigBuilder:
         """Enable classic one-offspring steady-state NSGA-II.
 
-        When enabled, the built configuration resolves ``offspring_size`` and
-        ``replacement_size`` to one. Explicit conflicting values fail fast.
+        When enabled, the built configuration resolves ``offspring_size`` to
+        one. An explicit conflicting value fails fast.
         """
         self._cfg["steady_state"] = bool(enabled)
-        return self
-
-    def replacement_size(self, value: int) -> _NSGAIIConfigBuilder:
-        """Kept for compatibility: only 1 means something, in steady-state NSGA-II, which sets it by itself.
-
-        Any other configuration warns when it is built: survival decides how many solutions are replaced.
-        """
-        if value <= 0:
-            raise ValueError("replacement size must be positive.")
-        self._cfg["replacement_size"] = value
         return self
 
     def immigration(self, config: dict[str, Any] | None) -> _NSGAIIConfigBuilder:
@@ -151,7 +131,6 @@ class _NSGAIIConfigBuilder(
             selection=selection,
             offspring_size=self._cfg.get("offspring_size"),
             steady_state=bool(self._cfg.get("steady_state", False)),
-            replacement_size=self._cfg.get("replacement_size"),
             repair=self._cfg.get("repair", "auto"),
             external_archive=self._cfg.get("external_archive"),
             initializer=self._cfg.get("initializer"),
@@ -170,13 +149,13 @@ class _NSGAIIConfigBuilder(
 
 @dataclass(frozen=True)
 class NSGAIIConfig(_SerializableConfig):
+    _removed_fields: ClassVar[Mapping[str, str]] = {"replacement_size": _SURVIVAL_RULE}
     pop_size: int
     crossover: tuple[str, dict[str, Any]]
     mutation: tuple[str, dict[str, Any]]
     selection: tuple[str, dict[str, Any]]
     offspring_size: int | None = None
     steady_state: bool = False
-    replacement_size: int | None = None
     repair: RepairConfigValue = "auto"
     external_archive: ExternalArchiveConfig | None = None
     initializer: dict[str, Any] | None = None
@@ -195,16 +174,8 @@ class NSGAIIConfig(_SerializableConfig):
     def __post_init__(self) -> None:
         super().__post_init__()
         parent_selection(self.selection, "NSGA-II")
-        offspring_size, replacement_size = normalize_nsgaii_steady_state(
-            steady_state=bool(self.steady_state),
-            offspring_size=self.offspring_size,
-            replacement_size=self.replacement_size,
-        )
+        offspring_size = normalize_nsgaii_steady_state(steady_state=bool(self.steady_state), offspring_size=self.offspring_size)
         object.__setattr__(self, "offspring_size", offspring_size)
-        object.__setattr__(self, "replacement_size", replacement_size)
-        # Steady-state NSGA-II, under either of its spellings, does replace one solution per offspring.
-        if replacement_size is not None and (offspring_size, replacement_size) != (1, 1):
-            _warn_without_effect("NSGA-II", "replacement_size", _SURVIVAL_RULE, stacklevel=3)
 
     @classmethod
     def default(
@@ -230,20 +201,18 @@ class NSGAIIConfig(_SerializableConfig):
         NSGAIIConfig
             Frozen configuration ready to use.
         """
-        normalized = normalize_encoding(encoding, default="real")
         mut_prob = 1.0 / n_var if n_var else 0.1
-        builder = cls.builder().pop_size(DEFAULT_POP_SIZE if pop_size is None else pop_size).selection("tournament")
-
-        if normalized == "permutation":
-            return builder.crossover("ox").mutation("swap").build()
-        if normalized == "binary":
-            return builder.crossover("uniform", prob=0.9).mutation("bitflip", prob=mut_prob).build()
-        if normalized == "integer":
-            return builder.crossover("sbx", prob=0.9, eta=20.0).mutation("pm", prob=mut_prob, eta=20.0).build()
-        if normalized == "mixed":
-            return builder.crossover("mixed", prob=0.9).mutation("mixed", prob=mut_prob).build()
-
-        return builder.crossover("sbx", prob=0.9, eta=20.0).mutation("pm", prob=mut_prob, eta=20.0).build()
+        crossover, mutation = _encoding_operators(
+            encoding, mut_prob, real=(("sbx", {"prob": 0.9, "eta": 20.0}), ("pm", {"prob": mut_prob, "eta": 20.0}))
+        )
+        return (
+            cls.builder()
+            .pop_size(DEFAULT_POP_SIZE if pop_size is None else pop_size)
+            .selection("tournament")
+            .crossover(crossover[0], **crossover[1])
+            .mutation(mutation[0], **mutation[1])
+            .build()
+        )
 
     @classmethod
     def builder(cls) -> _NSGAIIConfigBuilder:

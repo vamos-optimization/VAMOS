@@ -139,7 +139,6 @@ class TestSPEA2ConfigShortcuts:
         assert cfg.pop_size == 100
         assert cfg.archive_size == 100
         assert cfg.crossover[0] == "sbx"
-        assert cfg.selection[0] == "tournament"
         assert cfg.repair == "auto"
 
 

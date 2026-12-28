@@ -12,14 +12,14 @@ from vamos.experiment.cli.main import _run_standard_cli
 
 
 def _run(tmp_path: Path, name: str, spec: dict[str, Any], *options: str) -> tuple[tuple[int, int], np.ndarray]:
-    """Population and offspring that a run of ZDT1 records, and its front."""
+    """Population and offspring of a run of ZDT1, from what it records (no offspring size is the population), and its front."""
     config = tmp_path / f"{name}.json"
     defaults = {"algorithm": "nsgaii", "max_evaluations": 200, "engine": "numpy", "seed": 1, **spec.get("defaults", {})}
     config.write_text(json.dumps({"version": "1", "defaults": defaults, "problems": spec.get("problems", {})}), encoding="utf-8")
     _run_standard_cli([f"--config={config}", "--problem=zdt1", f"--output-root={tmp_path / name}", *options])
     run = next((tmp_path / name).rglob("manifest.json"))
     recorded = json.loads(run.read_text(encoding="utf-8"))["resolved_spec"]["algorithm"]["config"]
-    return (recorded["pop_size"], recorded["offspring_size"]), vamos.load_result(run.parent).F
+    return (recorded["pop_size"], recorded["offspring_size"] or recorded["pop_size"]), vamos.load_result(run.parent).F
 
 
 @pytest.mark.parametrize("population", [10, 30])

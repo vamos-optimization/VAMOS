@@ -289,7 +289,6 @@ def build_spea2_config(assignment: dict[str, Any], *, mixed: bool = False) -> SP
     extend_mutation_params(mut, assignment, mut_params, mixed=mixed)
     builder.mutation(mut, **mut_params)
     # SPEA2 mates with its own binary tournament: a ``selection_pressure`` saved from an earlier space has no effect.
-    builder.selection("tournament")
     builder.k_neighbors(int(assignment.get("k_neighbors", max(1, int(np.sqrt(pop_size))))))
     apply_optional_repair(builder, assignment)
     apply_optional_external_archive(builder, assignment, pop_size)

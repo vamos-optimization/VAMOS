@@ -1,7 +1,6 @@
 import numpy as np
 import pytest
 
-from vamos.engine.algorithm.config import SPEA2Config
 from vamos.engine.reference_directions import lattice_size
 from vamos.engine.tuning.racing import bridge_spaces
 from vamos.engine.tuning.racing.bridge import (
@@ -864,9 +863,10 @@ def test_real_spaces_do_not_offer_round_repair(builder):
 def test_spea2_spaces_do_not_tune_the_mating_selection_spea2_ignores(builder):
     space = builder()
     assert "selection_pressure" not in space.to_param_space().params
-    # An assignment saved from an earlier space builds SPEA2's own selection, which runs the same.
-    assignment = {**space.sample(np.random.default_rng(5)), "selection_pressure": 9}
-    assert config_from_assignment(space.algorithm_name, assignment).selection == SPEA2Config.default().selection
+    # An assignment saved from an earlier space builds the same configuration without it.
+    assignment = space.sample(np.random.default_rng(5))
+    saved = {**assignment, "selection_pressure": 9}
+    assert config_from_assignment(space.algorithm_name, saved) == config_from_assignment(space.algorithm_name, assignment)
 
 
 def test_rvea_partition_range_scales_with_objectives():

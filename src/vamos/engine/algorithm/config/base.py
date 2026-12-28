@@ -6,9 +6,10 @@ import dataclasses
 import difflib
 import json
 import warnings
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict
 from numbers import Integral
-from typing import Any, Literal, Self, TypeAlias, cast, overload
+from typing import Any, ClassVar, Literal, Self, TypeAlias, cast, overload
 
 from vamos.engine.algorithm.components.constraint_handling import (
     CONSTRAINT_HANDLING_TECHNIQUES,
@@ -20,7 +21,7 @@ from vamos.engine.algorithm.config.types import CrossoverName, InitializerName, 
 from vamos.engine.algorithm.config.validation import OPERATOR_PAIR_FIELDS, operator_pair, validate_config_fields
 from vamos.engine.archive import ExternalArchiveConfig
 from vamos.foundation.checks import did_you_mean
-from vamos.foundation.encoding import EncodingLike
+from vamos.foundation.encoding import EncodingLike, normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError
 
 # ── Shared Literal type aliases ──────────────────────────────────────
@@ -307,6 +308,8 @@ class _SerializableConfig:
     """Mixin to serialize dataclass configs."""
 
     __dataclass_fields__: dict[str, Any]
+    #: The fields of VAMOS 1.x that VAMOS 2.0 removed, each with the reason, for the messages that reject them.
+    _removed_fields: ClassVar[Mapping[str, str]] = {}
 
     def __post_init__(self) -> None:
         fields = self.__dataclass_fields__
@@ -339,7 +342,8 @@ class _SerializableConfig:
         field_names = tuple(f.name for f in dataclasses.fields(cls))  # type: ignore[arg-type]
         unknown = [key for key in data if key not in field_names]
         if unknown:
-            hints = "".join(did_you_mean(key, field_names) for key in unknown)
+            removed = cls._removed_fields_note(unknown)
+            hints = removed + "".join(did_you_mean(key, field_names) for key in unknown if key not in cls._removed_fields)
             raise ConfigurationError(f"Unknown {cls.__name__} field(s): {', '.join(map(repr, unknown))}.{hints}")
         filtered: dict[str, object] = {}
         for key, value in data.items():
@@ -348,6 +352,11 @@ class _SerializableConfig:
                 value = ExternalArchiveConfig(**value)
             filtered[key] = value
         return cls(**filtered)
+
+    @classmethod
+    def _removed_fields_note(cls, names: Iterable[str]) -> str:
+        """What a message adds about the ``names`` that VAMOS 2.0 removed; empty without any."""
+        return "".join(f" VAMOS 2.0 removed `{name}`: {cls._removed_fields[name]}." for name in names if name in cls._removed_fields)
 
     @staticmethod
     def _format_field_value(val: object) -> str:
@@ -458,44 +467,30 @@ class _SerializableConfig:
         """Return the default crossover/mutation operators for *encoding*.
 
         >>> NSGAIIConfig.default_operators("permutation")
-        {'crossover': ('ox', {}), 'mutation': ('swap', {'prob': 0.1})}
+        {'crossover': ('ox', {'prob': 0.9}), 'mutation': ('swap', {'prob': 0.1})}
         """
-        cx, mt = _default_operators_for_encoding(encoding, mut_prob=0.1)
-        return {"crossover": cx, "mutation": mt}
-
-
-def _default_operators_for_encoding(
-    encoding: EncodingLike,
-    mut_prob: float,
-) -> tuple[tuple[str, dict[str, Any]], tuple[str, dict[str, Any]]]:
-    """Return (crossover_tuple, mutation_tuple) defaults for the given encoding."""
-    from vamos.foundation.encoding import normalize_encoding
-
-    enc = normalize_encoding(encoding, default="real")
-    if enc == "permutation":
-        return ("ox", {}), ("swap", {"prob": 0.1})
-    if enc == "binary":
-        return ("uniform", {"prob": 0.9}), ("bitflip", {"prob": mut_prob})
-    if enc == "integer":
-        return ("sbx", {"prob": 0.9, "eta": 20.0}), ("polynomial", {"prob": mut_prob, "eta": 20.0})
-    if enc == "mixed":
-        return ("mixed", {"prob": 0.9}), ("mixed", {"prob": mut_prob})
-    # real (default)
-    return ("sbx", {"prob": 0.9, "eta": 20.0}), ("polynomial", {"prob": mut_prob, "eta": 20.0})
+        crossover, mutation = _encoding_table(encoding, 0.1)
+        return {"crossover": crossover, "mutation": mutation}
 
 
 OperatorPair: TypeAlias = tuple[tuple[str, dict[str, Any]], tuple[str, dict[str, Any]]]
+
+
+def _encoding_table(encoding: str, mut_prob: float) -> OperatorPair:
+    """:func:`vamos.engine.config.variation.encoding_operators`, whose package imports these configurations."""
+    from vamos.engine.config.variation import encoding_operators
+
+    return encoding_operators(encoding, mut_prob)
+
 
 # Population of a default configuration without lattice-derived sizes.
 DEFAULT_POP_SIZE = 100
 
 
-def _encoding_operators(encoding: EncodingLike | None, mut_prob: float, *, real: OperatorPair) -> OperatorPair:
+def _encoding_operators(encoding: str | None, mut_prob: float, *, real: OperatorPair) -> OperatorPair:
     """Default (crossover, mutation): ``real`` for real-coded problems, the shared encoding table otherwise."""
-    from vamos.foundation.encoding import normalize_encoding
-
     normalized = normalize_encoding(encoding, default="real")
-    return real if normalized == "real" else _default_operators_for_encoding(normalized, mut_prob)
+    return real if normalized == "real" else _encoding_table(normalized, mut_prob)
 
 
 class ReferenceDirectionPopulationError(ConfigurationError):
@@ -510,15 +505,6 @@ def _lattice_divisions_within(pop_size: int, n_obj: int, *, algorithm: str) -> i
         return largest_lattice_divisions(int(pop_size), int(n_obj))
     except ValueError as exc:
         raise ReferenceDirectionPopulationError(f"{algorithm} cannot build reference directions for pop_size={pop_size}: {exc}") from exc
-
-
-def _warn_without_effect(algorithm: str, field: str, reason: str, *, stacklevel: int) -> None:
-    """Warn that a stable configuration field has no effect on ``algorithm``; it goes in VAMOS 2.0."""
-    warnings.warn(
-        f"{algorithm}'s `{field}` has no effect: {reason}. The field will be removed in VAMOS 2.0.",
-        FutureWarning,
-        stacklevel=stacklevel + 1,
-    )
 
 
 def _require_fields(cfg: dict[str, Any], fields: tuple[str, ...], name: str) -> None:

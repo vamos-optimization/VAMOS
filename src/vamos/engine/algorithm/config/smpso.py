@@ -9,7 +9,7 @@ from vamos.engine.algorithm.components.constraint_handling import PAIRWISE_TECHN
 from vamos.engine.archive import ExternalArchiveConfig
 from vamos.engine.operators.policies.operator_options import POLYNOMIAL_MUTATION_OPTIONS
 from vamos.foundation.checks import check_options
-from vamos.foundation.encoding import EncodingLike
+from vamos.foundation.encoding import EncodingLike, normalize_encoding
 
 from .base import (
     DEFAULT_POP_SIZE,
@@ -71,11 +71,13 @@ class SMPSOConfig(_SerializableConfig):
         """Create a default SMPSO configuration.
 
         ``pop_size=None`` means 100. A mixed ``encoding`` takes its mutation from
-        the shared encoding table; SMPSO supports real and mixed encodings.
+        the shared encoding table; SMPSO supports real and mixed encodings. Any other
+        keeps the real-coded mutation, and the run rejects the problem.
         """
         mut_prob = 1.0 / n_var if n_var else 0.1
         size = DEFAULT_POP_SIZE if pop_size is None else pop_size
-        _, mutation = _encoding_operators(encoding, mut_prob, real=(("sbx", {}), ("polynomial", {"prob": mut_prob, "eta": 20.0})))
+        table: EncodingLike = "mixed" if encoding is not None and normalize_encoding(encoding) == "mixed" else "real"
+        _, mutation = _encoding_operators(table, mut_prob, real=(("sbx", {}), ("polynomial", {"prob": mut_prob, "eta": 20.0})))
         return cls.builder().pop_size(size).archive_size(size).mutation(mutation[0], **mutation[1]).build()
 
     @classmethod

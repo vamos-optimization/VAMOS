@@ -12,12 +12,12 @@ from typing import Any
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURES = Path(__file__).resolve().parent / "v1_0_0"
+FIXTURES = Path(__file__).resolve().parent / "v2_0_0"
 
 
-def test_v1_0_0_structural_snapshots_are_current() -> None:
+def test_structural_snapshots_are_current() -> None:
     result = subprocess.run(
-        [sys.executable, "tools/generate_v1_compatibility_snapshots.py", "--check"],
+        [sys.executable, "tools/generate_compatibility_snapshots.py", "--check"],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -27,14 +27,14 @@ def test_v1_0_0_structural_snapshots_are_current() -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_v1_0_0_snapshot_documents_have_frozen_identity() -> None:
+def test_snapshot_documents_have_frozen_identity() -> None:
     for path in FIXTURES.glob("stable_*.json"):
         payload = json.loads(path.read_text(encoding="utf-8"))
         assert payload["document_type"].startswith("vamos.stable-")
         assert payload["schema_version"] == "1.0.0"
 
 
-def test_v1_0_0_cli_snapshot_contains_only_supported_lifecycle_commands() -> None:
+def test_cli_snapshot_contains_only_supported_lifecycle_commands() -> None:
     payload = json.loads((FIXTURES / "stable_cli_tree.json").read_text(encoding="utf-8"))
     commands = set(payload["commands"])
 
@@ -46,7 +46,7 @@ def test_v1_0_0_cli_snapshot_contains_only_supported_lifecycle_commands() -> Non
 
 
 def _generator() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("_v1_snapshot_generator", ROOT / "tools" / "generate_v1_compatibility_snapshots.py")
+    spec = importlib.util.spec_from_file_location("_snapshot_generator", ROOT / "tools" / "generate_compatibility_snapshots.py")
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -221,7 +221,7 @@ def test_only_the_constructor_of_a_configuration_class_with_added_fields_may_ext
 
 
 def test_built_in_algorithms_may_be_added_but_not_removed() -> None:
-    """Built-in algorithms added during 1.x (``ccmo``, ``ctaea``, ``top``, ``cmoeams``, ``pps``, ``paes``, ``gde3``, ``pesa2``) keep the 1.0 snapshot; a lost 1.0 identifier does not."""
+    """Built-in algorithms added during 2.x keep the 2.0 snapshot; a lost 2.0 identifier does not."""
     generator = _generator()
     frozen = _configs(["pop_size"], {}, {"pop_size": 100})
     added = {**frozen, "algorithm_ids": ["ccmo", "nsgaii"]}
@@ -229,10 +229,6 @@ def test_built_in_algorithms_may_be_added_but_not_removed() -> None:
     assert generator._keeps_frozen_configs(frozen, added, {"NSGAIIConfig": []})
     assert not generator._keeps_frozen_configs(frozen, {**frozen, "algorithm_ids": ["ccmo"]}, {"NSGAIIConfig": []})
     assert not generator._keeps_frozen_configs(frozen, {**frozen, "algorithm_ids": ["nsgaii", "nsgaii"]}, {"NSGAIIConfig": []})
-    committed = _committed("stable_algorithm_configs.json")
-    generated = json.loads(generator._json_bytes(generator._algorithm_snapshot()))
-    for added_id in ("ccmo", "ctaea", "top", "cmoeams", "pps", "paes", "gde3", "pesa2"):
-        assert added_id in generated["algorithm_ids"] and added_id not in committed["algorithm_ids"]
 
 
 def test_stable_functions_may_gain_optional_keyword_only_arguments() -> None:
@@ -256,13 +252,13 @@ def test_stable_functions_may_gain_optional_keyword_only_arguments() -> None:
     assert generator._adds_keyword_arguments("(a, *, b=1)", "(a, *, b=1, d=<factory>)") is False  # no source default
 
 
-def test_regenerating_a_changed_frozen_value_keeps_the_1_0_baseline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Writing the snapshots records a reviewed change of a frozen value, and none of the additions after 1.0.
+def test_regenerating_a_changed_frozen_value_keeps_the_baseline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Writing the snapshots records a reviewed change of a frozen value, and none of the additions after 2.0.
 
     The check accepts fields, algorithms, constructor parameters and keyword-only arguments added
-    after 1.0 without recording them (see ``test_built_in_algorithms_may_be_added_but_not_removed``
+    after 2.0 without recording them (see ``test_built_in_algorithms_may_be_added_but_not_removed``
     and ``test_stable_functions_may_gain_optional_keyword_only_arguments``), so the snapshot written
-    after a changed default holds the 1.0 baseline with only that value changed.
+    after a changed default holds the 2.0 baseline with only that value changed.
     """
     generator = _generator()
     frozen_configs = {**_configs(["pop_size"], {}, {"pop_size": 100}), "schema_version": "1.0.0"}

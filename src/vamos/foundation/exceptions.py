@@ -119,57 +119,6 @@ class InvalidAlgorithmError(ConfigurationError):
         super().__init__(message, suggestion, {"algorithm": algorithm, "available": available})
 
 
-class InvalidEngineError(ConfigurationError):
-    """Raised when an unknown backend engine is specified."""
-
-    def __init__(self, engine: str, available: list[str] | None = None) -> None:
-        available = available or ["numpy", "numba", "moocore"]
-        message = f"Unknown engine '{engine}'."
-        suggestions = _suggest_names(engine, available)
-        suggestion_parts = [
-            f"Available engines: {', '.join(available)}.",
-            'Install extras with: pip install "vamos-optimization[compute]"',
-        ]
-        if suggestions:
-            if len(suggestions) == 1:
-                suggestion_parts.append(f"Did you mean '{suggestions[0]}'?")
-            else:
-                suggestion_parts.append("Did you mean one of: " + ", ".join(f"'{item}'" for item in suggestions) + "?")
-        suggestion_parts.append(f"Docs: {_ALGO_DOCS}.")
-        suggestion_parts.append(f"Troubleshooting: {_TROUBLESHOOTING_DOCS}.")
-        suggestion = " ".join(suggestion_parts)
-        super().__init__(message, suggestion, {"engine": engine, "available": available})
-
-
-class InvalidOperatorError(ConfigurationError):
-    """Raised when an unknown operator is specified."""
-
-    def __init__(
-        self,
-        operator_type: str,
-        operator_name: str,
-        available: list[str] | None = None,
-    ) -> None:
-        message = f"Unknown {operator_type} operator '{operator_name}'."
-        suggestion = f"Available {operator_type} operators: {', '.join(available)}" if available else None
-        super().__init__(
-            message,
-            suggestion,
-            {"operator_type": operator_type, "operator_name": operator_name},
-        )
-
-
-class MissingConfigError(ConfigurationError):
-    """Raised when required configuration is missing."""
-
-    def __init__(self, field: str, config_class: str | None = None) -> None:
-        message = f"Missing required configuration: '{field}'."
-        suggestion = f"Add '{field}' to your configuration"
-        if config_class:
-            suggestion += f" or use {config_class}.default() for sensible defaults"
-        super().__init__(message, suggestion, {"field": field})
-
-
 # =============================================================================
 # Problem Errors
 # =============================================================================
@@ -242,27 +191,11 @@ class OptimizationError(VAMOSError):
     pass
 
 
-class ConvergenceError(OptimizationError):
-    """Raised when optimization fails to converge."""
-
-    def __init__(self, message: str, evaluations: int | None = None) -> None:
-        suggestion = "Try increasing max_evaluations or adjusting algorithm parameters"
-        super().__init__(message, suggestion, {"evaluations": evaluations})
-
-
 class EvaluationError(OptimizationError):
     """Raised when objective evaluation fails."""
 
     def __init__(self, message: str, solution: Any = None, *, suggestion: str | None = None) -> None:
         super().__init__(message, suggestion or "Check your problem's evaluate() function for errors", {"solution": solution})
-
-
-class ConstraintViolationError(OptimizationError):
-    """Raised when constraints cannot be satisfied."""
-
-    def __init__(self, message: str, violations: Any = None) -> None:
-        suggestion = "Check constraint definitions or relax constraint bounds"
-        super().__init__(message, suggestion, {"violations": violations})
 
 
 # =============================================================================
@@ -274,15 +207,6 @@ class DataError(VAMOSError):
     """Base class for data-related errors."""
 
     pass
-
-
-class ResultsNotFoundError(DataError):
-    """Raised when expected results files are missing."""
-
-    def __init__(self, path: str) -> None:
-        message = f"Results not found at '{path}'."
-        suggestion = "Check the path or run optimization first"
-        super().__init__(message, suggestion, {"path": path})
 
 
 class InvalidResultsError(DataError):
@@ -324,18 +248,6 @@ class DependencyError(VAMOSError):
         super().__init__(message, suggestion, {"package": package, "feature": feature})
 
 
-class BackendNotAvailableError(DependencyError):
-    """Raised when a requested backend is not installed."""
-
-    def __init__(self, backend: str) -> None:
-        feature = f"the '{backend}' backend"
-        if backend in ("numba", "moocore"):
-            install_cmd = 'pip install "vamos-optimization[compute]"'
-        else:
-            install_cmd = f"pip install {backend}"
-        super().__init__(backend, feature, install_cmd)
-
-
 # =============================================================================
 # Exports
 # =============================================================================
@@ -346,9 +258,6 @@ __all__ = [
     # Configuration
     "ConfigurationError",
     "InvalidAlgorithmError",
-    "InvalidEngineError",
-    "InvalidOperatorError",
-    "MissingConfigError",
     # Problem
     "ProblemError",
     "InvalidProblemError",
@@ -356,16 +265,12 @@ __all__ = [
     "BoundsError",
     # Runtime
     "OptimizationError",
-    "ConvergenceError",
     "EvaluationError",
-    "ConstraintViolationError",
     # Data/IO
     "DataError",
-    "ResultsNotFoundError",
     "InvalidResultsError",
     "ResultSelectionError",
     "NoSolutionsError",
     # Dependencies
     "DependencyError",
-    "BackendNotAvailableError",
 ]

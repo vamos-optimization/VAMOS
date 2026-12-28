@@ -12,7 +12,7 @@ from vamos import OptimizationResult, StudyResult
 
 Do not infer the number or source of returned solutions from population size alone. `OptimizationResult.front()` Pareto-filters the current top-level `F`; it does not switch result sources. Consult the [algorithm/result-mode contract](../algorithms.md) when choosing between a population, non-dominated results, and an external archive.
 
-**VAMOS 1.2.0:** `front()`, `best()`, `top_k()` and `top_k_report()` rank feasible solutions first when the selected rows carry constraint values `G` (the least violated ones when none is feasible), with `feasible_only=False` for the objective-only selection. `top_k()` and `top_k_report()` default to `source="auto"`, and the `knee` method is a deprecated alias of `balanced_sum` that emits a `FutureWarning`. See [Understand an optimization result](../../guide/understanding-results.md#separate-the-returned-set-from-its-non-dominated-subset).
+**VAMOS 1.2.0:** `front()`, `best()`, `top_k()` and `top_k_report()` rank feasible solutions first when the selected rows carry constraint values `G` (the least violated ones when none is feasible), with `feasible_only=False` for the objective-only selection. `top_k()` and `top_k_report()` default to `source="auto"`. **Development after 1.6.0:** the method `knee`, a deprecated alias of `balanced_sum`, is gone. See [Understand an optimization result](../../guide/understanding-results.md#separate-the-returned-set-from-its-non-dominated-subset).
 
 **Development after 1.6.0:** a result with one objective has `incumbent`, the best solution of every evaluation, `trace`, when `optimize` had `trace=True`, and `optimum_gap`. See [Optimize one objective](../../guide/single-objective.md).
 

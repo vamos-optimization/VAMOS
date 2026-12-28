@@ -9,7 +9,7 @@ from numpy.typing import NDArray
 from vamos.foundation.exceptions import NoSolutionsError, ResultSelectionError
 from vamos.foundation.quality_indicators.pareto import pareto_filter
 
-from .ranking import BestMethod, RankingMethod, RankingSource, normalize_best_method, selection_candidates, warn_if_knee_alias
+from .ranking import BestMethod, RankingMethod, RankingSource, normalize_best_method, selection_candidates
 from .ranking import top_k as rank_top_k
 from .ranking import top_k_report as build_top_k_report
 from .search import Incumbent, SearchTrace
@@ -174,20 +174,19 @@ class OptimizationResult:
 
         ``balanced_sum`` (default) minimizes the sum of objectives normalized over
         the front; ``balanced`` minimizes their maximum; ``min_f1`` and ``min_f2``
-        minimize one objective. ``knee`` is a deprecated alias of ``balanced_sum``,
-        not a knee point; use :func:`vamos.ux.api.knee_point_scores` for a
-        geometric knee. ``feasible_only`` is passed to :meth:`front`.
+        minimize one objective. None of them is a knee point, which
+        :func:`vamos.ux.api.knee_point_scores` finds. ``feasible_only`` is
+        passed to :meth:`front`.
         """
         if self.F is None or len(self.F) == 0:
             raise NoSolutionsError("No solutions available.")
 
         resolved_method = normalize_best_method(method)
-        warn_if_knee_alias(resolved_method)
         front_F, front_idx = self.front(return_indices=True, feasible_only=feasible_only)
         if len(front_F) == 0:
             raise NoSolutionsError("No solutions available.")
 
-        if resolved_method in {"balanced_sum", "knee"}:
+        if resolved_method == "balanced_sum":
             F_norm = (front_F - front_F.min(axis=0)) / (np.ptp(front_F, axis=0) + 1e-12)
             front_pos = int(np.argmin(F_norm.sum(axis=1)))
         elif resolved_method == "min_f1":
@@ -227,10 +226,8 @@ class OptimizationResult:
         ``"population"`` select one explicitly. When the source carries
         constraint values ``G`` for its rows, only its feasible rows are ranked
         or, when none is feasible, the least violated ones; ``feasible_only=False``
-        ranks every row. ``method="knee"`` is a deprecated alias of
-        ``"balanced_sum"``.
+        ranks every row.
         """
-        warn_if_knee_alias(method)
         return cast(
             TopKResult,
             rank_top_k(
@@ -255,7 +252,6 @@ class OptimizationResult:
         feasible_only: bool = True,
     ) -> list[dict[str, Any]]:
         """The :meth:`top_k` selection as one row per solution, with its objectives and variables."""
-        warn_if_knee_alias(method)
         return build_top_k_report(
             result=self,
             k=k,

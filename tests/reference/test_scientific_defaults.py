@@ -69,7 +69,6 @@ PINNED: dict[str, dict[str, Any]] = {
         "mutation": _PM,
         "selection": ["random", {}],
         "reference_directions": {"divisions": 99, "path": None},
-        "enforce_ref_dirs": True,
     },
     "moead": {
         "crossover": ["de", {"cr": 1.0, "f": 0.5}],
@@ -80,7 +79,7 @@ PINNED: dict[str, dict[str, Any]] = {
         "aggregation": ["pbi", {"theta": 5.0}],
         "weight_vectors": {"divisions": 99, "path": None},
     },
-    "spea2": {"crossover": _SBX_20, "mutation": _PM, "selection": ["tournament", {}], "archive_size": _POP, "k_neighbors": None},
+    "spea2": {"crossover": _SBX_20, "mutation": _PM, "archive_size": _POP, "k_neighbors": None},
     "smsemoa": {
         "crossover": _SBX_20,
         "mutation": _PM,

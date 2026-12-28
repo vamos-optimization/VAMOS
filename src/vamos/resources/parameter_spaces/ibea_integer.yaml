@@ -46,6 +46,7 @@ parameters:
       polynomial:
         conditional_parameters:
           polynomial_mutation_distribution_index: {type: real, default: 20.0, range: [5.0, 40.0], role: operator_rate}
+          polynomial_mutation_min_step: {type: int, default: 1, range: [0, 1], role: operator_rate}
       gaussian:
         conditional_parameters:
           gaussian_sigma: {type: real, default: 1.0, range: [0.1, 5.0], role: operator_rate}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, ClassVar, Literal, TypeAlias, cast
 
@@ -31,9 +32,7 @@ from .base import (
     _require_fields,
     _ResultArchiveBuilder,
     _SerializableConfig,
-    _TrackGenealogyBuilder,
     _validate_operators,
-    _warn_without_effect,
 )
 from .types import RepairConfigValue
 
@@ -47,6 +46,12 @@ def normalize_rvea_variant(value: object) -> RVEAVariant:
     if name not in _RVEA_VARIANTS:
         raise ConfigurationError(f"RVEA variant must be one of {', '.join(map(repr, _RVEA_VARIANTS))}; got {value!r}.")
     return cast(RVEAVariant, name)
+
+
+def reference_vector_partitions(vectors: Mapping[str, int | str | None] | None) -> int:
+    """The ``n_partitions`` that a configuration with ``reference_vectors`` records: their divisions, or 12 for a file."""
+    divisions = (vectors or {}).get("divisions")
+    return 12 if divisions is None else int(divisions)
 
 
 @dataclass(frozen=True)
@@ -95,7 +100,6 @@ class RVEAConfig(_SerializableConfig):
     initializer: dict[str, Any] | None = None
     mutation_prob_factor: float | None = None
     constraint_mode: ConstraintModeStr = "feasibility"
-    track_genealogy: bool = False
     result_mode: ResultMode | None = None
     external_archive: ExternalArchiveConfig | None = None
     # Fields added after 1.0 go last, so that the constructor keeps the positions of its parameters.
@@ -105,13 +109,12 @@ class RVEAConfig(_SerializableConfig):
     variant: RVEAVariant = "pymoo"
     #: The techniques that judge the violation of a single solution, the only ones this algorithm takes.
     constraint_handling_techniques: ClassVar[tuple[str, ...]] = PAIRWISE_TECHNIQUES
+    _removed_fields: ClassVar[Mapping[str, str]] = {"track_genealogy": "RVEA records no genealogy"}
 
     def __post_init__(self) -> None:
         super().__post_init__()
         object.__setattr__(self, "reference_vectors", vector_source(self.reference_vectors, field="reference_vectors", allow_method=True))
         object.__setattr__(self, "variant", normalize_rvea_variant(self.variant))
-        if self.track_genealogy:
-            _warn_without_effect("RVEA", "track_genealogy", "RVEA records no genealogy", stacklevel=3)
 
     def to_dict(self) -> dict[str, object]:
         payload = super().to_dict()
@@ -196,7 +199,6 @@ class _RVEAConfigBuilder(
     _MutationProbFactorBuilder,
     _ConstraintHandlingBuilder,
     _ConstraintModeBuilder,
-    _TrackGenealogyBuilder,
     _ResultArchiveBuilder,
 ):
     """
@@ -263,10 +265,9 @@ class _RVEAConfigBuilder(
         )
         _require_fields(self._cfg, required, "RVEA")
         _validate_operators(self._cfg)
-        default_partitions = vectors.get("divisions") if vectors and vectors.get("divisions") is not None else 12
         return RVEAConfig(
             pop_size=self._cfg["pop_size"],
-            n_partitions=self._cfg.get("n_partitions", default_partitions),
+            n_partitions=self._cfg.get("n_partitions", reference_vector_partitions(vectors)),
             alpha=float(self._cfg.get("alpha", 2.0)),
             adapt_freq=self._cfg.get("adapt_freq", 0.1),
             crossover=self._cfg["crossover"],
@@ -276,7 +277,6 @@ class _RVEAConfigBuilder(
             mutation_prob_factor=self._cfg.get("mutation_prob_factor"),
             constraint_mode=self._cfg.get("constraint_mode", "feasibility"),
             constraint_handling=self._cfg.get("constraint_handling"),
-            track_genealogy=bool(self._cfg.get("track_genealogy", False)),
             result_mode=self._cfg.get("result_mode", "non_dominated"),
             external_archive=self._cfg.get("external_archive"),
             live_callback_mode=self._cfg.get("live_callback_mode", "population"),
