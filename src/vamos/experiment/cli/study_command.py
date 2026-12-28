@@ -104,7 +104,9 @@ def _inspect(request: StudyCommandRequest) -> StudyCommandResult:
     result = _report_result("inspect", report, execution_began=False, root=snapshot.root)
     # The text output does not suggest what resume and retry would refuse now. The JSON document holds only the
     # study's stored state, whatever the environment of the reader.
-    refused = {"resume", "resume_to_reconcile"} if report.runnable_work else set()
+    wait = "wait_for_current_owner_or_resume_after_interruption"
+    refused = {wait}  # it names resume, and only a running study has it
+    refused |= {"resume", "resume_to_reconcile"} if report.runnable_work else set()
     refused |= {"retry_failed"} if report.retryable_failed_work else set()
     if report.issues or refused.isdisjoint(report.next_actions):
         return result
@@ -113,14 +115,13 @@ def _inspect(request: StudyCommandRequest) -> StudyCommandResult:
     if other is None:
         return result
     restore = "restore the environment of the earlier runs, then inspect again; or create a new study for the remaining tasks"
+    instead = {**dict.fromkeys(refused, restore), wait: f"{_WAIT_FOR_OWNER}{restore}"}
     return replace(
         result,
         text_warnings=(
             f"resume and retry need the environment of the earlier runs, and it is not the same: {describe_environment_differences(other[1])}.",
         ),
-        text_next_actions=tuple(
-            dict.fromkeys(_command_actions(tuple(restore if item in refused else item for item in report.next_actions)))
-        ),
+        text_next_actions=tuple(dict.fromkeys(_command_actions(tuple(instead.get(item, item) for item in report.next_actions)))),
     )
 
 
@@ -260,6 +261,10 @@ def _interrupted_result(operation: Operation) -> StudyCommandResult:
     )
 
 
+# A killed process cannot record that it ended, so its study looks like one that still runs.
+_WAIT_FOR_OWNER = "wait for the process that runs the study; if it has ended, "
+
+
 def _command_actions(actions: tuple[str, ...]) -> tuple[str, ...]:
     mapping = {
         "run": "vamos study run STUDY_DIR",
@@ -268,7 +273,7 @@ def _command_actions(actions: tuple[str, ...]) -> tuple[str, ...]:
         "summarize": "vamos study summarize STUDY_DIR",
         "resume_to_reconcile": "vamos study resume STUDY_DIR",
         "restore_referenced_run_evidence": "restore the exact referenced run evidence, then inspect again",
-        "wait_for_current_owner_or_resume_after_interruption": "wait for the current owner; after it ends, inspect before resuming",
+        "wait_for_current_owner_or_resume_after_interruption": f"{_WAIT_FOR_OWNER}run vamos study resume STUDY_DIR",
         "create_new_study": "vamos study create CONFIG --output STUDY_DIR",
     }
     return tuple(mapping.get(action, action) for action in actions)

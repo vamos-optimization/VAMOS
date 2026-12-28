@@ -529,6 +529,12 @@ could not honor before it died is honored by the next `resume()`, and so is a
 `cancel()` after it died: the study is cancelled even when the runs it left
 complete every task, as the owner would have done. Those runs are kept.
 
+**Development after 1.6.0:** `vamos study inspect` names `vamos study resume` for a
+`running` study, in case its process has ended: a killed process cannot record
+that. In VAMOS 1.6.0 and earlier it only said to wait for the owner, however long
+the process had been dead. If the process is still running, `resume` is refused
+with exit code 5 and changes nothing.
+
 Coordination needs a local filesystem on one host. The study keeps
 operational files under `coordination/`: the study lock, one lease per running
 task, one liveness file per process, and a pending cancellation request. They
