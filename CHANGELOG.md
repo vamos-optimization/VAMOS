@@ -4,6 +4,248 @@ All notable public changes to VAMOS are documented here.
 
 ## [Unreleased]
 
+## [2.0.0] - Unreleased
+
+<!-- PENDING 2.0.0: write the release date in the heading, and add the entries of CRO, CRO with substrates, Numba for the
+algorithms with one objective, their parameter spaces and the lease clock when their pull requests are in main. -->
+
+VAMOS 2.0.0 is a major release. It removes the names that 1.x announced for
+removal, gives the command line and `optimize` the same operators and results,
+makes MOEA/D-DE the default MOEA/D, corrects defects that changed the results
+of some runs, and adds ten algorithms for one objective, `vamos.statistics` and
+studies split into parts. See the
+[2.0.0 release notes](docs/project/release-notes-2.0.0.md) and
+[Migrating to VAMOS 2.0](docs/project/migrating-to-2.0.md), which says how to
+repeat the runs of 1.6.0.
+
+### Removed
+
+- `NSGAIIConfig.replacement_size`; `NSGAIIIConfig.pop_size_auto` and
+  `enforce_ref_dirs`; `track_genealogy` of `AGEMOEAConfig` and `RVEAConfig`;
+  `SPEA2Config.selection`. None had an effect. The result key `hv_converged`
+  (use `hv_reached`), `allow_ref_expand`, and the selection method `knee` (use
+  `balanced_sum`) (#464, #549).
+- The exceptions that VAMOS never raised: `InvalidEngineError`,
+  `BackendNotAvailableError`, `InvalidOperatorError`, `MissingConfigError`,
+  `ConvergenceError`, `ConstraintViolationError` and `ResultsNotFoundError`
+  (#549).
+
+### Changed: programs that need a change
+
+- A run that `vamos` saves holds its final population, as `optimize` returns
+  it, and no longer the non-dominated solutions alone. `result_mode:
+  non_dominated` in the algorithm's block saves those (#551).
+- `vamos` refuses a problem with one objective for AGE-MOEA, C-TAEA, NSGA-III,
+  RVEA and SMS-EMOA, as `optimize` does (#551).
+- VAMOS 1.x cannot load a run with one objective, which saves its best solution
+  (#538, #553).
+- An algorithm plugin receives `offspring_size` and `encoding` from `optimize`
+  too when the caller gives no configuration (#553).
+- Ctrl+C during an NSGA-II run stops the study, benchmark, ablation, tuning,
+  profile or series of runs that it belongs to. `optimize` raises
+  `KeyboardInterrupt` with the partial result in its `result` attribute, and a
+  second Ctrl+C stops at once (#511).
+- `MOEADConfig.default(variant=None)` is an error (#552).
+- Misspelt options and names are rejected, which ran the default without a
+  warning: MOEA/D's aggregations and DE crossover, SMPSO's mutation,
+  SMS-EMOA's reference point and parent selection, the initializers and the
+  discrete and mixed operators. So are values that an operator cannot use, such
+  as a negative scale or a `nan` (#452, #453).
+- `optimize`, `vamos` and study planning reject an algorithm that cannot run
+  the encoding or the number of objectives of a problem, and a mixed problem
+  without a complete `mixed_spec`, before any run (#522, #540, #553).
+- The tuning space `nsgaii_permutation` tunes `mutation_prob`, and no longer
+  `mutation_probability_factor` (#551); the integer spaces gain
+  `polynomial_mutation_min_step` (#550); `smpso_mixed` loses `perm_mutation`
+  and `perm_mutation_prob` (#508). `configuration_from_document` rejects the
+  documents that 1.x saved for the spaces that changed.
+- `vamos tune --optuna-storage` does not resume the studies that 1.6.0 or
+  earlier stored (#501).
+
+### Changed: runs that give other results
+
+- The default MOEA/D is MOEA/D-DE with Tchebycheff aggregation instead of PBI
+  (#552).
+- C-TAEA takes the ideal point as its paper does and crosses the infeasible
+  band of C1-DTLZ3. Every run changes. On problems with two objectives and no
+  constraints it converges more slowly (#514, #548).
+- On integer variables, the default polynomial mutation moves a variable by at
+  least 1, with its new option `min_step` (#550).
+- `ox`, the default crossover for permutations, is the order crossover with
+  two cuts. It shifted the items of the second parent, and its segment never
+  reached the last position. On the closed tours measured, nine of twelve
+  algorithms with their default operators find better fronts than in 1.6.0, and
+  MOEA/D and PESA-II worse ones: choose the `inversion` mutation for them
+  (#485, #515, #536).
+- `aex` builds its second child from the second parent (#434), and
+  `displacement` always moves the segment, also to the end (#492).
+- A crossover without `prob` has probability 0.9 in every algorithm and
+  encoding (#457), and a mutation without `prob`, `1/n` (`2/n` for
+  permutations). On real problems nine algorithms used 0.1 (#484), and on the
+  others seven never mutated (#471).
+- With integer variables, MOEA/D, NSGA-III, SMS-EMOA and SPEA2 run SBX with its
+  own `eta`, not the mutation's (#453).
+- The parent selections `ranking`, `boltzmann` and `sus` of NSGA-II and IBEA:
+  `ranking` has selection pressure, `temperature` and `sp` take effect, and
+  `sus` mates solutions of the whole population (#452).
+- The external archive of MOEA/D, SPEA2, IBEA, AGE-MOEA, RVEA, CCMO, C-TAEA, ToP
+  and CMOEA-MS receives every evaluated solution (#494).
+- The command line and `optimize` share one table of default operators. The
+  command line takes SBX and the polynomial mutation for integers and uniform
+  crossover for binary variables; `optimize` with NSGA-II swaps with probability
+  0.1 on permutations (#551).
+- Configuration files: the options of the command line win over
+  `problems.<name>` (#461), the operator parameters of `defaults` reach the run
+  (#454), the population of a problem sets its offspring (#474), and a mutation
+  probability of a problem wins over a factor of `defaults` (#483).
+- With constraints, `termination=("hv", ...)` and `--hv-threshold` count
+  feasible solutions only (#498). `stopping.hv_convergence` starts to decide at
+  the first positive hypervolume (#458).
+- C1-DTLZ3 uses the published radius, 15, with 10 to 12 objectives (#479). The
+  reference fronts of ZCAT13 and ZCAT16 (#481) and of Osyczka2 (#482) are on
+  the Pareto front, so indicators on these problems change.
+- The value of a solution of `bin_feat`, `bin_knapsack`, `bin_qubo`,
+  `int_alloc`, `int_jobs` and `wfg1` no longer depends on the solutions
+  evaluated with it. It changes in the last bit (#520).
+
+### Changed: stability
+
+- Stable: the algorithms CCMO, C-TAEA, ToP, CMOEA-MS, PPS, PAES, GDE3 and
+  PESA-II with their configuration classes; `vamos.exceptions.DataError` and
+  `InvalidResultsError`, base classes that catch `ResultSelectionError` and that
+  VAMOS does not raise directly; `vamos.algorithms.moead_populations`; and the
+  problem classes of CTP, DAS-CMOP, DC-DTLZ and LIR-CMOP. The compatibility
+  check of 2.x includes `vamos.exceptions`, `vamos.indicators`,
+  `vamos.parameter_spaces` and `vamos.statistics`.
+- Experimental at least until 2.1: the ten algorithms for one objective.
+
+### Added
+
+- Ten algorithms for one objective, with their configuration classes: `de` and
+  `ils` (#540), `shade` and `lshade` (#541), `sa` (#542), `vns` (#543), `tabu`
+  (#544), `cmaes` (#545), `pso` (#546) and `ga` (#547).
+- Problems with one objective and a known optimum: 12 functions, five tours of
+  TSPLIB and `TourLengthProblem` (#540); `QuadraticAssignmentProblem` and
+  `qap_tai12a` to `qap_tai30a` (#544).
+- Runs with one objective record their best solution, `result.incumbent`, and
+  its distance to a known optimum, `result.optimum_gap`.
+  `termination=("any", {...})` combines criteria, with the new `target` and
+  `stagnation`. `trace=True` keeps the convergence trace, which `save_result`
+  writes to `trace.json`. `KnownOptimum` and `objective_range` (#538).
+- `vamos.statistics`, a stable module with the rank tests, the corrections for
+  several tests, the average ranks, the Nemenyi critical difference, A12 and
+  the attainment surfaces (#435, #554).
+- Experimental: `vamos study split` and `vamos study merge`, with `split_study`
+  and `merge_study`, make a study in parts that run apart and join them (#555).
+- `normalize` in `CTAEAConfig`, off by default, for objectives whose ranges
+  differ a lot (#548).
+- `TwoPhaseScenario.phase2_first_test` sets the blocks before the first
+  statistical test of the race (#488).
+- `environment.json` records the processor model as `cpu_model` (#537).
+
+### Fixed
+
+#### Algorithms, operators and indicators
+
+- A MOEA/D run resumed from a checkpoint no longer overwrites the checkpoint
+  (#455), and the external archives of MOEA/D and NSGA-II continue exactly
+  (#456).
+- MOEA/D's `use_numba_variation` applies only to its own run (#434).
+- `tell` follows the documented protocol in every algorithm (#469). Infinite
+  objectives given through it no longer end the process (#480).
+- `prob_factor` inside a mutation works in every algorithm (#471), and the
+  `repair` of a configuration can be a plain name (#463).
+- MOEA/D and SPEA2 evaluate their initial population in the evaluation backend
+  of the run (#538). `eval_strategy="dask"` sends a chunk to every worker (#473).
+- The indicators of runs with one objective do not depend on the version of
+  MooCore (#537).
+- The decision scores of `vamos.ux.api` reject values that are not finite
+  (#493), and `reduce_objectives` goes on when two objectives of
+  `keep_mandatory` are the most correlated ones (#489).
+- The Friedman test gives statistic 0 and p-value 1 when every result ties,
+  instead of NaN (#435).
+
+#### Runs and studies
+
+- Runs with any operator of VAMOS can be reproduced and be contenders of a
+  study (#475).
+- A run that a callback or `stopping.hv_convergence` ends early is recorded
+  with that reason and as `manual` (#459). Whole-float budgets such as `1e4`
+  are recorded as integers (#509).
+- `resume()` and `retry()` run the tasks that can run when others cannot
+  (#503), and name what changed when the environment did (#516).
+- On Windows: studies with `workers` do not lose about 20 seconds per task in a
+  checkout, and the programs that a task starts do not inherit the pipe of the
+  worker (#450); saving waits when another process holds a new file (#436,
+  #500); a path that is too long is named as such (#535); and study coordination
+  refuses a junction under `coordination/` (#436).
+- A study worker that loses its lease says that its outcome is not committed
+  (#436).
+
+#### Command line
+
+- Wrong inputs end with a message and exit code 2 in every command (#524).
+  `vamos tune`, `quickstart`, `profile` and `create-problem` stop before a run
+  that cannot work (#496, #521, #525), and output names cannot lead outside the
+  output folder (#532).
+- The printed hypervolume counts only feasible non-dominated solutions (#551),
+  and `vamos` does not wait for a costly one after the runs (#512).
+- `--plot` and `vamos quickstart` work with Matplotlib 3.9 or later (#462).
+  `--live-viz` saves the last frame of each run (#477).
+- SMPSO runs mixed problems (#478), and plugin algorithms run permutations
+  (#553). NSGA-III's record names its reference lattice (#434).
+- `vamos` warns when a run does not use the external archive that was asked for
+  (#476, #506). `stopping.hv_convergence` rejects `confidence` with a `window`
+  below 5 (#465).
+- `vamos summarize` shows the speed of study runs (#490) and prints `[]` as JSON
+  without runs. `vamos study run` and `inspect` advise the right command (#523,
+  #528).
+
+#### Tuning
+
+- The validation and the finisher of `vamos tune` take their candidates in the
+  order of the search. An eliminated configuration could be returned as
+  `best_config` (#460).
+- The screening of `TwoPhaseTuner` treats a score that is not finite as a
+  failed evaluation (#470). Races with elitist restarts sample from the
+  survivors and vary the Boolean parameters, and `convergence_window=w` stops
+  after `w` stages (#487, #491, #517).
+- Multi-fidelity racing says which levels ran (#519), and `ModelBasedTuner`
+  names the package that an Optuna sampler needs (#527).
+
+#### Benchmark and Studio
+
+- The tables of `lab/wilcoxon/` take the direction from the rank-sum test
+  (#486) and mark the problems without results (#497). The LaTeX tables compile
+  (#467).
+- `vamos bench` checks its metrics and dependencies before the runs (#513), and
+  `--smoke` works with every algorithm (#526).
+- Studio offers CCMO, C-TAEA and CMOEA-MS for every encoding that they run
+  (#505), advises the commands that a study allows (#504), and corrects its
+  warning about significance (#502).
+
+### Performance
+
+- VAMOS starts in about half the time, and saving several runs in one process
+  takes about a fifth of the time from the second on (#451).
+- C-TAEA updates its diversity archive faster, with the same results (#518).
+
+### Documentation
+
+- The problem reference says that VAMOS's RWA1, RWA5, RWA6, RWA9 and RWA10
+  differ from the code of the suite's authors, so their fronts cannot be
+  compared with VAMOS's results (#499).
+- The tuning guide says how the validation champions are chosen (#507) and that
+  the largest of `--fidelity-levels` is the full budget (#533).
+- Every notebook runs again, and CI executes all of them (#531).
+
+### Security
+
+- The `studio` and `all` extras require Panel 1.9.6, 1.10.2, 1.11.2 or later.
+  Earlier versions let a crafted link run a script in Studio's page and, with
+  Panel 1.9.4, let a request without the access token stop the server. With
+  VAMOS 1.6.0 or earlier, run `python -m pip install --upgrade panel` (#529).
+
 ## [1.6.0] - 2026-12-01
 
 VAMOS 1.6.0 is a minor release. It makes stable the quality indicators,
