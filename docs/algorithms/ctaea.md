@@ -86,9 +86,14 @@ C-TAEA therefore gives other results on every problem. These are the medians bef
 | Srinivas | 10,000 | 51 | 0.9914 | 0.9920 | 0.003 | 3.15e-3 | 3.18e-3 | 0.73 |
 | MW3 | 30,000 | 30 | 0.9883 | 0.9883 | 0.91 | 3.40e-3 | 3.20e-3 | 0.27 |
 | ZDT1 | 10,000 | 200 | 0.885 | 0.875 | 2e-5 | 5.68e-2 | 6.24e-2 | 1e-5 |
+| ZDT1 | 25,000 | 31 | 0.9929 | 0.9921 | 2e-7 | 3.29e-3 | 3.61e-3 | 1e-7 |
 | ZDT1 | 30,000 | 51 | 0.9940 | 0.9936 | 5e-10 | 2.82e-3 | 3.01e-3 | 1e-11 |
+| ZDT2 | 10,000 | 31 | 0.577 | 0.535 | 0.31 | 1.40e-1 | 1.60e-1 | 0.39 |
+| ZDT2 | 25,000 | 31 | 0.9841 | 0.9829 | 0.05 | 4.24e-3 | 4.45e-3 | 0.42 |
+| ZDT6 | 10,000 | 31 | 0 | 0 | 1 | 1.14 | 1.20 | 0.74 |
+| ZDT6 | 25,000 | 31 | 0.618 | 0.624 | 0.83 | 1.47e-1 | 1.44e-1 | 0.91 |
 
-The problems with three objectives improve. ZDT1, with two objectives and no constraints, approaches its front a little more slowly.
+The problems with three objectives improve. On two objectives without constraints, the convergence is slower: ZDT1 is behind at every budget measured, by 1 % of the hypervolume at 10,000 evaluations and by 0.1 % at 25,000. The medians of ZDT2 are also lower, by 7 % and 0.1 %, but its runs differ too much from each other for 31 seeds to confirm it. ZDT6, which has not converged at either budget, shows no difference.
 
 ## Weight vectors from a file or a lattice
 
