@@ -250,10 +250,8 @@ exported by `vamos.exceptions`. Catch them by class; their messages may change.
   `StudyError` the base of the errors of the study lifecycle. In VAMOS 1.1.0
   they derived only from `Exception`.
 
-`InvalidEngineError`, `InvalidOperatorError`, `MissingConfigError`,
-`ConvergenceError`, `ConstraintViolationError`, `ResultsNotFoundError`, and
-`BackendNotAvailableError` are exported, but VAMOS never raises them. They stay
-importable during 1.x and are planned for removal in 2.0.
+**Development after 1.6.0:** VAMOS 2.0 removes seven classes that VAMOS never
+raised; see [Migrating to VAMOS 2.0](migrating-to-2.0.md#exceptions).
 
 ## Stable CLI
 

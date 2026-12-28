@@ -17,7 +17,7 @@ from vamos.engine.algorithm.paes.acceptance import REFERENCE_KERNELS, dominance
 from vamos.engine.algorithm.paes.mutation import PolynomialClipMutation, build_paes_mutation
 from vamos.engine.algorithm.registry import get_builtin_algorithm_names, resolve_algorithm
 from vamos.engine.variation.pipeline import VariationPipeline
-from vamos.foundation.exceptions import BackendNotAvailableError, ConfigurationError
+from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.kernel.numpy_backend import NumPyKernel
 from vamos.foundation.kernel.registry import resolve_kernel
 from vamos.foundation.problem.binary import BinaryKnapsackProblem
@@ -290,7 +290,7 @@ def test_only_the_numba_backend_compiles_the_paes_step() -> None:
     for engine in ("moocore", "numba"):
         try:
             kernel = resolve_kernel(engine)
-        except BackendNotAvailableError:
+        except ImportError:
             continue
         # Numba compiles the step exactly when its polynomial mutation reproduces NumPy's.
         expected = engine == "numba" and kernel.variation_kernels() is not None

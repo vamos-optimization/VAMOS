@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import warnings
 from collections.abc import Mapping
 from typing import Any, Literal, TypeAlias
 
@@ -13,11 +12,10 @@ from vamos.engine.algorithm.components.results import feasible_result_indices
 from vamos.foundation.exceptions import NoSolutionsError, ResultSelectionError
 from vamos.foundation.quality_indicators.pareto import pareto_filter
 
-BestMethod: TypeAlias = Literal["balanced_sum", "knee", "min_f1", "min_f2", "balanced"]
+BestMethod: TypeAlias = Literal["balanced_sum", "min_f1", "min_f2", "balanced"]
 RankingSource: TypeAlias = Literal["auto", "result", "archive", "population"]
 RankingMethod: TypeAlias = Literal[
     "balanced_sum",
-    "knee",
     "min_f1",
     "min_f2",
     "balanced",
@@ -31,7 +29,7 @@ RankingMethod: TypeAlias = Literal[
     "hv_greedy",
 ]
 
-_BEST_METHODS = {"balanced_sum", "knee", "min_f1", "min_f2", "balanced"}
+_BEST_METHODS = {"balanced_sum", "min_f1", "min_f2", "balanced"}
 _RANKING_METHODS = _BEST_METHODS | {
     "weighted_sum",
     "crowding",
@@ -43,34 +41,31 @@ _RANKING_METHODS = _BEST_METHODS | {
     "hv_greedy",
 }
 _RANKING_SOURCES = {"auto", "result", "archive", "population"}
-_KNEE_ALIAS_WARNING = (
-    "method='knee' is an alias of 'balanced_sum' (the smallest sum of normalized objectives), not a knee point; "
-    "it will be removed in VAMOS 2.0. Use method='balanced_sum' for the same selection, or "
-    "vamos.ux.api.knee_point_scores for a geometric knee."
-)
+
+
+def _unknown_method(method: str, methods: str) -> ResultSelectionError:
+    removed = str(method).strip().lower() == "knee"
+    note = (
+        " VAMOS 2.0 removed the alias 'knee' of 'balanced_sum'; vamos.ux.api.knee_point_scores finds a geometric knee." if removed else ""
+    )
+    return ResultSelectionError(f"Unknown method '{method}'. Use: {methods}.{note}")
 
 
 def normalize_best_method(method: BestMethod | str) -> BestMethod:
     key = str(method).strip().lower()
     if key not in _BEST_METHODS:
-        raise ResultSelectionError(f"Unknown method '{method}'. Use: balanced_sum, knee, min_f1, min_f2, balanced.")
+        raise _unknown_method(method, "balanced_sum, min_f1, min_f2, balanced")
     return key  # type: ignore[return-value]
 
 
 def normalize_ranking_method(method: RankingMethod | str) -> RankingMethod:
     key = str(method).strip().lower()
     if key not in _RANKING_METHODS:
-        raise ResultSelectionError(
-            "Unknown method. Use: balanced_sum, knee, min_f1, min_f2, balanced, weighted_sum, "
-            "crowding, farthest, knn, reference_directions, kmeans, angle, hv_greedy"
+        raise _unknown_method(
+            method,
+            "balanced_sum, min_f1, min_f2, balanced, weighted_sum, crowding, farthest, knn, reference_directions, kmeans, angle, hv_greedy",
         )
     return key  # type: ignore[return-value]
-
-
-def warn_if_knee_alias(method: str) -> None:
-    """Warn the caller of an ``OptimizationResult`` method that ``'knee'`` names the normalized-sum rule."""
-    if str(method).strip().lower() == "knee":
-        warnings.warn(_KNEE_ALIAS_WARNING, FutureWarning, stacklevel=3)
 
 
 def normalize_ranking_source(source: RankingSource | str) -> RankingSource:
@@ -226,7 +221,7 @@ def _ranking_scores(
     weights: NDArray[np.float64] | None = None,
 ) -> NDArray[np.float64]:
     key = normalize_ranking_method(method)
-    if key in {"balanced_sum", "knee"}:
+    if key == "balanced_sum":
         return np.asarray(_normalize_front(F).sum(axis=1), dtype=float)
     if key == "min_f1":
         return np.asarray(F[:, 0], dtype=float)
@@ -339,5 +334,4 @@ __all__ = [
     "selection_candidates",
     "top_k",
     "top_k_report",
-    "warn_if_knee_alias",
 ]

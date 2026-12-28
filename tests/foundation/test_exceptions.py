@@ -53,31 +53,6 @@ class TestConfigurationErrors:
         assert "algo1" in str(err)
         assert "algo2" in str(err)
 
-    def test_invalid_engine_error(self):
-        """InvalidEngineError should suggest installation."""
-        from vamos.foundation.exceptions import InvalidEngineError
-
-        err = InvalidEngineError("bad_engine")
-        assert "bad_engine" in str(err)
-        assert "pip install" in str(err)
-
-    def test_invalid_operator_error(self):
-        """InvalidOperatorError should describe operator type."""
-        from vamos.foundation.exceptions import InvalidOperatorError
-
-        err = InvalidOperatorError("crossover", "bad_cx", available=["sbx", "blx"])
-        assert "crossover" in str(err)
-        assert "bad_cx" in str(err)
-        assert "sbx" in str(err)
-
-    def test_missing_config_error(self):
-        """MissingConfigError should suggest fix."""
-        from vamos.foundation.exceptions import MissingConfigError
-
-        err = MissingConfigError("pop_size", config_class="NSGAIIConfig")
-        assert "pop_size" in str(err)
-        assert "NSGAIIConfig.default()" in str(err)
-
 
 class TestProblemErrors:
     """Test problem-related errors."""
@@ -118,15 +93,6 @@ class TestProblemErrors:
 class TestOptimizationErrors:
     """Test runtime optimization errors."""
 
-    def test_convergence_error(self):
-        """ConvergenceError should suggest increasing evaluations."""
-        from vamos.foundation.exceptions import ConvergenceError
-
-        err = ConvergenceError("Failed to converge", evaluations=1000)
-        assert "converge" in str(err)
-        assert "max_evaluations" in str(err)
-        assert err.details["evaluations"] == 1000
-
     def test_evaluation_error(self):
         """EvaluationError should suggest checking evaluate function."""
         from vamos.foundation.exceptions import EvaluationError
@@ -135,25 +101,9 @@ class TestOptimizationErrors:
         assert "NaN" in str(err)
         assert "evaluate()" in str(err)
 
-    def test_constraint_violation_error(self):
-        """ConstraintViolationError should suggest checking constraints."""
-        from vamos.foundation.exceptions import ConstraintViolationError
-
-        err = ConstraintViolationError("All solutions infeasible")
-        assert "infeasible" in str(err)
-        assert "constraint" in str(err).lower()
-
 
 class TestDataErrors:
     """Test data/IO errors."""
-
-    def test_results_not_found_error(self):
-        """ResultsNotFoundError should include path."""
-        from vamos.foundation.exceptions import ResultsNotFoundError
-
-        err = ResultsNotFoundError("/path/to/results")
-        assert "/path/to/results" in str(err)
-        assert "not found" in str(err).lower()
 
     def test_invalid_results_error(self):
         """InvalidResultsError should suggest re-running."""
@@ -191,14 +141,6 @@ class TestDependencyErrors:
         assert "pandas" in str(err)
         assert "to_dataframe()" in str(err)
         assert "pip install pandas" in str(err)
-
-    def test_backend_not_available_error(self):
-        """BackendNotAvailableError should suggest vamos-optimization[compute]."""
-        from vamos.foundation.exceptions import BackendNotAvailableError
-
-        err = BackendNotAvailableError("numba")
-        assert "numba" in str(err)
-        assert "vamos-optimization[compute]" in str(err)
 
 
 class TestExceptionHierarchy:
@@ -256,26 +198,19 @@ class TestExceptionUsage:
     def test_all_exceptions_importable(self):
         """All exceptions should be importable from foundation.exceptions."""
         from vamos.foundation.exceptions import (
-            BackendNotAvailableError,
             BoundsError,
             ConfigurationError,
-            ConstraintViolationError,
-            ConvergenceError,
             DataError,
             DependencyError,
             EvaluationError,
             InvalidAlgorithmError,
-            InvalidEngineError,
-            InvalidOperatorError,
             InvalidProblemError,
             InvalidResultsError,
-            MissingConfigError,
             NoSolutionsError,
             OptimizationError,
             ProblemDimensionError,
             ProblemError,
             ResultSelectionError,
-            ResultsNotFoundError,
             VAMOSError,
         )
 
@@ -285,24 +220,17 @@ class TestExceptionUsage:
                 VAMOSError,
                 ConfigurationError,
                 InvalidAlgorithmError,
-                InvalidEngineError,
-                InvalidOperatorError,
-                MissingConfigError,
                 ProblemError,
                 InvalidProblemError,
                 ProblemDimensionError,
                 BoundsError,
                 OptimizationError,
-                ConvergenceError,
                 EvaluationError,
-                ConstraintViolationError,
                 DataError,
-                ResultsNotFoundError,
                 InvalidResultsError,
                 ResultSelectionError,
                 NoSolutionsError,
                 DependencyError,
-                BackendNotAvailableError,
             ]
         )
 
@@ -313,7 +241,7 @@ def test_install_hints_name_the_distribution() -> None:
     from pathlib import Path
 
     import vamos
-    from vamos.foundation.exceptions import BackendNotAvailableError, InvalidAlgorithmError, InvalidEngineError
+    from vamos.foundation.exceptions import InvalidAlgorithmError
 
     src = Path(vamos.__file__).resolve().parent
     wrong = re.compile(r"pip install (-e\b|\"?vamos\[)")
@@ -324,8 +252,6 @@ def test_install_hints_name_the_distribution() -> None:
         if wrong.search(line)
     ]
     assert offenders == []
-    assert 'pip install "vamos-optimization[compute]"' in str(BackendNotAvailableError("numba"))
-    assert 'pip install "vamos-optimization[compute]"' in str(InvalidEngineError("numbaa"))
     from vamos.engine.algorithm.registry import get_builtin_algorithm_names
 
     assert InvalidAlgorithmError("nsga").details["available"] == list(get_builtin_algorithm_names())

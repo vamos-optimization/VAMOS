@@ -31,3 +31,22 @@ VAMOS 1.x saved with `to_dict()` or `to_json()` may hold some of these keys; dro
 - `allow_ref_expand` had no effect, because the points outside the reference point never count. The termination
   criterion `("hv", {...})` rejects the key, and the internal functions `hypervolume()` and
   `hypervolume_contributions()` lose the argument. Delete it.
+
+## Selecting solutions
+
+`best("knee")`, `top_k(method="knee")` and `top_k_report(method="knee")` are errors. The name was an alias of
+`balanced_sum`, not a knee point: write `balanced_sum` for the same solutions, or use
+`vamos.ux.api.knee_point_scores` for the geometric knee of a two-objective front.
+
+## Exceptions
+
+`vamos.exceptions` loses the classes that VAMOS never raised. An `except` clause that names one of them never
+ran; catch what VAMOS raises instead.
+
+| Removed | What VAMOS raises |
+| --- | --- |
+| `InvalidEngineError` | `ValueError` for an unknown engine |
+| `BackendNotAvailableError` | `ImportError` for an engine that is not installed |
+| `InvalidOperatorError`, `MissingConfigError` | `ValueError` for an unknown operator or a missing field; `ConfigurationError`, which some checks raise, is one too |
+| `ConvergenceError`, `ConstraintViolationError` | Nothing: a run that finds no feasible solution returns the least violated ones |
+| `ResultsNotFoundError` | `RunArtifactError` or `StudyError` for a saved run or study that cannot be read |

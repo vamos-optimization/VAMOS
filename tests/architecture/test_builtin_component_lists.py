@@ -59,14 +59,12 @@ def _algorithm_lists() -> dict[str, set[str]]:
 def _backend_lists() -> dict[str, set[str]]:
     from vamos.engine.algorithm.config.types import EngineName
     from vamos.experiment.artifacts import component_support
-    from vamos.foundation.exceptions import InvalidEngineError
     from vamos.foundation.kernel.registry import KERNELS
 
     return {
         "foundation.kernel.registry.KERNELS": set(KERNELS),
         "engine.algorithm.config.types.EngineName": set(get_args(EngineName)),
         "experiment.artifacts.component_support.BUILT_IN_BACKENDS": set(component_support.BUILT_IN_BACKENDS),
-        "foundation.exceptions.InvalidEngineError": set(InvalidEngineError("unknown").details["available"]),
     }
 
 
@@ -82,14 +80,6 @@ def _disagreements(lists: dict[str, set[str]]) -> list[str]:
 def test_builtin_algorithm_and_backend_lists_agree() -> None:
     assert not _disagreements(_algorithm_lists())
     assert not _disagreements(_backend_lists())
-
-
-def test_optional_backends_get_the_compute_install_hint() -> None:
-    from vamos.foundation.exceptions import BackendNotAvailableError
-    from vamos.foundation.kernel.registry import KERNELS
-
-    for backend in set(KERNELS) - {"numpy"}:
-        assert "vamos-optimization[compute]" in str(BackendNotAvailableError(backend))
 
 
 def test_extension_guides_name_every_list() -> None:

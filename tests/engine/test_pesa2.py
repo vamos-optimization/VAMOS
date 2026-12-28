@@ -28,7 +28,7 @@ from vamos.engine.algorithm.pesa2 import (
 )
 from vamos.engine.algorithm.pesa2.setup import build_pesa2_variation
 from vamos.engine.algorithm.registry import get_builtin_algorithm_names, resolve_algorithm
-from vamos.foundation.exceptions import BackendNotAvailableError, ConfigurationError
+from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.kernel.numpy_backend import NumPyKernel
 from vamos.foundation.kernel.registry import resolve_kernel
 from vamos.foundation.problem.binary import BinaryKnapsackProblem
@@ -343,7 +343,7 @@ def test_only_the_numba_backend_compiles_the_archive_decisions() -> None:
     for engine in ("moocore", "numba"):
         try:
             kernel = resolve_kernel(engine)
-        except BackendNotAvailableError:
+        except ImportError:
             continue
         assert (kernel.pesa2_kernels() is not None) == (engine == "numba")
 
