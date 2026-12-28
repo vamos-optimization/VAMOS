@@ -11,14 +11,13 @@ from typing import get_args
 
 import pytest
 
-from vamos.engine.algorithm._builder_decomposition import build_moead_algorithm
+from vamos.engine.algorithm._block_config import configure_algorithm
 from vamos.engine.algorithm.config.types import AggregationName
 from vamos.experiment.cli.args import build_parser, build_pre_parser
 from vamos.experiment.cli.common import _collect_moead_variation
 from vamos.experiment.cli.loaders import load_spec_defaults
 from vamos.foundation.core.experiment_config import ExperimentConfig
 from vamos.foundation.exceptions import ConfigurationError
-from vamos.foundation.kernel.numpy_backend import NumPyKernel
 from vamos.foundation.problem.zdt1 import ZDT1Problem
 
 
@@ -44,13 +43,11 @@ def test_the_cli_accepts_every_aggregation(name: str) -> None:
     args = _parser().parse_args(["--algorithm", "moead", "--moead-aggregation", name])
     variation = _collect_moead_variation(args)
     assert variation is not None and variation["aggregation"] == name
-    _, config = build_moead_algorithm(kernel=NumPyKernel(), problem=ZDT1Problem(n_var=6), pop_size=20, moead_variation=variation)
-    assert config.to_dict()["aggregation"][0] == name  # type: ignore[index]
+    config = configure_algorithm("moead", ZDT1Problem(n_var=6), pop_size=20, block=variation)
+    assert config is not None and config.to_dict()["aggregation"][0] == name  # type: ignore[index]
 
 
 def test_an_unknown_aggregation_fails_with_the_list() -> None:
     args = _parser().parse_args(["--algorithm", "moead", "--moead-aggregation", "chebyshev"])
     with pytest.raises(ConfigurationError, match="aggregation must be one of"):
-        build_moead_algorithm(
-            kernel=NumPyKernel(), problem=ZDT1Problem(n_var=6), pop_size=20, moead_variation=_collect_moead_variation(args)
-        )
+        configure_algorithm("moead", ZDT1Problem(n_var=6), pop_size=20, block=_collect_moead_variation(args))

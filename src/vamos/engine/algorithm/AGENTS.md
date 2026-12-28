@@ -6,7 +6,7 @@ Inherits all repository-wide rules from `/AGENTS.md`. This file contains local d
 
 ## Responsibility and invariants
 
-- Each built-in algorithm owns its search lifecycle under its package; shared construction helpers stay in `_builder_*.py` and `builders.py`.
+- Each built-in algorithm owns its search lifecycle under its package; every run starts from its `default()` configuration, and `_block_config.py` applies what a command-line block sets.
 - Typed algorithm configuration lives under `config/` and must serialize into the resolved experiment specification without hidden state.
 - `registry.py` owns built-in names and builder resolution. A builder accepts `(config_mapping, kernel)` and returns an object satisfying `AlgorithmLike`.
 - Shared crossover/mutation orchestration lives in `src/vamos/engine/variation/`; algorithm packages import that canonical pipeline directly.
@@ -25,7 +25,7 @@ Run `python -m pytest -q tests/engine/test_algorithm_registry.py tests/engine/te
 ```agent-docs
 path: src/vamos/engine/algorithm/config
 path: src/vamos/engine/algorithm/registry.py
-path: src/vamos/engine/algorithm/builders.py
+path: src/vamos/engine/algorithm/_block_config.py
 path: src/vamos/engine/variation
 path: src/vamos/engine/archive/config.py
 path: src/vamos/engine/hooks/config_parse.py

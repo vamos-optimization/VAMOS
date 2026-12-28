@@ -492,50 +492,36 @@ Reading a vector file that repeats vectors now gives a `RuntimeWarning` with the
 
 ### The command line and `optimize`
 
-A top-level `vamos` run and `vamos.optimize` build a run separately, so with the
-same problem, algorithm, population, budget and seed, and no algorithm
-configuration, they resolve the same configuration except for these
-differences, which `tests/experiment/test_cli_api_parity.py` keeps listed:
+**Development after 1.6.0:** a top-level `vamos` run and `vamos.optimize` start from the same
+configuration. With the same problem, algorithm, population, budget and seed, and no algorithm configuration,
+they give the same result, and each run records what it resolved. `tests/experiment/test_cli_api_parity.py`
+checks it for every algorithm and encoding.
 
-- Result mode: the command line returns `non_dominated` for AGE-MOEA, CCMO,
-  CMOEA-MS, C-TAEA, GDE3, IBEA, MOEA/D, PAES, PESA-II, PPS, RVEA, SMS-EMOA, SPEA2 and ToP, where
-  `optimize` returns `population`. NSGA-II, NSGA-III and SMPSO agree.
-- MOEA/D: the command line reads the packaged weight files and records their
-  directory, a path inside the installation; `optimize` records the divisions.
-  **VAMOS 1.3.0:** with three or more objectives,
-  `algorithm.resolution.weight_vectors` records the weights each path runs: a
-  packaged jMetal file, such as `W3D_91.dat`, on the command line, and the
-  Das-Dennis lattice with `optimize`. **VAMOS 1.6.0:** both
-  build the same weights, the lattice of the population or the Riesz
-  s-energy set, so MOEA/D no longer differs (see
-  [reference and weight vectors](#reference-and-weight-vectors)).
-- NSGA-II's offspring size and SMS-EMOA's reference point are written out by
-  one path and left to their defaults by the other, with the same effect.
+- **Result mode:** both return the final population, `result_mode="population"`, dominated and infeasible rows
+  included. SMPSO returns its leaders archive, and an algorithm for one objective its best solution. For the
+  non-dominated feasible solutions, write `result_mode: non_dominated` in the algorithm's block of a config
+  file, or take `front()` of the loaded result. The hypervolume, the spread and the plot of the command line use
+  only those solutions.
+- **Operators:** both take these when a run names none. Some algorithms have their own for real variables, given
+  in their pages.
 
-**VAMOS 1.3.0:** NSGA-III's SBX has distribution index 30 on the
-command line too, as in Deb and Jain (2014), pymoo and the MOEA Framework, and
-as `NSGAIIIConfig.default()` already had (jMetal's NSGA-III examples keep its
-general SBX default, 20). VAMOS 1.2.1 and earlier used 20 on the command line,
-the general SBX default of VAMOS too. Command-line NSGA-III runs on
-real-coded problems therefore follow a different trajectory;
-`--nsga3-crossover-eta 20` reproduces the earlier setting.
-
-**Development after 1.6.0:** this page and the test also list the default
-operators of discrete problems, which differ since VAMOS 1.2.0. Without
-configured operators, `vamos --problem int_alloc` and `optimize("int_alloc")`
-therefore run two different searches:
-
-| Problem | Command line | `optimize` |
+| Variables | Crossover | Mutation |
 | --- | --- | --- |
-| Binary | HUX (0.9), bit-flip (`1/n`) | uniform crossover (0.9), bit-flip (`1/n`) |
-| Integer | uniform crossover (0.9), `reset` (`1/n`) | SBX (0.9, eta 20), polynomial (`1/n`, eta 20, `min_step` 1) |
-| Permutation, NSGA-II only | OX (0.9), swap (0.1) | OX (0.9), swap (`2/n`) |
+| Real | SBX (0.9, eta 20) | polynomial (`1/n`, eta 20) |
+| Binary | uniform (0.9) | bit-flip (`1/n`) |
+| Integer | SBX (0.9, eta 20) | polynomial (`1/n`, eta 20, `min_step` 1) |
+| Permutation | OX (0.9) | swap (0.1 per solution) |
+| Mixed | `mixed` (0.9) | `mixed` (`1/n`) |
 
-PAES and PESA-II run the operators of `optimize` on both paths, and real and mixed
-problems have the same operators on both. To run the operators of one path on
-the other, name them with their parameters: under `defaults.<algorithm>` of a
-config file, such as `crossover: {method: uniform, prob: 0.9}`, or in Python with
-`.crossover("hux", prob=0.9)`.
+- **Objectives:** both refuse AGE-MOEA, C-TAEA, NSGA-III, RVEA and SMS-EMOA with one objective.
+- **Populations:** without a population, `optimize` derives one from the problem and the budget, and the command
+  line runs 100 solutions. Give `pop_size` and `--population-size` to compare them.
+
+In VAMOS 1.6.0 and earlier each path had its own defaults. The command line returned the non-dominated solutions
+of AGE-MOEA, CCMO, CMOEA-MS, C-TAEA, GDE3, IBEA, MOEA/D, PAES, PESA-II, PPS, RVEA, SMS-EMOA, SPEA2 and ToP,
+crossed binary variables with HUX (0.9), and crossed integers with uniform crossover (0.9) and mutated them with
+`reset` (`1/n`). `optimize` ran NSGA-II on permutations with a swap probability of `2/n`.
+[Migrating to VAMOS 2.0](../project/migrating-to-2.0.md#default-operators) says how to repeat those runs.
 
 **Development after 1.6.0: the default polynomial mutation of integers moves by at
 least 1.** It rounds its step to an integer, and with eta 20 the step is nearly
@@ -556,9 +542,12 @@ option only when it is given, `.mutation("polynomial", prob="1/n", eta=20.0, min
 so the configurations written for VAMOS 1.x keep their results. `min_step` is an
 integer of at least 0; the mixed operator and the tuning spaces do not have it.
 
-When the two must agree, set these options explicitly on both and compare the
-resolved configuration that each run records. Both paths are stable, so their
-defaults stay until one execution path replaces them in 2.0.
+**VAMOS 1.3.0:** NSGA-III's SBX has distribution index 30 on the
+command line too, as in Deb and Jain (2014), pymoo and the MOEA Framework, and
+as `NSGAIIIConfig.default()` already had (jMetal's NSGA-III examples keep its
+general SBX default, 20). VAMOS 1.2.1 and earlier used 20 on the command line.
+Command-line NSGA-III runs on real-coded problems therefore follow a different
+trajectory; `--nsga3-crossover-eta 20` reproduces the earlier setting.
 
 ### Termination criteria
 

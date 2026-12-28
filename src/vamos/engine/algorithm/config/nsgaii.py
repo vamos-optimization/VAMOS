@@ -8,7 +8,6 @@ from typing import Any, ClassVar
 
 from vamos.engine.algorithm.components.constraint_handling import TechniqueParameter
 from vamos.engine.archive import ExternalArchiveConfig
-from vamos.foundation.encoding import normalize_encoding
 
 from .base import (
     DEFAULT_POP_SIZE,
@@ -19,6 +18,7 @@ from .base import (
     _ConstraintHandlingBuilder,
     _ConstraintModeBuilder,
     _CrossoverBuilder,
+    _encoding_operators,
     _InitializerBuilder,
     _MutationBuilder,
     _MutationProbFactorBuilder,
@@ -201,20 +201,18 @@ class NSGAIIConfig(_SerializableConfig):
         NSGAIIConfig
             Frozen configuration ready to use.
         """
-        normalized = normalize_encoding(encoding, default="real")
         mut_prob = 1.0 / n_var if n_var else 0.1
-        builder = cls.builder().pop_size(DEFAULT_POP_SIZE if pop_size is None else pop_size).selection("tournament")
-
-        if normalized == "permutation":
-            return builder.crossover("ox").mutation("swap").build()
-        if normalized == "binary":
-            return builder.crossover("uniform", prob=0.9).mutation("bitflip", prob=mut_prob).build()
-        if normalized == "integer":
-            return builder.crossover("sbx", prob=0.9, eta=20.0).mutation("pm", prob=mut_prob, eta=20.0, min_step=1).build()
-        if normalized == "mixed":
-            return builder.crossover("mixed", prob=0.9).mutation("mixed", prob=mut_prob).build()
-
-        return builder.crossover("sbx", prob=0.9, eta=20.0).mutation("pm", prob=mut_prob, eta=20.0).build()
+        crossover, mutation = _encoding_operators(
+            encoding, mut_prob, real=(("sbx", {"prob": 0.9, "eta": 20.0}), ("pm", {"prob": mut_prob, "eta": 20.0}))
+        )
+        return (
+            cls.builder()
+            .pop_size(DEFAULT_POP_SIZE if pop_size is None else pop_size)
+            .selection("tournament")
+            .crossover(crossover[0], **crossover[1])
+            .mutation(mutation[0], **mutation[1])
+            .build()
+        )
 
     @classmethod
     def builder(cls) -> _NSGAIIConfigBuilder:

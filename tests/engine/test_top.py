@@ -13,7 +13,7 @@ import pytest
 
 import vamos
 from vamos.algorithms import ToPConfig
-from vamos.engine.algorithm.builders import build_top_algorithm
+from vamos.engine.algorithm._block_config import configure_algorithm
 from vamos.engine.algorithm.catalog import initial_evaluations
 from vamos.engine.algorithm.registry import get_builtin_algorithm_names, resolve_algorithm
 from vamos.engine.algorithm.top import (
@@ -557,20 +557,16 @@ def test_variation_choices_and_encodings_are_validated() -> None:
 def test_a_variation_override_sets_cr_and_f_in_either_case(crossover: Any) -> None:
     # The default crossover ("de", {"cr": 1.0, "f": 0.5}) must give way to CR and F as it does to cr and f.
     problem = _ShiftedFrontProblem()
-    algorithm, config = build_top_algorithm(kernel=NumPyKernel(), problem=problem, pop_size=10, top_variation={"crossover": crossover})
-    _, cr, f = build_top_variation(algorithm.cfg, "real", problem.xl, problem.xu, problem)
+    config = configure_algorithm("top", problem, pop_size=10, block={"crossover": crossover})
+    assert config is not None
+    _, cr, f = build_top_variation(config.to_dict(), "real", problem.xl, problem.xu, problem)
     assert (cr, f) == (0.2, 0.8)
     assert config.to_dict()["crossover"] == ("de", {"cr": 0.2, "f": 0.8})
 
 
 def test_a_variation_override_gives_cr_and_f_once() -> None:
     with pytest.raises(ValueError, match="cr or CR, not both"):
-        build_top_algorithm(
-            kernel=NumPyKernel(),
-            problem=_ShiftedFrontProblem(),
-            pop_size=10,
-            top_variation={"crossover": {"method": "de", "cr": 0.2, "CR": 0.3}},
-        )
+        configure_algorithm("top", _ShiftedFrontProblem(), pop_size=10, block={"crossover": {"method": "de", "cr": 0.2, "CR": 0.3}})
 
 
 def test_other_real_mutations_and_repairs_run() -> None:

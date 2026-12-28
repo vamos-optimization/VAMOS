@@ -18,10 +18,9 @@ import dataclasses
 
 import pytest
 
-from vamos.engine.algorithm.builders import build_moead_algorithm
+from vamos.engine.algorithm._block_config import configure_algorithm
 from vamos.engine.algorithm.config import MOEADConfig
 from vamos.foundation.exceptions import ConfigurationError
-from vamos.foundation.kernel.numpy_backend import NumPyKernel
 from vamos.foundation.problem.zdt1 import ZDT1Problem
 
 N_VAR = 30
@@ -81,9 +80,8 @@ def test_a_discrete_encoding_keeps_its_operators_and_takes_the_variants_aggregat
     assert config.aggregation == VARIANTS[variant]["aggregation"]
 
 
-def test_the_cli_builder_aggregates_as_the_default() -> None:
-    # The `vamos` CLI builds MOEA/D with build_moead_algorithm when no aggregation is given.
-    _, config = build_moead_algorithm(kernel=NumPyKernel(), problem=ZDT1Problem(n_var=6), pop_size=10, moead_variation=None)
+def test_the_command_line_aggregates_as_the_default() -> None:
+    config = configure_algorithm("moead", ZDT1Problem(n_var=6), pop_size=10)
 
     assert isinstance(config, MOEADConfig)
     assert config.aggregation == ("pbi", {"theta": 5.0})

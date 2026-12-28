@@ -1,11 +1,9 @@
-"""The top-level command line and ``vamos.optimize`` resolve the same run, except for known differences.
+"""The top-level command line and ``vamos.optimize`` resolve the same run.
 
-The two paths build a run separately: the command line through ``engine.algorithm.factory``, ``optimize``
-through ``engine.algorithm.config.defaults``. Both are stable, so their defaults stay until 2.0, when one
-execution path replaces them. Until then, this test lists every difference between the resolved
-specifications the two paths record for a default run of each built-in algorithm, and fails on any other.
-``docs/reference/algorithms.md`` describes them. Nothing runs: the test stops each path once its
-configuration is built.
+VAMOS 2.0: both build the configuration of a built-in algorithm in ``engine.algorithm.config.defaults``. Until
+then each had its own tables, and this test listed their differences: the result mode of most algorithms, the
+operators of binary and integer problems and NSGA-II's swap probability. Nothing runs: the test stops each path
+once its configuration is built.
 """
 
 from __future__ import annotations
@@ -64,56 +62,6 @@ ONE_OBJECTIVE = {
     "vns": "tsp_kroa100",
     "tabu": "tsp_kroa100",
 }
-
-# A value that depends on the problem, such as a lattice's divisions, or on the installation.
-VARIES = "varies"
-ABSENT = "absent"
-_RESULT_MODE = {"algorithm.config.result_mode": ("non_dominated", "population")}
-
-# Key of the resolved specification -> (command line, optimize).
-KNOWN_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
-    **{
-        name: dict(_RESULT_MODE)
-        for name in ("agemoea", "ccmo", "cmoeams", "ctaea", "gde3", "ibea", "paes", "pesa2", "pps", "rvea", "spea2", "top")
-    },
-    # The command line records the offspring size, which optimize leaves to default to pop_size.
-    "nsgaii": {"algorithm.config.offspring_size": (VARIES, None)},
-    "smpso": {},
-    "de": {},
-    "shade": {},
-    "lshade": {},
-    "cmaes": {},
-    "pso": {},
-    "ga": {},
-    "ils": {},
-    "sa": {},
-    "vns": {},
-    "tabu": {},
-    # SMS-EMOA's command line leaves out the reference point vector that optimize records as null.
-    "smsemoa": {**_RESULT_MODE, "algorithm.config.reference_point.vector": (ABSENT, None)},
-    # VAMOS 1.6.0: both build MOEA/D's weights from the population, the lattice or the Riesz s-energy
-    # set; the command line read the directory of packaged weight files, and recorded it.
-    "moead": dict(_RESULT_MODE),
-    "nsgaiii": {},
-}
-# The default operators of one encoding: problem -> key -> (command line, optimize). PAES and PESA-II take those of optimize
-# on both paths. VAMOS 1.6.0: real variables have none; with three objectives MOEA/D ran a packaged jMetal file on the
-# command line and the lattice with optimize.
-SAME_OPERATORS = {"paes", "pesa2"}
-OPERATOR_DIFFERENCES: dict[str, dict[str, tuple[object, object]]] = {
-    "bin_knapsack": {"operators.crossover.component_id": ("vamos.operator:hux@1", "vamos.operator:uniform@1")},
-    "int_alloc": {
-        "operators.crossover.component_id": ("vamos.operator:uniform@1", "vamos.operator:sbx@1"),
-        "operators.crossover.config.eta": (ABSENT, 20.0),
-        "operators.mutation.component_id": ("vamos.operator:reset@1", "vamos.operator:polynomial@1"),
-        "operators.mutation.config.eta": (ABSENT, 20.0),
-        "operators.mutation.config.min_step": (ABSENT, 1),
-    },
-    # The command line writes out the probability of the order crossover, which optimize leaves to its default, also 0.9.
-    "kroa100": {"operators.crossover.config.prob": (0.9, ABSENT)},
-}
-# NSGA-II's optimize leaves the swap probability to its default, 2/n.
-NSGAII_SWAP: dict[str, tuple[object, object]] = {"operators.mutation.config.prob": (0.1, ABSENT)}
 
 
 class _Built(Exception):
@@ -196,17 +144,15 @@ def _flat(value: object, prefix: str = "") -> dict[str, object]:
     return {prefix[:-1]: value}
 
 
+ABSENT = "absent"
+
+
 def _differences(cli: Mapping[str, object], api: Mapping[str, object]) -> dict[str, tuple[object, object]]:
     return {
         key: (cli.get(key, ABSENT), api.get(key, ABSENT))
         for key in sorted(set(cli) | set(api))
-        # Who provides an operator follows from its name.
-        if ".provider." not in key and cli.get(key, ABSENT) != api.get(key, ABSENT)
+        if cli.get(key, ABSENT) != api.get(key, ABSENT)
     }
-
-
-def test_every_built_in_algorithm_has_an_entry() -> None:
-    assert set(KNOWN_DIFFERENCES) == set(ALGORITHMS)
 
 
 def _supports(algorithm: str, problem: str) -> bool:
@@ -223,14 +169,15 @@ def test_cli_and_optimize_resolve_the_same_config(algorithm: str, problem: str, 
     cli = _flat(_resolved_spec(problem, algorithm, _cli_config(problem, algorithm, tmp_path, monkeypatch)))
     api = _flat(_resolved_spec(problem, algorithm, _api_config(problem, algorithm, monkeypatch)))
 
-    differences = _differences(cli, api)
-    known = dict(KNOWN_DIFFERENCES[algorithm])
-    if algorithm not in SAME_OPERATORS:
-        known.update(OPERATOR_DIFFERENCES.get(problem, {}))
-    if (algorithm, problem) == ("nsgaii", "kroa100"):
-        known.update(NSGAII_SWAP)
-    assert set(differences) == set(known), f"new or resolved differences: {differences}"
-    for key, (cli_value, api_value) in differences.items():
-        expected_cli, expected_api = known[key]
-        assert expected_cli in (VARIES, cli_value), (key, cli_value)
-        assert expected_api in (VARIES, api_value), (key, api_value)
+    assert _differences(cli, api) == {}
+
+
+@pytest.mark.parametrize("algorithm", ALGORITHMS)
+def test_a_run_returns_its_population_unless_the_result_is_an_archive_or_one_solution(
+    algorithm: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    problem = ONE_OBJECTIVE.get(algorithm, "zdt1")
+    expected = "non_dominated" if algorithm in {"smpso", *ONE_OBJECTIVE} else "population"
+    # CMA-ES and the algorithms that follow one solution have no result mode: they return the best one.
+    assert _cli_config(problem, algorithm, tmp_path, monkeypatch).get("result_mode", "non_dominated") == expected
+    assert _api_config(problem, algorithm, monkeypatch).get("result_mode", "non_dominated") == expected

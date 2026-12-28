@@ -53,9 +53,39 @@ ran; catch what VAMOS raises instead.
 
 ## Default operators
 
-These defaults apply when a program names no operators. A configuration that names them keeps its results.
+These defaults apply when a program names no operators. A configuration that names them keeps its results. The
+command line and `optimize` now share [one table](../reference/algorithms.md#the-command-line-and-optimize).
 
 - **Integer variables:** the polynomial mutation of the default configurations moves a variable by at least 1, with
   its new option `min_step`. With few values, rounding left most mutated variables as they were. For the search of
-  VAMOS 1.x, write the operators without the option: `.crossover("sbx", prob=0.9, eta=20.0)` and
+  `optimize` in VAMOS 1.x, write the operators without the option: `.crossover("sbx", prob=0.9, eta=20.0)` and
   `.mutation("polynomial", prob="1/n", eta=20.0)`.
+- **Permutations with NSGA-II:** `optimize` swaps two positions in 1 solution of 10, as the command line and the other
+  algorithms do, and no longer with probability `2/n`. For the earlier search, write `.mutation("swap")`.
+- **The command line on integer and binary variables** takes the operators of `optimize`: SBX and the polynomial
+  mutation for integers, and uniform crossover for binary variables. For the earlier search, name the operators in the
+  config file:
+
+  ```yaml
+  defaults:
+    nsgaii:
+      crossover: {method: uniform, prob: 0.9}  # integers
+      mutation: {method: reset, prob: "1/n"}
+  ```
+
+  For binary variables, write `crossover: {method: hux, prob: 0.9}`. An operator of a config file that names the
+  default one keeps the default parameters it leaves out, so `mutation: polynomial` on integers has `min_step` 1.
+- An algorithm class of AGE-MOEA, CCMO, CMOEA-MS, C-TAEA, PAES or RVEA built from a mapping without operators, such as
+  `{"pop_size": 100}`, takes them from the same table. It ran those of the command line.
+
+## The command line
+
+- **A run saves its final population**, as `optimize` returns it, and no longer the non-dominated solutions alone. It
+  affects AGE-MOEA, CCMO, CMOEA-MS, C-TAEA, GDE3, IBEA, MOEA/D, PAES, PESA-II, PPS, RVEA, SMS-EMOA, SPEA2 and ToP;
+  NSGA-II and NSGA-III already did, and SMPSO still saves its archive. Take the non-dominated feasible solutions with
+  `load_run(...).front()`, or write `result_mode: non_dominated` in the algorithm's block. A run of SPEA2 with
+  `--external-archive-size` saves the archive apart and needs that line to have it as its result.
+- **The printed hypervolume** counts only the non-dominated feasible solutions of each run. NSGA-II's counted its whole
+  population, infeasible solutions included.
+- **One objective:** AGE-MOEA, C-TAEA, NSGA-III, RVEA and SMS-EMOA stop with an error, as with `optimize`. Use an
+  algorithm for one objective, such as `de`, `cmaes` or `ga`, or one that takes any number, such as `nsgaii`.

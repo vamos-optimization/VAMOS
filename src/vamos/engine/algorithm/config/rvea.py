@@ -48,6 +48,12 @@ def normalize_rvea_variant(value: object) -> RVEAVariant:
     return cast(RVEAVariant, name)
 
 
+def reference_vector_partitions(vectors: Mapping[str, int | str | None] | None) -> int:
+    """The ``n_partitions`` that a configuration with ``reference_vectors`` records: their divisions, or 12 for a file."""
+    divisions = (vectors or {}).get("divisions")
+    return 12 if divisions is None else int(divisions)
+
+
 @dataclass(frozen=True)
 class RVEAConfig(_SerializableConfig):
     """Configuration of RVEA.
@@ -259,10 +265,9 @@ class _RVEAConfigBuilder(
         )
         _require_fields(self._cfg, required, "RVEA")
         _validate_operators(self._cfg)
-        default_partitions = vectors.get("divisions") if vectors and vectors.get("divisions") is not None else 12
         return RVEAConfig(
             pop_size=self._cfg["pop_size"],
-            n_partitions=self._cfg.get("n_partitions", default_partitions),
+            n_partitions=self._cfg.get("n_partitions", reference_vector_partitions(vectors)),
             alpha=float(self._cfg.get("alpha", 2.0)),
             adapt_freq=self._cfg.get("adapt_freq", 0.1),
             crossover=self._cfg["crossover"],

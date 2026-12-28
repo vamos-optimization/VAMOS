@@ -498,7 +498,7 @@ def main() -> None:
             "- Add a lightweight import-linter style guard for deep UI/plotting imports from core layers.",
             "",
             "P2 (optional improvements):",
-            "- Continue reducing typing errors in hotspot modules (`builders.py`, operator families).",
+            "- Continue reducing typing errors in hotspot modules (operator families).",
             "",
         ]
     )

@@ -232,6 +232,13 @@ run can print a lower hypervolume than a shorter one. To compare runs of
 different commands, compute the hypervolume against one fixed reference point,
 as in [Compute hypervolume](cookbook.md#19-compute-hypervolume).
 
+**Development after 1.6.0:** the fronts are the non-dominated feasible solutions
+of each run or, when none is feasible, the least violated ones. The saved `X` and
+`F` are the final population (see
+[the command line and `optimize`](../reference/algorithms.md#the-command-line-and-optimize)),
+and in VAMOS 1.6.0 and earlier NSGA-II's whole population counted, so an
+infeasible solution could raise the printed value.
+
 **Development after 1.6.0:** the command computes the exact hypervolume only
 where it takes seconds, because its cost grows exponentially with the number of
 objectives. With MooCore, which the `compute` extra installs, that means any
@@ -537,7 +544,7 @@ algorithm configuration, in `defaults` and in `problems.<name>` (which wins).
 Examples include MOEA/D's `neighbor_size`, `delta`, `replace_limit` and
 `batch_size`, NSGA-III's `reference_directions`,
 SMS-EMOA's `reference_point` and `eliminate_duplicates`, SMPSO's
-`archive_size`, NSGA-II's `steady_state` (with
+`archive_size`, NSGA-II's `steady_state` (in VAMOS 1.6.0 and earlier, with
 `offspring_population_size: 1`), and `constraint_mode`, `result_mode`,
 `initializer` and `mutation_prob_factor` for every algorithm. They are
 validated as in the Python configurations: an out-of-domain value in any

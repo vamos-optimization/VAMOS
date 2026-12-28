@@ -134,6 +134,26 @@ def normalize_variation_config(raw: Mapping[str, object] | None) -> VariationCon
     return normalized or None
 
 
+def encoding_operators(encoding: str, mutation_prob: float | str = "1/n") -> tuple[OperatorTuple, OperatorTuple]:
+    """The default crossover and mutation of ``encoding``, the ones of every algorithm that has no operators of its own.
+
+    VAMOS 2.0: the only table of default operators, for the command line, ``optimize`` and the ``default()``
+    configurations. The command line had its own, with HUX for binary variables and uniform crossover with
+    ``reset`` for integers. ``mutation_prob`` is the probability of a variable, except for ``swap``, whose 0.1 is
+    that of the whole solution.
+    """
+    normalized = normalize_encoding(encoding)
+    if normalized == "permutation":
+        return ("ox", {"prob": 0.9}), ("swap", {"prob": 0.1})
+    if normalized == "binary":
+        return ("uniform", {"prob": 0.9}), ("bitflip", {"prob": mutation_prob})
+    if normalized == "integer":
+        return ("sbx", {"prob": 0.9, "eta": 20.0}), ("polynomial", {"prob": mutation_prob, "eta": 20.0, "min_step": 1})
+    if normalized == "mixed":
+        return ("mixed", {"prob": 0.9}), ("mixed", {"prob": mutation_prob})
+    return ("sbx", {"prob": 0.9, "eta": 20.0}), ("polynomial", {"prob": mutation_prob, "eta": 20.0})
+
+
 def resolve_default_variation_config(
     encoding: str,
     overrides: Mapping[str, object] | None,
@@ -151,38 +171,10 @@ def resolve_default_variation_config(
     otherwise).
     """
     normalized = normalize_encoding(encoding)
-    base: VariationConfig
+    crossover, mutation = encoding_operators(normalized)
+    base: VariationConfig = {"crossover": crossover, "mutation": mutation}
     if normalized == "real":
-        base = {
-            "crossover": ("sbx", {"prob": 0.9, "eta": 20.0}),
-            "mutation": ("polynomial", {"prob": "1/n", "eta": 20.0}),
-            "repair": ("clip", {}),
-        }
-    elif normalized == "binary":
-        base = {
-            "crossover": ("hux", {"prob": 0.9}),
-            "mutation": ("bitflip", {"prob": "1/n"}),
-        }
-    elif normalized == "integer":
-        base = {
-            "crossover": ("uniform", {"prob": 0.9}),
-            "mutation": ("reset", {"prob": "1/n"}),
-        }
-    elif normalized == "mixed":
-        base = {
-            "crossover": ("mixed", {"prob": 0.9}),
-            "mutation": ("mixed", {"prob": "1/n"}),
-        }
-    elif normalized == "permutation":
-        base = {
-            "crossover": ("ox", {"prob": 0.9}),
-            "mutation": ("swap", {"prob": 0.1}),
-        }
-    else:
-        base = {
-            "crossover": ("sbx", {"prob": 0.9, "eta": 20.0}),
-            "mutation": ("polynomial", {"prob": 0.1, "eta": 20.0}),
-        }
+        base["repair"] = ("clip", {})
 
     if defaults:
         base.update(defaults)
