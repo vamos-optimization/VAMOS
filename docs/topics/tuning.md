@@ -1251,15 +1251,27 @@ Tuning output includes:
 score of the returned configuration (`best_config_*.json`): racing's final
 choice, the statistical finisher's winner or irace's first elite, which need
 not be the highest score of the history; `best_history_score` is that highest
-score. VAMOS 1.1.0 wrote the highest history score as `best_score`. In
-`selected_configs_validation.json`, `champion_global` is the validated
-candidate with the best tuning score, `champion_robust` has the best 25th
-percentile and `champion_fast` the best mean validation score; "fast" does not
-refer to runtime. Ties keep the candidate with the better tuning score. In racing, `start_instances`
-only sets how many instances the first stages use; the schedule interleaves the
-other, already shuffled, instances, so it changes little. Rank elimination
-breaks ties by position, so with identical scores (identical failure scores,
-for example) the configurations sampled first survive.
+score. VAMOS 1.1.0 wrote the highest history score as `best_score`. In racing,
+`start_instances` only sets how many instances the first stages use; the
+schedule interleaves the other, already shuffled, instances, so it changes
+little. Rank elimination breaks ties by position, so with identical scores
+(identical failure scores, for example) the configurations sampled first
+survive.
+
+The champions of `selected_configs_validation.json` are chosen by their scores
+on the validation instances and seeds, never by the tuning score:
+
+- **`champion_global`** has the best aggregated score, `score_agg` in
+  `validation_metrics.csv`, which `--aggregate-mode` defines;
+- **`champion_robust`** has the best 25th percentile, `score_p25`;
+- **`champion_fast`** has the best mean, `score_mean`; "fast" does not refer to
+  runtime.
+
+With the default `--aggregate-mode mean`, `champion_global` and `champion_fast`
+are the same candidate. Ties keep the candidate with the better aggregated
+score, and then the one that comes first in the top-k. Before this correction,
+the guide said that `champion_global` had the best tuning score; no release
+chose it that way.
 
 **Development after 1.6.0:** validation and the statistical finisher take their
 top-k in the order of the search, not by the raw scores of the history. Two
