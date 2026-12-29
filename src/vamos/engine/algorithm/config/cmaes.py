@@ -16,7 +16,6 @@ from .base import (
     _PopSizeBuilder,
     _require_fields,
     _SerializableConfig,
-    _validate_operators,
 )
 
 #: The smallest population: one solution to move to and another that is worse.
@@ -99,7 +98,6 @@ class _CMAESConfigBuilder(_ConfigBuilderState, _PopSizeBuilder, _InitializerBuil
 
     def build(self) -> CMAESConfig:
         _require_fields(self._cfg, ("pop_size",), "CMA-ES")
-        _validate_operators(self._cfg)
         return CMAESConfig(**self._cfg)
 
 

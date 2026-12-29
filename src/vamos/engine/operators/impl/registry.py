@@ -10,10 +10,12 @@ from vamos.foundation.registry import Registry
 # Key: operator name (e.g. "sbx", "polynomial").
 # Value: Class type or factory function.
 _operator_registry: Registry[object] | None = None
+# The operators that VAMOS registers, to tell them from those that a program adds or replaces.
+_vamos_operators: dict[str, object] = {}
 
 
 def _get_registry() -> Registry[object]:
-    global _operator_registry
+    global _operator_registry, _vamos_operators
     if _operator_registry is not None:
         return _operator_registry
 
@@ -166,6 +168,7 @@ def _get_registry() -> Registry[object]:
     reg.register("mixed", MixedCrossover)
     reg.register("mixed_mutation", MixedMutation)
 
+    _vamos_operators = {key: reg.get(key) for key in reg.list()}
     _operator_registry = reg
     return reg
 
@@ -173,6 +176,12 @@ def _get_registry() -> Registry[object]:
 def get_operator_registry() -> Registry[object]:
     """Return the global variation operator registry (lazily initialized)."""
     return _get_registry()
+
+
+def is_program_operator(key: str) -> bool:
+    """Whether a program registered the operator with this name: a new one, or one that replaces that of VAMOS."""
+    operator = _get_registry().get(key, None)
+    return operator is not None and operator is not _vamos_operators.get(key)
 
 
 def __getattr__(name: str) -> object:

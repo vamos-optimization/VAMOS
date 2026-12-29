@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, ClassVar
 
 from vamos.engine.archive import ExternalArchiveConfig
 from vamos.foundation.encoding import EncodingLike
@@ -24,9 +24,9 @@ from .base import (
     _require_fields,
     _ResultArchiveBuilder,
     _SerializableConfig,
-    _validate_operators,
 )
 from .types import RepairConfigValue
+from .validation import OwnOperatorTables
 
 
 @dataclass(frozen=True)
@@ -38,6 +38,7 @@ class CCMOConfig(_SerializableConfig):
     two-parent crossover the GA variation, which keeps one child per pair of parents.
     """
 
+    _own_operators: ClassVar[OwnOperatorTables] = {"crossover": {"de": ("cr", "f", "prob", "CR", "F")}}
     pop_size: int
     crossover: tuple[str, dict[str, Any]]
     mutation: tuple[str, dict[str, Any]]
@@ -99,7 +100,6 @@ class _CCMOConfigBuilder(
 
     def build(self) -> CCMOConfig:
         _require_fields(self._cfg, ("pop_size", "crossover", "mutation"), "CCMO")
-        _validate_operators(self._cfg)
         return CCMOConfig(
             pop_size=self._cfg["pop_size"],
             crossover=self._cfg["crossover"],

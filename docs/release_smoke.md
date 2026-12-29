@@ -83,6 +83,9 @@ unchanged:
    that cites the old numbers, and name the corrections that changed them in
    the release pull request.
 
+Then run `python tools/build_llms_txt.py --write`, which takes the new version to
+`docs/llms.txt` from the description of the installation guide.
+
 ## Organization Pages
 
 In the organization repository, open **Settings > Pages > Build and deployment**

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
+from collections.abc import Collection
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
@@ -72,6 +74,21 @@ def local_target(base_url: str, page_route: str, link: str) -> tuple[Path, str] 
     return path, unquote(target.fragment)
 
 
+def check_llms_index(root: Path, *, base_url: str, pages: Collection[Path]) -> int:
+    """Count the addresses of ``llms.txt``, the index for AI assistants, after checking that each one is a page."""
+    index = root / "llms.txt"
+    if not index.is_file():
+        raise SiteCheckError("The index for AI assistants, llms.txt, is missing")
+    addresses = re.findall(r"\]\((\S+)\)", index.read_text(encoding="utf-8"))
+    for address in addresses:
+        target = local_target(base_url, "", address)
+        if target is None or target[0] not in pages:
+            raise SiteCheckError(f"llms.txt points outside the current pages: {address}")
+    if not addresses:
+        raise SiteCheckError("llms.txt has no pages")
+    return len(addresses)
+
+
 def check_site(root: Path, *, base_url: str, baseline: Path | None = None) -> dict[str, int]:
     root = root.resolve()
     base_url = base_url.rstrip("/") + "/"
@@ -119,6 +136,7 @@ def check_site(root: Path, *, base_url: str, baseline: Path | None = None) -> di
     missing = set(pages) - indexed - {Path("404.html")}
     if missing:
         raise SiteCheckError(f"Pages missing from search: {sorted(str(p) for p in missing)}")
+    listed = check_llms_index(root, base_url=base_url, pages=pages)
     preserved = 0
     if baseline is not None:
         for path in _current_relative_files(baseline):
@@ -128,7 +146,14 @@ def check_site(root: Path, *, base_url: str, baseline: Path | None = None) -> di
             if path not in pages or not old.ids.issubset(pages[path].ids):
                 raise SiteCheckError(f"Removed public route or bookmark: {path}")
             preserved += 1
-    return {"pages": len(pages), "links": links, "downloads": downloads, "search_pages": len(indexed), "preserved_pages": preserved}
+    return {
+        "pages": len(pages),
+        "links": links,
+        "downloads": downloads,
+        "search_pages": len(indexed),
+        "llms_pages": listed,
+        "preserved_pages": preserved,
+    }
 
 
 def main() -> None:

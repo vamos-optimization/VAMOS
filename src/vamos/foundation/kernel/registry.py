@@ -13,6 +13,7 @@ from collections.abc import Callable
 from importlib import import_module
 from typing import cast
 
+from vamos.foundation.documentation import ALGORITHMS_PAGE, documentation_hint
 from vamos.foundation.exceptions import _suggest_names
 
 from .backend import KernelBackend
@@ -45,9 +46,6 @@ KERNELS: dict[str, Callable[[], KernelBackend]] = {
     "moocore": _load_moocore,
 }
 
-_ENGINE_DOCS = "docs/reference/algorithms.md"
-_TROUBLESHOOTING_DOCS = "docs/guide/troubleshooting.md"
-
 
 def _format_unknown_engine(name: str, options: list[str]) -> str:
     parts = [f"Unknown engine '{name}'.", f"Available: {', '.join(options)}."]
@@ -57,8 +55,7 @@ def _format_unknown_engine(name: str, options: list[str]) -> str:
             parts.append(f"Did you mean '{suggestions[0]}'?")
         else:
             parts.append("Did you mean one of: " + ", ".join(f"'{item}'" for item in suggestions) + "?")
-    parts.append(f"Docs: {_ENGINE_DOCS}.")
-    parts.append(f"Troubleshooting: {_TROUBLESHOOTING_DOCS}.")
+    parts.append(documentation_hint(ALGORITHMS_PAGE))
     return " ".join(parts)
 
 

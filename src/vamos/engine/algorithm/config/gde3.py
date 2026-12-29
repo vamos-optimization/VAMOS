@@ -22,7 +22,6 @@ from .base import (
     _require_fields,
     _ResultArchiveBuilder,
     _SerializableConfig,
-    _validate_operators,
 )
 from .types import RepairConfigValue
 
@@ -125,7 +124,6 @@ class _GDE3ConfigBuilder(
 
     def build(self) -> GDE3Config:
         _require_fields(self._cfg, ("pop_size",), "GDE3")
-        _validate_operators(self._cfg)
         return GDE3Config(
             pop_size=self._cfg["pop_size"],
             cr=self._cfg.get("cr", GDE3_DEFAULT_CR),

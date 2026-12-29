@@ -17,9 +17,7 @@ from __future__ import annotations
 from difflib import get_close_matches
 from typing import Any
 
-_ALGO_DOCS = "docs/reference/algorithms.md"
-_PROBLEM_DOCS = "docs/reference/problems.md"
-_TROUBLESHOOTING_DOCS = "docs/guide/troubleshooting.md"
+from vamos.foundation.documentation import ALGORITHMS_PAGE, PROBLEMS_PAGE, documentation_hint
 
 
 def _suggest_names(name: str, options: list[str]) -> list[str]:
@@ -114,8 +112,7 @@ class InvalidAlgorithmError(ConfigurationError):
                 suggestion_parts.append(f"Did you mean '{suggestions[0]}'?")
             else:
                 suggestion_parts.append("Did you mean one of: " + ", ".join(f"'{item}'" for item in suggestions) + "?")
-        suggestion_parts.append(f"Docs: {_ALGO_DOCS}.")
-        suggestion_parts.append(f"Troubleshooting: {_TROUBLESHOOTING_DOCS}.")
+        suggestion_parts.append(documentation_hint(ALGORITHMS_PAGE))
         suggestion = " ".join(suggestion_parts)
         super().__init__(message, suggestion, {"algorithm": algorithm, "available": available})
 
@@ -151,8 +148,7 @@ class InvalidProblemError(ProblemError, KeyError):
         else:
             parts = []
         parts.append("Use available_problem_names() for the full list.")
-        parts.append(f"Docs: {_PROBLEM_DOCS}.")
-        parts.append(f"Troubleshooting: {_TROUBLESHOOTING_DOCS}.")
+        parts.append(documentation_hint(PROBLEMS_PAGE))
         super().__init__(message, " ".join(parts), {"problem": problem, "available": available})
 
     def __str__(self) -> str:

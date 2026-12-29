@@ -109,6 +109,28 @@ def check_algorithm_config(algorithm: str, algorithm_config: object) -> None:
         )
 
 
+def check_config_population(algorithm_config: AlgorithmConfigProtocol, pop_size: int | None) -> None:
+    """Reject a ``pop_size`` argument that is not the population of the configuration."""
+    if pop_size is None:
+        return
+    configured = algorithm_config.to_dict().get("pop_size")
+    if configured is None:
+        raise ConfigurationError(
+            "pop_size cannot be provided unless algorithm_config defines 'pop_size'; set it on algorithm_config instead."
+        )
+    if isinstance(configured, bool) or not isinstance(configured, (int, str)):
+        raise ConfigurationError("algorithm_config 'pop_size' must be an int.")
+    try:
+        population = int(configured)
+    except ValueError as exc:
+        raise ConfigurationError("algorithm_config 'pop_size' must be an int.") from exc
+    if pop_size != population:
+        raise ConfigurationError(
+            f"Conflicting pop_size: pop_size={pop_size} but algorithm_config.pop_size={population}. "
+            "Set pop_size on algorithm_config (single source of truth)."
+        )
+
+
 def with_archive_seed(algorithm_config: AlgorithmConfigProtocol, seed: int) -> AlgorithmConfigProtocol:
     """``algorithm_config`` with the effective ``rng_seed`` of its external archive for the run ``seed``.
 
@@ -185,6 +207,7 @@ __all__ = [
     "check_algorithm_config",
     "check_algorithm_limits",
     "check_budget",
+    "check_config_population",
     "check_population",
     "check_problem_arguments",
     "coerce_int",

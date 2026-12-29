@@ -24,7 +24,6 @@ from .base import (
     _require_fields,
     _ResultArchiveBuilder,
     _SerializableConfig,
-    _validate_operators,
 )
 from .types import RepairConfigValue
 
@@ -112,7 +111,6 @@ class _PAESConfigBuilder(
 
     def build(self) -> PAESConfig:
         _require_fields(self._cfg, ("pop_size", "mutation"), "PAES")
-        _validate_operators(self._cfg)
         return PAESConfig(
             pop_size=self._cfg["pop_size"],
             mutation=self._cfg["mutation"],
