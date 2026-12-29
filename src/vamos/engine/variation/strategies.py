@@ -8,6 +8,7 @@ extensible.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
@@ -16,6 +17,12 @@ from numpy.typing import NDArray
 
 from vamos.engine.operators.impl.real.utils import with_variation_kernels
 from vamos.engine.operators.impl.registry import get_operator_registry
+from vamos.engine.operators.policies.discrete_operator_maps import (
+    INT_CROSSOVER_COMMON,
+    INT_MUTATION_COMMON,
+    PERM_CROSSOVER_COMMON,
+    PERM_MUTATION_COMMON,
+)
 from vamos.engine.operators.policies.operator_options import check_discrete_options
 from vamos.engine.variation.helpers import (
     BINARY_CROSSOVER,
@@ -176,6 +183,11 @@ class RealEncodingStrategy:
         return RealMutation(op)
 
 
+def _compiled(operator: Any, own: Mapping[str, Any], kernels: Any) -> dict[str, Any]:
+    """The compiled versions that the backend offers, for an operator of VAMOS; the one of a program does not take them."""
+    return {"kernels": kernels} if kernels is not None and any(operator is each for each in own.values()) else {}
+
+
 @dataclass(frozen=True)
 class PairwiseEncodingStrategy:
     """
@@ -200,25 +212,22 @@ class PairwiseEncodingStrategy:
         cross_prob = float(params.get("prob", DEFAULT_CROSSOVER_PROB))
         cross_fn = cast(Any, registry[method])
         check_discrete_options("crossover", method, cross_fn, params)
-
-        compiled = self._compiled()
+        compiled = _compiled(cross_fn, PERM_CROSSOVER_COMMON, self._kernels())
 
         def crossover(parents: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
             return cast(NDArray[np.generic], cross_fn(parents, cross_prob, rng, **compiled))
 
         return crossover
 
-    def _compiled(self) -> dict[str, Any]:
-        """The compiled operators that the backend offers, for the operators that take them: those of permutations."""
-        kernels = self.ctx.variation_kernels
-        return {"kernels": kernels.permutations} if kernels is not None and self.encoding == "permutation" else {}
+    def _kernels(self) -> Any:
+        return None if self.ctx.variation_kernels is None else self.ctx.variation_kernels.permutations
 
     def build_mutation(self, method: MutationName, params: dict[str, Any]) -> MutationOperator:
         registry = PERM_MUTATION if self.encoding == "permutation" else BINARY_MUTATION
         mut_prob = float(params.get("prob", 0.0))
         mut_fn = cast(Any, registry[method])
         check_discrete_options("mutation", method, mut_fn, params)
-        compiled = self._compiled()
+        compiled = _compiled(mut_fn, PERM_MUTATION_COMMON, self._kernels())
 
         def mutate(offspring: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
             mut_fn(offspring, mut_prob, rng, **compiled)
@@ -246,7 +255,8 @@ class IntegerEncodingStrategy:
             eta = float(params.get("eta", 20.0))
         else:
             eta = None
-        xl, xu, compiled = self.ctx.xl, self.ctx.xu, self._compiled()
+        xl, xu = self.ctx.xl, self.ctx.xu
+        compiled = _compiled(cross_fn, INT_CROSSOVER_COMMON, self._kernels())
 
         def crossover(parents: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
             if eta is not None:
@@ -255,23 +265,23 @@ class IntegerEncodingStrategy:
 
         return crossover
 
-    def _compiled(self) -> dict[str, Any]:
-        """The compiled operators that the backend offers, for SBX and the polynomial mutation."""
-        kernels = self.ctx.variation_kernels
-        return {} if kernels is None else {"kernels": kernels.integers}
+    def _kernels(self) -> Any:
+        return None if self.ctx.variation_kernels is None else self.ctx.variation_kernels.integers
 
     def build_mutation(self, method: MutationName, params: dict[str, Any]) -> MutationOperator:
         mut_prob = float(params.get("prob", 0.0))
         mut_fn = cast(Any, INT_MUTATION[method])
         check_discrete_options("mutation", method, mut_fn, params)
         xl, xu = self.ctx.xl, self.ctx.xu
-        last: dict[str, Any] = {}
+        last: tuple[int, ...] = ()
+        compiled: dict[str, Any] = {}
         if method == "creep":
             step = int(params.get("step", 1))
             extra: float | int | None = step
         elif method in {"pm", "polynomial"}:
             extra = float(params.get("eta", 20.0))
-            last = {"min_step": int(params.get("min_step", 0)), **self._compiled()}
+            last = (int(params.get("min_step", 0)),)
+            compiled = _compiled(mut_fn, INT_MUTATION_COMMON, self._kernels())
         elif method == "gaussian":
             extra = float(params.get("sigma", 1.0))
         else:
@@ -279,7 +289,7 @@ class IntegerEncodingStrategy:
 
         def mutate(offspring: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
             if extra is not None:
-                mut_fn(offspring, mut_prob, extra, xl, xu, rng, **last)
+                mut_fn(offspring, mut_prob, extra, xl, xu, rng, *last, **compiled)
             else:
                 mut_fn(offspring, mut_prob, xl, xu, rng)
             return offspring
