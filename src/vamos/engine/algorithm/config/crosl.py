@@ -5,7 +5,7 @@ from __future__ import annotations
 import inspect
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, Self, TypeAlias
+from typing import Any, Self, TypeAlias, cast
 
 from vamos.foundation.checks import check_finite, check_options, check_positive_int, did_you_mean
 from vamos.foundation.exceptions import ConfigurationError
@@ -143,7 +143,7 @@ def _substrate(entry: object) -> Substrate:
         raise ConfigurationError(f"A substrate of CRO-SL is a (name, parameters) pair; got {entry!r}.")
     if name in REAL_CROSSOVER_METHODS:
         check_options(f"{name} crossover", params, _crossover_options(name))
-        _check_operator_params("substrate", name, params)
+        _check_operator_params("substrate", name, dict(params))
         return name, dict(params)
     if name not in SUBSTRATE_DEFAULTS:
         options = (*SUBSTRATE_DEFAULTS, *REAL_CROSSOVER_METHODS)
@@ -170,7 +170,7 @@ def _crossover_options(name: str) -> tuple[str, ...]:
     from vamos.engine.operators.impl.registry import get_operator_registry
 
     context = ("prob_crossover", "lower", "upper", "workspace", "allow_inplace", "variation_kernels")
-    names = inspect.signature(get_operator_registry().get(name)).parameters
+    names = inspect.signature(cast(type[Any], get_operator_registry().get(name))).parameters
     return ("prob", *(option for option in names if option not in context))
 
 
