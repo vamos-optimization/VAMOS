@@ -18,6 +18,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from .distribution import SearchDistribution
+from .quantiles import median, quartiles
 
 FloatArray = NDArray[np.float64]
 
@@ -40,8 +41,8 @@ class BoundaryPenalty:
         """The fitness of the points ``U`` of one generation with their penalties; ``fitness`` is that of the repaired ones."""
         self.generation += 1
         n, mean, mu_eff = U.shape[1], distribution.mean, distribution.parameters.mu_eff
-        low, high = np.percentile(fitness, [25, 75])
-        spread = float(high - low) / (distribution.sigma**2 * float(np.diag(distribution.C).mean()))
+        low, high = quartiles(fitness.tolist())
+        spread = (high - low) / (distribution.sigma**2 * float(np.diag(distribution.C).mean()))
         if math.isfinite(spread):
             self._spreads.append(spread)
         outside = np.abs(mean - np.clip(mean, 0.0, 1.0))
@@ -54,7 +55,7 @@ class BoundaryPenalty:
         rate = min(1.0, mu_eff / (10 * n)) / 2
         excess = outside / distribution.deviations - 3 * max(1.0, math.sqrt(n) / mu_eff)
         self.weights = self.weights * np.exp(rate * np.tanh(np.maximum(0.0, excess) / 3))
-        heavy = self.weights > 5 * np.median(self._spreads)
+        heavy = self.weights > 5 * median(self._spreads)
         self.weights = np.where(heavy, self.weights * math.exp(-2 / 3 * rate), self.weights)
         return np.asarray(fitness + ((U - np.clip(U, 0.0, 1.0)) ** 2 * self.weights).mean(axis=1), dtype=np.float64)
 

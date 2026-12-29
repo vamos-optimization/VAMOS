@@ -8,10 +8,11 @@ import numpy as np
 from numpy.typing import NDArray
 
 if TYPE_CHECKING:
+    from .discrete_kernels import IntegerKernels, PermutationKernels
     from .moead_kernels import MOEADSteadyStateKernels
     from .paes_kernels import PAESKernels
     from .pesa2_kernels import PESA2Kernels
-    from .settlement import SingleObjectiveKernels
+    from .single_objective_kernels import SingleObjectiveKernels
 
 FloatArray: TypeAlias = NDArray[np.float64]
 RealArray: TypeAlias = NDArray[np.floating[Any]]
@@ -29,13 +30,14 @@ class SingleChildVariation(Protocol):
 
 
 class VariationKernels(Protocol):
-    """Compiled variation arithmetic that preserves the NumPy operator contracts.
+    """Compiled variation operators that give the same children as the NumPy ones, bit by bit.
 
-    Implementations draw from the supplied generator in the same order and shape
-    as the reference real-coded operators and modify arrays in place.
+    They draw from the supplied generator in the same order and shape; the real-coded ones modify arrays in place.
     """
 
     name: str
+    permutations: PermutationKernels
+    integers: IntegerKernels
 
     def sbx_crossover_pairs(
         self,

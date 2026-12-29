@@ -34,7 +34,7 @@ from .numpy_backend import NumPyKernel as _NumPyKernel
 from .numpy_backend import _as_float, _as_numeric_keys, _sample_tournament_candidates, _sbx_crossover_flat
 from .paes_kernels import PAESKernels
 from .pesa2_kernels import PESA2Kernels
-from .settlement import SingleObjectiveKernels
+from .single_objective_kernels import SingleObjectiveKernels
 
 
 def _nsga2_survivors(F: FloatArray, pop_size: int) -> IndexArray:

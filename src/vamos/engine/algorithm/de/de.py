@@ -83,7 +83,7 @@ class DE(SingleObjectiveAlgorithm[DEState]):
             n_eval=rows.evaluations,
             max_evals=budget,
             result_mode=str(self.cfg["result_mode"]),
-            variation=DEVariation(self.cfg, rows.xl, rows.xu),
+            variation=DEVariation(self.cfg, rows.xl, rows.xu, self.kernel.single_objective_kernels()),
         )
 
     def _propose(self, st: DEState) -> NDArray[Any]:

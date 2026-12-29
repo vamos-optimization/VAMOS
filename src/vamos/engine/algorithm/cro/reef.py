@@ -8,7 +8,8 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from vamos.foundation.kernel.settlement import SingleObjectiveKernels, settled
+from vamos.foundation.kernel.settlement import settled
+from vamos.foundation.kernel.single_objective_kernels import SingleObjectiveKernels
 
 FloatArray = NDArray[np.float64]
 

@@ -7,22 +7,16 @@ after 1.6.0: new.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import Any, Protocol
+from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 
+from .single_objective_kernels import SingleObjectiveKernels
+
 FloatArray = NDArray[np.float64]
 IntArray = NDArray[np.int64]
 BoolArray = NDArray[np.bool_]
-
-
-class SingleObjectiveKernels(Protocol):
-    """The compiled steps of the algorithms for one objective, with the results of their Python or NumPy references."""
-
-    name: str
-    settle_larvae: Callable[..., None]
 
 
 def settle_larvae(
@@ -69,4 +63,4 @@ def settled(
     return np.array(owners, dtype=np.int64)
 
 
-__all__ = ["SingleObjectiveKernels", "settle_larvae", "settled"]
+__all__ = ["settle_larvae", "settled"]
