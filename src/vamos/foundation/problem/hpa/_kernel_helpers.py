@@ -35,7 +35,8 @@ def block_sum(a: Array, n: int) -> float:
     while i < n:
         res += a[i]
         i += 1
-    return 0.0 + res
+    total: float = 0.0 + res
+    return total
 
 
 def first_at_least(y0: Array, value: float) -> int:

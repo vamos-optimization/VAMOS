@@ -149,7 +149,8 @@ class _LSMOPBase(Problem):
 
     def _normalize_g(self, G: NDArray[np.float64]) -> NDArray[np.float64]:
         denom = self.sub_len.astype(float) * float(self.nk)
-        return G / denom[None, :]
+        normalized: NDArray[np.float64] = G / denom[None, :]
+        return normalized
 
     def _evaluate_f(self, X: NDArray[np.float64], G: NDArray[np.float64]) -> NDArray[np.float64]:
         raise NotImplementedError
