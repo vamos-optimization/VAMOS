@@ -7,7 +7,7 @@ A test returns ``(statistic, p_value)``. When samples cannot differ, because eve
 and not NaN. The functions that rank or compare take the indicator's direction: ``higher_is_better=True`` for the
 hypervolume, ``False`` for IGD+ and the other distances.
 
-**Development after 1.6.0:** new.
+**VAMOS 2.0.0:** new.
 """
 
 from vamos.foundation.statistics import (

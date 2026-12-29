@@ -6,7 +6,7 @@ description: 'ILS: iterated local search for one objective over permutations and
 
 **Iterated local search** [1] optimizes **one objective** by following **one solution**. A local search takes it to a **local optimum**, which no move of its neighbourhood improves. Each iteration then changes that local optimum a little, a **perturbation**, repeats the local search from there, and decides whether to go on from the new local optimum or from the old one.
 
-**Development after 1.6.0.** ILS runs on permutations and on binary variables. It has no population: `optimize` rejects `pop_size` for it.
+**VAMOS 2.0.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** ILS runs on permutations and on binary variables. It has no population: `optimize` rejects `pop_size` for it.
 
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/ils.md) · [Optimize one objective](../guide/single-objective.md)
 

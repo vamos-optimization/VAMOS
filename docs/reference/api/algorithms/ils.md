@@ -2,7 +2,7 @@
 
 Configure `ils` through `vamos.algorithms.ILSConfig`. This page is the parameter reference, not a tutorial about the algorithm; see [ILS](../../../algorithms/ils.md) for the algorithm, its moves, how it counts evaluations and its results.
 
-**Development after 1.6.0.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover ILS and `ILSConfig`.
+**VAMOS 2.0.0, experimental.** The [2.x compatibility policy](../../../project/stability-and-versioning.md#algorithms-for-one-objective) does not cover ILS and `ILSConfig`, at least until VAMOS 2.1: a minor release may change them.
 
 ```python
 from vamos.algorithms import ILSConfig

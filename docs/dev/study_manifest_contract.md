@@ -224,7 +224,7 @@ run: an evaluation backend other than serial (`UNSUPPORTED_EVALUATION_BACKEND`,
 the predicate exact reconstruction applies), a negative seed
 (`INVALID_STUDY_SPEC`), and a population or number of objectives below the
 algorithm's minimum (`INVALID_POPULATION_SIZE`, `UNSUPPORTED_OBJECTIVE_COUNT`).
-**Development after 1.6.0:** it also rejects an algorithm that cannot run the
+**VAMOS 2.0.0:** it also rejects an algorithm that cannot run the
 problem's encoding (`UNSUPPORTED_ENCODING`).
 Plan tasks are serialized in ascending `task_id` order.
 Each task's `plan_index` is its position in the product of the problem,
@@ -512,7 +512,7 @@ execution Goal may implement one explicit `accept_environment_change` option;
 it may proceed only after full component/spec validation and must record both
 environment fingerprints in an event. It never changes task or plan identity.
 
-**Development after 1.6.0:** `run` also proves, before it takes ownership or writes
+**VAMOS 2.0.0:** `run` also proves, before it takes ownership or writes
 any byte, that every task of a `created` study can be rebuilt from its resolved
 inputs. One that cannot is refused with the same error type and the reason
 `RUN_ENVIRONMENT_INCOMPATIBLE`. A created study records neither the VAMOS version nor
@@ -892,7 +892,7 @@ behavior above. `cancel()` called while a live process runs the study, in this
 process or another, records a durable cancellation request and returns the
 running study. The lock, lease, and worker types stay internal.
 
-**Development after 1.6.0:** the experimental `split_study` and `merge_study`
+**VAMOS 2.0.0:** the experimental `split_study` and `merge_study`
 divide one resolved plan into several studies and join them; see §28.
 
 The top-level multi-seed result collection returned by `optimize` remains
@@ -925,7 +925,7 @@ study (exit 8) or records a cancellation request for the process that runs it
 and outside the frozen 1.0 command tree. The JSON payload of `run`, `resume`,
 and `retry` gains `workers`.
 
-**Development after 1.6.0:** `vamos study split CONFIG --parts N --output DIR
+**VAMOS 2.0.0:** `vamos study split CONFIG --parts N --output DIR
 [--json]` and `vamos study merge PART_DIR... --output STUDY_DIR [--json]` are
 experimental and outside the frozen command tree. The payload of `split` has
 `output` and `parts`, a list of `{"part", "study_id", "tasks"}`; `merge` reports
@@ -943,7 +943,7 @@ with `document_type="vamos.study-command-result"`, `schema_version="1.0.0"`,
 operation, exit code, IDs, status, changed flag, payload, warnings, errors, and
 next actions. Warnings use stderr in both rendering modes; noninteractive JSON
 has no prompts, ANSI text, decorative stdout output, or raw traceback.
-**Development after 1.6.0:** when the current environment would make `resume` or
+**VAMOS 2.0.0:** when the current environment would make `resume` or
 `retry` refuse the study, `inspect` says so on stderr, and human mode does not
 suggest them. The JSON document describes only the stored study, so it does not
 depend on the environment that reads it.
@@ -1100,7 +1100,7 @@ Read-only planning uses the same resolver as creation and is governed by the sep
 
 ## 28. Split and merged studies
 
-**Development after 1.6.0:** `splitting.py` and `merging.py` run one plan in parts
+**VAMOS 2.0.0:** `splitting.py` and `merging.py` run one plan in parts
 without a second format or a second execution service. This is not the distributed
 coordination of Goal 7: each part is a study with one owner.
 

@@ -67,7 +67,7 @@ strictly between 0 and 1; `enabled` is `true` or `false`; and `ref_point` is
 is a number. In VAMOS 1.1.0 a `ref_point` without two values made every HV
 sample fail silently, and the stop never triggered.
 
-**Development after 1.6.0:** `confidence` needs a `window` of at least 5, because
+**VAMOS 2.0.0:** `confidence` needs a `window` of at least 5, because
 its bootstrap resamples the last `window` improvements. A smaller one stops the
 command with exit code 2 before any run. VAMOS 1.6.0 and earlier accepted it, never
 had an interval to compare, and always ran the full evaluation budget.
@@ -81,7 +81,7 @@ Notes:
 - This hook computes HV for **exactly two objectives**. For more objectives it
   records an unavailable-HV reason and cannot apply HV-convergence stopping;
   installing another backend does not change this hook's dimensionality guard.
-- **Development after 1.6.0:** a run that this block stops has
+- **VAMOS 2.0.0:** a run that this block stops has
   `outcome.termination_reason` `hv_convergence` in its manifest and replayability
   `manual`, with the reason `stopped_early`: the resolved spec states the whole
   budget and not this block, so `vamos reproduce` refuses the run. To repeat it,
@@ -96,7 +96,7 @@ Notes:
   `reference_point` in the stopping metadata; later points outside it count as
   zero. VAMOS 1.1.0 and earlier recomputed it from every sample, so the series
   was not comparable and convergence was declared too early.
-- **Development after 1.6.0:** the decision counts the samples from the first
+- **VAMOS 2.0.0:** the decision counts the samples from the first
   positive hypervolume on. While no point dominates `ref_point` the hypervolume
   is 0 and the reason recorded in the trace is `outside_reference_point`. VAMOS
   1.6.0 and earlier counted those samples as a lack of improvement, so a run that

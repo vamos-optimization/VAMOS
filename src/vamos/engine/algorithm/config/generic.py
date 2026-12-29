@@ -16,7 +16,7 @@ class GenericAlgorithmConfig:
     third-party algorithm via the algorithm registry.
 
     Experimental: exported by ``vamos.algorithms`` for custom and plugin
-    algorithms, but not covered by the 1.x stability policy. Built-in
+    algorithms, but not covered by the stability policy. Built-in
     algorithms take their own configuration classes.
     """
 

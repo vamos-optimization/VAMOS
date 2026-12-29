@@ -61,7 +61,7 @@ class CROConfig(_SerializableConfig):
     Solutions compare with the feasibility rule of Deb (2000). The result is the best coral or, with
     ``result_mode="population"``, the whole reef.
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
 
     pop_size: int

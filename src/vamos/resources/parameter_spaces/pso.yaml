@@ -1,5 +1,5 @@
 # The real-coded tuning space of PSO, for one objective.
-# Development after 1.6.0. The defaults are the standard's, PSOConfig.default(). Both weights are above 2, because the
+# VAMOS 2.0.0. The defaults are the standard's, PSOConfig.default(). Both weights are above 2, because the
 # constriction factor needs c1 + c2 > 4.
 schema: vamos.parameter-space
 schema_version: 1.0.0

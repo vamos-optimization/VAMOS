@@ -231,6 +231,63 @@ def test_built_in_algorithms_may_be_added_but_not_removed() -> None:
     assert not generator._keeps_frozen_configs(frozen, {**frozen, "algorithm_ids": ["nsgaii", "nsgaii"]}, {"NSGAIIConfig": []})
 
 
+def test_an_experimental_algorithm_may_disappear_but_a_stable_one_may_not(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The snapshot holds the stable algorithms only, so a 2.x release may drop or rename an experimental one."""
+    from vamos.engine.algorithm import registry
+
+    generator = _generator()
+    committed = _committed("stable_algorithm_configs.json")
+    names = registry.get_builtin_algorithm_names()
+    assert "cmaes" in names and "cmaes" not in committed["algorithm_ids"]
+    assert "CMAESConfig" not in committed["config_fields"]
+
+    monkeypatch.setattr(registry, "get_builtin_algorithm_names", lambda: tuple(name for name in names if name != "cmaes"))
+    generated = json.loads(generator._json_bytes(generator._algorithm_snapshot()))
+    added = generator._added_config_fields(committed, generated)
+    assert added is not None
+    assert generator._keeps_frozen_configs(committed, generated, added)
+
+    monkeypatch.setattr(registry, "get_builtin_algorithm_names", lambda: tuple(name for name in names if name != "ctaea"))
+    with pytest.raises(RuntimeError, match="missing stable algorithms: ctaea"):
+        generator._algorithm_snapshot()
+
+
+def test_every_name_of_the_stable_facades_is_frozen_or_declared_unstable() -> None:
+    """A name that a stable facade exports is in the snapshot, or the policy says that it is not stable.
+
+    ``problems`` is the module, whose names the snapshot holds under ``vamos.problems``.
+    """
+    generator = _generator()
+    policy = (ROOT / "docs" / "project" / "stability-and-versioning.md").read_text(encoding="utf-8")
+    not_stable = policy.split("### Names that are not stable", 1)[1].split("\n#", 1)[0]
+    unlisted = [
+        f"{module_name}.{name}"
+        for module_name, names in generator.STABLE_API.items()
+        for name in importlib.import_module(module_name).__all__
+        if name not in names and name != "problems" and f"`{name}`" not in not_stable
+    ]
+
+    assert unlisted == []
+
+
+def test_exception_snapshot_detects_a_lost_base(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The contract of an error is what catches it: ``except ValueError`` keeps catching ConfigurationError."""
+    import vamos.exceptions
+
+    generator = _generator()
+    names = generator.STABLE_API["vamos.exceptions"]
+    frozen = _committed("stable_public_api.json")["exception_bases"]
+    assert generator._exception_bases(names) == frozen
+    assert {"ValueError", "VAMOSError"} <= set(frozen["ConfigurationError"])
+    assert {"DataError", "InvalidResultsError"} <= set(frozen["ResultSelectionError"])
+
+    class ConfigurationError(vamos.exceptions.VAMOSError):
+        pass
+
+    monkeypatch.setattr(vamos.exceptions, "ConfigurationError", ConfigurationError)
+    assert generator._exception_bases(names) != frozen
+
+
 def test_stable_functions_may_gain_optional_keyword_only_arguments() -> None:
     generator = _generator()
     frozen = "(path, *, limits=None)"

@@ -1,5 +1,5 @@
 # The binary tuning space of ILS, for one objective.
-# Development after 1.6.0. The defaults are ILSConfig.default() for the encoding.
+# VAMOS 2.0.0. The defaults are ILSConfig.default() for the encoding.
 # A binary problem has one neighbourhood, the changes of one bit.
 schema: vamos.parameter-space
 schema_version: 1.0.0

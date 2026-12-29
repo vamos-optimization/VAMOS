@@ -1,4 +1,4 @@
-"""PSO, particle swarm optimization for one objective. Development after 1.6.0: new."""
+"""PSO, particle swarm optimization for one objective. VAMOS 2.0.0: new."""
 
 from __future__ import annotations
 

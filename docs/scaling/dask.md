@@ -15,7 +15,7 @@ backend internals.
 Install VAMOS with the optional distributed-compute dependencies:
 
 ```bash
-python -m pip install "vamos-optimization[compute]==1.6.0"
+python -m pip install "vamos-optimization[compute]==2.0.0"
 ```
 
 For environment setup, see [Installation](../guide/installation.md). For an
@@ -120,7 +120,7 @@ Each evaluation of a population is split into one chunk per worker of the
 cluster, at most one per solution, so a population smaller than the cluster
 leaves workers idle.
 
-**Development after 1.6.0:** every worker counts with every supported Dask
+**VAMOS 2.0.0:** every worker counts with every supported Dask
 version. Some of them, such as 2026.1, report only five workers unless asked for
 all, so in VAMOS 1.6.0 and earlier a larger cluster received five chunks and the
 other workers stayed idle. The results were correct.

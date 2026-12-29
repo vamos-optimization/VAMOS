@@ -2,7 +2,7 @@
 
 Configure `cro` through `vamos.algorithms.CROConfig`. This page is the parameter reference, not a tutorial about the algorithm; see [CRO](../../../algorithms/cro.md) for the algorithm, its steps, its default operators and how it compares with GA and DE.
 
-**Development after 1.6.0.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover CRO and `CROConfig`.
+**VAMOS 2.0.0.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover CRO and `CROConfig`.
 
 ```python
 from vamos.algorithms import CROConfig

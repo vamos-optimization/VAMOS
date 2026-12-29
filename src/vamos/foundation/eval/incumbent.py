@@ -2,7 +2,7 @@
 
 Every built-in algorithm evaluates through its :class:`~vamos.foundation.eval.EvaluationBackend`, so a backend that
 watches the evaluated rows knows the best solution of the whole run, whatever the algorithm keeps in its population,
-and the exact evaluation that found it. Development after 1.6.0: new.
+and the exact evaluation that found it. VAMOS 2.0.0: new.
 """
 
 from __future__ import annotations

@@ -22,7 +22,7 @@ def _view(name: str) -> AlgorithmConfigSpace:
 def builtin_config_space(name: str) -> AlgorithmConfigSpace:
     """The tuning space ``name``, such as ``"nsgaii"`` or ``"ils_permutation"``.
 
-    Development after 1.6.0: new. The spaces of the algorithms for one objective have no function of their own.
+    VAMOS 2.0.0: new. The spaces of the algorithms for one objective have no function of their own.
     """
     return _view(name)
 

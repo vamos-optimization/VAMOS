@@ -20,7 +20,7 @@ class EnvironmentalSelectionResult:
     responsibility; this result preserves their original integer positions.
 
     Experimental: exported by ``vamos`` and ``vamos.api``, but not covered by
-    the 1.x stability policy.
+    the stability policy.
     """
 
     selected_indices: tuple[int, ...]
@@ -95,7 +95,7 @@ def select_survivors(
     the caller's original candidate sequence.
 
     Experimental: exported by ``vamos`` and ``vamos.api``, but not covered by
-    the 1.x stability policy.
+    the stability policy.
     """
     matrix = _objective_matrix(objectives)
     candidate_count = matrix.shape[0]

@@ -13,12 +13,12 @@ This page only says how a program registers its own components, without changing
 ## Canonical paths
 
 - Custom algorithms: register through `get_algorithms_registry().register(...)` for in-process extensions, or expose a `vamos.algorithms` entry point from an installed package.
-- Custom operators: register through `get_operator_registry().register(...)` in `src/vamos/engine/operators/impl/registry.py`. Register an operator before you build a configuration that names it. **Development after 1.6.0:** a configuration refuses an operator that is not registered when it is built; in VAMOS 1.x only the run did. See [A crossover or a mutation of your own](#a-crossover-or-a-mutation-of-your-own).
+- Custom operators: register through `get_operator_registry().register(...)` in `src/vamos/engine/operators/impl/registry.py`. Register an operator before you build a configuration that names it. **VAMOS 2.0.0:** a configuration refuses an operator that is not registered when it is built; in VAMOS 1.x only the run did. See [A crossover or a mutation of your own](#a-crossover-or-a-mutation-of-your-own).
 - Custom problems: implement `ProblemProtocol` or use `make_problem(...)`, then register the family/spec if the problem should be discoverable by name.
 
 ## A crossover or a mutation of your own
 
-**Development after 1.6.0:** an algorithm runs a crossover or a mutation that you register. VAMOS 1.x accepted the name in
+**VAMOS 2.0.0:** an algorithm runs a crossover or a mutation that you register. VAMOS 1.x accepted the name in
 the configuration and refused it in the run; only a repair of your own, or an operator that replaced a real-coded one, ran.
 
 ```python

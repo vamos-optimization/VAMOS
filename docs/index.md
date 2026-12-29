@@ -17,7 +17,7 @@ hide:
       <a class="vamos-button vamos-button--secondary" href="reference/api_reference/">API reference</a>
     </div>
     <div class="vamos-install" aria-label="Install VAMOS with pip">
-      <span class="vamos-install__prompt">$</span><code>python -m pip install "vamos-optimization==1.6.0"</code>
+      <span class="vamos-install__prompt">$</span><code>python -m pip install "vamos-optimization==2.0.0"</code>
     </div>
   </div>
   <div class="vamos-hero__demo" aria-label="An optimization and its actual result">
@@ -76,10 +76,10 @@ operation in [How-to Guides](guide/index.md), or consult the
 
 ## From a first run to a scientific study
 
-VAMOS 1.0 distinguishes stable optimization, run-artifact, and single-owner study surfaces from experimental features such as Studio, provider integrations, and tuning. Check [Stability and versioning](project/stability-and-versioning.md) before depending on an API as a 1.x compatibility commitment.
+VAMOS 2.0 distinguishes stable optimization, run-artifact, and single-owner study surfaces from experimental features such as Studio, tuning, and the algorithms for one objective. Check [Stability and versioning](project/stability-and-versioning.md) before depending on an API as a 2.x compatibility commitment.
 
 <div class="vamos-capabilities">
-  <div class="vamos-capability"><strong>Algorithms</strong><span>NSGA-II/III, MOEA/D, SMS-EMOA, SPEA2, IBEA, SMPSO, AGE-MOEA, RVEA.</span></div>
+  <div class="vamos-capability"><strong>Algorithms</strong><span>17 for several objectives, such as NSGA-II/III, MOEA/D and SMS-EMOA, five of them for constrained problems, and ten for one objective.</span></div>
   <div class="vamos-capability"><strong>Encodings</strong><span>Real, integer, binary, permutation, and mixed decision variables where supported.</span></div>
   <div class="vamos-capability"><strong>Backends</strong><span>NumPy reference execution with optional Numba kernel and MooCore indicator acceleration.</span></div>
   <div class="vamos-capability"><strong>Research tooling</strong><span>Studies, benchmarking, tuning, result inspection, verification, replay, and analysis.</span></div>

@@ -1,4 +1,4 @@
-"""CRO, coral reefs optimization, for one objective and every encoding. Development after 1.6.0: new."""
+"""CRO, coral reefs optimization, for one objective and every encoding. VAMOS 2.0.0: new."""
 
 from __future__ import annotations
 

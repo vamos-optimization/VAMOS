@@ -95,7 +95,7 @@ The population goes in the configuration, and the name of the algorithm goes wit
 
 ## One objective
 
-**Development after 1.6.0:** name an algorithm for one objective, such as `cmaes`, `de` or `ga`. `algorithm="auto"` needs two objectives.
+**VAMOS 2.0.0:** name an algorithm for one objective, such as `cmaes`, `de` or `ga`. `algorithm="auto"` needs two objectives.
 
 ```python
 import numpy as np
@@ -135,7 +135,7 @@ Without `pop_size`, CMA-ES takes its population from the number of variables, as
 4. Choose the indicator before you look at the results, and use the same reference for every algorithm. **Never invent a reference front, a reference point or an optimum.** Take the front that VAMOS includes ([Reference fronts](../reference/api/reference-fronts.md)), or build one from all the runs together and say so.
 5. Test the differences on each problem, correct the p-values for the number of tests, and give an effect size. A smaller mean alone shows nothing. [Comparing algorithms rigorously](../foundations/advanced/performance-assessment.md) explains why.
 
-A study keeps the plan, the runs and their indicators on disk, and can resume after an interruption. The indicators need `pip install "vamos-optimization[compute]"`. **Development after 1.6.0:** `vamos.statistics` is new.
+A study keeps the plan, the runs and their indicators on disk, and can resume after an interruption. The indicators need `pip install "vamos-optimization[compute]"`. **VAMOS 2.0.0:** `vamos.statistics` is new.
 
 ```python
 import numpy as np
@@ -187,7 +187,7 @@ for problem, (a, b), p in zip(("zdt1", "zdt2"), pairs, p_values, strict=True):
 
 ## From VAMOS 1.x to 2.0
 
-**Development after 1.6.0:** an assistant may know VAMOS 1.x. These changes affect its programs most:
+**VAMOS 2.0.0:** an assistant may know VAMOS 1.x. These changes affect its programs most:
 
 - `NSGAIIConfig.replacement_size`, `NSGAIIIConfig.pop_size_auto` and `enforce_ref_dirs`, the `selection` of `SPEA2Config`, and the `track_genealogy` of AGE-MOEA and RVEA are gone. They had no effect: delete them.
 - MOEA/D uses the Tchebycheff aggregation by default, and no longer PBI.

@@ -1,6 +1,6 @@
 """The compiled integer operators: SBX and polynomial mutation, which change one variable after another.
 
-The references are the functions of ``vamos.engine.operators.impl.integer``. Development after 1.6.0: new.
+The references are the functions of ``vamos.engine.operators.impl.integer``. VAMOS 2.0.0: new.
 """
 
 from __future__ import annotations

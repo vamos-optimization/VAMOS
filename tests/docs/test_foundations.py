@@ -521,21 +521,22 @@ def test_ccmo_generation_figure_agrees_with_vamos() -> None:
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="the figures' script runs under Node.js")
 def test_ctaea_generation_figure_agrees_with_vamos() -> None:
-    """The lesson and its figure show the published release, VAMOS 1.6.0, which followed jMetal's port in the ideal
-    point and the subregions of the archive updates and in the archive of the second parent. Those rules have changed
-    since then, so the figure is checked against the plain loops with the port's. A release that updates the lesson must
-    update the figure's rules too."""
-    from tests.engine import _ctaea_reference as published
-    from vamos.engine.algorithm.ctaea.archives import associate, front_ranks, tchebycheff_in_own_subregion
+    from vamos.engine.algorithm.ctaea.archives import (
+        associate,
+        convergence_archive_update,
+        diversity_archive_update,
+        front_ranks,
+        tchebycheff_in_own_subregion,
+        worst_of_the_most_crowded_subregion,
+    )
     from vamos.engine.algorithm.ctaea.mating import mating_proportions, tournament_winners
     from vamos.engine.algorithm.ctaea.weights import ctaea_weight_vectors
 
-    seeds = [196524, 1, 2, 3, 23, 57983]  # 196524 is the lesson's example; 2 and 23 have fewer and exactly N feasible candidates
+    seeds = [346644, 1, 2, 3, 6, 38]  # 346644 is the lesson's example; the others cover fewer and exactly N feasible candidates
     runs = _run_node(
         f"process.stdout.write(JSON.stringify({json.dumps(seeds)}.map((seed) => globalThis.VamosFoundations.ctaeaGeneration(seed, 6, 2))));"
     )
     W = ctaea_weight_vectors(6, 2)
-    weights = W.tolist()
     cases = set()
     for run in runs:
         assert np.array_equal(np.array(run["W"]), W)
@@ -553,16 +554,16 @@ def test_ctaea_generation_figure_agrees_with_vamos() -> None:
         DA: list[int] = []
         for history in run["history"]:
             candidates = CA + history["offspring"]
-            kept = published.convergence_update(F(candidates).tolist(), cv(candidates).tolist(), weights, port=True)
+            kept = convergence_archive_update(F(candidates), cv(candidates), W)
             CA = [candidates[i] for i in kept]
             candidates = DA + history["offspring"]
-            kept = published.diversity_update(F(CA).tolist(), F(candidates).tolist(), weights, port=True)
+            kept = diversity_archive_update(F(CA), F(candidates), W)
             DA = [candidates[i] for i in kept]
             assert (CA, DA) == (history["CA"], history["DA"])
         for rec in run["records"]:
             # Restricted mating selection: the shares, then the tournaments replayed with their draws.
             shares = mating_proportions(F(rec["CA"]), F(rec["DA"]))
-            second_share = published.port_second_parent_share(F(rec["CA"]).tolist())
+            second_share = shares.second_parent_from_convergence_archive
             assert [rec["shares"][key] for key in ("rhoC", "rhoD", "PC")] == [
                 shares.convergence_share,
                 shares.diversity_share,
@@ -580,16 +581,17 @@ def test_ctaea_generation_figure_agrees_with_vamos() -> None:
             ca = rec["caUpdate"]
             n_feasible = len(ca["feasible"])
             cases.add("more" if n_feasible > 6 else "fewer" if n_feasible < 6 else "exact")
+            # The ideal point of every removal is that of the fronts added, before the first one.
+            ideal = F(ca["removals"][0]["rows"]).min(axis=0) if ca["removals"] else None
             for removal in ca["removals"]:
                 rows = removal["rows"]
-                worst = published.worst_of_the_most_crowded_subregion(list(range(len(rows))), F(rows).tolist(), weights, None)
-                assert rows[worst] == removal["removed"]
-                low, high = F(rows).min(axis=0), F(rows).max(axis=0)
-                regions = associate((F(rows) - low) / (high - low), W)
+                assert ideal is not None and removal["ideal"] == ideal.tolist()
+                assert rows[worst_of_the_most_crowded_subregion(F(rows), W, ideal)] == removal["removed"]
+                regions = associate(F(rows), W)
                 assert removal["region"] == regions.tolist() and removal["counts"] == np.bincount(regions, minlength=6).tolist()
                 assert removal["crowded"] == int(np.argmax(removal["counts"]))
                 closest = F(removal["closest"])
-                np.testing.assert_allclose(removal["tch"], tchebycheff_in_own_subregion(closest, W, closest.min(axis=0)), rtol=1e-12)
+                np.testing.assert_allclose(removal["tch"], tchebycheff_in_own_subregion(closest, W, ideal), rtol=1e-12)
             if ca["infeasible"]:
                 rows = ca["infeasible"]["rows"]
                 tch = tchebycheff_in_own_subregion(F(rows), W, F(rows).min(axis=0))
@@ -600,36 +602,59 @@ def test_ctaea_generation_figure_agrees_with_vamos() -> None:
             da = rec["daUpdate"]
             assert da["caCounts"] == np.bincount(associate(F(ca["kept"]), W), minlength=6).tolist()
             assert [t["chosen"] for t in da["trace"]] == da["kept"]
+            ideal = F(da["candidates"]).min(axis=0)
+            assert da["ideal"] == ideal.tolist()
             for t in da["trace"]:
-                best = F(t["nd"])
-                np.testing.assert_allclose(t["tch"], tchebycheff_in_own_subregion(best, W, best.min(axis=0)), rtol=1e-12)
+                np.testing.assert_allclose(t["tch"], tchebycheff_in_own_subregion(F(t["nd"]), W, ideal), rtol=1e-12)
     assert cases == {"more", "fewer", "exact"}
 
     # The numbers that the lesson quotes for its example.
     example = runs[0]["records"][1]
-    assert (sorted(example["CA"]), sorted(example["DA"])) == ([4, 5, 7, 8, 9, 12], [1, 2, 3, 6, 10, 12])
-    assert (example["shares"]["inFirst"], example["shares"]["inSecond"], example["shares"]["inCA"]) == (0, 3, 5)
+    assert (sorted(example["CA"]), sorted(example["DA"])) == ([2, 4, 6, 7, 10, 11], [1, 3, 8, 9, 10, 12])
+    assert (example["shares"]["inFirst"], example["shares"]["inSecond"], example["shares"]["PC"]) == (2, 3, 0.4)
     assert example["firstFrom"] == "DA"
     assert [t["reason"] for t in example["first"]].count("third") == 4
     games = {(t["a"], t["b"]): (t["winner"], t["reason"]) for t in example["second"]}
-    assert games[(7, 4)] == (4, "dominates")
+    assert games[(7, 11)] == (11, "dominates")
     ca = example["caUpdate"]
-    assert len(ca["feasible"]) == 8 and ca["fronts"] == [[4, 5, 8, 9, 12], [15, 18], [7]]
+    assert len(ca["feasible"]) == 9 and ca["fronts"] == [[4, 10, 11, 13, 16, 17, 18], [6, 7]]
     (removal,) = ca["removals"]
-    assert removal["crowded"] == 0 and sorted(removal["closest"]) == [5, 15] and removal["removed"] == 15
-    assert dict(zip(removal["closest"], np.round(removal["tch"], 3))) == {5: 0.105, 15: 0.315}
+    assert removal["crowded"] == 2 and removal["counts"][2] == 4 and removal["removed"] == 18
+    assert dict(zip(removal["closest"], np.round(removal["tch"], 3))) == {10: 1.578, 18: 1.633}
     da = example["daUpdate"]
-    assert da["caCounts"] == [0, 2, 0, 3, 1, 0]
+    assert da["caCounts"] == [3, 0, 3, 0, 0, 0]
     assert [(t["iteration"], t["region"], t["chosen"]) for t in da["trace"]] == [
-        (1, 2, 16),
-        (2, 2, 3),
-        (2, 2, 6),
-        (2, 4, 2),
-        (3, 1, 17),
-        (3, 4, 13),
+        (1, 1, 9),
+        (1, 3, 1),
+        (1, 4, 15),
+        (2, 1, 12),
+        (2, 4, 3),
+        (2, 4, 8),
     ]
-    assert sorted(ca["kept"]) == [4, 5, 8, 9, 12, 18]
     assert all(runs[0]["solutions"][i - 1]["cv"] > 0 for i in da["kept"])
+    assert all(runs[0]["solutions"][i - 1]["cv"] == 0 for i in ca["kept"])
+
+    # The numbers that the lesson quotes for its sixteen shared candidates.
+    shared = _run_node(
+        """const V = globalThis.VamosFoundations; const C = V.CS_CANDIDATES; const F = C.map((c) => [c[1], c[2]]);
+const cv = F.map((f) => V.ctpViolation(f));
+process.stdout.write(JSON.stringify({ labels: C.map((c) => c[0]), cv, ...V.ctaeaSelect(F, cv, 8) }));"""
+    )
+    labels = shared["labels"]
+    (removal,) = shared["ca"]["removals"]
+    assert removal["crowded"] == 1 and [labels[i] for i in removal["closest"]] == ["P2", "O2"]
+    assert [round(v, 3) for v in removal["tch"]] == [1.108, 1.540] and labels[removal["removed"]] == "O2"
+    assert [(t["iteration"], t["region"], labels[t["chosen"]]) for t in shared["trace"]] == [
+        (1, 6, "O7"),
+        (2, 2, "O3"),
+        (2, 4, "O4"),
+        (2, 6, "P8"),
+        (3, 1, "P1"),
+        (3, 2, "P3"),
+        (3, 3, "P4"),
+        (3, 4, "O5"),
+    ]
+    assert sum(shared["cv"][i] > 0 for i in shared["DA"]) == 7
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="the figures' script runs under Node.js")
@@ -860,13 +885,11 @@ def test_discrete_operator_ports_agree_with_vamos() -> None:
         s1, s2, sk = (json.dumps(v.tolist()) for v in (p1, p2, keep))
         pmx, ox, inverted, inserted = p1.copy(), p1.copy(), p1.copy(), p1.copy()
         perm_cx._pmx_into(p1, p2, pmx, a, b)
-        # The lesson documents the published release. Up to VAMOS 1.6.0, P2's items were taken from its first position on.
-        rest = p2[~np.isin(p2, p1[a:b])]
-        ox[np.arange(b, a + m) % m] = rest
+        perm_cx._order_crossover_into(p1, p2, ox, a, b)
         perm_mut._inversion_row_mutation(inverted, _Draws(a, b - 1))
         perm_mut._insert_row_mutation(inserted, _Draws(b, a))
         check(f"[O.pmxChild({s1}, {s2}, {a}, {b})]", [pmx])
-        check(f"[O.oxChild({s1}, {s2}, {a}, {b})]", [ox])
+        check(f"[O.oxChild({s1}, {s2}, {a}, {b + 1})]", [ox])
         check(f"O.cycle({s1}, {s2}, {start}).children", list(perm_cx._cycle_children(p1, p2, _Draws(start))))
         positional = list(perm_cx._position_based_children(p1, p2, _Draws(k, positions)))
         check(f"[O.positionBased({s1}, {s2}, {sk}), O.positionBased({s2}, {s1}, {sk})]", positional)
@@ -1383,14 +1406,14 @@ def test_ibea_generation_figure_agrees_with_vamos() -> None:
 @pytest.mark.skipif(shutil.which("node") is None, reason="the figures' script runs under Node.js")
 def test_moead_generation_figure_agrees_with_vamos() -> None:
     from vamos.engine.algorithm.components.weight_vectors import load_or_generate_weight_vectors
-    from vamos.engine.algorithm.moead.aggregation import pbi
+    from vamos.engine.algorithm.moead.aggregation import tchebycheff
     from vamos.engine.algorithm.moead.neighborhood import compute_neighbors
     from vamos.engine.algorithm.moead.neighborhood_kernels import dummy_buffers, update_neighborhood_python
     from vamos.engine.operators.policies.moead import DifferentialCrossoverStep
     from vamos.engine.operators.policies.real_repair import resolve_policy_repair
-    from vamos.foundation.kernel.moead_kernels import AGG_PBI
+    from vamos.foundation.kernel.moead_kernels import AGG_TCHEBYCHEFF
 
-    seeds = [7548, 1, 2, 3, 97, 12367]  # 7548 is the lesson's example
+    seeds = [46279, 1, 2, 3, 97, 12367]  # 46279 is the lesson's example
     generations = _run_figure_program("data.map((seed) => V.moeadGeneration(seed, 6, 3))", seeds)
     weights = load_or_generate_weight_vectors(6, 2, mode="jmetalpy")
     weights_safe = np.where(weights == 0, 1e-4, weights)
@@ -1433,8 +1456,8 @@ def test_moead_generation_figure_agrees_with_vamos() -> None:
             for row in step["rows"]:
                 if row["visited"]:
                     j = row["j"]
-                    assert row["gx"] == pytest.approx(float(pbi(F[[j]], weights[[j]], ideal)[0]), rel=1e-12)
-                    assert row["gy"] == pytest.approx(float(pbi(fy[None, :], weights[[j]], ideal)[0]), rel=1e-12)
+                    assert row["gx"] == pytest.approx(float(tchebycheff(F[[j]], weights[[j]], ideal)[0]), rel=1e-12)
+                    assert row["gy"] == pytest.approx(float(tchebycheff(fy[None, :], weights[[j]], ideal)[0]), rel=1e-12)
             # VAMOS's replacement, in the figure's order of the pool, replaces the same solutions.
             order = np.array(step["candidates"], dtype=np.int64)
             replaced = update_neighborhood_python(
@@ -1453,8 +1476,8 @@ def test_moead_generation_figure_agrees_with_vamos() -> None:
                 order,
                 order.size,
                 2,
-                AGG_PBI,
-                5.0,
+                AGG_TCHEBYCHEFF,
+                0.0,
                 0.0,
                 0,
                 ideal,
@@ -1468,15 +1491,15 @@ def test_moead_generation_figure_agrees_with_vamos() -> None:
     # The numbers that the lesson quotes for its example.
     steps = generations[0]["steps"]
     rows = [{row["j"]: row for row in step["rows"]} for step in steps]
-    assert [step["k"] for step in steps] == [3, 5, 2, 0, 1, 4]
-    assert not steps[0]["neighbourhood"] and round(steps[0]["u"], 3) == 0.996 and steps[0]["replaced"] == [3, 4]
-    assert [round(rows[0][j][key], 2) for j in (3, 4) for key in ("gy", "gx")] == [1.81, 2.59, 0.76, 1.99]
-    assert not rows[0][5]["visited"] and rows[0][5]["better"]
+    assert [step["k"] for step in steps] == [4, 5, 2, 1, 3, 0]
     assert (steps[1]["r1"], steps[1]["r2"]) == (5, 3) and 5 in steps[1]["pool"]
-    assert steps[1]["replaced"] == [] and [round(v, 2) for v in steps[1]["zBefore"] + steps[1]["z"]] == [0.23, 0.08, 0.12, 0.08]
-    assert steps[2]["replaced"] == [1] and [round(rows[2][1]["gy"], 2), round(rows[2][1]["gx"], 2)] == [1.15, 3.38]
-    assert [round(rows[2][2]["gy"], 2), round(rows[2][2]["gx"], 2)] == [2.11, 0.81]
-    assert [member["id"] for member in generations[0]["final"]][3:5] == [12, 12] and steps[5]["k"] == 4
+    assert steps[1]["replaced"] == [] and [round(v, 2) for v in steps[1]["zBefore"] + steps[1]["z"]] == [0.10, 0.19, 0.10, 0.08]
+    assert not steps[2]["neighbourhood"] and round(steps[2]["u"], 3) == 0.970 and steps[2]["replaced"] == [0, 5]
+    assert [round(rows[2][j][key], 2) for j in (0, 5) for key in ("gy", "gx")] == [0.90, 1.38, 0.23, 0.61]
+    assert not rows[2][4]["visited"] and rows[2][4]["better"]
+    assert steps[4]["replaced"] == [4] and [round(rows[4][4]["gy"], 2), round(rows[4][4]["gx"], 2)] == [0.24, 0.62]
+    assert [round(rows[4][3]["gy"], 2), round(rows[4][3]["gx"], 2)] == [0.47, 0.32]
+    assert [member["id"] for member in generations[0]["final"]][:2] == [10, 10] and steps[3]["k"] == 1
 
 
 class _ReplayShuffles:

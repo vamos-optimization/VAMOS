@@ -11,7 +11,7 @@ use it, so the same data give the same p-values, effect sizes and ranks
 everywhere. This page states the conventions and the methods; the guides of
 those tools say what they report.
 
-**Development after 1.6.0:** [`vamos.statistics`](api/statistics.md) is a stable
+**VAMOS 2.0.0:** [`vamos.statistics`](api/statistics.md) is a stable
 facade of these functions, to compare your own results with them.
 
 !!! warning "Experimental surface"
@@ -70,7 +70,7 @@ and Demšar (2006), the identity between A12 and the Mann-Whitney U statistic,
 and, for attainment surfaces, the empirical attainment function of
 [moocore](https://multi-objective.github.io/moocore/python/).
 
-**Development after 1.6.0:** Studio, the analysis helpers, `vamos bench` and
+**VAMOS 2.0.0:** Studio, the analysis helpers, `vamos bench` and
 `vamos tune` share these implementations. Three results change:
 
 - the Friedman test of problems that tie every algorithm gives statistic 0 and

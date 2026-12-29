@@ -4,7 +4,7 @@ description: Short VAMOS recipes to copy, for running algorithms, problems of yo
 
 # VAMOS Cookbook
 
-Copy-paste recipes for the published **VAMOS 1.6.0** package. Install the core
+Copy-paste recipes for the published **VAMOS 2.0.0** package. Install the core
 package using [Installation](installation.md); recipes that need an extra say
 so explicitly. Budgets below are demonstrations, not evidence of convergence
 or comparative performance.
@@ -206,7 +206,7 @@ logged a warning and started a fresh run instead. It also restored archives
 without their constraint values, so those rows counted as feasible, and a
 default MOEA/D run drifted from the uninterrupted one after resuming.
 
-**Development after 1.6.0:** the external archive continues exactly too: a
+**VAMOS 2.0.0:** the external archive continues exactly too: a
 resumed run returns the same archived solutions, in the same order, as the
 uninterrupted one. VAMOS 1.6.0 and earlier offered the checkpoint's population
 to the archive before the archived solutions, which changed their order and,
@@ -215,7 +215,7 @@ mostly in MOEA/D; the population was not affected. The checkpoint also
 keeps the state of the random generator of `ref_dirs` pruning. A checkpoint of an
 earlier version still resumes; its `ref_dirs` pruning starts again from its seed.
 
-**Development after 1.6.0:** Ctrl+C stops NSGA-II at the end of its current
+**VAMOS 2.0.0:** Ctrl+C stops NSGA-II at the end of its current
 generation, and `optimize` then raises `KeyboardInterrupt`, as it does with the
 other algorithms, so a loop over seeds or problems stops too. NSGA-II's
 exception has the partial result, which can be saved or continued:
@@ -246,7 +246,7 @@ the checkpoint's evaluations raises `ConfigurationError`; VAMOS 1.1.0 returned
 the checkpoint's state, with more evaluations than `max_evaluations`, and no
 warning.
 
-**Development after 1.6.0:** a resumed run leaves the checkpoint, and the result
+**VAMOS 2.0.0:** a resumed run leaves the checkpoint, and the result
 that holds it, as they were, so one checkpoint can start several runs. In VAMOS
 1.6.0 and earlier a resumed MOEA/D run worked in the checkpoint's own arrays: it
 overwrote `result.data["population"]` of the first run, and resuming the same

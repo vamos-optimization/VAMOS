@@ -28,11 +28,13 @@ In this lesson you will learn:
 ## Three classic crossovers
 
 - **Order crossover (OX)** [1] copies a segment of P1 into C1 in place and
-  fills the other positions with the missing items in the order they appear in
-  P2, starting after the segment and wrapping around. It preserves the
-  **relative order** of P2's items. In VAMOS the segment runs from a start
-  position to an end position, excluded, and the items are taken from P2 from
-  its first position on.
+  fills the other positions, starting after the segment and wrapping around,
+  with the missing items in the order they have in P2 when P2 is read from that
+  same position. It preserves the **relative order** of P2's items around the
+  circle, and P2's items stay in place until one is already in the segment. In
+  VAMOS the segment runs between two distinct positions, both included.
+  **VAMOS 2.0.0:** VAMOS 1.6.0 and earlier read P2 from its first position, which
+  shifted its items to other positions.
 - **Partially mapped crossover (PMX)** [2] copies a section of P2 into C1, in
   place, and copies P1 everywhere else. An item of P1 that already appears in
   the section is replaced through the **mapping** that the section defines
@@ -63,12 +65,13 @@ Things to try:
 2. CX with start 1: the cycle is positions 1 and 6 only, because P2 holds item
    6 at position 1 and P1 holds it at position 6, and vice versa for item 1.
    Start 0 gives a cycle of six positions.
-3. OX with a segment of one item: almost everything comes from P2, in P2's
-   order, so C1 is nearly P2 rotated.
+3. OX with the segment from 2 to 3: C1 = [4 0 2 3 5 7 1 6]. Items 5, 7 and 1
+   keep P2's positions 4, 5 and 6; the next item of P2, 3, is already in the
+   segment, so those after it move.
 
-In the figure, OX with the segment from 2 to 5 copies P1's 2, 3, 4, 5 and
-fills with P2's 6, 0, 7, 1, giving C1 = [7 1 2 3 4 5 6 0]; CX from start 1
-exchanges only positions 1 and 6.
+In the figure, OX with the segment from 2 to 5 copies P1's 2, 3, 4, 5, reads P2
+from position 6 and fills with its 1, 6, 0, 7, giving C1 = [0 7 2 3 4 5 1 6]; CX
+from start 1 exchanges only positions 1 and 6.
 
 ## Position-based, edge recombination and alternating edges
 
@@ -86,9 +89,10 @@ exchanges only positions 1 and 6.
 - **Alternating edges (AEX)** [6] starts at the first item of P1 and takes its
   successor in P1, then the successor of that item in P2, then in P1 again,
   alternating; when the successor is already in the child it takes the other
-  parent's, and when both are, a random unvisited item. In VAMOS the second
-  child follows the same rule from the same start, so the two children differ
-  only where a random item was needed.
+  parent's, and when both are, a random unvisited item. The second child
+  follows the same rule with the parents swapped: it starts at the first item
+  of P2 and takes its successor in P2 first. **VAMOS 2.0.0:** in VAMOS 1.6.0 and
+  earlier it started from P1 as well, so the two children were nearly always equal.
 
 ## Mutations
 
@@ -100,8 +104,8 @@ distinct positions, here called i and j, or a segment between two positions:
 - **insert** moves the item at i to position j and shifts the items in between;
 - **scramble** shuffles the items of the segment, both ends included;
 - **inversion** reverses the segment, both ends included;
-- **displacement** cuts the segment, from its start to its end excluded, and
-  reinserts it at a random position of the rest;
+- **displacement** cuts the segment and reinserts it at another position of the
+  rest, drawn at random;
 - **2-opt** is the same operator as inversion, with the same random draws;
   the name is the one routing uses.
 
@@ -135,9 +139,10 @@ The builder names are `ox` (also `order`, `oxd`), `pmx`, `cx` (`cycle`),
 `position_based` (`position`, `pos`), `erx` (`edge`, `edge_recombination`) and
 `aex` (`alternating_edges`) for the crossovers, and `swap`, `insert`,
 `scramble`, `inversion`, `displacement` and `two_opt` for the mutations.
-`NSGAIIConfig.default(encoding="permutation")` uses OX and swap; as lesson
-[Variation operators](overview.md#two-kinds-of-probability) explains, leaving
-out `prob` leaves the probabilities to the algorithm's fallback, so state them.
+`NSGAIIConfig.default(encoding="permutation")` uses OX with probability 0.9 and
+swap with probability 0.1 per child; as lesson
+[Variation operators](overview.md#two-kinds-of-probability) explains, an operator
+that you name without `prob` gets 0.9 or 2/n, so state them.
 Six pairs on `kroa100`, the 100 cities of the TSPLIB instance with two
 objectives, the tour length f1 and the longest edge f2:
 
@@ -168,19 +173,21 @@ Output:
 ```text
 crossovers: aex, alternating_edges, cx, cycle, edge, edge_recombination, erx, order, ox, oxd, pmx, pos, position, position_based
 mutations: displacement, insert, inversion, scramble, swap, two_opt
-ox  + swap         shortest tour in f1: 80,266
-ox  + insert       shortest tour in f1: 71,142
-ox  + displacement shortest tour in f1: 75,446
-ox  + inversion    shortest tour in f1: 73,109
+ox  + swap         shortest tour in f1: 73,635
+ox  + insert       shortest tour in f1: 73,686
+ox  + displacement shortest tour in f1: 63,037
+ox  + inversion    shortest tour in f1: 73,937
 pmx + inversion    shortest tour in f1: 78,806
 cx  + inversion    shortest tour in f1: 94,591
 ```
 
 10,000 evaluations are far too few for 100 cities (TSPLIB's optimal kroA100
 tour has length 21,282 with its rounded distances), and one run ranks nothing.
-In this run, with OX, the swap, which changes up to four edges, gave the
-longest tour, and the moves that change two or three edges did better. Cycle crossover passes on absolute positions, which carry no
-meaning in a tour, where only the adjacencies count.
+In this run, with OX, the displacement, which moves a whole segment and changes
+up to three edges, gave the shortest tour, and the other three mutations were
+within 0.4% of each other. With the same mutation, OX gave a shorter tour than
+PMX and CX. Cycle crossover passes on absolute positions, which carry no meaning
+in a tour, where only the adjacencies count.
 
 ## Key points
 
@@ -193,7 +200,7 @@ meaning in a tour, where only the adjacencies count.
   VAMOS's name for the inversion on a tour.
 - On a symmetric tour an inversion changes exactly two edges and can remove a
   crossing; a swap changes up to four.
-- VAMOS's permutation default is OX with swap; state `prob` explicitly.
+- VAMOS's permutation default is OX (0.9) with swap (0.1 per child).
 
 ## References
 

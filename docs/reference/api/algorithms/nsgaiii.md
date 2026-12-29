@@ -2,7 +2,7 @@
 
 Configure `nsgaiii` through `vamos.algorithms.NSGAIIIConfig`. This page is the parameter reference, not a tutorial about the algorithm.
 
-**Stable public API.** The [1.x compatibility policy](../../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
+**Stable public API.** The [2.x compatibility policy](../../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
 
 ```python
 from vamos.algorithms import NSGAIIIConfig
@@ -13,7 +13,7 @@ from vamos.algorithms import NSGAIIIConfig
 NSGA-III runs the largest reference-direction lattice that fits in `pop_size`
 and keeps at least one individual per direction.
 
-**Development after 1.6.0:** `pop_size_auto` and `enforce_ref_dirs`, which had no
+**VAMOS 2.0.0:** `pop_size_auto` and `enforce_ref_dirs`, which had no
 effect, are gone (see
 [migrating to VAMOS 2.0](../../../project/migrating-to-2.0.md#configuration-fields-without-effect)).
 

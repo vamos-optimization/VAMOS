@@ -2,7 +2,7 @@
 
 Inspect and summarize a durable study without mutating it. Report and summary objects are data-only projections of the persisted study.
 
-**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
+**Stable public API.** The [2.x compatibility policy](../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
 
 ```python
 from vamos.study_artifacts import StudyLoadLimits, StudyReport, StudySummary

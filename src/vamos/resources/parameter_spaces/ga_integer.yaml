@@ -1,5 +1,5 @@
 # The integer tuning space of GA, for one objective.
-# Development after 1.6.0. The defaults are GAConfig.default() for the encoding, and the operators those of NSGA-II's space.
+# VAMOS 2.0.0. The defaults are GAConfig.default() for the encoding, and the operators those of NSGA-II's space.
 # A GA keeps at most pop_size - 1 elites, whatever the space says.
 schema: vamos.parameter-space
 schema_version: 1.0.0

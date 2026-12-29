@@ -276,7 +276,7 @@ def objective_range(algorithm: str) -> ObjectiveRange:
 
     Another name raises ``InvalidAlgorithmError``: VAMOS does not know the limits of a plugin.
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
     key = algorithm.strip().lower()
     if key not in ALGORITHM_MINIMUMS:
@@ -307,7 +307,7 @@ def initial_evaluations(
     exactly ``pop_size``. ``internal_population_size`` is the option of that name of PESA-II's
     configuration.
 
-    Development after 1.6.0: ``occupancy`` is the option of that name of the configuration of CRO, the share of the
+    VAMOS 2.0.0: ``occupancy`` is the option of that name of the configuration of CRO, the share of the
     ``pop_size`` squares of its reef that starts with a solution, 0.7 when not given.
     """
     key = algorithm.strip().lower()

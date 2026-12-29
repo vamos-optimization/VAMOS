@@ -20,7 +20,7 @@ class KnownOptimum:
     A problem gives it in its ``known_optimum`` attribute, or ``make_problem(..., known_optimum=...)``; the result of a
     run reports the distance to it in ``optimum_gap``.
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
 
     value: float

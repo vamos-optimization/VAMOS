@@ -5,7 +5,7 @@ description: Declare inequality and equality constraints in VAMOS, where a solut
 # Constraints
 
 !!! info "Stable problem-definition API"
-    `make_problem` and `optimize` are Stable in VAMOS 1.6.0. The violation
+    `make_problem` and `optimize` are Stable in VAMOS 2.0.0. The violation
     helpers are Internal. See
     [Stability and versioning](../project/stability-and-versioning.md).
     **VAMOS 1.2.0:** the internal symbolic constraint DSL
@@ -426,7 +426,7 @@ and takes no `constraint_handling` technique: two infeasible solutions are
 compared by Pareto dominance on the violation of each constraint, not by their
 total violation, so one that violates a constraint less and another more than
 a second solution neither dominates it nor is dominated by it.
-**Development after 1.6.0:** the algorithms for one objective,
+**VAMOS 2.0.0:** the algorithms for one objective,
 [DE](../algorithms/de.md), [SHADE](../algorithms/shade.md),
 [L-SHADE](../algorithms/lshade.md), [CMA-ES](../algorithms/cmaes.md),
 [PSO](../algorithms/pso.md), [GA](../algorithms/ga.md),

@@ -2,7 +2,7 @@
 
 Configure `sa` through `vamos.algorithms.SAConfig`. This page is the parameter reference, not a tutorial about the algorithm; see [SA](../../../algorithms/sa.md) for the algorithm, its schedule, how to fit it to a budget and its results.
 
-**Development after 1.6.0.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover SA and `SAConfig`.
+**VAMOS 2.0.0, experimental.** The [2.x compatibility policy](../../../project/stability-and-versioning.md#algorithms-for-one-objective) does not cover SA and `SAConfig`, at least until VAMOS 2.1: a minor release may change them.
 
 ```python
 from vamos.algorithms import SAConfig

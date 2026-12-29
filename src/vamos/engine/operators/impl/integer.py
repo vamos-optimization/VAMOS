@@ -348,7 +348,7 @@ def integer_polynomial_mutation(
 
     A mutated variable that would move by less than ``min_step`` moves by ``min_step`` in the direction of its
     mutation or, from a bound, in the other one, and at most to the bound. With 0, rounding leaves many of them
-    as they were: seven of ten between 0 and 10 with ``eta`` 20. Development after 1.6.0: ``min_step`` is new.
+    as they were: seven of ten between 0 and 10 with ``eta`` 20. VAMOS 2.0.0: ``min_step`` is new.
     """
     if X.size == 0:
         return

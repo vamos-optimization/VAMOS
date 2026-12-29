@@ -2,7 +2,7 @@
 
 Configure `cmoeams` through `vamos.algorithms.CMOEAMSConfig`. This page is the parameter reference, not a tutorial about the algorithm; see [CMOEA-MS](../../../algorithms/cmoeams.md) for the algorithm, its two stages, its variations and its budget rule.
 
-**New in VAMOS 1.2.0.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover CMOEA-MS and `CMOEAMSConfig` yet.
+**Stable public API since VAMOS 2.0**, new in VAMOS 1.2.0. The [2.x compatibility policy](../../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
 
 ```python
 from vamos.algorithms import CMOEAMSConfig

@@ -9,7 +9,7 @@ registered problem by name; `docs/reference/problems.md` lists them.
 registered problem's reference front as a `ReferenceFront` (its points, the source and the file),
 or None when VAMOS has none; `REFERENCE_FRONT_SOURCES` lists the sources. All three are stable.
 
-**Development after 1.6.0:** `KnownOptimum(value, source, proven=True)` is the optimal or best known objective
+**VAMOS 2.0.0:** `KnownOptimum(value, source, proven=True)` is the optimal or best known objective
 value of a problem with one objective. `TourLengthProblem(coordinates=...)` is the travelling salesman problem with the
 length of the tour as its only objective, for your own cities, and `QuadraticAssignmentProblem(flows, distances)` the
 quadratic assignment problem, for your own matrices.

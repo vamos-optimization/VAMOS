@@ -122,7 +122,7 @@ front 4 (rank 3): L
 ```
 
 `select_survivors` is exported by `vamos` but is **experimental**: it is not
-covered by the [1.x stability policy](../../project/stability-and-versioning.md).
+covered by the [2.x stability policy](../../project/stability-and-versioning.md).
 
 ## Details that matter
 

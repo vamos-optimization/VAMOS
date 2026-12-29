@@ -41,7 +41,7 @@ class SearchTrace:
     evaluations of the run. A solution is better with less violation or, at equal violation, a lower objective, so the
     objective can rise while the violation falls.
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
 
     evaluations: NDArray[np.int64]

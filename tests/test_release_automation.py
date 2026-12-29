@@ -307,7 +307,7 @@ def test_release_workflows_are_parseable_pinned_and_cover_claimed_matrix() -> No
     assert "release_smoke.py" in release
     assert "test_security_models.py" in release
     assert "vamos-${{ env.VAMOS_RELEASE_VERSION }}-frozen" in release
-    assert "release/final-1.6.0" in release
+    assert "release/final-2.0.0" in release
     assert "--tag-state pre-release" in release
 
 
@@ -352,7 +352,7 @@ def test_release_wheel_matrix_covers_the_declared_python_range() -> None:
 
 
 def test_license_policy_accepts_the_declared_status() -> None:
-    # The 1.x series makes compatibility commitments (docs/project/stability-and-versioning.md), which a Beta status contradicts.
+    # VAMOS makes compatibility commitments (docs/project/stability-and-versioning.md), which a Beta status contradicts.
     statuses = [classifier for classifier in _project()["classifiers"] if classifier.startswith("Development Status ::")]
 
     assert statuses == ["Development Status :: 5 - Production/Stable"]

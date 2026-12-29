@@ -1,4 +1,4 @@
-"""The best allowed move of one solution, again and again. Development after 1.6.0: new."""
+"""The best allowed move of one solution, again and again. VAMOS 2.0.0: new."""
 
 from __future__ import annotations
 

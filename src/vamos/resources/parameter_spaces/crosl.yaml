@@ -1,5 +1,5 @@
 # The real-coded tuning space of CRO-SL, for one objective.
-# Development after 1.6.0. The defaults are CROSLConfig.default(). Each substrate is there or not, with its parameters when it is.
+# VAMOS 2.0.0. The defaults are CROSLConfig.default(). Each substrate is there or not, with its parameters when it is.
 # A space cannot ask for at least one: without any, the reef has the two-point crossover alone. With the
 # crossover as the only substrate, no local search and no restart, CRO-SL is CRO.
 schema: vamos.parameter-space

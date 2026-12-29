@@ -39,7 +39,7 @@ def test_nsgaii_mating_dispatches_to_kernel_tournament_selection() -> None:
 def test_default_kernel_is_numpy() -> None:
     from vamos.foundation.kernel import default_kernel
 
-    # Without an engine VAMOS uses NumPy, the stable 1.x default; Numba is opt-in.
+    # Without an engine VAMOS uses NumPy, the stable default; Numba is opt-in.
     assert isinstance(default_kernel(), NumPyKernel)
     cfg = NSGAIIConfig.builder().pop_size(8).crossover("sbx", prob=0.9, eta=20.0).mutation("pm", prob="1/n", eta=20.0).build()
     assert NSGAII(cfg.to_dict()).kernel.name == "numpy"

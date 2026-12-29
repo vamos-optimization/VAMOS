@@ -16,12 +16,12 @@ provenance of every packaged file, including those this script leaves alone.
   WFG2 (M = 2, from the WFG shape functions, so the bias transformations cannot shift them), LSMOP9 (M = 2),
   CEC2009 UF6 and UF9, and the ten C-DTLZ and DC-DTLZ problems at M = 2 and 3 (``c1dtlz1.2d`` ...
   ``dc3dtlz3.3d``), Srinivas, ConstrEx and Tanaka from their Pareto-set pieces and constraint boundaries, Osyczka2 from
-  the five pieces of its Pareto set (after VAMOS 1.6.0), ZXH-CF1-16 at
+  the five pieces of its Pareto set (VAMOS 2.0.0), ZXH-CF1-16 at
   M = 3 from a grid of angles on their Pareto set, and CTP1-CTP7 (``ctp1`` ... ``ctp7``) from the unconstrained
   front at g = 1 and the constraint boundaries. Disconnected fronts are filtered for non-dominance on a fine grid and thinned by
   farthest-point selection. The C-DTLZ and DC-DTLZ samples keep the points of DTLZ's front (C3-DTLZ1: of its
   constraint boundary) at which VAMOS's problem, evaluated at a design rebuilt from the point, is feasible.
-  After VAMOS 1.6.0, ZCAT13 (M = 2, 3, 4 and 6) and ZCAT16 (M = 3, 4 and 6) from their Pareto sets.
+  VAMOS 2.0.0: ZCAT13 (M = 2, 3, 4 and 6) and ZCAT16 (M = 3, 4 and 6) from their Pareto sets.
 - **The RE authors' fronts:** Tanabe and Ishibuchi's ``reference_points_RE*.dat`` from
   https://github.com/ryojitanabe/reproblems (``approximated_Pareto_fronts``), with only the separator changed.
   ``--reproblems-dir`` points at a local copy of that directory. Their MIT notice is

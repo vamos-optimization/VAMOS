@@ -40,7 +40,7 @@ python examples/journeys/moead_zdt1.py
 
 ![MOEA/D returned objective vectors on ZDT1, with the analytical Pareto front shown as a dashed curve. Both objectives are minimized.](../assets/algorithms/moead-zdt1.svg)
 
-*Actual run: the development version after VAMOS 1.6.0, NumPy, seed 42, 100 subproblems, 10,000 evaluations. The dashed curve is analytical, not another run.*
+*Actual run: VAMOS 2.0.0, NumPy, seed 42, 100 subproblems, 10,000 evaluations. The dashed curve is analytical, not another run.*
 
 Each row of `X` is a decision vector and the corresponding row of `F` gives its objectives. The default result mode selects non-dominated solutions from the final population, so the number returned need not equal 100. Inspect `result.data["population"]` for the whole final population. The visible gap to the dashed curve shows that this default configuration has not converged at the chosen budget: a non-dominated result can still be far from the true front. The figure intentionally shows that residual error instead of treating budget completion as a quality guarantee.
 
@@ -59,7 +59,7 @@ Existing files are refused. For a fast execution check, use `--pop-size 20 --max
 
 The default real-coded configuration is MOEA/D-DE [2] as jMetal configures it: differential evolution (`cr=1.0`, `f=0.5`), polynomial mutation (`eta=20`, probability `1/n_var`), Tchebycheff aggregation, neighbour size 20, neighbourhood selection probability 0.9 and replacement limit 2. Not every MOEA/D variant uses them.
 
-**Development after 1.6.0:** MOEA/D-DE is the default, with `optimize`, on the command line and in the tuning spaces. VAMOS 1.x combined the same operators with PBI aggregation (`theta=5`), its own choice, for every encoding. To repeat those runs, keep that aggregation: `dataclasses.replace(MOEADConfig.default(...), aggregation=("pbi", {"theta": 5.0}))`, `--moead-aggregation pbi` on the command line, or `aggregation: {method: pbi, theta: 5.0}` in the algorithm's block of a configuration file.
+**VAMOS 2.0.0:** MOEA/D-DE is the default, with `optimize`, on the command line and in the tuning spaces. VAMOS 1.x combined the same operators with PBI aggregation (`theta=5`), its own choice, for every encoding. To repeat those runs, keep that aggregation: `dataclasses.replace(MOEADConfig.default(...), aggregation=("pbi", {"theta": 5.0}))`, `--moead-aggregation pbi` on the command line, or `aggregation: {method: pbi, theta: 5.0}` in the algorithm's block of a configuration file.
 
 **VAMOS 1.3.0:** `MOEADConfig.default(variant=...)` gives jMetal's two default configurations, which are also Evolver's:
 

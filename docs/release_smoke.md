@@ -12,10 +12,10 @@ subsequent publication job depends on that guard.
 
 ## Preparing the next release
 
-The current candidate is **1.6.0**, dated **2026-12-01**. The published
-`v1.0.0`, `v1.0.1`, `v1.0.2`, `v1.1.0`, `v1.2.0`, `v1.2.1`, `v1.3.0`, `v1.4.0`, `v1.5.0`, `v1.5.1`, `v1.5.2` and `v1.5.3` tags and distributions remain immutable. Keep the
+The current candidate is **2.0.0**, dated **2026-12-29**. The published
+`v1.0.0`, `v1.0.1`, `v1.0.2`, `v1.1.0`, `v1.2.0`, `v1.2.1`, `v1.3.0`, `v1.4.0`, `v1.5.0`, `v1.5.1`, `v1.5.2`, `v1.5.3` and `v1.6.0` tags and distributions remain immutable. Keep the
 historical 1.0.0 compatibility fixtures and artifact schemas unchanged.
-See the [1.6.0 release notes](project/release-notes-1.6.0.md) for the included changes.
+See the [2.0.0 release notes](project/release-notes-2.0.0.md) for the included changes.
 
 Update the runtime version, citation, changelog, release notes (with their entry
 under Reference → Support & Versions in `mkdocs.yml`), version consistency test,
@@ -26,8 +26,19 @@ merged since the previous release; those pull requests do not edit
 commit changes, produce new evidence before publishing. Verify the actual
 publication date before freezing.
 
+Pages, docstrings and comments mark what the published version `X.Y.Z` lacks with
+"Development after X.Y.Z". Replace every marker by the candidate's version, `A.B.C`:
+
+```bash
+python tools/release_markers.py X.Y.Z A.B.C --write
+```
+
+The command lists what it cannot replace, with the gaps left in the release notes,
+and exits with 1 until nothing is left; a second run replaces nothing.
+Then run `ruff format` on the changed Python files and regenerate the generated pages.
+
 Run full local and hosted release validation. The candidate workflow accepts
-`release/final-1.6.0` pull requests and manual dispatch. After merging, dispatch
+`release/final-2.0.0` pull requests and manual dispatch. After merging, dispatch
 `release.yml` on the final `main` commit and wait for all source and installed
 wheel gates, including the frozen-evidence job, to succeed. Dispatch
 `macos-tests.yml` on the same commit too, and wait for it to succeed: the merge
@@ -43,8 +54,8 @@ Trusted Publisher identities remain:
 | PyPI | vamos-optimization | vamos-optimization | VAMOS | upload_pypi.yml | pypi |
 
 Confirm both existing publisher registrations and the GitHub environments
-before creating the annotated `v1.6.0` tag. If deployment restrictions still
-allow only earlier tags, an authorized maintainer must add `v1.6.0` while preserving
+before creating the annotated `v2.0.0` tag. If deployment restrictions still
+allow only earlier tags, an authorized maintainer must add `v2.0.0` while preserving
 production approval requirements. Use OIDC; do not introduce API tokens or
 publish through a mirror. A required deployment approval must be completed
 through the normal environment approval flow.
@@ -98,7 +109,7 @@ only when the redirect changes. The personal mirror must not deploy Pages. The
 describes the redirect. Documentation is published through the Cloudflare
 production workflow, which attaches the portal archive to the GitHub Release.
 
-`tools/build_release_docs.py --version 1.6.0 --output <new-directory>` builds
+`tools/build_release_docs.py --version 2.0.0 --output <new-directory>` builds
 the complete deployment layout. It builds the current documentation and the
 immutable release separately so each has the correct canonical URL, preserves
 previous immutable `docs/<version>/` trees when an archive directory or portal
@@ -114,7 +125,7 @@ both documentation sites, distributions, installed wheel, dependencies, and
 release evidence in one command:
 
 ```bash
-python tools/release_check.py --version 1.6.0
+python tools/release_check.py --version 2.0.0
 ```
 
 Run it from a clean release branch with the development, documentation,
@@ -138,8 +149,8 @@ evidence outside the repository:
 
 ```bash
 python tools/release_check.py \
-  --version 1.6.0 \
-  --expected-branch release/final-1.6.0 \
+  --version 2.0.0 \
+  --expected-branch release/final-2.0.0 \
   --expected-commit <full-commit-sha> \
   --tag-state pre-release \
   --typing-python <typing-venv>/bin/python \
@@ -166,7 +177,7 @@ candidate, pass its directory instead of rebuilding it:
 
 ```bash
 python tools/release_check.py \
-  --version 1.6.0 \
+  --version 2.0.0 \
   --artifacts <directory-with-one-wheel-and-one-sdist> \
   --output-dir <new-empty-evidence-directory>
 ```
@@ -191,7 +202,7 @@ from making pip treat an uninstalled wheel as already installed. Run the full
 smoke with:
 
 ```bash
-python tools/release_smoke.py --version 1.6.0 --mode full
+python tools/release_smoke.py --version 2.0.0 --mode full
 ```
 
 `--mode core` omits the optional-backend failure scenario and is used by the

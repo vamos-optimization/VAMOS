@@ -51,6 +51,8 @@ STABLE_API: dict[str, tuple[str, ...]] = {
         "plan_study",
         "create_study",
         "load_study",
+        "LiveVisualization",
+        "StoppableLiveVisualization",
     ),
     "vamos.api": (
         "Problem",
@@ -81,28 +83,47 @@ STABLE_API: dict[str, tuple[str, ...]] = {
         "plan_study",
         "create_study",
         "load_study",
+        "LiveVisualization",
+        "StoppableLiveVisualization",
     ),
     "vamos.algorithms": (
+        "AGEMOEAConfig",
+        "CCMOConfig",
+        "CMOEAMSConfig",
+        "CTAEAConfig",
+        "GDE3Config",
+        "IBEAConfig",
+        "MOEADConfig",
         "NSGAIIConfig",
         "NSGAIIIConfig",
-        "MOEADConfig",
-        "SMSEMOAConfig",
-        "SMPSOConfig",
-        "SPEA2Config",
-        "IBEAConfig",
-        "AGEMOEAConfig",
+        "PAESConfig",
+        "PESA2Config",
+        "PPSConfig",
         "RVEAConfig",
+        "SMPSOConfig",
+        "SMSEMOAConfig",
+        "SPEA2Config",
+        "ToPConfig",
         "ProbabilityExpression",
         "ProbabilityValue",
         "available_algorithms",
         "available_crossover_methods",
         "available_mutation_methods",
+        "SUBSET_SELECTION_METHODS",
+        "config_from_values",
+        "moead_populations",
+        "packaged_vector_files",
+        "read_vector_file",
+        "select_subset",
     ),
     "vamos.problems": (
         "CEC2009CF1",
         "CEC2009UF1",
         "CEC2009UF2",
         "CEC2009UF3",
+        "CTP",
+        "DASCMOP",
+        "DCDTLZ",
         "DTLZ1",
         "DTLZ2",
         "DTLZ3",
@@ -110,6 +131,9 @@ STABLE_API: dict[str, tuple[str, ...]] = {
         "DTLZ7",
         "FeatureSelectionProblem",
         "HyperparameterTuningProblem",
+        "LIRCMOP",
+        "REFERENCE_FRONT_SOURCES",
+        "ReferenceFront",
         "TSP",
         "WFG1",
         "WFG2",
@@ -126,6 +150,7 @@ STABLE_API: dict[str, tuple[str, ...]] = {
         "ZDT3",
         "ZDT4",
         "ZDT6",
+        "reference_front",
     ),
     "vamos.run_artifacts": (
         "CompatibilityReport",
@@ -152,7 +177,93 @@ STABLE_API: dict[str, tuple[str, ...]] = {
         "load_study",
         "plan_study",
     ),
+    "vamos.exceptions": (
+        "VAMOSError",
+        "ConfigurationError",
+        "InvalidAlgorithmError",
+        "ProblemError",
+        "InvalidProblemError",
+        "ProblemDimensionError",
+        "BoundsError",
+        "OptimizationError",
+        "EvaluationError",
+        "DataError",
+        "InvalidResultsError",
+        "ResultSelectionError",
+        "NoSolutionsError",
+        "DependencyError",
+        "RunArtifactError",
+        "StudyError",
+    ),
+    "vamos.indicators": (
+        "AvgHausdorffIndicator",
+        "EpsilonAdditiveIndicator",
+        "EpsilonMultiplicativeIndicator",
+        "HVApproxIndicator",
+        "HVContributionsIndicator",
+        "HVIndicator",
+        "HV_APPROX_METHODS",
+        "IGDIndicator",
+        "IGDPlusIndicator",
+        "IndicatorResult",
+        "QualityIndicator",
+        "REFERENCE_FRONT_INDICATORS",
+        "REFERENCE_POINT_INDICATORS",
+        "WHVRectIndicator",
+        "available_indicators",
+        "canonical_indicator_name",
+        "get_indicator",
+        "has_moocore",
+    ),
+    "vamos.parameter_spaces": (
+        "Parameter",
+        "ParameterConfiguration",
+        "ParameterSpace",
+        "ParameterSpaceError",
+        "SpaceIdentity",
+        "builtin_parameter_space",
+        "builtin_parameter_space_names",
+        "configuration",
+        "configuration_from_command_line",
+        "configuration_from_document",
+        "default_configuration",
+        "load_parameter_space",
+    ),
+    "vamos.statistics": (
+        "a12",
+        "a12_magnitude",
+        "adjust_p_values",
+        "attainment_surface_2d",
+        "average_ranks",
+        "benjamini_hochberg",
+        "friedman",
+        "holm",
+        "nemenyi_critical_difference",
+        "rank_sum_test",
+        "signed_rank_test",
+    ),
 }
+
+# The built-in algorithms whose identifier and configuration class are stable. The others are experimental.
+STABLE_ALGORITHMS: tuple[str, ...] = (
+    "agemoea",
+    "ccmo",
+    "cmoeams",
+    "ctaea",
+    "gde3",
+    "ibea",
+    "moead",
+    "nsgaii",
+    "nsgaiii",
+    "paes",
+    "pesa2",
+    "pps",
+    "rvea",
+    "smpso",
+    "smsemoa",
+    "spea2",
+    "top",
+)
 
 STABLE_CLI: dict[str, tuple[str, ...]] = {
     "vamos": (
@@ -218,6 +329,9 @@ def _stable_signatures(modules: Mapping[str, Sequence[str]]) -> dict[str, str]:
         module = importlib.import_module(module_name)
         for name in names:
             obj = getattr(module, name)
+            if module_name == "vamos.exceptions":
+                # Callers catch these classes and do not build them: their bases are the contract (_exception_bases).
+                continue
             # Functions and classes only: a type alias has no signature, and whether typing makes one
             # callable changes with the Python version (a union alias is callable before 3.14, not after).
             if id(obj) in seen or not (inspect.isroutine(obj) or inspect.isclass(obj)):
@@ -229,6 +343,17 @@ def _stable_signatures(modules: Mapping[str, Sequence[str]]) -> dict[str, str]:
                 if signature is not None:
                     signatures[".".join(filter(None, (module_name, name, member_name)))] = signature
     return signatures
+
+
+def _exception_bases(names: Sequence[str]) -> dict[str, list[str]]:
+    """The stable and built-in exceptions that each class of ``vamos.exceptions`` derives from, which catch it."""
+    module = importlib.import_module("vamos.exceptions")
+    stable = {getattr(module, name): name for name in names}
+    bases: dict[str, list[str]] = {}
+    for error, name in stable.items():
+        built_in = [base.__name__ for base in error.__mro__[1:] if base.__module__ == "builtins" and issubclass(base, Exception)]
+        bases[name] = sorted([stable[base] for base in error.__mro__[1:] if base in stable] + built_in)
+    return bases
 
 
 def _stable_api_snapshot() -> dict[str, Any]:
@@ -245,6 +370,7 @@ def _stable_api_snapshot() -> dict[str, Any]:
         "schema_version": "1.0.0",
         "modules": modules,
         "signatures": _stable_signatures(modules),
+        "exception_bases": _exception_bases(modules["vamos.exceptions"]),
     }
 
 
@@ -320,24 +446,17 @@ def _algorithm_snapshot() -> dict[str, Any]:
     from vamos.engine.algorithm.registry import get_builtin_algorithm_names
 
     algorithms = importlib.import_module("vamos.algorithms")
-    config_names = (
-        "AGEMOEAConfig",
-        "IBEAConfig",
-        "MOEADConfig",
-        "NSGAIIConfig",
-        "NSGAIIIConfig",
-        "RVEAConfig",
-        "SMPSOConfig",
-        "SMSEMOAConfig",
-        "SPEA2Config",
-    )
-    classes = {name: getattr(algorithms, name) for name in config_names}
+    classes = {name: getattr(algorithms, name) for name in STABLE_API["vamos.algorithms"] if name.endswith("Config")}
+    # The built-in identifiers: available_algorithms() also lists the plugins installed here.
+    built_in = get_builtin_algorithm_names()
+    missing = [name for name in STABLE_ALGORITHMS if name not in built_in]
+    if missing:
+        raise RuntimeError(f"VAMOS is missing stable algorithms: {', '.join(missing)}")
     configs = {name: [field.name for field in dataclasses.fields(cls)] for name, cls in classes.items()}
     return {
         "document_type": "vamos.stable-algorithm-configs",
         "schema_version": "1.0.0",
-        # The built-in identifiers: available_algorithms() also lists the plugins installed here.
-        "algorithm_ids": list(get_builtin_algorithm_names()),
+        "algorithm_ids": list(STABLE_ALGORITHMS),
         "config_fields": configs,
         "config_field_defaults": {name: _field_defaults(cls) for name, cls in classes.items()},
         "default_configs": {name: _json_value(cls.default().to_dict()) for name, cls in classes.items()},

@@ -115,7 +115,7 @@ def document_evidence(root: Path, version: str) -> dict[str, Any]:
 def license_evidence(root: Path) -> dict[str, Any]:
     pyproject = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
     project = pyproject["project"]
-    # The 1.x compatibility commitments (docs/project/stability-and-versioning.md) are those of a stable release.
+    # The compatibility commitments (docs/project/stability-and-versioning.md) are those of a stable release.
     statuses = [classifier for classifier in project.get("classifiers", []) if classifier.startswith("Development Status ::")]
     checks = {
         "spdx": project.get("license") == "MIT",

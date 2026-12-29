@@ -36,7 +36,7 @@ New to VAMOS? Start with the [Quickstart](../guide/zero_to_hero.md) or [solve yo
 
 ## Stability and advanced APIs
 
-The references above use the public facades `vamos`, `vamos.algorithms`, `vamos.problems`, `vamos.indicators`, `vamos.statistics`, `vamos.parameter_spaces`, `vamos.run_artifacts`, and `vamos.study_artifacts`. Only the surfaces listed in [Stability and versioning](../project/stability-and-versioning.md) have a 1.x compatibility commitment; most of them are also frozen under `tests/compatibility/v2_0_0/`.
+The references above use the public facades `vamos`, `vamos.algorithms`, `vamos.problems`, `vamos.indicators`, `vamos.statistics`, `vamos.parameter_spaces`, `vamos.run_artifacts`, and `vamos.study_artifacts`. Only the surfaces listed in [Stability and versioning](../project/stability-and-versioning.md) have a 2.x compatibility commitment; `tests/compatibility/v2_0_0/` freezes them.
 
 [Tuning](api/experimental/tuning.md), [parameter spaces](api/experimental/parameter-spaces.md), and [development diagnostics](api/experimental/diagnostics.md) are **experimental**. [Constraint internals](api/internal/constraints.md), [problem adapters and encodings](api/internal/problem-types.md), and [generic configuration](api/internal/generic-configuration.md) are **implementation references**, not stable imports.
 

@@ -721,10 +721,6 @@
           "eta": 20.0
         }
       ],
-      "selection": [
-        "tournament",
-        {}
-      ],
       "k_neighbors": null,
       "repair": "auto",
       "initializer": null,
@@ -2809,7 +2805,6 @@
       "initializer": null,
       "mutation_prob_factor": null,
       "constraint_mode": "feasibility",
-      "track_genealogy": false,
       "result_mode": "population",
       "external_archive": null,
       "constraint_handling": null,
@@ -3655,7 +3650,6 @@
       "initializer": null,
       "mutation_prob_factor": null,
       "constraint_mode": "feasibility",
-      "track_genealogy": false,
       "result_mode": "population",
       "external_archive": null,
       "constraint_handling": null,
@@ -3879,7 +3873,6 @@
       ],
       "offspring_size": 40,
       "steady_state": false,
-      "replacement_size": null,
       "repair": "auto",
       "external_archive": null,
       "initializer": null,
@@ -7386,7 +7379,6 @@
       ],
       "offspring_size": 40,
       "steady_state": false,
-      "replacement_size": null,
       "repair": "auto",
       "external_archive": null,
       "initializer": null,
@@ -8294,7 +8286,7 @@
         -99.57456289161213
       ],
       [
-        83.136902145652,
+        83.13690214565199,
         -62.96831089381978
       ],
       [
@@ -8302,7 +8294,7 @@
         -99.57456289161213
       ],
       [
-        88.7242897564791,
+        88.72428975647908,
         -64.14850383038456
       ],
       [
@@ -8314,11 +8306,11 @@
         -87.06059962490795
       ],
       [
-        140.58254800505443,
+        140.58254800505446,
         -88.88644399091913
       ],
       [
-        178.2427989077295,
+        178.24279890772948,
         -98.60571012539413
       ],
       [
@@ -8330,7 +8322,7 @@
         -69.9557420476292
       ],
       [
-        128.73889764106693,
+        128.73889764106696,
         -85.19103999513705
       ],
       [
@@ -8338,7 +8330,7 @@
         -80.80442002506916
       ],
       [
-        125.99124346589132,
+        125.99124346589133,
         -83.19021580391143
       ],
       [
@@ -8354,7 +8346,7 @@
         -72.41039516325583
       ],
       [
-        104.10608187168745,
+        104.10608187168748,
         -76.36246309620552
       ],
       [
@@ -8382,11 +8374,11 @@
         -89.54983125008455
       ],
       [
-        117.00991388771729,
+        117.0099138877173,
         -80.04458782057014
       ],
       [
-        171.71094226882477,
+        171.7109422688248,
         -96.45575419985441
       ],
       [
@@ -8394,7 +8386,7 @@
         -73.56930343082789
       ],
       [
-        107.99194697146481,
+        107.99194697146483,
         -77.40208043736773
       ],
       [
@@ -8426,15 +8418,15 @@
         -74.4420580122083
       ],
       [
-        150.5550981208698,
+        150.55509812086981,
         -91.78022334373571
       ],
       [
-        174.59237703769946,
+        174.59237703769944,
         -97.21409961011781
       ],
       [
-        127.50154397355217,
+        127.50154397355219,
         -84.50178361099496
       ],
       [
@@ -8519,7 +8511,6 @@
       ],
       "offspring_size": 40,
       "steady_state": false,
-      "replacement_size": null,
       "repair": "auto",
       "external_archive": null,
       "initializer": null,
@@ -8541,6 +8532,70 @@
     "evaluations": 400,
     "X": [
       [
+        5,
+        4,
+        3,
+        2,
+        1,
+        0
+      ],
+      [
+        0,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      [
+        2,
+        3,
+        4,
+        5,
+        0,
+        1
+      ],
+      [
+        0,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      [
+        5,
+        4,
+        3,
+        2,
+        1,
+        0
+      ],
+      [
+        4,
+        5,
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        5,
+        4,
+        3,
+        2,
+        1,
+        0
+      ],
+      [
+        2,
+        3,
+        4,
+        5,
+        0,
+        1
+      ],
+      [
         2,
         1,
         0,
@@ -8565,52 +8620,12 @@
         1
       ],
       [
-        2,
-        3,
-        4,
-        5,
-        0,
-        1
-      ],
-      [
-        3,
-        4,
-        5,
-        0,
-        1,
-        2
-      ],
-      [
         0,
         5,
         4,
         3,
         2,
         1
-      ],
-      [
-        1,
-        2,
-        3,
-        4,
-        5,
-        0
-      ],
-      [
-        0,
-        5,
-        4,
-        3,
-        2,
-        1
-      ],
-      [
-        5,
-        0,
-        1,
-        2,
-        3,
-        4
       ],
       [
         2,
@@ -8621,60 +8636,12 @@
         1
       ],
       [
-        5,
-        0,
-        1,
         2,
         3,
-        4
-      ],
-      [
-        0,
-        5,
         4,
-        3,
-        2,
+        5,
+        0,
         1
-      ],
-      [
-        5,
-        0,
-        1,
-        2,
-        3,
-        4
-      ],
-      [
-        1,
-        2,
-        3,
-        4,
-        5,
-        0
-      ],
-      [
-        2,
-        1,
-        0,
-        5,
-        4,
-        3
-      ],
-      [
-        2,
-        1,
-        0,
-        5,
-        4,
-        3
-      ],
-      [
-        5,
-        0,
-        1,
-        2,
-        3,
-        4
       ],
       [
         0,
@@ -8691,14 +8658,6 @@
         3,
         2,
         1
-      ],
-      [
-        5,
-        0,
-        1,
-        2,
-        3,
-        4
       ],
       [
         2,
@@ -8717,6 +8676,14 @@
         0
       ],
       [
+        0,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      [
         2,
         3,
         4,
@@ -8726,18 +8693,18 @@
       ],
       [
         5,
-        0,
-        1,
-        2,
+        4,
         3,
-        4
+        2,
+        1,
+        0
       ],
       [
-        1,
-        2,
-        3,
-        4,
         5,
+        4,
+        3,
+        2,
+        1,
         0
       ],
       [
@@ -8765,12 +8732,12 @@
         3
       ],
       [
-        1,
         2,
         3,
         4,
         5,
-        0
+        0,
+        1
       ],
       [
         5,
@@ -8779,6 +8746,62 @@
         2,
         1,
         0
+      ],
+      [
+        2,
+        3,
+        4,
+        5,
+        0,
+        1
+      ],
+      [
+        0,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      [
+        2,
+        3,
+        4,
+        5,
+        0,
+        1
+      ],
+      [
+        5,
+        4,
+        3,
+        2,
+        1,
+        0
+      ],
+      [
+        0,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      [
+        2,
+        3,
+        4,
+        5,
+        0,
+        1
+      ],
+      [
+        0,
+        5,
+        4,
+        3,
+        2,
+        1
       ],
       [
         2,
@@ -8797,60 +8820,12 @@
         1
       ],
       [
-        0,
-        5,
-        4,
-        3,
-        2,
-        1
-      ],
-      [
-        5,
-        0,
-        1,
-        2,
-        3,
-        4
-      ],
-      [
-        2,
-        1,
-        0,
-        5,
-        4,
-        3
-      ],
-      [
         2,
         3,
         4,
         5,
         0,
         1
-      ],
-      [
-        5,
-        0,
-        1,
-        2,
-        3,
-        4
-      ],
-      [
-        3,
-        4,
-        5,
-        0,
-        1,
-        2
-      ],
-      [
-        2,
-        1,
-        0,
-        5,
-        4,
-        3
       ],
       [
         5,
@@ -8859,6 +8834,22 @@
         2,
         1,
         0
+      ],
+      [
+        5,
+        4,
+        3,
+        2,
+        1,
+        0
+      ],
+      [
+        0,
+        5,
+        4,
+        3,
+        2,
+        1
       ]
     ],
     "F": [
@@ -9092,7 +9083,6 @@
       ],
       "offspring_size": 40,
       "steady_state": false,
-      "replacement_size": null,
       "repair": "auto",
       "external_archive": null,
       "initializer": null,
@@ -9763,7 +9753,6 @@
       ],
       "offspring_size": 40,
       "steady_state": false,
-      "replacement_size": null,
       "repair": "auto",
       "external_archive": null,
       "initializer": null,
@@ -10577,7 +10566,6 @@
       ],
       "offspring_size": 16,
       "steady_state": false,
-      "replacement_size": null,
       "repair": "auto",
       "external_archive": null,
       "initializer": null,
@@ -11210,7 +11198,6 @@
       ],
       "offspring_size": 16,
       "steady_state": false,
-      "replacement_size": null,
       "repair": "auto",
       "external_archive": null,
       "initializer": null,
@@ -11430,7 +11417,7 @@
     "trials": [
       {
         "trial_id": 0,
-        "score": 10.059445331288709,
+        "score": 10.262896081864476,
         "config": {
           "offspring_ratio": 1.0,
           "selection": "ranking",
@@ -11462,7 +11449,7 @@
       },
       {
         "trial_id": 1,
-        "score": 11.370008421575864,
+        "score": 11.128493363408182,
         "config": {
           "offspring_ratio": 0.5,
           "selection": "sus",
@@ -11495,11 +11482,11 @@
         }
       }
     ],
-    "best_training_score": 11.370008421575864,
+    "best_training_score": 11.128493363408182,
     "stages": {
       "validation": [
         {
-          "score_agg": "11.211005526907739",
+          "score_agg": "11.026395986122665",
           "rows_total": "2",
           "rows_ok": "2",
           "fail_rate": "0.0"
@@ -11507,19 +11494,19 @@
       ],
       "test": [
         {
-          "score_agg": "11.14664308351991",
+          "score_agg": "11.07233848313414",
           "rows_total": "2",
           "rows_ok": "2",
           "fail_rate": "0.0"
         },
         {
-          "score_agg": "11.14664308351991",
+          "score_agg": "11.07233848313414",
           "rows_total": "2",
           "rows_ok": "2",
           "fail_rate": "0.0"
         },
         {
-          "score_agg": "11.14664308351991",
+          "score_agg": "11.07233848313414",
           "rows_total": "2",
           "rows_ok": "2",
           "fail_rate": "0.0"
@@ -11538,9 +11525,9 @@
       {
         "variant": "baseline",
         "seed": 11,
-        "study_id": "ed6d2727-9ec0-4ccf-ba49-01b3ecaba0d2",
-        "task_id": "sha256:fec766409a84e06d641636c7d5f7865cf42c0101e21346c007c3736536c2a0a2",
-        "run_id": "564453a9-963b-42d5-8d7c-310115bd03ff",
+        "study_id": "1985853d-c7d4-491e-a63e-bd6bc260d81d",
+        "task_id": "sha256:10905bae9f98eae5f9e1a7937a9a4e7b4a479da66dd6224c0e938977b5914441",
+        "run_id": "3ef05c7c-a574-4c65-99b8-524f24d80f3f",
         "state": "succeeded",
         "hv": 10.912801022966152,
         "evaluations": 400,
@@ -11590,9 +11577,9 @@
       {
         "variant": "baseline",
         "seed": 22,
-        "study_id": "ed6d2727-9ec0-4ccf-ba49-01b3ecaba0d2",
-        "task_id": "sha256:9054580cf77b2e938b9cf7941e1ac05ab50c5c7f7330b846f28f332a4ea7e804",
-        "run_id": "1d047d86-c0bd-4f6c-84a6-52238ff49000",
+        "study_id": "1985853d-c7d4-491e-a63e-bd6bc260d81d",
+        "task_id": "sha256:64dfee0d3abb5158830366a00d26859c8e192929dc79a73fb60e92ffc91517d4",
+        "run_id": "8e91f836-03c5-43bd-89ef-013567befc76",
         "state": "succeeded",
         "hv": 10.84305854483867,
         "evaluations": 400,
@@ -11678,9 +11665,9 @@
       {
         "variant": "baseline",
         "seed": 33,
-        "study_id": "ed6d2727-9ec0-4ccf-ba49-01b3ecaba0d2",
-        "task_id": "sha256:62f37907ce178c4de3833b797b4eaf7c9af97e44d54b0bb94944eaac3d7b9342",
-        "run_id": "fd2fb128-7270-4126-ad5c-17c82a037843",
+        "study_id": "1985853d-c7d4-491e-a63e-bd6bc260d81d",
+        "task_id": "sha256:e3ad1af04c32334e1fb6ca7683a07e707ab63c37278a5832fdb68b8cb6fd788e",
+        "run_id": "58336b6f-adff-4383-ad57-aec68f6c1c62",
         "state": "succeeded",
         "hv": 10.841080247952002,
         "evaluations": 400,
@@ -11726,9 +11713,9 @@
       {
         "variant": "without-mutation",
         "seed": 11,
-        "study_id": "db903dde-2f6d-43b5-b812-2d5e45a4fc86",
-        "task_id": "sha256:87292cab9efb3dcd212e1696beff4259a8d33c0ba5f2bc7f9cad0e5a6b688d3f",
-        "run_id": "ce29daad-eb9f-4099-9886-6c7f1d9f13f6",
+        "study_id": "4a2c17eb-afa5-4190-903b-c1e18fd619bf",
+        "task_id": "sha256:2ea11a0d11f3f9f2f0c0c64f20c442e960eb89fcc7b2acdbc0f8bfe727b9f673",
+        "run_id": "1a51c522-dea0-4137-8643-992acb603e34",
         "state": "succeeded",
         "hv": 10.885577365644995,
         "evaluations": 400,
@@ -11770,9 +11757,9 @@
       {
         "variant": "without-mutation",
         "seed": 22,
-        "study_id": "db903dde-2f6d-43b5-b812-2d5e45a4fc86",
-        "task_id": "sha256:d25d8c3e44785077dd5ae255ea80f320202a0df87b6f48f49e2ab85bb7f60d2d",
-        "run_id": "f81d7b2c-5b07-4cf7-aeba-eaf686b68f97",
+        "study_id": "4a2c17eb-afa5-4190-903b-c1e18fd619bf",
+        "task_id": "sha256:ac9f61525ed2c29cc16285417d6857df2a39d6090d38f86a934c901c160ea528",
+        "run_id": "a20d8205-11fb-40ba-bab3-a6009dd02e37",
         "state": "succeeded",
         "hv": 10.552095240270265,
         "evaluations": 400,
@@ -11830,9 +11817,9 @@
       {
         "variant": "without-mutation",
         "seed": 33,
-        "study_id": "db903dde-2f6d-43b5-b812-2d5e45a4fc86",
-        "task_id": "sha256:6d86039a91ec3f005322c6097a91a5eb168125c2f9776ef33ed1a99f172926e3",
-        "run_id": "a352a157-9d9b-4f6c-9275-f93c6080831c",
+        "study_id": "4a2c17eb-afa5-4190-903b-c1e18fd619bf",
+        "task_id": "sha256:ebeb83f9ca89d737910b9b2551bdaf281e5dfce929e5f943737bbc8ca8dac872",
+        "run_id": "32cc1dce-022b-4f01-b0d6-b179b48795d2",
         "state": "succeeded",
         "hv": 10.67506852829258,
         "evaluations": 400,
@@ -11921,7 +11908,7 @@
       "processor": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
       "logical_cpus": 22,
       "packages": {
-        "vamos-optimization": "1.6.0",
+        "vamos-optimization": "2.0.0",
         "numpy": "2.1.3",
         "scipy": "1.15.3",
         "numba": "0.67.0",
@@ -11939,7 +11926,7 @@
         "phase": "first",
         "backend": "numpy",
         "seed": 42,
-        "seconds": 0.023046599992085248,
+        "seconds": 0.026280099991708994,
         "evaluations": 400,
         "hv": 10.89357209185353
       },
@@ -11947,7 +11934,7 @@
         "phase": "first",
         "backend": "numba",
         "seed": 42,
-        "seconds": 4.448463000007905,
+        "seconds": 3.9055639999569394,
         "evaluations": 400,
         "hv": 10.89357209185353
       },
@@ -11955,7 +11942,7 @@
         "phase": "first",
         "backend": "moocore",
         "seed": 42,
-        "seconds": 0.014026099990587682,
+        "seconds": 0.014790000044740736,
         "evaluations": 400,
         "hv": 10.89357209185353
       },
@@ -11963,7 +11950,7 @@
         "phase": "subsequent",
         "backend": "numpy",
         "seed": 0,
-        "seconds": 0.01591700001154095,
+        "seconds": 0.008601400011684746,
         "evaluations": 400,
         "hv": 10.503064370573671
       },
@@ -11971,7 +11958,7 @@
         "phase": "subsequent",
         "backend": "numba",
         "seed": 0,
-        "seconds": 0.0069345999509096146,
+        "seconds": 0.0037613000022247434,
         "evaluations": 400,
         "hv": 10.503064370573671
       },
@@ -11979,7 +11966,7 @@
         "phase": "subsequent",
         "backend": "moocore",
         "seed": 0,
-        "seconds": 0.010340899985749274,
+        "seconds": 0.00593079999089241,
         "evaluations": 400,
         "hv": 10.503064370573671
       },
@@ -11987,7 +11974,7 @@
         "phase": "subsequent",
         "backend": "numba",
         "seed": 1,
-        "seconds": 0.0064067000057548285,
+        "seconds": 0.003818599972873926,
         "evaluations": 400,
         "hv": 10.854054978681441
       },
@@ -11995,7 +11982,7 @@
         "phase": "subsequent",
         "backend": "moocore",
         "seed": 1,
-        "seconds": 0.01152100000763312,
+        "seconds": 0.005986200005281717,
         "evaluations": 400,
         "hv": 10.854054978681441
       },
@@ -12003,7 +11990,7 @@
         "phase": "subsequent",
         "backend": "numpy",
         "seed": 1,
-        "seconds": 0.012493199959862977,
+        "seconds": 0.0179956000065431,
         "evaluations": 400,
         "hv": 10.854054978681441
       },
@@ -12011,7 +11998,7 @@
         "phase": "subsequent",
         "backend": "moocore",
         "seed": 2,
-        "seconds": 0.006741700053680688,
+        "seconds": 0.006366999994497746,
         "evaluations": 400,
         "hv": 10.724946367391127
       },
@@ -12019,7 +12006,7 @@
         "phase": "subsequent",
         "backend": "numpy",
         "seed": 2,
-        "seconds": 0.014495600014925003,
+        "seconds": 0.009601600002497435,
         "evaluations": 400,
         "hv": 10.724946367391127
       },
@@ -12027,7 +12014,7 @@
         "phase": "subsequent",
         "backend": "numba",
         "seed": 2,
-        "seconds": 0.0064968999940901995,
+        "seconds": 0.00605819997144863,
         "evaluations": 400,
         "hv": 10.724946367391127
       }

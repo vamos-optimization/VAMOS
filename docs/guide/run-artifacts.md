@@ -40,7 +40,7 @@ seed, provenance, outcome, artifact hashes, and a semantic self-hash. The NPZ
 contains numerical result/population/archive arrays. The environment document
 contains a bounded privacy-conscious runtime snapshot.
 
-**Development after 1.6.0:** a run with one objective also keeps, in
+**VAMOS 2.0.0:** a run with one objective also keeps, in
 `result.npz`, the best solution it evaluated and, only when it ran with
 `trace=True`, a fourth file, `trace.json`, with every improvement of that
 solution. See [Optimize one objective](single-objective.md).
@@ -59,7 +59,7 @@ error names the lock, its holder and any staging directories of that
 destination, and says to delete them if that process is no longer running.
 In VAMOS 1.1.0 the error said only that another save owned the destination.
 
-**Development after 1.6.0:** on Windows, an antivirus or an indexer can hold a
+**VAMOS 2.0.0:** on Windows, an antivirus or an indexer can hold a
 new file open for a moment, which blocks the save. VAMOS now waits up to 1.5
 seconds at each step, for runs and for `create_study`. In VAMOS 1.6.0 and
 earlier the save failed with a `PermissionError`, and the run was lost unless it
@@ -177,13 +177,13 @@ major/minor, material NumPy/SciPy/backend evidence, OS/architecture, BLAS, and
 allowlisted thread controls. Missing material evidence does not qualify as
 exact. Verification never installs or contacts anything.
 
-**Development after 1.6.0:** when the environment is not the same,
+**VAMOS 2.0.0:** when the environment is not the same,
 `vamos results verify` and the error of `vamos reproduce` name what changed, for
 example `OMP_NUM_THREADS (1 in the run, 4 now)`. In VAMOS 1.6.0 and earlier they
 said only that it did not match; `verification.environment.findings` compares
 every item in Python.
 
-**Development after 1.6.0:** a saved run also records the processor model, which
+**VAMOS 2.0.0:** a saved run also records the processor model, which
 verification does not compare. Check it before comparing the times of runs from
 different machines or cluster nodes:
 
@@ -249,7 +249,7 @@ operator replays the same way. An operator that you register is recorded as a
 component that replay cannot rebuild, and `vamos reproduce` refuses the run
 before executing anything.
 
-**Development after 1.6.0:** the list has every operator. In VAMOS 1.6.0 and
+**VAMOS 2.0.0:** the list has every operator. In VAMOS 1.6.0 and
 earlier it had only the default ones: `bitflip`, `clip`,
 `differential_evolution`, `mixed`, `neighborhood`, `order`, `polynomial`,
 `random`, `sbx`, `swap`, `tournament` and `uniform`, with the names `de`, `ox`
@@ -356,7 +356,7 @@ script that calls `optimize(..., eval_strategy="multiprocessing")` must run unde
 
 ### Runs that end early
 
-**Development after 1.6.0:** a run that a live callback's `should_stop`, Studio's
+**VAMOS 2.0.0:** a run that a live callback's `should_stop`, Studio's
 Stop button or the [`stopping.hv_convergence`](../experiment/stopping_and_archive.md)
 block ends before its termination criterion does is recorded with
 `outcome.termination_reason` `callback` or `hv_convergence` and with replayability
@@ -383,7 +383,8 @@ different `vamos.LoadLimits`; limits are never raised automatically.
 
 ## Unsupported directories
 
-VAMOS 1.x supports the public `vamos.run-manifest` `1.0.0` baseline. A directory
+VAMOS 1.x and 2.x write the public `vamos.run-manifest` `1.0.0` schema, and VAMOS 2.x
+reads the runs of both. A directory
 without that manifest is rejected with guidance to regenerate the run using the
 current version. Schema `1.0.0` is the sole supported reader/writer path.
 

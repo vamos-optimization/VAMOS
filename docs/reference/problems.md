@@ -6,12 +6,12 @@ description: Choose among the benchmark and engineering problems registered in V
 
 Choose a problem by its **formulation, encoding and dimensions**, then check the
 [algorithm compatibility matrix](algorithms.md). This catalog describes the
-405 registered problems in VAMOS **1.6.0**; **VAMOS 1.5.0:**
+405 registered problems in VAMOS **2.0.0**; **VAMOS 1.5.0:**
 CTP1–CTP7 and IDTLZ1 and IDTLZ2 are new, so 251 become 260; **VAMOS 1.5.1:**
 the 20 MODAct problems bring them to 280; **VAMOS 1.5.2:** the 23
 [reformulated RCM problems](#reformulated-rcm-problems) bring them to 303.
 **VAMOS 1.5.3:** the 102 [HPA problems](#hpa-human-powered-aircraft-design)
-bring them to 405. **Development after 1.6.0:** 12
+bring them to 405. **VAMOS 2.0.0:** 12
 [functions](#functions-of-one-objective), five [tours](#tours-of-one-objective)
 and six [assignments](#quadratic-assignment) of one objective bring them to 428. The named selection helpers are
 [stable public APIs](../project/stability-and-versioning.md). A synthetic or
@@ -28,7 +28,7 @@ engineering benchmark is a test model, not a validated model of your application
 | Explicit constraint handling | `c1dtlz1`, `mw1` | Emit inequality constraints separately from objectives |
 | Binary, integer or mixed operators | `zdt5`, `int_alloc`, `mixed_design` | Small, deterministic examples with explicit encodings |
 | Permutation operators | `tsp6`, then `kroa100` | Closed tours with two specified route objectives |
-| One objective (development after 1.6.0) | `sphere`, `rastrigin`, `tsp_kroa100` | Known optimum, so a run reports its gap |
+| One objective (VAMOS 2.0.0) | `sphere`, `rastrigin`, `tsp_kroa100` | Known optimum, so a run reports its gap |
 | Application-inspired test functions | RE, RWA, CRE and RCM tables below; **VAMOS 1.5.1:** MODAct; **VAMOS 1.5.3:** HPA | Fixed engineering formulations with different encodings and objective counts; CRE, RCM and MODAct keep their constraints in G; MODAct needs the `modact` package |
 | Expensive model evaluations | `fs_real`, `ml_tuning` | Train a classifier for each candidate; require scikit-learn |
 
@@ -50,7 +50,7 @@ holds the members used most in examples and tests: ZDT1–ZDT4 and ZDT6 (pass
 `n_var`), DTLZ1–DTLZ4 and DTLZ7, WFG1–WFG9, CEC2009 UF1–UF3 and CF1, `TSP`,
 and three application examples (`FeatureSelectionProblem`,
 `HyperparameterTuningProblem`, and `WeldedBeamDesignProblem`). These classes
-are stable for 1.x. **VAMOS 1.2.0:** the classes added since cover
+are stable. **VAMOS 1.2.0:** the classes added since cover
 a whole family and take the variant number and the family's parameters:
 `DASCMOP`, `DCDTLZ`, and `LIRCMOP`. **VAMOS 1.5.0:** `CTP`
 covers CTP1–CTP7 in the same way. Every registered problem, including the
@@ -243,7 +243,7 @@ otherwise. VAMOS 1.2.0 and earlier used `r = 0.2` with two objectives. With
 is feasible, and the packaged two-objective front is that quarter circle instead
 of the three arcs that `r = 0.2` left. Pass `r=0.2` to keep the former problem.
 
-**Development after 1.6.0:** C1-DTLZ3 has the radius of Jain and Deb (2014) with
+**VAMOS 2.0.0:** C1-DTLZ3 has the radius of Jain and Deb (2014) with
 10 objectives too. They set `r` to 9, 12.5, 12.5, 15 and 15 with 3, 5, 8, 10 and
 15 objectives; a number between two of these takes the radius of the lower one.
 VAMOS 1.6.0 and earlier used `r = 12.5` with 10, 11 and 12 objectives. The
@@ -390,7 +390,7 @@ that `G <= 0` is feasible, and uses the CEC2009 domain `[0, 1]^n`.
 
 ## One value per solution
 
-**Development after 1.6.0:** the objectives and constraints of a solution of a
+**VAMOS 2.0.0:** the objectives and constraints of a solution of a
 built-in problem do not depend on its row or on how many solutions are evaluated
 with it. A run evaluated in several processes, whose workers get parts of the
 population, therefore returns the same `F` and `X` as the serial one, and equal
@@ -450,7 +450,7 @@ TSP decisions must contain every city exactly once. Both objectives use the
 **same coordinates and unrounded Euclidean distances**, including the closing
 edge. A `kroa100` run therefore uses TSPLIB coordinates in VAMOS's two-objective
 formulation; published single-objective TSPLIB tour costs with integer distance
-rounding are not directly comparable. **Development after 1.6.0:** `tsp_kroa100`
+rounding are not directly comparable. **VAMOS 2.0.0:** `tsp_kroa100`
 and its four companions are the [comparable ones](#tours-of-one-objective). The named `tsp6` uses circle coordinates;
 constructing `TSP()` without arguments uses a separate asymmetric six-city toy.
 
@@ -468,7 +468,7 @@ before.
 
 ## Problems with one objective
 
-**Development after 1.6.0.** These problems have one objective, no constraints and a known optimum or best known value, which gives a run its `optimum_gap`. They suit [DE](../algorithms/de.md), [SHADE](../algorithms/shade.md), [L-SHADE](../algorithms/lshade.md), [CMA-ES](../algorithms/cmaes.md), [PSO](../algorithms/pso.md), [GA](../algorithms/ga.md), [CRO](../algorithms/cro.md), [CRO-SL](../algorithms/crosl.md), [ILS](../algorithms/ils.md), [SA](../algorithms/sa.md), [VNS](../algorithms/vns.md), [tabu search](../algorithms/tabu.md) and the multi-objective algorithms that [accept one objective](../guide/single-objective.md).
+**VAMOS 2.0.0.** These problems have one objective, no constraints and a known optimum or best known value, which gives a run its `optimum_gap`. They suit [DE](../algorithms/de.md), [SHADE](../algorithms/shade.md), [L-SHADE](../algorithms/lshade.md), [CMA-ES](../algorithms/cmaes.md), [PSO](../algorithms/pso.md), [GA](../algorithms/ga.md), [CRO](../algorithms/cro.md), [CRO-SL](../algorithms/crosl.md), [ILS](../algorithms/ils.md), [SA](../algorithms/sa.md), [VNS](../algorithms/vns.md), [tabu search](../algorithms/tabu.md) and the multi-objective algorithms that [accept one objective](../guide/single-objective.md).
 
 ### Functions of one objective
 
@@ -1104,7 +1104,7 @@ has a penalized version with *N* = 0, which is unconstrained:
 
 ### Learning and mixed engineering examples
 
-Install `python -m pip install "vamos-optimization[examples]==1.6.0"` for the two
+Install `python -m pip install "vamos-optimization[examples]==2.0.0"` for the two
 classifier examples. The base package is sufficient for `welded_beam`.
 See [Installation](../guide/installation.md) for environments and extras.
 
@@ -1251,7 +1251,7 @@ regenerates the files marked as regenerated.
 | `mw1`–`mw3`, `mw5`–`mw7` | Unchanged; within a mean distance of 0.0085 of pymoo 0.6.2's fronts |
 | `hpa201_0`–`hpa901_2` | **VAMOS 1.5.3:** Namura's approximated fronts (`igd_reference_points/n=4`, commit `3524115`) without their header and index column, under `LICENSE-hpa.txt` |
 | `binh2`, `golinski`, `water`, `car_side_impact` | jMetal's fronts (commit `1e4b83cae6`), under `LICENSE-jmetal.txt` |
-| `osyczka2` | **Development after 1.6.0:** regenerated, 1000 points spaced evenly along the exact front, as VAMOS evaluates the five pieces of its Pareto set; 1.6.0 and earlier packaged jMetal's approximation (see the note on Osyczka2's front) |
+| `osyczka2` | **VAMOS 2.0.0:** regenerated, 1000 points spaced evenly along the exact front, as VAMOS evaluates the five pieces of its Pareto set; 1.6.0 and earlier packaged jMetal's approximation (see the note on Osyczka2's front) |
 | `srinivas`, `constrex`, `tanaka` | Regenerated: the feasible, non-dominated designs of the Pareto-set pieces and the constraint boundaries that hold the front, as VAMOS evaluates them, 1000 points. jMetal's samples have dominated points: 310 of Srinivas's 3794 are dominated by another of its points or by a random feasible design, and 774 by those or by the new sample |
 | `mw4`, `mw8`, `mw14` (`.2d` and `.3d`), `mw9`–`mw13` | jMetal's fronts (`resources/referenceFronts` at commit `1e4b83cae6`), under `LICENSE-jmetal.txt`; jMetal's MW problems are VAMOS's, which the reference values check |
 | `cec2009_cf2`–`cec2009_cf10` | jMetal's fronts (`resources/referenceFronts` at commit `1e4b83cae6`), under `LICENSE-jmetal.txt`; a feasible design on the Pareto set reaches every point. CF4 and CF5, CF6 and CF7, and CF9 and CF10 share their fronts |
@@ -1261,7 +1261,7 @@ regenerates the files marked as regenerated.
 | `cre21`–`cre25`, `cre31`, `cre32`, `cre51`, `rcm01`–`rcm49` except `rcm17`, `rcm23` and `rcm26` | jMetal's fronts (`resources/referenceFronts` at commit `1e4b83cae6`), unchanged, under `LICENSE-jmetal.txt`; approximations (see the notes on jMetal's CRE and RCM fronts). `cre51` and `rcm11` are the same file |
 | `modact_cs1`–`modact_cs4`, `modact_ct1`–`modact_ct4` | **VAMOS 1.5.1:** Picard and Schiffmann's best-known fronts (`<problem>_PF.dat` of [Zenodo record 10.5281/zenodo.3824302][modact-fronts], version 1.1.0), under CC BY 4.0 with the attribution in `LICENSE-modact-fronts.txt`. The second column, which MODAct maximizes, has the opposite sign; the values keep their digits, and no row is added or removed. Approximations (see the notes on MODAct's fronts) |
 | `c1dtlz1`–`dc3dtlz3`, `.2d` and `.3d`, `c3dtlz4` included | Regenerated: the feasible, non-dominated part of DTLZ's front (C3-DTLZ1 and C3-DTLZ4: of their constraint boundaries), as VAMOS evaluates it; 1000 points at M = 2 and up to 5050 at M = 3 |
-| `zcat13`, `zcat13.2d`, `zcat13.3d`, `zcat13.4d`, `zcat13.6d`, `zcat16.3d`, `zcat16.4d` and `zcat16.6d` | **Development after 1.6.0:** regenerated on the exact Pareto sets, 1000 points (see the note on ZCAT's fronts) |
+| `zcat13`, `zcat13.2d`, `zcat13.3d`, `zcat13.4d`, `zcat13.6d`, `zcat16.3d`, `zcat16.4d` and `zcat16.6d` | **VAMOS 2.0.0:** regenerated on the exact Pareto sets, 1000 points (see the note on ZCAT's fronts) |
 | The other `zcat*` | Unchanged samples |
 | `jmetal-zdt1`–`jmetal-zdt4`, `jmetal-zdt6`, `jmetal-dtlz1`, `jmetal-dtlz2` and `jmetal-dtlz5`–`jmetal-dtlz7`, `.2d` and `.3d` | **VAMOS 1.3.0:** jMetal's fronts (`resources/referenceFronts` at commit `1e4b83cae6`), unchanged, under `LICENSE-jmetal.txt`; the optional `jmetal` source described below. jMetal's DTLZ3 and DTLZ4 files are its DTLZ2 file, so `jmetal-dtlz2` serves the three |
 | `re21`, `re24`, `re31`–`re34`, `re37`, `re41`, `re42`, `re61` | Tanabe and Ishibuchi's approximated fronts (`reference_points_RE*.dat`) |

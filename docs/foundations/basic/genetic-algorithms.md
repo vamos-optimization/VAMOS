@@ -400,7 +400,7 @@ real-coded operators run in a *kernel*, and three engines provide one:
 `optimize` chooses the engine from its `engine` argument
 ([automatic engine selection](../../reference/algorithms.md#automatic-engine-selection)):
 
-- **Omitting `engine`** means NumPy, the stable default of VAMOS 1.x.
+- **Omitting `engine`** means NumPy, the stable default.
 - **`engine="auto"`** uses Numba for the built-in algorithms when Numba is
   installed, loads and has JIT enabled; otherwise it uses NumPy. It never
   chooses MooCore.
@@ -427,7 +427,7 @@ follow the same trajectory for every built-in algorithm, and the repository's
 tests compare NumPy with Numba and with MooCore; bitwise equality across
 engines and environments is nevertheless outside the stability promise.
 Numba and MooCore are optional: install them with the `compute` extra,
-`python -m pip install "vamos-optimization[compute]==1.6.0"`.
+`python -m pip install "vamos-optimization[compute]==2.0.0"`.
 
 Numba's speed has a price at the start. Its first call compiles the kernels:
 the tutorial [Measure backend performance](../../tutorials/measure-performance.md)

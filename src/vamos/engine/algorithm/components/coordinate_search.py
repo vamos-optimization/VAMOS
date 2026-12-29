@@ -4,7 +4,7 @@ Reference:
     L.-Y. Tseng and C. Chen, "Multiple Trajectory Search for Large Scale Global Optimization," 2008 IEEE Congress on
     Evolutionary Computation (CEC), pp. 3052-3059, 2008, doi:10.1109/CEC.2008.4631210. Local Search 1.
 
-Development after 1.6.0: new.
+VAMOS 2.0.0: new.
 """
 
 from __future__ import annotations

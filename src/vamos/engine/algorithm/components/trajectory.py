@@ -1,6 +1,6 @@
 """What the algorithms that follow one solution share: no population, one row of result and its best solution.
 
-Development after 1.6.0: new.
+VAMOS 2.0.0: new.
 """
 
 from __future__ import annotations

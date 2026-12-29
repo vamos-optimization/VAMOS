@@ -1,8 +1,8 @@
 """The settlement of larvae in a coral reef, one after another: what a larva takes changes what the next one finds.
 
 :func:`settle_larvae` is plain Python over lists, which Numba also compiles over arrays (see
-``KernelBackend.single_objective_kernels``), so both engines settle the same larvae in the same squares. Development
-after 1.6.0: new.
+``KernelBackend.single_objective_kernels``), so both engines settle the same larvae in the same squares. VAMOS
+2.0.0: new.
 """
 
 from __future__ import annotations

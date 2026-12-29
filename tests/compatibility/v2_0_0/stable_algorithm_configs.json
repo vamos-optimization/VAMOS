@@ -4,17 +4,8 @@
     "ccmo",
     "cmoeams",
     "ctaea",
-    "de",
     "gde3",
     "ibea",
-    "ils",
-    "sa",
-    "vns",
-    "tabu",
-    "cmaes",
-    "pso",
-    "ga",
-    "lshade",
     "moead",
     "nsgaii",
     "nsgaiii",
@@ -22,7 +13,6 @@
     "pesa2",
     "pps",
     "rvea",
-    "shade",
     "smpso",
     "smsemoa",
     "spea2",
@@ -39,6 +29,44 @@
       "repair": "auto",
       "result_mode": null,
       "variant": "agemoea"
+    },
+    "CCMOConfig": {
+      "constraint_mode": "feasibility",
+      "external_archive": null,
+      "initializer": null,
+      "live_callback_mode": "population",
+      "repair": "auto",
+      "result_mode": null
+    },
+    "CMOEAMSConfig": {
+      "constraint_mode": "feasibility",
+      "de_variant": "rand_1_bin",
+      "external_archive": null,
+      "feasible_ratio_threshold": 0.5,
+      "initializer": null,
+      "live_callback_mode": "population",
+      "repair": "auto",
+      "result_mode": null
+    },
+    "CTAEAConfig": {
+      "constraint_mode": "feasibility",
+      "external_archive": null,
+      "initializer": null,
+      "live_callback_mode": "population",
+      "normalize": false,
+      "repair": "auto",
+      "result_mode": null,
+      "weight_vectors": null
+    },
+    "GDE3Config": {
+      "constraint_mode": "feasibility",
+      "cr": 0.5,
+      "external_archive": null,
+      "f": 0.5,
+      "initializer": null,
+      "live_callback_mode": "population",
+      "repair": "auto",
+      "result_mode": null
     },
     "IBEAConfig": {
       "constraint_mode": "feasibility",
@@ -91,6 +119,43 @@
       "result_mode": null,
       "track_genealogy": false
     },
+    "PAESConfig": {
+      "bisections": 5,
+      "constraint_mode": "feasibility",
+      "external_archive": null,
+      "initializer": null,
+      "live_callback_mode": "population",
+      "repair": "auto",
+      "result_mode": null
+    },
+    "PESA2Config": {
+      "bisections": 5,
+      "constraint_mode": "feasibility",
+      "external_archive": null,
+      "initializer": null,
+      "internal_population_size": 10,
+      "live_callback_mode": "population",
+      "repair": "auto",
+      "result_mode": null
+    },
+    "PPSConfig": {
+      "constraint_mode": "feasibility",
+      "cp": 2.0,
+      "decay_fraction": 0.8,
+      "delta": 0.9,
+      "external_archive": null,
+      "feasibility_ratio_threshold": 0.95,
+      "initializer": null,
+      "live_callback_mode": "population",
+      "neighbor_size": 30,
+      "repair": "auto",
+      "replace_limit": 2,
+      "result_mode": null,
+      "switch_threshold": 0.001,
+      "switch_window": 20,
+      "tao": 0.1,
+      "weight_vectors": null
+    },
     "RVEAConfig": {
       "constraint_handling": null,
       "constraint_mode": "feasibility",
@@ -139,6 +204,17 @@
       "repair": "auto",
       "result_mode": null,
       "track_genealogy": false
+    },
+    "ToPConfig": {
+      "constraint_mode": "feasibility",
+      "delta_threshold": 0.2,
+      "external_archive": null,
+      "feasible_ratio_threshold": 0.3333333333333333,
+      "initializer": null,
+      "live_callback_mode": "population",
+      "phase_one_evaluation_fraction": 0.9,
+      "repair": "auto",
+      "result_mode": null
     }
   },
   "config_fields": {
@@ -155,6 +231,54 @@
       "constraint_handling",
       "live_callback_mode",
       "variant"
+    ],
+    "CCMOConfig": [
+      "pop_size",
+      "crossover",
+      "mutation",
+      "repair",
+      "initializer",
+      "constraint_mode",
+      "result_mode",
+      "external_archive",
+      "live_callback_mode"
+    ],
+    "CMOEAMSConfig": [
+      "pop_size",
+      "crossover",
+      "mutation",
+      "feasible_ratio_threshold",
+      "de_variant",
+      "repair",
+      "initializer",
+      "constraint_mode",
+      "result_mode",
+      "external_archive",
+      "live_callback_mode"
+    ],
+    "CTAEAConfig": [
+      "pop_size",
+      "crossover",
+      "mutation",
+      "repair",
+      "initializer",
+      "constraint_mode",
+      "result_mode",
+      "external_archive",
+      "live_callback_mode",
+      "weight_vectors",
+      "normalize"
+    ],
+    "GDE3Config": [
+      "pop_size",
+      "cr",
+      "f",
+      "repair",
+      "initializer",
+      "constraint_mode",
+      "result_mode",
+      "external_archive",
+      "live_callback_mode"
     ],
     "IBEAConfig": [
       "pop_size",
@@ -231,6 +355,51 @@
       "constraint_handling",
       "live_callback_mode"
     ],
+    "PAESConfig": [
+      "pop_size",
+      "mutation",
+      "bisections",
+      "repair",
+      "initializer",
+      "constraint_mode",
+      "result_mode",
+      "external_archive",
+      "live_callback_mode"
+    ],
+    "PESA2Config": [
+      "pop_size",
+      "crossover",
+      "mutation",
+      "internal_population_size",
+      "bisections",
+      "repair",
+      "initializer",
+      "constraint_mode",
+      "result_mode",
+      "external_archive",
+      "live_callback_mode"
+    ],
+    "PPSConfig": [
+      "pop_size",
+      "crossover",
+      "mutation",
+      "neighbor_size",
+      "delta",
+      "replace_limit",
+      "switch_threshold",
+      "switch_window",
+      "feasibility_ratio_threshold",
+      "tao",
+      "cp",
+      "decay_fraction",
+      "weight_vectors",
+      "repair",
+      "initializer",
+      "constraint_mode",
+      "result_mode",
+      "external_archive",
+      "live_callback_mode"
+    ],
     "RVEAConfig": [
       "pop_size",
       "n_partitions",
@@ -297,6 +466,20 @@
       "result_mode",
       "external_archive",
       "live_callback_mode"
+    ],
+    "ToPConfig": [
+      "pop_size",
+      "crossover",
+      "mutation",
+      "delta_threshold",
+      "feasible_ratio_threshold",
+      "phase_one_evaluation_fraction",
+      "repair",
+      "initializer",
+      "constraint_mode",
+      "result_mode",
+      "external_archive",
+      "live_callback_mode"
     ]
   },
   "default_configs": {
@@ -325,6 +508,88 @@
       "repair": "auto",
       "result_mode": "non_dominated",
       "variant": "agemoea"
+    },
+    "CCMOConfig": {
+      "constraint_mode": "feasibility",
+      "crossover": [
+        "sbx",
+        {
+          "eta": 20.0,
+          "prob": 1.0
+        }
+      ],
+      "external_archive": null,
+      "initializer": null,
+      "live_callback_mode": "population",
+      "mutation": [
+        "pm",
+        {
+          "eta": 20.0,
+          "prob": 0.1
+        }
+      ],
+      "pop_size": 100,
+      "repair": "auto",
+      "result_mode": "non_dominated"
+    },
+    "CMOEAMSConfig": {
+      "constraint_mode": "feasibility",
+      "crossover": [
+        "sbx",
+        {
+          "eta": 20.0,
+          "prob": 1.0
+        }
+      ],
+      "de_variant": "rand_1_bin",
+      "external_archive": null,
+      "feasible_ratio_threshold": 0.5,
+      "initializer": null,
+      "live_callback_mode": "population",
+      "mutation": [
+        "pm",
+        {
+          "eta": 20.0,
+          "prob": 0.1
+        }
+      ],
+      "pop_size": 100,
+      "repair": "auto",
+      "result_mode": "non_dominated"
+    },
+    "CTAEAConfig": {
+      "constraint_mode": "feasibility",
+      "crossover": [
+        "sbx",
+        {
+          "eta": 20.0,
+          "prob": 1.0
+        }
+      ],
+      "external_archive": null,
+      "initializer": null,
+      "live_callback_mode": "population",
+      "mutation": [
+        "pm",
+        {
+          "eta": 20.0,
+          "prob": 0.1
+        }
+      ],
+      "pop_size": 100,
+      "repair": "auto",
+      "result_mode": "non_dominated"
+    },
+    "GDE3Config": {
+      "constraint_mode": "feasibility",
+      "cr": 0.5,
+      "external_archive": null,
+      "f": 0.5,
+      "initializer": null,
+      "live_callback_mode": "population",
+      "pop_size": 100,
+      "repair": "auto",
+      "result_mode": "non_dominated"
     },
     "IBEAConfig": {
       "constraint_mode": "feasibility",
@@ -466,6 +731,81 @@
       ],
       "track_genealogy": false
     },
+    "PAESConfig": {
+      "bisections": 5,
+      "constraint_mode": "feasibility",
+      "external_archive": null,
+      "initializer": null,
+      "live_callback_mode": "population",
+      "mutation": [
+        "pm",
+        {
+          "eta": 20.0,
+          "prob": 0.1
+        }
+      ],
+      "pop_size": 100,
+      "repair": "auto",
+      "result_mode": "non_dominated"
+    },
+    "PESA2Config": {
+      "bisections": 5,
+      "constraint_mode": "feasibility",
+      "crossover": [
+        "sbx",
+        {
+          "eta": 20.0,
+          "prob": 0.7
+        }
+      ],
+      "external_archive": null,
+      "initializer": null,
+      "internal_population_size": 10,
+      "live_callback_mode": "population",
+      "mutation": [
+        "pm",
+        {
+          "eta": 20.0,
+          "prob": 0.1
+        }
+      ],
+      "pop_size": 100,
+      "repair": "auto",
+      "result_mode": "non_dominated"
+    },
+    "PPSConfig": {
+      "constraint_mode": "feasibility",
+      "cp": 2.0,
+      "crossover": [
+        "de",
+        {
+          "cr": 1.0,
+          "f": 0.5
+        }
+      ],
+      "decay_fraction": 0.8,
+      "delta": 0.9,
+      "external_archive": null,
+      "feasibility_ratio_threshold": 0.95,
+      "initializer": null,
+      "live_callback_mode": "population",
+      "mutation": [
+        "pm",
+        {
+          "eta": 20.0,
+          "prob": 0.1
+        }
+      ],
+      "neighbor_size": 30,
+      "pop_size": 300,
+      "repair": "auto",
+      "replace_limit": 2,
+      "result_mode": "non_dominated",
+      "switch_threshold": 0.001,
+      "switch_window": 20,
+      "tao": 0.1,
+      "weight_vectors": null
+    },
     "RVEAConfig": {
       "adapt_freq": 0.1,
       "alpha": 2.0,
@@ -579,6 +919,32 @@
       "repair": "auto",
       "result_mode": "non_dominated",
       "track_genealogy": false
+    },
+    "ToPConfig": {
+      "constraint_mode": "feasibility",
+      "crossover": [
+        "de",
+        {
+          "cr": 1.0,
+          "f": 0.5
+        }
+      ],
+      "delta_threshold": 0.2,
+      "external_archive": null,
+      "feasible_ratio_threshold": 0.3333333333333333,
+      "initializer": null,
+      "live_callback_mode": "population",
+      "mutation": [
+        "pm",
+        {
+          "eta": 20.0,
+          "prob": 0.1
+        }
+      ],
+      "phase_one_evaluation_fraction": 0.9,
+      "pop_size": 100,
+      "repair": "auto",
+      "result_mode": "non_dominated"
     }
   },
   "document_type": "vamos.stable-algorithm-configs",

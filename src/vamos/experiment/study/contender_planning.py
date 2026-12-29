@@ -66,7 +66,7 @@ def refuse_name_of_another_algorithm(contender: Contender, *, n_obj: int, encodi
     """Refuse a contender named after another algorithm that could run this problem, since its rows would be mislabelled.
 
     The name of an algorithm that cannot run the problem is accepted, so a new algorithm for one objective leaves the
-    studies of several objectives as they were. Development after 1.6.0: VAMOS 1.6.0 refused the names of all algorithms.
+    studies of several objectives as they were. VAMOS 2.0.0: VAMOS 1.6.0 refused the names of all algorithms.
     """
     named = contender.name.lower()
     if named in ENABLED_ALGORITHMS and named != contender.algorithm.lower() and runs_on(named, n_obj=n_obj, encoding=encoding):

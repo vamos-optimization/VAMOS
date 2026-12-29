@@ -49,7 +49,7 @@ class GAConfig(_SerializableConfig):
     ``offspring_size=1`` makes a steady-state GA with either of them. Solutions compare with the feasibility rule of Deb
     (2000), in the selection too. The result is the best solution or, with ``result_mode="population"``, the last population.
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
 
     pop_size: int

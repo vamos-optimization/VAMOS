@@ -31,7 +31,7 @@ The second command reruns the same protocol and requires Matplotlib. Use a new f
 ??? example "Complete runnable script"
 
     ```python
-    """Verified VAMOS 1.6.0 lesson: ibea. See coverage-setup for dependencies."""
+    """Verified VAMOS 2.0.0 lesson: ibea. See coverage-setup for dependencies."""
 
 
     def execute_example(problem, algorithm, config, budget, seed=42, engine="numpy"):
@@ -159,7 +159,7 @@ Evaluations: 400
 
 ![Actual ibea results from the documented protocol.](../assets/coverage/ibea.svg)
 
-*Measured with VAMOS 1.5.3; the [observations and provenance](../tutorials/coverage-setup.md#recorded-evidence) retain the inputs and results.*
+*Measured with VAMOS 2.0.0; the [observations and provenance](../tutorials/coverage-setup.md#recorded-evidence) retain the inputs and results.*
 
 ## Understand the configuration
 
@@ -170,7 +170,7 @@ Evaluations: 400
 | SBX + polynomial mutation | Real-coded variation with mutation probability `1/10`. |
 | Tournament selection | Selects parents using the computed fitness. |
 
-**Development after 1.6.0:** IBEA takes the five selections of [NSGA-II](nsgaii.md#parent-selection), with `f` as the number of solutions that have a worse fitness. Another name raises `ConfigurationError`; VAMOS 1.6.0 ran a tournament instead. The three defects that NSGA-II's page describes were IBEA's too, so its results with `ranking` and `sus` change for the same seed.
+**VAMOS 2.0.0:** IBEA takes the five selections of [NSGA-II](nsgaii.md#parent-selection), with `f` as the number of solutions that have a worse fitness. Another name raises `ConfigurationError`; VAMOS 1.6.0 ran a tournament instead. The three defects that NSGA-II's page describes were IBEA's too, so its results with `ranking` and `sus` change for the same seed.
 
 ## Interpret the result and its limits
 

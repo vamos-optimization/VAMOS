@@ -1,4 +1,4 @@
-"""Random changes of a solution, from which a search goes on. Each one returns a changed copy. Development after 1.6.0: new."""
+"""Random changes of a solution, from which a search goes on. Each one returns a changed copy. VAMOS 2.0.0: new."""
 
 from __future__ import annotations
 

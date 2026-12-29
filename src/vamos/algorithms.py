@@ -4,22 +4,19 @@ Algorithm facade: configuration builders and registry helpers.
 Use this module for algorithm config objects and discovery helpers.
 For running optimizations, use `vamos.optimize`.
 
-The nine configuration classes of VAMOS 1.1.0, the probability types and the
-``available_*`` functions are stable. ``CCMOConfig``, ``CTAEAConfig``, ``ToPConfig`` and
-``CMOEAMSConfig`` are new in VAMOS 1.2.0 and not yet covered by the 1.0 compatibility baseline; ``PPSConfig``,
-``PAESConfig``, ``GDE3Config`` and ``PESA2Config`` are new in VAMOS 1.5.3. ``GenericAlgorithmConfig``,
+The configuration classes of the algorithms for several objectives, the probability types, the
+``available_*`` functions and ``moead_populations`` are stable. ``GenericAlgorithmConfig``,
 ``discover_algorithm_plugins`` and ``resolve_algorithm`` serve custom and
-plugin algorithms and are experimental. ``moead_populations`` is new in VAMOS
-1.5.0 and not yet covered by the 1.0 compatibility baseline.
+plugin algorithms and are experimental.
 
 VAMOS 1.6.0: ``select_subset`` and ``SUBSET_SELECTION_METHODS`` (the final subset of an
 external archive), ``read_vector_file`` and ``packaged_vector_files`` (weight and reference vector
 files) and ``config_from_values`` (the configuration of a parameter space's values) are new and stable.
 
-Development after 1.6.0: ``objective_range`` and ``ObjectiveRange``, the numbers of objectives that a built-in
+VAMOS 2.0.0: ``objective_range`` and ``ObjectiveRange``, the numbers of objectives that a built-in
 algorithm runs with, and ``DEConfig``, ``SHADEConfig``, ``LSHADEConfig``, ``ILSConfig``, ``SAConfig``, ``VNSConfig``,
-``TabuConfig``, ``CMAESConfig``, ``PSOConfig``, ``GAConfig``, ``CROConfig`` and ``CROSLConfig``, the configurations of the algorithms for one objective,
-are new and not yet covered by the stability policy.
+``TabuConfig``, ``CMAESConfig``, ``PSOConfig``, ``GAConfig``, ``CROConfig`` and ``CROSLConfig``, the configurations of the
+algorithms for one objective, are new and experimental.
 """
 
 from __future__ import annotations
@@ -86,7 +83,7 @@ def available_algorithms() -> tuple[str, ...]:
 def discover_algorithm_plugins(*, force: bool = False) -> tuple[str, ...]:
     """Load algorithm builders exposed via the ``vamos.algorithms`` entry point group.
 
-    Experimental: plugin discovery is not covered by the 1.x stability policy.
+    Experimental: plugin discovery is not covered by the stability policy.
     """
     from vamos.engine.algorithm.registry import discover_algorithm_plugins as _discover_algorithm_plugins
 
@@ -263,7 +260,7 @@ def resolve_algorithm(name: str) -> AlgorithmBuilder:
     """Return the registered builder for a named algorithm.
 
     Experimental: the builder is an internal type, and this function is not
-    covered by the 1.x stability policy. Run algorithms through ``vamos.optimize``.
+    covered by the stability policy. Run algorithms through ``vamos.optimize``.
     """
     from vamos.engine.algorithm.registry import resolve_algorithm as _resolve_algorithm
 

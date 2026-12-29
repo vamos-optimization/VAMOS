@@ -2,7 +2,7 @@
 
 Configure `crosl` through `vamos.algorithms.CROSLConfig`. This page is the parameter reference, not a tutorial about the algorithm; see [CRO-SL](../../../algorithms/crosl.md) for the algorithm, its substrates, its local search, its restart and how it compares with CRO, DE and L-SHADE.
 
-**Development after 1.6.0.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover CRO-SL and `CROSLConfig`.
+**VAMOS 2.0.0.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover CRO-SL and `CROSLConfig`.
 
 ```python
 from vamos.algorithms import CROSLConfig

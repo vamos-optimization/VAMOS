@@ -41,7 +41,7 @@ class PSOConfig(_SerializableConfig):
     The defaults are those of the standard: 50 particles, the ring and ``c1 = c2 = 2.05``, whose constriction factor is
     0.72984. The limit of the velocity is half the range, which is the one that repeats the paper's results.
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
 
     pop_size: int

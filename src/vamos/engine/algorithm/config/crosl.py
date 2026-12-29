@@ -64,7 +64,7 @@ class CROSLConfig(_SerializableConfig):
 
     With one crossover as the only substrate, no local search and no restart, it is CRO.
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
 
     pop_size: int

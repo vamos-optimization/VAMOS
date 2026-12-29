@@ -1,7 +1,7 @@
 """The compiled permutation operators: the changes that the crossovers and the mutations make once their numbers are drawn.
 
 The random numbers come drawn from the run's generator, so the engines take the same ones. The references are the functions
-of ``vamos.engine.operators.impl.permutation``. Development after 1.6.0: new.
+of ``vamos.engine.operators.impl.permutation``. VAMOS 2.0.0: new.
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 
 Configure `lshade` through `vamos.algorithms.LSHADEConfig`. This page is the parameter reference, not a tutorial about the algorithm; see [L-SHADE](../../../algorithms/lshade.md) for the algorithm, how its population shrinks, its budget rule and its validation.
 
-**Development after 1.6.0.** The [1.0 compatibility baseline](../../../project/stability-and-versioning.md) does not cover L-SHADE and `LSHADEConfig`.
+**VAMOS 2.0.0, experimental.** The [2.x compatibility policy](../../../project/stability-and-versioning.md#algorithms-for-one-objective) does not cover L-SHADE and `LSHADEConfig`, at least until VAMOS 2.1: a minor release may change them.
 
 ```python
 from vamos.algorithms import LSHADEConfig

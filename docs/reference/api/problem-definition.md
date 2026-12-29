@@ -2,7 +2,7 @@
 
 Wrap an objective function with `make_problem`, or implement the `Problem` interface. The guide explains scalar and vectorized evaluation, bounds, encodings, and constraints.
 
-**Stable public API.** The [1.x compatibility policy](../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
+**Stable public API.** The [2.x compatibility policy](../../project/stability-and-versioning.md) defines the supported surface; import from the public facade shown below.
 
 ```python
 from vamos import Problem, make_problem
@@ -35,7 +35,7 @@ raises `InvalidProblemError`, which is also the `KeyError` of VAMOS 1.1.0.
 
 ## Travelling salesman problem of one objective
 
-**Development after 1.6.0:** the length of the closed tour, for the cities of a TSPLIB instance or your own. See [Tours of one objective](../problems.md#tours-of-one-objective).
+**VAMOS 2.0.0:** the length of the closed tour, for the cities of a TSPLIB instance or your own. See [Tours of one objective](../problems.md#tours-of-one-objective).
 
 ::: vamos.problems.TourLengthProblem
     options:
@@ -46,7 +46,7 @@ raises `InvalidProblemError`, which is also the `KeyError` of VAMOS 1.1.0.
 
 ## Quadratic assignment problem
 
-**Development after 1.6.0:** the cost of placing units in locations, for the instances of Taillard (1991) or your own matrices. See [Quadratic assignment](../problems.md#quadratic-assignment).
+**VAMOS 2.0.0:** the cost of placing units in locations, for the instances of Taillard (1991) or your own matrices. See [Quadratic assignment](../problems.md#quadratic-assignment).
 
 ::: vamos.problems.QuadraticAssignmentProblem
     options:
@@ -57,7 +57,7 @@ raises `InvalidProblemError`, which is also the `KeyError` of VAMOS 1.1.0.
 
 ## Known optimum
 
-**Development after 1.6.0:** a problem with one objective can give its optimal or best known value, with its source, in `known_optimum`; `result.optimum_gap` is the distance to it. See [Optimize one objective](../../guide/single-objective.md).
+**VAMOS 2.0.0:** a problem with one objective can give its optimal or best known value, with its source, in `known_optimum`; `result.optimum_gap` is the distance to it. See [Optimize one objective](../../guide/single-objective.md).
 
 ::: vamos.problems.KnownOptimum
     options:

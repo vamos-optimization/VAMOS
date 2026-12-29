@@ -1,4 +1,4 @@
-"""Verified VAMOS 1.6.0 lesson: permutation. See coverage-setup for dependencies."""
+"""Verified VAMOS 2.0.0 lesson: permutation. See coverage-setup for dependencies."""
 
 
 def execute_example(problem, algorithm, config, budget, seed=42, engine="numpy"):

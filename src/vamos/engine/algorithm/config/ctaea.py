@@ -65,7 +65,7 @@ class CTAEAConfig(_SerializableConfig):
     to at least ``1e-6`` (see :func:`~vamos.engine.algorithm.ctaea.weights.configured_weight_vectors`).
     Without the option, the vectors, the results and ``to_dict()`` are those of earlier versions.
 
-    **Development after 1.6.0:** ``normalize=True`` normalizes the objectives, with the ideal and nadir
+    **VAMOS 2.0.0:** ``normalize=True`` normalizes the objectives, with the ideal and nadir
     points of the solutions left, before they are associated with the subregions in the truncation of
     the convergence archive. Use it when the ranges of the objectives differ a lot, which leaves most
     subregions without solutions otherwise. By default (``False``) the objectives are used as they
@@ -178,7 +178,7 @@ class _CTAEAConfigBuilder(
         """Normalize the objectives before the truncation of the convergence archive finds the crowded subregions.
 
         For objectives whose ranges differ a lot (see :class:`CTAEAConfig`). By default they are used as they are.
-        **Development after 1.6.0:** new.
+        **VAMOS 2.0.0:** new.
         """
         self._cfg["normalize"] = check_normalize(enabled)
         return self

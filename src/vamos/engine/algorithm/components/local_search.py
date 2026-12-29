@@ -1,4 +1,4 @@
-"""Descent of one solution to a local optimum of a neighbourhood. Development after 1.6.0: new."""
+"""Descent of one solution to a local optimum of a neighbourhood. VAMOS 2.0.0: new."""
 
 from __future__ import annotations
 

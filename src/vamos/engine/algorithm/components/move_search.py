@@ -2,7 +2,7 @@
 
 One evaluation is one move whose objective is computed, made or not and incremental or not; making a move already
 evaluated costs none. Every improvement of the best solution of the run reaches the run's
-:class:`~vamos.foundation.eval.incumbent.IncumbentTracker` at the evaluation that found it. Development after 1.6.0: new.
+:class:`~vamos.foundation.eval.incumbent.IncumbentTracker` at the evaluation that found it. VAMOS 2.0.0: new.
 """
 
 from __future__ import annotations

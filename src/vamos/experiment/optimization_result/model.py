@@ -89,7 +89,7 @@ class OptimizationResult:
         Less constraint violation is better, then a lower objective. ``None`` with several objectives, whose best
         solutions are :meth:`front`, and in results without the record, such as those saved by VAMOS 1.6.0 and earlier.
 
-        Development after 1.6.0: new.
+        VAMOS 2.0.0: new.
         """
         return cast("Incumbent | None", self.data.get("incumbent"))
 
@@ -97,7 +97,7 @@ class OptimizationResult:
     def trace(self) -> SearchTrace | None:
         """How the :attr:`incumbent` improved during the run, when ``optimize`` had ``trace=True``; otherwise ``None``.
 
-        Development after 1.6.0: new.
+        VAMOS 2.0.0: new.
         """
         return cast("SearchTrace | None", self.data.get("trace"))
 
@@ -108,7 +108,7 @@ class OptimizationResult:
         ``None`` when the problem gives no known optimum or no solution is feasible. It is negative when the run improves
         a best known value that is not proven optimal, or by rounding.
 
-        Development after 1.6.0: new.
+        VAMOS 2.0.0: new.
         """
         incumbent, optimum = self.incumbent, self.meta.get("known_optimum")
         if incumbent is None or not incumbent["feasible"] or not isinstance(optimum, Mapping):

@@ -40,13 +40,13 @@ Choose a built-in algorithm through its public identifier in `optimize()`. Start
 | VNS | `vns` | [Variable neighbourhood search for one objective](../algorithms/vns.md) | [VNSConfig](api/algorithms/vns.md) |
 | Tabu search | `tabu` | [Tabu search for one objective](../algorithms/tabu.md) | [TabuConfig](api/algorithms/tabu.md) |
 
-To query the installed registry, use `available_algorithms()` from `vamos.algorithms`; see [discovery](api/discovery.md). **All nine built-in identifiers of VAMOS 1.1.0 and their public configuration classes are Stable** under the [1.x stability policy](../project/stability-and-versioning.md). **VAMOS 1.2.0:** `ccmo`, `ctaea`, `top`, `cmoeams`, `CCMOConfig`, `CTAEAConfig`, `ToPConfig` and `CMOEAMSConfig` are new and not yet covered by the 1.0 compatibility baseline. **VAMOS 1.5.3:** `pps`, `paes`, `gde3`, `pesa2`, `PPSConfig`, `PAESConfig`, `GDE3Config` and `PESA2Config` are new and not covered by it either. **Development after 1.6.0:** `de`, `shade`, `lshade`, `ils`, `sa`, `vns`, `tabu`, `cmaes`, `pso`, `ga`, `cro` and `crosl`, with `DEConfig`, `SHADEConfig`, `LSHADEConfig`, `ILSConfig`, `SAConfig`, `VNSConfig`, `TabuConfig`, `CMAESConfig`, `PSOConfig`, `GAConfig`, `CROConfig` and `CROSLConfig`, take problems with **one objective** only; they are not covered by it either. Stable API status is a compatibility commitment, not evidence that every combination of algorithm, operator and problem has been validated.
+To query the installed registry, use `available_algorithms()` from `vamos.algorithms`; see [discovery](api/discovery.md). The 17 algorithms for several objectives and their configuration classes are **stable** under the [2.x stability policy](../project/stability-and-versioning.md); eight of them, `ccmo`, `cmoeams`, `ctaea`, `gde3`, `paes`, `pesa2`, `pps` and `top`, since VAMOS 2.0. **VAMOS 2.0.0:** `de`, `shade`, `lshade`, `ils`, `sa`, `vns`, `tabu`, `cmaes`, `pso`, `ga`, `cro` and `crosl` take problems with **one objective** only. They and their configuration classes are [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1. Stable API status is a compatibility commitment, not evidence that every combination of algorithm, operator and problem has been validated.
 
 ## Capability matrix
 
-This table describes the **VAMOS 1.6.0 package**. Changes since 1.0.0 are listed below. “R / B / I / P / M” means real, binary, integer, permutation and mixed encodings. An encoding requires compatible variation operators and, for mixed problems, the problem's variable specification; a real-coded default configuration does not convert a discrete problem.
+This table describes the **VAMOS 2.0.0 package**. Changes since 1.0.0 are listed below. “R / B / I / P / M” means real, binary, integer, permutation and mixed encodings. An encoding requires compatible variation operators and, for mixed problems, the problem's variable specification; a real-coded default configuration does not convert a discrete problem.
 
-| Algorithm | Encodings | Constraint-aware survival in 1.6.0 | Archive | Backends | API status |
+| Algorithm | Encodings | Constraint-aware survival in 2.0.0 | Archive | Backends | API status |
 | --- | --- | --- | --- | --- | --- |
 | NSGA-II | R / B / I / P / M | Feasibility-based | Optional external result archive | NumPy / Numba / MooCore | Stable |
 | NSGA-III | R / B / I / P / M | Feasibility-first with reference-direction niching ([details](#constraint-handling-in-110)) | Optional external result archive | NumPy / Numba / MooCore | Stable |
@@ -57,26 +57,26 @@ This table describes the **VAMOS 1.6.0 package**. Changes since 1.0.0 are listed
 | SMPSO | R / M | Feasibility-based leaders/personal-best selection | Internal leaders archive; optional external result archive | NumPy / Numba / MooCore | Stable |
 | AGE-MOEA | R / B / I / P / M | Feasibility-based when enabled | Optional external result archive | NumPy / Numba / MooCore | Stable |
 | RVEA | R / B / I / P / M | Feasibility-based when enabled | Optional external result archive | NumPy / Numba / MooCore | Stable |
-| CCMO | R / B / I / P / M (DE variation: R) | Violation-first SPEA2 selection in population 1; population 2 ignores constraints | Optional external result archive | NumPy / Numba / MooCore | New in 1.2.0 |
-| C-TAEA | R / B / I / P / M (two-parent crossovers) | Convergence archive driven by feasibility; diversity archive ignores constraints | Optional external result archive | NumPy / Numba / MooCore | New in 1.2.0 |
-| ToP | R (differential evolution) | Feasibility rule on the mean objective in phase 1; constrained-domination NSGA-II in phase 2 | Optional external result archive | NumPy / Numba / MooCore | New in 1.2.0 |
-| CMOEA-MS | R / B / I / P / M (two-parent crossovers; DE variation: R) | SPEA2 fitness on [density, normalized violation] in stage A; violation first in stage B | Optional external result archive | NumPy / Numba / MooCore | New in 1.2.0 |
-| PPS | R (differential evolution) | None in the push stage; epsilon-level replacement shrinking to the feasibility rule in the pull stage | Output set of feasible solutions; optional external result archive | NumPy / Numba / MooCore | VAMOS 1.5.3 |
-| PAES | R / B / I / P / M (mutation only) | Constrained dominance, the violation before the objectives, against the current solution and the archive | Archive of `pop_size` non-dominated solutions with an adaptive grid (the result); optional external result archive | NumPy / Numba / MooCore | VAMOS 1.5.3 |
-| GDE3 | R (differential evolution) | Constraint-domination: feasibility first, then Pareto dominance on each constraint's violation or on the objectives | Optional external result archive | NumPy / Numba / MooCore | VAMOS 1.5.3 |
-| PESA-II | R / B / I / P / M (crossover and mutation) | Constrained dominance, the violation before the objectives, within the internal population and against the archive | Archive of `pop_size` non-dominated solutions with an adaptive grid (the result); optional external result archive | NumPy / Numba / MooCore | VAMOS 1.5.3 |
-| DE (one objective) | R (differential evolution) | Feasibility rule: the total violation, then the objective | None | NumPy / Numba / MooCore | Development after 1.6.0 |
-| SHADE (one objective) | R (differential evolution) | Feasibility rule: the total violation, then the objective | Its own archive of replaced vectors, for the variation | NumPy / Numba / MooCore | Development after 1.6.0 |
-| L-SHADE (one objective) | R (differential evolution) | Feasibility rule: the total violation, then the objective | Its own archive of replaced vectors, for the variation | NumPy / Numba / MooCore | Development after 1.6.0 |
-| CMA-ES (one objective) | R (samples of a normal distribution) | Feasibility rule: the total violation, then the objective | None | NumPy / Numba / MooCore | Development after 1.6.0 |
-| PSO (one objective) | R (moves of a swarm) | Feasibility rule: the total violation, then the objective | None; the best position of each particle | NumPy / Numba / MooCore | Development after 1.6.0 |
-| GA (one objective) | R / B / I / P / M (crossover and mutation) | Feasibility rule: the total violation, then the objective | None | NumPy / Numba / MooCore | Development after 1.6.0 |
-| CRO (one objective) | R / B / I / P / M (crossover and mutation) | Feasibility rule: the total violation, then the objective | None; the squares of the reef, some of them empty | NumPy / Numba / MooCore | Development after 1.6.0 |
-| CRO-SL (one objective) | R (one way to make a solution for each part of the reef) | Feasibility rule: the total violation, then the objective | None; the squares of the reef, some of them empty | NumPy / Numba / MooCore | Development after 1.6.0 |
-| ILS (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, in the descent and in the acceptance | None | NumPy / Numba / MooCore | Development after 1.6.0 |
-| SA (one objective) | B / P (moves of a neighbourhood) | No move raises the total violation; the acceptance rule compares the objective when the violation does not change | None | NumPy / Numba / MooCore | Development after 1.6.0 |
-| VNS (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, in the descent and in the decision to move | None | NumPy / Numba / MooCore | Development after 1.6.0 |
-| Tabu search (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, to choose a move and for the aspiration | None; a memory of the latest changes | NumPy / Numba / MooCore | Development after 1.6.0 |
+| CCMO | R / B / I / P / M (DE variation: R) | Violation-first SPEA2 selection in population 1; population 2 ignores constraints | Optional external result archive | NumPy / Numba / MooCore | Stable |
+| C-TAEA | R / B / I / P / M (two-parent crossovers) | Convergence archive driven by feasibility; diversity archive ignores constraints | Optional external result archive | NumPy / Numba / MooCore | Stable |
+| ToP | R (differential evolution) | Feasibility rule on the mean objective in phase 1; constrained-domination NSGA-II in phase 2 | Optional external result archive | NumPy / Numba / MooCore | Stable |
+| CMOEA-MS | R / B / I / P / M (two-parent crossovers; DE variation: R) | SPEA2 fitness on [density, normalized violation] in stage A; violation first in stage B | Optional external result archive | NumPy / Numba / MooCore | Stable |
+| PPS | R (differential evolution) | None in the push stage; epsilon-level replacement shrinking to the feasibility rule in the pull stage | Output set of feasible solutions; optional external result archive | NumPy / Numba / MooCore | Stable |
+| PAES | R / B / I / P / M (mutation only) | Constrained dominance, the violation before the objectives, against the current solution and the archive | Archive of `pop_size` non-dominated solutions with an adaptive grid (the result); optional external result archive | NumPy / Numba / MooCore | Stable |
+| GDE3 | R (differential evolution) | Constraint-domination: feasibility first, then Pareto dominance on each constraint's violation or on the objectives | Optional external result archive | NumPy / Numba / MooCore | Stable |
+| PESA-II | R / B / I / P / M (crossover and mutation) | Constrained dominance, the violation before the objectives, within the internal population and against the archive | Archive of `pop_size` non-dominated solutions with an adaptive grid (the result); optional external result archive | NumPy / Numba / MooCore | Stable |
+| DE (one objective) | R (differential evolution) | Feasibility rule: the total violation, then the objective | None | NumPy / Numba / MooCore | Experimental |
+| SHADE (one objective) | R (differential evolution) | Feasibility rule: the total violation, then the objective | Its own archive of replaced vectors, for the variation | NumPy / Numba / MooCore | Experimental |
+| L-SHADE (one objective) | R (differential evolution) | Feasibility rule: the total violation, then the objective | Its own archive of replaced vectors, for the variation | NumPy / Numba / MooCore | Experimental |
+| CMA-ES (one objective) | R (samples of a normal distribution) | Feasibility rule: the total violation, then the objective | None | NumPy / Numba / MooCore | Experimental |
+| PSO (one objective) | R (moves of a swarm) | Feasibility rule: the total violation, then the objective | None; the best position of each particle | NumPy / Numba / MooCore | Experimental |
+| GA (one objective) | R / B / I / P / M (crossover and mutation) | Feasibility rule: the total violation, then the objective | None | NumPy / Numba / MooCore | Experimental |
+| CRO (one objective) | R / B / I / P / M (crossover and mutation) | Feasibility rule: the total violation, then the objective | None; the squares of the reef, some of them empty | NumPy / Numba / MooCore | Experimental |
+| CRO-SL (one objective) | R (one way to make a solution for each part of the reef) | Feasibility rule: the total violation, then the objective | None; the squares of the reef, some of them empty | NumPy / Numba / MooCore | Experimental |
+| ILS (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, in the descent and in the acceptance | None | NumPy / Numba / MooCore | Experimental |
+| SA (one objective) | B / P (moves of a neighbourhood) | No move raises the total violation; the acceptance rule compares the objective when the violation does not change | None | NumPy / Numba / MooCore | Experimental |
+| VNS (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, in the descent and in the decision to move | None | NumPy / Numba / MooCore | Experimental |
+| Tabu search (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, to choose a move and for the aspiration | None; a memory of the latest changes | NumPy / Numba / MooCore | Experimental |
 
 **Evidence and scope.** The encoding families are exercised by repository operator-combination tests and encoding integration tests. Historical real-coded, unconstrained ZDT1 smoke runs were checked for all nine algorithms on each of the three backends against the installed 1.0.0 package. That is not a validation of the full encoding × constraints × archive × backend Cartesian product, nor a convergence or speed benchmark. Custom operators and untested combinations require a representative check before a large study. SMPSO rejects standalone binary, integer and permutation encodings; its mixed path requires mixed-variable mutation.
 
@@ -99,7 +99,7 @@ larger one, not towards the better parent as in the published operator, so the
 former defaults of 0.75 and 0.25 drove an unselected population towards the
 lower bounds.
 
-**Development after 1.6.0:** the order crossover (`ox`, also `order` and `oxd`),
+**VAMOS 2.0.0:** the order crossover (`ox`, also `order` and `oxd`),
 the default one of every permutation problem and of the permutation segments of
 mixed ones, is the one with two cuts that Larrañaga et al. (1999, section 4.3.3)
 describe. They credit it to Davis (1985), but the crossover of that paper has a
@@ -113,7 +113,7 @@ positions, so problems in which the position matters, such as assignments and
 schedules, were searched worse. Every run with this crossover follows a different
 trajectory now, and no option brings the former one back.
 
-**Development after 1.6.0:** closed tours change too. In both rules the items
+**VAMOS 2.0.0:** closed tours change too. In both rules the items
 outside the segment follow each other around the tour as in the other parent, but
 the former rule put the segment at another point of the tour. The child of two
 equal parents is now that parent; with the former rule its segment usually moved,
@@ -149,7 +149,7 @@ result = optimize("kroa100", algorithm="moead", algorithm_config=config, max_eva
 
 **VAMOS 1.2.0:** the default real-coded crossover of every algorithm that uses SBX is SBX with probability 0.9, as in Deb et al. (2002), jMetal and pymoo, in `XConfig.default()`, in the CLI and in `build_algorithm`. Each algorithm keeps its distribution index: 20, 30 for NSGA-III and RVEA, and 15 for AGE-MOEA. VAMOS 1.1.0 used probability 1.0 in NSGA-II, NSGA-III, SMS-EMOA, SPEA2, IBEA and RVEA, so their default runs follow a different trajectory now; `.crossover("sbx", prob=1.0, eta=...)` reproduces the earlier setting. MOEA/D (differential evolution by default) and SMPSO are unchanged.
 
-**Development after 1.6.0:** a crossover that states no `prob` has probability
+**VAMOS 2.0.0:** a crossover that states no `prob` has probability
 0.9 in every algorithm and encoding. With binary, integer, permutation and mixed
 variables, VAMOS 1.6.0 and earlier used 1.0 in NSGA-II, IBEA, AGE-MOEA, RVEA,
 PESA-II, CCMO, C-TAEA and CMOEA-MS, and 0.9 in MOEA/D, NSGA-III, SMS-EMOA and
@@ -334,7 +334,7 @@ published results or with another framework.
 - **MOEA/D** defaults to MOEA/D-DE as jMetal configures it, differential
   evolution with Tchebycheff aggregation, and
   `MOEADConfig.default(variant="sbx")` gives jMetal's MOEA/D with SBX and PBI.
-  **Development after 1.6.0:** VAMOS 1.x paired MOEA/D-DE's operators with PBI
+  **VAMOS 2.0.0:** VAMOS 1.x paired MOEA/D-DE's operators with PBI
   when no variant was named. See [MOEA/D](../algorithms/moead.md#what-the-configuration-means).
 - **RVEA's survival** follows pymoo: with two objectives the angle penalty
   uses M = 1, half of the published `M (t / t_max)^alpha theta / gamma`, the
@@ -406,7 +406,7 @@ Use an explicit result mode when output cardinality matters. `population` return
 
 **VAMOS 1.2.0:** without an explicit `algorithm_config`, `optimize`, studies and `vamos tune` run SMPSO in `non_dominated` mode, so its result is the leaders archive, as `SMPSOConfig.default()` already chose. VAMOS 1.1.0 and earlier forced `population` there and returned the final swarm, which is not elitist: on ZDT1 with 10 000 evaluations, 91 of its 200 rows were dominated.
 
-**Development after 1.6.0:** `optimize`, studies and `vamos` run PPS in `non_dominated` mode too, so its result is the output of its paper, the non-dominated solutions of the feasible set that it keeps apart from its population. In VAMOS 1.6.0 and earlier `optimize` and studies returned the final population, which stays in `result.data["population"]` ([PPS](../algorithms/pps.md#how-it-works)).
+**VAMOS 2.0.0:** `optimize`, studies and `vamos` run PPS in `non_dominated` mode too, so its result is the output of its paper, the non-dominated solutions of the feasible set that it keeps apart from its population. In VAMOS 1.6.0 and earlier `optimize` and studies returned the final population, which stays in `result.data["population"]` ([PPS](../algorithms/pps.md#how-it-works)).
 
 For algorithms with a supported external result archive, enabling it makes that archive the default result source unless `population` is requested explicitly. Inspect `result.data["population"]` and `result.data["archive"]` separately. An internal SPEA2 environmental archive or SMPSO leaders archive influences search; an external result archive serves a different purpose. See [stopping and archives](../experiment/stopping_and_archive.md).
 
@@ -428,21 +428,21 @@ config = (
 
 `final_selection` is `"none"` (the default: the whole archive, as before), `"farthest"`, `"crowding"`, `"hv_greedy"` or `"kmeans"`, the selections of `top_k(method=...)`; `kmeans` is seeded with the archive's `rng_seed`, which without a value derives from the run seed (see [Reproducibility](../experiment/stopping_and_archive.md#reproducibility)). `final_size` defaults to the population size. `result.X` and `result.F` hold the subset, the archive stays whole in `result.data["archive"]` (`archive_X`/`archive_F` for NSGA-III and IBEA, `external_archive` for SPEA2), and `result.data["archive_subset"]` records the selection, the size and the indices of the selected rows in the archive. A saved run stores the subset as its result and the whole archive under `archive/` (SPEA2: `external_archive/`, since its `archive/` is the environmental archive), and its resolved specification records `final_selection` and `final_size`, so a replay selects the same subset. The subset also applies to a bounded archive larger than `final_size`, not with `result_mode="population"`, and not to hypervolume termination or live callbacks, which see the whole archive during the run.
 
-**Development after 1.6.0:** the external archive of every algorithm receives every evaluated solution, from the initial population on. In VAMOS 1.6.0 and earlier, MOEA/D, SPEA2, IBEA, AGE-MOEA, RVEA, CCMO, C-TAEA, ToP and CMOEA-MS offered it only the solutions that entered their population. Their archives could miss non-dominated solutions that the run had evaluated, and keep solutions that a missing one dominated. On ZDT1 with 10 000 evaluations, unbounded archives missed from 14 % (MOEA/D) to 67 % (RVEA) of those solutions, and none with ToP; on DTLZ2 with three objectives, from about 55 % (ToP) to 92 %. Runs of these algorithms with an external archive now return other solutions. The search and `result.data["population"]` do not change, but hypervolume termination, which reads the archive, can stop a run earlier.
+**VAMOS 2.0.0:** the external archive of every algorithm receives every evaluated solution, from the initial population on. In VAMOS 1.6.0 and earlier, MOEA/D, SPEA2, IBEA, AGE-MOEA, RVEA, CCMO, C-TAEA, ToP and CMOEA-MS offered it only the solutions that entered their population. Their archives could miss non-dominated solutions that the run had evaluated, and keep solutions that a missing one dominated. On ZDT1 with 10 000 evaluations, unbounded archives missed from 14 % (MOEA/D) to 67 % (RVEA) of those solutions, and none with ToP; on DTLZ2 with three objectives, from about 55 % (ToP) to 92 %. Runs of these algorithms with an external archive now return other solutions. The search and `result.data["population"]` do not change, but hypervolume termination, which reads the archive, can stop a run earlier.
 
 **VAMOS 1.6.0:** `vamos.algorithms.select_subset(F, k, method, *, rng_seed=None, seed=None)` applies the same selection to any objective matrix. Given the archive's objective vectors, `final_size` and the run's seed (or the archive's `rng_seed`), it returns the indices that `result.data["archive_subset"]` records, so a live callback with `live_callback_mode="population_archive"` can show during the run the subset that the run will report (see [Archive subsets and vector files](api/archive-subsets-and-vectors.md)).
 
 **VAMOS 1.5.0:** an unbounded external archive no longer filters itself once per generation. Once it holds feasible, finite rows, it keeps the rows each generation offers and merges them, with moocore's non-dominated filter when moocore is installed, only when something reads the archive (the result, a live callback in `population_archive` mode, hypervolume termination, SMPSO's leaders) or when the kept rows outnumber twice the archive. One merge gives the same rows, in the same order, as one update per generation, so results do not change; a run that reads its archive only at the end filters it once. Over the 200 000 evaluations of an NSGA-II run, the archive took 0.1 s instead of 5.0 s on CRE21 (7 000 rows), 0.16 s instead of 11.5 s on RCM08 and 0.28 s instead of 85 s on RCM25 (112 000 rows). Before the first feasible row, and after rows with non-finite feasible objectives, the archive is updated at once, as before.
 
-**Development after 1.6.0:** with [`ask` and `tell`](#termination-criteria), an objective may be infinite, for example to mark an evaluation that failed; `optimize` and `run` refuse it. In VAMOS 1.6.0 and earlier, an infinite value with three or more objectives made the external archive and the `moocore` engine keep dominated solutions, a value of `-inf` could end the Python process, and SPEA2 stopped with an `IndexError`. SMS-EMOA needs finite objectives for its hypervolume and raises `ValueError`, as before.
+**VAMOS 2.0.0:** with [`ask` and `tell`](#termination-criteria), an objective may be infinite, for example to mark an evaluation that failed; `optimize` and `run` refuse it. In VAMOS 1.6.0 and earlier, an infinite value with three or more objectives made the external archive and the `moocore` engine keep dominated solutions, a value of `-inf` could end the Python process, and SPEA2 stopped with an `IndexError`. SMS-EMOA needs finite objectives for its hypervolume and raises `ValueError`, as before.
 
 NSGA-III and RVEA require a population compatible with the configured reference directions. MOEA/D requires one weight vector per population member. For a simplex lattice with `p` divisions and `m` objectives, use `comb(p + m - 1, m - 1)`; for three objectives and 12 divisions, that is **91**. Explicit incompatible cardinalities fail; they are not warning-only cases. Follow the tutorials before changing objective count or population size.
 
 **VAMOS 1.2.0:** NSGA-III needs at least one individual per reference direction (N >= H) instead of exactly one, as Deb and Jain, jMetal and pymoo do; 100 individuals with 12 divisions and three objectives run with 91 directions, and fewer than 91 fail. Without `divisions`, NSGA-III uses the complete Das-Dennis lattice with the most directions that fit in `pop_size`; VAMOS 1.1.0 and earlier cut the next larger lattice to `pop_size` directions and lost the extreme direction of the first objective. With two objectives, NSGA-III and RVEA default to `pop_size - 1` divisions, or 99 without `pop_size`, instead of 6. RVEA and MOEA/D still need exactly one individual per vector; RVEA then keeps one survivor per occupied vector, so its population can end smaller than `pop_size` (see [RVEA](../algorithms/rvea.md)).
 
-**VAMOS 1.2.0:** `optimize` and study planning check each built-in algorithm's smallest population and number of objectives before the run and raise `ConfigurationError` (or, when planning, `UnresolvedStudyTaskError` with `INVALID_POPULATION_SIZE` or `UNSUPPORTED_OBJECTIVE_COUNT`) that names the minimum. NSGA-II, IBEA, AGE-MOEA, MOEA/D, NSGA-III and RVEA need `pop_size >= 2` (for NSGA-II and IBEA the selection decides: a tournament needs as many individuals as its size, 2 by default, and random, Boltzmann, ranking and SUS selection one); SMS-EMOA, AGE-MOEA, NSGA-III and RVEA need at least two objectives; **VAMOS 1.5.3:** GDE3 needs `pop_size >= 4`, as its three DE vectors differ from each other and from the target. The table is `vamos.engine.algorithm.catalog.ALGORITHM_MINIMUMS`. **Development after 1.6.0:** `vamos.algorithms.objective_range(name)` returns the smallest and largest number of objectives of an algorithm (`maximum` is `None` when there is none), and both limits are checked before the run: DE, SHADE, L-SHADE, CMA-ES, PSO, GA, ILS, SA, VNS and tabu search take one objective only; the first three need `pop_size >= 4`, the next two `pop_size >= 2`, and GA as many as its tournament. The other four have no population, so `optimize` rejects `pop_size` for them, and a study applies its shared `pop_size` to its other algorithms. `vamos` checks the largest number of objectives too, and `--validate-config` with it. VAMOS 1.1.0 failed later with an error from the parent tournament or from moocore, and AGE-MOEA ran a single-objective problem.
+**VAMOS 1.2.0:** `optimize` and study planning check each built-in algorithm's smallest population and number of objectives before the run and raise `ConfigurationError` (or, when planning, `UnresolvedStudyTaskError` with `INVALID_POPULATION_SIZE` or `UNSUPPORTED_OBJECTIVE_COUNT`) that names the minimum. NSGA-II, IBEA, AGE-MOEA, MOEA/D, NSGA-III and RVEA need `pop_size >= 2` (for NSGA-II and IBEA the selection decides: a tournament needs as many individuals as its size, 2 by default, and random, Boltzmann, ranking and SUS selection one); SMS-EMOA, AGE-MOEA, NSGA-III and RVEA need at least two objectives; **VAMOS 1.5.3:** GDE3 needs `pop_size >= 4`, as its three DE vectors differ from each other and from the target. The table is `vamos.engine.algorithm.catalog.ALGORITHM_MINIMUMS`. **VAMOS 2.0.0:** `vamos.algorithms.objective_range(name)` returns the smallest and largest number of objectives of an algorithm (`maximum` is `None` when there is none), and both limits are checked before the run: DE, SHADE, L-SHADE, CMA-ES, PSO, GA, ILS, SA, VNS and tabu search take one objective only; the first three need `pop_size >= 4`, the next two `pop_size >= 2`, and GA as many as its tournament. The other four have no population, so `optimize` rejects `pop_size` for them, and a study applies its shared `pop_size` to its other algorithms. `vamos` checks the largest number of objectives too, and `--validate-config` with it. VAMOS 1.1.0 failed later with an error from the parent tournament or from moocore, and AGE-MOEA ran a single-objective problem.
 
-**Development after 1.6.0:** the same checks cover the encodings that an algorithm runs. GDE3, PPS, ToP, DE, SHADE, L-SHADE, CMA-ES and PSO need real variables. SMPSO needs real or mixed variables, and a mixed problem without a permutation segment. ILS, SA, VNS and tabu search need permutation or binary variables. The other algorithms run every encoding. With another problem, `optimize` raises `ConfigurationError`, study planning raises `UnresolvedStudyTaskError` with `UNSUPPORTED_ENCODING`, and `vamos` stops with exit code 2 before the run. With several problems, those that the algorithm can run still do, and the others are reported as failed. The table is `vamos.engine.algorithm.catalog.SUPPORTED_ENCODINGS`. In VAMOS 1.6.0 and earlier, `vamos study plan` and `vamos study create` accepted such a pair; its tasks then failed with a `ValueError`, and the study did not say why.
+**VAMOS 2.0.0:** the same checks cover the encodings that an algorithm runs. GDE3, PPS, ToP, DE, SHADE, L-SHADE, CMA-ES and PSO need real variables. SMPSO needs real or mixed variables, and a mixed problem without a permutation segment. ILS, SA, VNS and tabu search need permutation or binary variables. The other algorithms run every encoding. With another problem, `optimize` raises `ConfigurationError`, study planning raises `UnresolvedStudyTaskError` with `UNSUPPORTED_ENCODING`, and `vamos` stops with exit code 2 before the run. With several problems, those that the algorithm can run still do, and the others are reported as failed. The table is `vamos.engine.algorithm.catalog.SUPPORTED_ENCODINGS`. In VAMOS 1.6.0 and earlier, `vamos study plan` and `vamos study create` accepted such a pair; its tasks then failed with a `ValueError`, and the study did not say why.
 
 **VAMOS 1.2.0:** with `pop_size`, `NSGAIIIConfig.default()` uses the complete lattice with the most directions that fit in it, for any number of objectives (four divisions, 70 directions, for 100 individuals and five objectives, which used to fail with six divisions and 210 directions); `RVEAConfig.default()` uses the lattice of exactly `pop_size` vectors and otherwise fails at once naming the nearest valid sizes, such as 91 or 105 for three objectives. Without `pop_size`, both still use 12 divisions for three objectives and 6 for four or more.
 
@@ -500,7 +500,7 @@ Reading a vector file that repeats vectors now gives a `RuntimeWarning` with the
 
 ### The command line and `optimize`
 
-**Development after 1.6.0:** a top-level `vamos` run and `vamos.optimize` start from the same
+**VAMOS 2.0.0:** a top-level `vamos` run and `vamos.optimize` start from the same
 configuration. With the same problem, algorithm, population, budget and seed, and no algorithm configuration,
 they give the same result, and each run records what it resolved. `tests/experiment/test_cli_api_parity.py`
 checks it for every algorithm and encoding.
@@ -531,7 +531,7 @@ crossed binary variables with HUX (0.9), and crossed integers with uniform cross
 `reset` (`1/n`). `optimize` ran NSGA-II on permutations with a swap probability of `2/n`.
 [Migrating to VAMOS 2.0](../project/migrating-to-2.0.md#default-operators) says how to repeat those runs.
 
-**Development after 1.6.0: the default polynomial mutation of integers moves by at
+**VAMOS 2.0.0: the default polynomial mutation of integers moves by at
 least 1.** It rounds its step to an integer, and with eta 20 the step is nearly
 always below one half when the variable has few values. In VAMOS 1.6.0 and
 earlier, and today without the option `min_step`, a variable chosen for mutation
@@ -570,14 +570,14 @@ which stops once the hypervolume of the result source against `r` reaches `t`,
 within `n` evaluations. Counts must be positive integers: `("max_evaluations",
 150.9)` raises `ValueError`, while an integral float such as `1e4` is accepted.
 Every result has `hv_reached`, whether the HV target stopped the run.
-**Development after 1.6.0:** its alias `hv_converged`, which NSGA-III, SMS-EMOA,
+**VAMOS 2.0.0:** its alias `hv_converged`, which NSGA-III, SMS-EMOA,
 IBEA, PAES and PESA-II kept, is gone, and `hv` rejects the key `allow_ref_expand`,
 which had no effect. In VAMOS 1.1.0, AGE-MOEA and RVEA accepted `n_gen` but not `hv`, the other seven accepted
 `hv` but not `n_gen`, `run()` truncated a fractional budget, and NSGA-III,
 SMS-EMOA and IBEA reported only `hv_converged`, so the CLI never recorded that
 their HV target was reached.
 
-**Development after 1.6.0:** with constraints, only feasible solutions count
+**VAMOS 2.0.0:** with constraints, only feasible solutions count
 towards the target of `hv`, and of `--hv-threshold`, and without any the
 hypervolume is 0, as in the [indicators of a study](../guide/studies.md). VAMOS 1.6.0
 and earlier measured every solution that the result reports. An infeasible one
@@ -594,7 +594,7 @@ limit by one generation. `("max_time", {"seconds": s, "max_evaluations": n})`
 also stops it after `n` evaluations, whichever comes first; without
 `max_evaluations` there is no evaluation budget. Schedules that measure progress
 against the budget, such as ToP's phases, CMOEA-MS's stages, L-SHADE's
-population (development after 1.6.0), PPS's control generation and the
+population (VAMOS 2.0.0), PPS's control generation and the
 constraint-handling techniques that relax over the run, then barely advance, so
 give them `max_evaluations`. A live callback still receives every generation, and
 its `should_stop` still stops the run first. `result.meta["time_limit_reached"]`
@@ -611,7 +611,7 @@ fit in the time depends on the hardware and its load. Its resolved spec records
 `outcome.evaluations` for a run with the same budget. Only `optimize` takes this
 criterion; an algorithm's own `run()` and `initialize()` do not.
 
-**Development after 1.6.0:** `optimize(termination=("any", {...}))` combines
+**VAMOS 2.0.0:** `optimize(termination=("any", {...}))` combines
 criteria and stops at the first one met: `max_evaluations`, `n_gen`, `hv` and
 `max_time`, with the values they take alone, and, for a problem with one
 objective, `target` and `stagnation`
@@ -624,7 +624,7 @@ the run. An algorithm's own `run()` and `initialize()` accept `any` with
 reject `n_gen`, alone and in combination, because their generations take
 different numbers of evaluations.
 
-**Development after 1.6.0:** `optimize` accepts an integral float, such as
+**VAMOS 2.0.0:** `optimize` accepts an integral float, such as
 `1e4`, in the three criteria and in the `max_evaluations` of `max_time`, and
 records the integer. VAMOS 1.6.0 and earlier refused `("max_evaluations",
 1e4)`; they ran `("n_gen", 10.0)`, but recorded `10.0`, so `reproduce` refused
@@ -639,7 +639,7 @@ initial population; repeat `ask()`, evaluate the returned decision vectors, and
 NSGA-II and MOEA/D had no public `initialize`, `should_terminate` or `result`,
 and `tell` of NSGA-III, SMS-EMOA and IBEA always returned `False`.
 
-**Development after 1.6.0:** `tell` takes the same forms in every algorithm: the
+**VAMOS 2.0.0:** `tell` takes the same forms in every algorithm: the
 array of objectives, a mapping with `"F"`, or an object with `F`, the last two
 with `"G"` or `G` when the problem has constraints. `F` and `G` need one row per
 decision vector of `ask()`; for a single one, flat values are enough. A result
@@ -652,7 +652,7 @@ error. SMS-EMOA lost the pending solution when the result was malformed.
 
 ### Changes included in 1.0.1
 
-- **SMPSO on mixed problems (development after 1.6.0):** the command line runs them with the `mixed` mutation, as `optimize` does; in VAMOS 1.6.0 and earlier `vamos --algorithm smpso --problem mixed_design` stopped with an error about `polynomial`. A mixed problem with a permutation segment (`perm_idx`) stops before the first evaluation with an error that says so: a particle moves by adding a velocity, which does not keep a permutation. Earlier versions evaluated the initial swarm and then failed on an invalid permutation. The other algorithms for mixed problems accept such a problem.
+- **SMPSO on mixed problems (VAMOS 2.0.0):** the command line runs them with the `mixed` mutation, as `optimize` does; in VAMOS 1.6.0 and earlier `vamos --algorithm smpso --problem mixed_design` stopped with an error about `polynomial`. A mixed problem with a permutation segment (`perm_idx`) stops before the first evaluation with an error that says so: a particle moves by adding a velocity, which does not keep a permutation. Earlier versions evaluated the initial swarm and then failed on an invalid permutation. The other algorithms for mixed problems accept such a problem.
 - **SMPSO:** `archive_size` controls search leaders, `.external_archive(...)` configures a separate result archive, and explicit `population` mode returns the final swarm. Version 1.0.0 returned the leaders archive without honoring these independent result controls.
 - **AGE-MOEA and RVEA:** constraint-aware survival and constraint-aligned results are included when constraint handling is enabled. Version 1.0.0 did not enforce constraints in survival. `constraint_mode="none"` remains an explicit opt-out.
 - **RVEA:** continue to use a numeric mutation probability such as `1.0 / problem.n_var`. Its variation setup still does not resolve the `"1/n"` shorthand in 1.0.1.
@@ -670,8 +670,8 @@ These are implementation fixes under the existing stability policy. Record the p
 ## Backends
 
 - NumPy (default): vectorized CPU kernels.
-- Numba: JIT acceleration for supported kernels (set `VAMOS_USE_NUMBA_VARIATION=1` for permutation/binary/integer variation). **Development after 1.6.0:** `engine="numba"` alone compiles the permutation and integer operators [listed below](#numba-engine-coverage).
-- MooCore: accelerated kernels via `moocore`. Install optional backends with `python -m pip install "vamos-optimization[compute]==1.6.0"`; see [installation](../guide/installation.md).
+- Numba: JIT acceleration for supported kernels (set `VAMOS_USE_NUMBA_VARIATION=1` for permutation/binary/integer variation). **VAMOS 2.0.0:** `engine="numba"` alone compiles the permutation and integer operators [listed below](#numba-engine-coverage).
+- MooCore: accelerated kernels via `moocore`. Install optional backends with `python -m pip install "vamos-optimization[compute]==2.0.0"`; see [installation](../guide/installation.md).
 
 ### Backend roles
 
@@ -695,13 +695,12 @@ and NumPy with MooCore.
 
 ### Automatic engine selection
 
-VAMOS 1.1.0 expands the automatic Numba preference to all nine built-in
-algorithms. Version 1.0.2 applied it only to NSGA-II and MOEA/D.
+`engine="auto"` prefers Numba for every built-in algorithm.
 
 | Request | Effective engine |
 | --- | --- |
-| Omitted / `None` | NumPy, preserving the stable 1.x default |
-| `"auto"`, any of the nine built-in algorithms | Numba if its dependency and backend load and JIT is enabled; otherwise NumPy |
+| Omitted / `None` | NumPy, the stable default |
+| `"auto"`, any built-in algorithm | Numba if its dependency and backend load and JIT is enabled; otherwise NumPy |
 | `"auto"`, external/plugin/unknown algorithm | NumPy; no compatibility claim for custom algorithms |
 | `"numpy"`, `"numba"`, `"moocore"` | Exactly the requested engine; unavailable engines raise an error |
 
@@ -772,18 +771,18 @@ never compiles problem evaluation.
 | PAES (VAMOS 1.5.3) | Its default mutation (polynomial, then clipping), the comparisons with the current solution and the archive, and the grid's crowding | Other mutations, through the variation pipeline; the updates of the archive |
 | GDE3 (VAMOS 1.5.3) | The crowding-distance pruning of the front that overflows | DE/rand/1/bin, the selection and the non-dominated sorting under constraint-domination (vectorized NumPy) |
 | PESA-II (VAMOS 1.5.3) | The comparisons of each candidate with the archive, and the grid that chooses the member that leaves an over-full archive | Region-based selection (vectorized NumPy); the variation, through the variation pipeline; the updates of the archive |
-| DE (development after 1.6.0) | The donors, and the trial vectors with the default repair | The random numbers, the other repairs and the selection (vectorized NumPy) |
-| SHADE and L-SHADE (development after 1.6.0) | The trial vectors, with the default repair | The random numbers, the memory, the other repairs, the selection and the archive (vectorized NumPy) |
-| CMA-ES (development after 1.6.0) | Nothing | The samples, the adaptation of the distribution and the penalty of the bounds (vectorized NumPy and its linear algebra) |
-| PSO (development after 1.6.0) | The moves of the swarm, and the best neighbour of each particle of the ring | The random numbers and the memory of the swarm (vectorized NumPy) |
-| GA (development after 1.6.0) | Tournament selection, SBX, polynomial mutation; the permutation and integer operators below | The ranking and the replacement (vectorized NumPy); the operators without a compiled version |
-| CRO (development after 1.6.0) | The settlement of the larvae; the same operators as GA | The budding and the depredation; the operators without a compiled version |
-| CRO-SL (development after 1.6.0) | The settlement of the larvae, polynomial mutation, and the crossovers with a compiled version when they are substrates | The other substrates, the local search, the budding and the depredation |
-| ILS and VNS (development after 1.6.0) | The whole descent, with the moves of a problem that evaluates them from what they change | The random change of a local optimum and the acceptance; the descent, when each neighbour is evaluated as a whole solution |
-| Tabu search (development after 1.6.0) | The whole search between two changes of the tenure, with the moves of a problem that evaluates them from what they change | The random tenures; the choice of the moves, when each neighbour is evaluated as a whole solution |
-| SA (development after 1.6.0) | The moves of a temperature and their acceptance, with the moves of a problem that evaluates them from what they change | The schedule and the random numbers; the moves, when each neighbour is evaluated as a whole solution |
+| DE (VAMOS 2.0.0) | The donors, and the trial vectors with the default repair | The random numbers, the other repairs and the selection (vectorized NumPy) |
+| SHADE and L-SHADE (VAMOS 2.0.0) | The trial vectors, with the default repair | The random numbers, the memory, the other repairs, the selection and the archive (vectorized NumPy) |
+| CMA-ES (VAMOS 2.0.0) | Nothing | The samples, the adaptation of the distribution and the penalty of the bounds (vectorized NumPy and its linear algebra) |
+| PSO (VAMOS 2.0.0) | The moves of the swarm, and the best neighbour of each particle of the ring | The random numbers and the memory of the swarm (vectorized NumPy) |
+| GA (VAMOS 2.0.0) | Tournament selection, SBX, polynomial mutation; the permutation and integer operators below | The ranking and the replacement (vectorized NumPy); the operators without a compiled version |
+| CRO (VAMOS 2.0.0) | The settlement of the larvae; the same operators as GA | The budding and the depredation; the operators without a compiled version |
+| CRO-SL (VAMOS 2.0.0) | The settlement of the larvae, polynomial mutation, and the crossovers with a compiled version when they are substrates | The other substrates, the local search, the budding and the depredation |
+| ILS and VNS (VAMOS 2.0.0) | The whole descent, with the moves of a problem that evaluates them from what they change | The random change of a local optimum and the acceptance; the descent, when each neighbour is evaluated as a whole solution |
+| Tabu search (VAMOS 2.0.0) | The whole search between two changes of the tenure, with the moves of a problem that evaluates them from what they change | The random tenures; the choice of the moves, when each neighbour is evaluated as a whole solution |
+| SA (VAMOS 2.0.0) | The moves of a temperature and their acceptance, with the moves of a problem that evaluates them from what they change | The schedule and the random numbers; the moves, when each neighbour is evaluated as a whole solution |
 
-**Development after 1.6.0:** `engine="numba"` compiles these operators, with the same children bit by bit, in GA, CRO,
+**VAMOS 2.0.0:** `engine="numba"` compiles these operators, with the same children bit by bit, in GA, CRO,
 NSGA-II, IBEA, AGE-MOEA, RVEA, PAES and PESA-II:
 
 - For permutations, the crossovers `ox`, `pmx`, `cycle` and `position`, and the mutations `swap`, `insert`, `inversion`
@@ -891,7 +890,7 @@ NSGA-II, IBEA and SMPSO rejected `"1/N"`; MOEA/D and the binary, integer and
 permutation builders replaced an unreadable string such as `"0,5"` with
 `1/n` and clipped numbers to [0, 1]; and `prob_factor` made NSGA-II fail.
 
-**Development after 1.6.0:** the second child of the alternating-edges
+**VAMOS 2.0.0:** the second child of the alternating-edges
 crossover, `crossover("aex")`, follows the same rule as the first with the
 parents swapped: it starts at the first item of the second parent and takes its
 successor there first. In VAMOS 1.6.0 and earlier both children started from the
@@ -924,7 +923,7 @@ probability 1.7 or `eta=-5`, `kappa` at or below 0 (which inverts IBEA's
 selection) and `delta=1.5` ran without warning, and a `result_mode` or
 aggregation typo failed only after the initial population was evaluated.
 
-**Development after 1.6.0:** a mutation without `prob`, such as
+**VAMOS 2.0.0:** a mutation without `prob`, such as
 `.mutation("reset")`, and one with `prob_factor` run in every algorithm:
 
 - On binary, integer, permutation and mixed problems, a mutation without `prob`
@@ -954,7 +953,7 @@ NSGA-II and IBEA did. In VAMOS 1.2.0 those six ran with the mutation's own
 `prob`. The fields that still have no effect warn; see
 [stable configuration](../project/stability-and-versioning.md#stable-configuration).
 
-**Development after 1.6.0:** a misspelt option raises `ConfigurationError`,
+**VAMOS 2.0.0:** a misspelt option raises `ConfigurationError`,
 with the options that exist, where VAMOS 1.6.0 ran the default without a
 warning:
 
@@ -1008,13 +1007,13 @@ as another value or took steps without a meaning:
 A setting of a mixed segment is checked even when the segment runs another
 operator. Numbers written as text, such as `alpha="0.5"`, are rejected too.
 
-**Development after 1.6.0:** with integer variables, MOEA/D, NSGA-III, SMS-EMOA
+**VAMOS 2.0.0:** with integer variables, MOEA/D, NSGA-III, SMS-EMOA
 and SPEA2 run the SBX crossover with its own `eta`. VAMOS 1.6.0 ran it with the
 `eta` of the polynomial mutation when the mutation was `pm` or `polynomial`. A
 run with the same `eta` in both, as in the default configurations, does not
 change.
 
-**Development after 1.6.0:** the `displacement` mutation of permutations moves any
+**VAMOS 2.0.0:** the `displacement` mutation of permutations moves any
 segment, the last item included, and always to another place. In VAMOS 1.6.0 and
 earlier the segment never held the last item, and it could go back to where it
 was: with eight items, 19 % of the mutations changed nothing, and the last item
@@ -1023,14 +1022,14 @@ different trajectory now.
 
 For a measured first-call/subsequent-call example, follow [Measure backend performance](../tutorials/measure-performance.md).
 
-**Development after 1.6.0:** the `repair` field of every configuration takes the
+**VAMOS 2.0.0:** the `repair` field of every configuration takes the
 name of the operator, as in `dataclasses.replace(config, repair="reflect")`, and
 not only the pair `("reflect", {})` that the builders store. In VAMOS 1.6.0 and
 earlier, IBEA, MOEA/D, NSGA-II, NSGA-III, SMS-EMOA and SPEA2 accepted the name in
 the configuration and failed when the run started. The builders'
 `.repair("reflect")` always worked.
 
-**Development after 1.6.0:** only SMPSO runs without a repair, with
+**VAMOS 2.0.0:** only SMPSO runs without a repair, with
 `repair="none"`. The command line offered `--nsgaii-repair none` to disable the
 repair of NSGA-II, and that run always failed: the option no longer lists it, and
 the message for `none` in a configuration says that the repair cannot be turned
@@ -1045,7 +1044,7 @@ off and which repairs there are.
 
 The visualization surface is **Experimental**. Enable `--live-viz` to stream Pareto fronts during runs (`--live-viz-interval`, `--live-viz-max-points`). Saves a `live_pareto.png` at run end.
 
-**Development after 1.6.0:** `--live-viz` saves the last frame as
+**VAMOS 2.0.0:** `--live-viz` saves the last frame as
 `live_pareto.png` in the directory of each run, next to its `manifest.json`,
 also without a screen (`MPLBACKEND=Agg`). VAMOS 1.6.0 and earlier saved nothing.
 The last frame, here and in the `save_final_path` of `LiveParetoPlot`, is the

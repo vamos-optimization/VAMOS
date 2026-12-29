@@ -12,7 +12,7 @@ When the code still breaks an invariant of this file or of a scoped `AGENTS.md`,
 
 ## Compatibility policy
 
-Pre-1.0 development artifacts and undocumented APIs are unsupported. Starting with VAMOS 1.0.0, the stable APIs, CLI contracts, configuration fields, and artifact schemas listed in [Stability and versioning](docs/project/stability-and-versioning.md) are compatibility commitments for the 1.x series.
+Pre-1.0 development artifacts and undocumented APIs are unsupported. The stable APIs, CLI contracts, configuration fields, and artifact schemas listed in [Stability and versioning](docs/project/stability-and-versioning.md) are compatibility commitments for the 2.x series, whose baseline is `tests/compatibility/v2_0_0/`. VAMOS 2.x also reads the run and study artifacts of VAMOS 1.x.
 
 Do not add readers, migrations, aliases, or deprecation cycles for internal pre-1.0 prototypes. For a stable post-1.0 surface, follow the public deprecation and schema-transition policy instead. Maintain one current implementation, vocabulary, and contract per feature; Git history and the external pre-public tag archive preserve the earlier development record.
 
@@ -31,13 +31,13 @@ Do not add readers, migrations, aliases, or deprecation cycles for internal pre-
 
 Permitted dependencies are: foundation -> foundation/resources; engine -> engine/foundation/resources; ux -> ux/foundation/engine/resources; experiment -> experiment/foundation/engine/ux/resources. Do not create reverse imports or import-time initialization to bypass these boundaries.
 
-A root module belongs to the layer it re-exports, so it is no bridge between layers. The one exception is that ux reads stored runs and studies through the stable `vamos.run_artifacts` and `vamos.study_artifacts` facades, and reaches nothing else of experiment. assist sits above experiment and reuses its CLI parsers; the experiment CLI reaches assist only through the lazy import of the `vamos assist` subcommand. `tests/architecture/test_layer_boundaries.py` and `tests/architecture/test_subpackage_cycles.py` enforce these directions.
+A root module belongs to the layer it re-exports, so it is no bridge between layers. The one exception is that ux reads stored runs and studies through the stable `vamos.run_artifacts` and `vamos.study_artifacts` facades, and reaches nothing else of experiment. `tests/architecture/test_layer_boundaries.py` and `tests/architecture/test_subpackage_cycles.py` enforce these directions.
 
 Read [Architecture Health](docs/dev/architecture_health.md) before adding a module, dependency, or public API.
 
 ## Public and internal APIs
 
-User examples and public docs use the curated facades: the stable `vamos` (with `vamos.api`, which exports the same names), `vamos.algorithms`, `vamos.problems`, `vamos.indicators`, `vamos.statistics`, `vamos.parameter_spaces`, `vamos.run_artifacts`, and `vamos.study_artifacts`, and the experimental `vamos.ux.api`, as listed in [Stability and versioning](docs/project/stability-and-versioning.md). Deep imports are for implementation and contributor tests only. Public exports are guarded by `tests/architecture/test_public_api_snapshot.py`.
+User examples and public docs use the curated facades: the stable `vamos` (with `vamos.api`, which exports the same names), `vamos.algorithms`, `vamos.problems`, `vamos.indicators`, `vamos.statistics`, `vamos.parameter_spaces`, `vamos.exceptions`, `vamos.run_artifacts`, and `vamos.study_artifacts`, and the experimental `vamos.ux.api`, as listed in [Stability and versioning](docs/project/stability-and-versioning.md). Deep imports are for implementation and contributor tests only. Public exports are guarded by `tests/architecture/test_public_api_snapshot.py`.
 
 The canonical run lifecycle is:
 
@@ -101,7 +101,7 @@ Use the narrowest tier that proves the change while iterating, then run every hi
 - Targeted: `python -m pytest -q <nearest-test-files>`, `python tools/typecheck.py --scope strict` for typed production changes, and `python tools/check_agent_docs.py` for agent/docs changes.
 - Quick: `python -m pytest -q tests/test_check_agent_docs.py tests/architecture/test_docs_and_workflows.py tests/docs`.
 - Full: `python tools/health.py`, `python -m pytest -q`, and `mkdocs build --strict`.
-- Release: install the pinned build/release tools, then run the canonical `python tools/release_check.py --version 1.6.0`; it includes the full tier, stable/release typing, informational full-zero typing, frozen distribution inspection, installed-wheel smoke, dependency audits, SBOM, checksums, and provenance described in [Release verification](docs/release_smoke.md).
+- Release: install the pinned build/release tools, then run the canonical `python tools/release_check.py --version 2.0.0`; it includes the full tier, stable/release typing, informational full-zero typing, frozen distribution inspection, installed-wheel smoke, dependency audits, SBOM, checksums, and provenance described in [Release verification](docs/release_smoke.md).
 
 `tools/health.py` is the canonical local fast-fail architecture/tooling suite. CI has a distinct matrix and coverage scope. Both run exactly `python tools/check_agent_docs.py` for agent-documentation integrity; do not describe their complete suites as identical.
 
@@ -243,6 +243,6 @@ command: python tools/typecheck.py --scope full-zero
 command: python -m pytest -q
 command: mkdocs build --strict
 command: python -m build
-command: python tools/release_check.py --version 1.6.0
-command: python tools/release_smoke.py --version 1.6.0 --mode full
+command: python tools/release_check.py --version 2.0.0
+command: python tools/release_smoke.py --version 2.0.0 --mode full
 ```

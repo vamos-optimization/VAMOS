@@ -2,7 +2,7 @@
 description: What the current version of VAMOS does not do, by algorithm, encoding, run artifact and study.
 ---
 
-# Known limitations in VAMOS 1.6.0
+# Known limitations in VAMOS 2.0.0
 
 These limitations are part of the current release scope. They describe
 unsupported behavior rather than future compatibility promises.
@@ -53,6 +53,10 @@ unsupported behavior rather than future compatibility promises.
   evaluation. VAMOS 1.1.0 failed only at the first generation with a
   three-parent crossover, ran binary operators on real variables, and gave
   binary problems fractional initial bits.
+- **VAMOS 2.0.0:** the algorithms for one objective are
+  experimental. Studio does not take them, and studies keep neither their
+  convergence traces nor the criteria `target` and `stagnation`; see
+  [Optimize one objective](../guide/single-objective.md#limits).
 - Deterministic same-environment runs do not imply bitwise equality across
   different kernels, BLAS implementations, operating systems, architectures,
   or optional third-party engines.
@@ -235,8 +239,10 @@ unsupported behavior rather than future compatibility promises.
 
 ## Analysis and tuning
 
-- Statistical analysis, visualization, MCDM helpers, tuning, and racing APIs
-  remain experimental and may change in a minor release.
+- Visualization, MCDM helpers, tuning, racing APIs and the statistics of
+  `vamos.ux.api` remain experimental and may change in a minor release.
+  **VAMOS 2.0.0:** the functions of
+  [`vamos.statistics`](../reference/api/statistics.md) are stable.
 - Users are responsible for selecting indicators, reference points, sample
   sizes, and statistical tests appropriate for their scientific claim.
 - **VAMOS 1.2.0:** the Nemenyi critical difference of
@@ -279,7 +285,7 @@ unsupported behavior rather than future compatibility promises.
 ## Plugins
 
 - Plugin descriptors and custom component interfaces are experimental and are
-  not covered by the 1.x stable API.
+  not covered by the stable API.
 - Loading and verification never import recorded plugins.
 
 ## Static typing

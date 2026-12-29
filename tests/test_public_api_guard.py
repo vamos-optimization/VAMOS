@@ -22,7 +22,7 @@ PUBLIC_FACADES = (
 # VAMOS 1.6.0: the two live-callback protocols of optimize, 34 -> 36.
 MAX_ALL_SIZE = 36
 # The algorithm facade has one configuration class per algorithm, so it has a cap of its own, also at its exact size.
-# Development after 1.6.0: SHADE and L-SHADE, 35 -> 37; SA, 38; VNS, 39; tabu search, 40; CMA-ES, 41; PSO, 42; GA, 43.
+# VAMOS 2.0.0: SHADE and L-SHADE, 35 -> 37; SA, 38; VNS, 39; tabu search, 40; CMA-ES, 41; PSO, 42; GA, 43.
 # QuadraticAssignmentProblem brings the problem facade to 37.
 FACADE_SIZES = {"src/vamos/algorithms.py": 45, "src/vamos/problems.py": 37}
 

@@ -170,7 +170,7 @@ class MOEADConfig(_SerializableConfig):
         Discrete and mixed ``encoding`` values take their crossover and mutation
         from the shared encoding table, and the variant's aggregation.
 
-        **Development after 1.6.0:** ``"de"`` is the default. VAMOS 1.x combined
+        **VAMOS 2.0.0:** ``"de"`` is the default. VAMOS 1.x combined
         its operators with PBI, ``theta=5``, which is neither of jMetal's.
 
         **VAMOS 1.6.0:** 100 individuals without ``pop_size`` from

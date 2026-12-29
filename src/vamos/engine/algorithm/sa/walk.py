@@ -1,4 +1,4 @@
-"""Random moves of one solution accepted by the Metropolis rule. Development after 1.6.0: new."""
+"""Random moves of one solution accepted by the Metropolis rule. VAMOS 2.0.0: new."""
 
 from __future__ import annotations
 
