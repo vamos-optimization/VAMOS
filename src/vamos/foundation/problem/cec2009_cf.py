@@ -27,7 +27,8 @@ def _sigmoid(t: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
 def _h2(t: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
     """The term of x2 in CF4 and CF5: ``|t|`` below ``1.5 - 0.75 sqrt(2)``, ``0.125 + (t - 1)^2`` from there on."""
     threshold = 1.5 - 0.75 * math.sqrt(2.0)
-    return np.where(t < threshold, np.abs(t), 0.125 + (t - 1.0) * (t - 1.0))
+    term: np.ndarray[Any, Any] = np.where(t < threshold, np.abs(t), 0.125 + (t - 1.0) * (t - 1.0))
+    return term
 
 
 def _signed_sqrt(value: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:

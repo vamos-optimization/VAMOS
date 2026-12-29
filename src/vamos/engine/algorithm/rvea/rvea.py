@@ -74,7 +74,7 @@ def _generate_reference_vectors(n_obj: int, n_partitions: int = 12) -> np.ndarra
                 prev = idx
             composition.append(n_partitions + n_obj - 2 - prev)
             compositions.append(composition)
-        vectors = np.asarray(compositions, dtype=float) / float(n_partitions)
+        vectors: np.ndarray[Any, Any] = np.asarray(compositions, dtype=float) / float(n_partitions)
         return vectors
 
     ref_dirs = _das_dennis(n_partitions, n_obj)

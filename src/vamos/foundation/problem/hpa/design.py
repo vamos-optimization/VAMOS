@@ -134,7 +134,7 @@ def _linspace(start: Array, stop: Array, num: int) -> Array:
     div = num - 1
     delta = stop - start
     step = delta / div
-    rows = np.arange(0, num, dtype=float)[None, :] * step[:, None]
+    rows: Array = np.arange(0, num, dtype=float)[None, :] * step[:, None]
     zero = step == 0  # NumPy's handling of denormal steps
     if zero.any():
         rows[zero] = np.arange(0, num, dtype=float)[None, :] / div * delta[zero][:, None]
