@@ -23,8 +23,33 @@ def _complementary(
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     """The arithmetic crossover's children ``lam * p1 + (1 - lam) * p2`` and ``(1 - lam) * p1 + lam * p2``."""
     lam = rng.random()
-    first, second = np.asarray(p1, dtype=float), np.asarray(p2, dtype=float)
+    return _combinations(np.asarray(p1, dtype=float), np.asarray(p2, dtype=float), lam)
+
+
+def _combinations(
+    first: NDArray[np.float64], second: NDArray[np.float64], lam: float | NDArray[np.float64]
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     return lam * first + (1.0 - lam) * second, (1.0 - lam) * first + lam * second
+
+
+def _cross_all(
+    pairs: NDArray[np.generic], active: NDArray[np.intp], real_idx: NDArray[Any], swap_idx: NDArray[Any], rng: np.random.Generator
+) -> None:
+    """The default crossover of the pairs ``active``, in place and all at once, for problems without a permutation.
+
+    The numbers of a pair are its ``lam``, if it has real variables, and one for each variable that may swap, as pair by pair.
+    """
+    reals = int(real_idx.size > 0)
+    draws = rng.random((active.size, reals + swap_idx.size))
+    first, second = pairs[active, 0], pairs[active, 1]
+    children = first.copy(), second.copy()
+    if reals:
+        parents = (np.asarray(parent[:, real_idx], dtype=float) for parent in (first, second))
+        children[0][:, real_idx], children[1][:, real_idx] = _combinations(*parents, draws[:, :1])
+    swapped = draws[:, reals:] < 0.5
+    children[0][:, swap_idx] = np.where(swapped, second[:, swap_idx], first[:, swap_idx])
+    children[1][:, swap_idx] = np.where(swapped, first[:, swap_idx], second[:, swap_idx])
+    pairs[active, 0], pairs[active, 1] = children
 
 
 def _mixed_crossover_default(
@@ -53,7 +78,11 @@ def _mixed_crossover_default(
     cat_idx = extract_index_array(spec, "cat_idx")
     perm_crossover = resolve_perm_crossover(spec) if perm_idx.size else None
 
-    for row in np.flatnonzero(rng.random(pairs.shape[0]) <= prob):
+    active = np.flatnonzero(rng.random(pairs.shape[0]) <= prob)
+    if not perm_idx.size:
+        _cross_all(pairs, active, real_idx, np.concatenate([int_idx, cat_idx]), rng)
+        active = active[:0]
+    for row in active:
         p1, p2 = pairs[row, 0], pairs[row, 1]
         child1 = p1.copy()
         child2 = p2.copy()
