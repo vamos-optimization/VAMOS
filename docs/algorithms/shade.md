@@ -75,7 +75,7 @@ You can drive SHADE from outside with `initialize`, `ask` and `tell`: with the s
 
 ## Engines and tuning
 
-SHADE is vectorized NumPy, and every engine gives the same run: 100,000 evaluations of Ackley's function take about 0.6 seconds. SHADE has no tuning space, so `vamos tune` and Studio do not offer it. It adapts CR and F by itself; to compare other sizes of the population, the memory or the archive, build the configurations and run a [study](../guide/studies.md).
+SHADE is vectorized NumPy. With `engine="numba"`, the trial vectors run compiled, and the run is the same, bit by bit. 100,000 evaluations of Ackley's function take about 0.23 seconds with NumPy and 0.19 with Numba, after a compilation of about 1.2 seconds the first time. SHADE has no tuning space, so `vamos tune` and Studio do not offer it. It adapts CR and F by itself; to compare other sizes of the population, the memory or the archive, build the configurations and run a [study](../guide/studies.md).
 
 ## Where the paper leaves a choice
 
