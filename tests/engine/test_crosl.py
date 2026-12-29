@@ -15,6 +15,7 @@ from vamos.engine.algorithm.cro import CRO
 from vamos.engine.algorithm.cro.reef import Corals, Reef
 from vamos.engine.algorithm.crosl import CROSL
 from vamos.engine.algorithm.crosl.substrates import Layer, build_layer, cut_points, differential, harmony
+from vamos.engine.operators.impl.registry import get_operator_registry
 from vamos.exceptions import ConfigurationError
 from vamos.foundation.eval import EvaluationResult
 from vamos.foundation.eval.backends import SerialEvalBackend
@@ -163,6 +164,24 @@ def test_a_coral_makes_its_larva_in_the_way_of_its_square() -> None:
     # Of 21 corals, 17 spawn. A couple takes two of them, and a coral without a partner gives a larva on its own.
     assert st.X.shape[0] == 21 == len(kinds[0]) + 2 * len(kinds[1]) + len(kinds[2]) + len(kinds[-1])
     assert len(kinds[-1]) in (4, 5)
+
+
+@pytest.mark.parametrize("engine", ["numpy", "numba"])
+def test_a_crossover_of_a_program_is_a_substrate_with_its_own_options(monkeypatch: pytest.MonkeyPatch, engine: str) -> None:
+    pytest.importorskip("numba")
+    seen: list[dict[str, Any]] = []
+
+    class Halfway:
+        def __init__(self, **options: Any) -> None:
+            seen.append(options)
+
+        def __call__(self, parents: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+            return np.repeat(parents.mean(axis=1, keepdims=True), 2, axis=1)
+
+    monkeypatch.setitem(get_operator_registry()._items, "sbx", Halfway)
+    config = CROSLConfig(pop_size=20, substrates=("harmony", ("sbx", {"weight": 0.5})), mutation=("pm", {"prob": 0.1}))
+    vamos.optimize("sphere", algorithm="crosl", algorithm_config=config, max_evaluations=200, seed=1, engine=engine)
+    assert seen and all(options["weight"] == 0.5 for options in seen)
 
 
 @pytest.mark.parametrize("engine", ["numpy", "numba"])
