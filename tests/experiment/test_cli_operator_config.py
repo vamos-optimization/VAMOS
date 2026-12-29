@@ -268,8 +268,26 @@ def test_a_repair_option_replaces_the_one_of_the_block(build: Build) -> None:
     alone = build("nsgaii", "--nsgaii-repair=round")["repair"]
     for block in ({"crossover": SBX}, {"repair": "reflect"}, {"repair": {"method": "reflect"}}):
         assert build("nsgaii", "--nsgaii-repair=round", defaults=block)["repair"] == alone
-        # "none" is a name that no repair has, not the absence of the option.
-        with pytest.raises(ConfigurationError, match="Unsupported repair 'none' for real encoding"):
-            build("nsgaii", "--nsgaii-repair=none", defaults=block)
     assert alone != build("nsgaii")["repair"]
     assert build("nsgaii", defaults={"repair": {"method": "reflect"}})["repair"][0] == "reflect"
+
+
+def test_the_repair_option_does_not_offer_none(build: Build, capsys: pytest.CaptureFixture[str]) -> None:
+    """VAMOS 1.6.0 offered it "to disable" the repair, and the run always failed."""
+    with pytest.raises(SystemExit) as stopped:
+        build("nsgaii", "--nsgaii-repair=none")
+    assert stopped.value.code == 2
+    assert "argument --nsgaii-repair: invalid choice: 'none'" in capsys.readouterr().err
+
+    with pytest.raises(SystemExit):
+        _run_standard_cli(["--help"])
+    usage = " ".join(capsys.readouterr().out.split())
+    assert "Repair strategy for NSGA-II" in usage
+    assert "'none' to disable" not in usage
+
+
+@pytest.mark.parametrize("algorithm", ["nsgaii", "moead"])
+@pytest.mark.parametrize("repair", ["none", {"method": "none"}])
+def test_a_config_file_cannot_turn_the_repair_off(build: Build, algorithm: str, repair: object) -> None:
+    with pytest.raises(ConfigurationError, match=r"repair 'none' for real encoding: .* cannot be turned off\..* clip, .*reflect"):
+        build(algorithm, defaults={"repair": repair})
