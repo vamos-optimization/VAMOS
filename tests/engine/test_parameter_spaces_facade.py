@@ -35,13 +35,13 @@ def test_the_facade_exports_the_grammar_objects_themselves() -> None:
     assert vamos.algorithms.config_from_values.__module__ == "vamos.algorithms"
 
 
-def _expected(name: str, n_obj: int) -> tuple[dict[str, Any], int]:
+def _expected(name: str, n_obj: int) -> tuple[dict[str, Any], int | None]:
     """What rule G7 built for the space's defaults before this function: the bridge on the default assignment."""
     space = builtin_parameter_space(name)
     reference = build_default_algorithm_config(space.algorithm, pop_size=None, n_var=12, n_obj=n_obj, encoding=space.encoding)
     assert reference is not None
-    size = int(reference.to_dict()["pop_size"])  # type: ignore[call-overload]
-    assignment = grammar.default_assignment(space, pop_size=size, n_obj=n_obj)
+    size = reference.to_dict().get("pop_size")  # ILS, VNS, simulated annealing and tabu search have none
+    assignment = grammar.default_assignment(space, pop_size=size or 100, n_obj=n_obj)
     return dict(config_from_assignment(space.variant, assignment).to_dict()), size
 
 

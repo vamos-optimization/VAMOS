@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from types import SimpleNamespace
 
 import numpy as np
@@ -7,7 +8,7 @@ import pytest
 
 import vamos.experiment.cli._tune_runtime as tune_runtime
 from vamos.algorithms import NSGAIIConfig
-from vamos.engine.tuning import Instance
+from vamos.engine.tuning import EvalContext, Instance
 from vamos.experiment.cli import tune
 from vamos.experiment.cli._tune_scoring import (
     _ensure_constrained_tuning_supported,
@@ -111,6 +112,14 @@ def test_constrained_cli_tuning_accepts_population_aligned_algorithms(algorithm_
     _ensure_constrained_tuning_supported(algorithm_name, 1)
 
 
+def test_a_failed_run_in_another_process_is_a_failure_too() -> None:
+    # A parallel race sends the evaluator to its processes; there, a failure raised another error, which hid its cause.
+    wrapper = pytest.importorskip("joblib.externals.loky.cloudpickle_wrapper")
+    evaluate = tune_runtime.make_evaluator("zdt1", 5, 2, "nsgaii", 10, None, False, 0.0, 0.0, logger=lambda: logging.getLogger("test"))
+    context = EvalContext(instance=Instance(name="zdt1", n_var=5, kwargs={}), seed=0, budget=50)
+    assert np.isnan(wrapper.loads(wrapper.dumps(evaluate))({"crossover": "nope"}, context))
+
+
 def _grammar_task(algorithm: str, *, without: set[str] | None = None) -> SimpleNamespace:
     from vamos.engine.tuning.grammar import builtin_parameter_space
     from vamos.engine.tuning.grammar.view import to_param_space
@@ -150,8 +159,8 @@ def test_smpso_tuning_keeps_its_leaders_result_mode() -> None:
 
     cfg = SMPSOConfig.default(pop_size=20, n_var=10)
 
-    assert tune_runtime._tuning_config(cfg, "smpso").to_dict()["result_mode"] == "non_dominated"
-    assert tune_runtime._tuning_config(NSGAIIConfig.default(pop_size=20, n_var=10), "nsgaii").to_dict()["result_mode"] == "population"
+    assert tune_runtime._tuning_config(cfg, "smpso", 2).to_dict()["result_mode"] == "non_dominated"
+    assert tune_runtime._tuning_config(NSGAIIConfig.default(pop_size=20, n_var=10), "nsgaii", 2).to_dict()["result_mode"] == "population"
 
 
 def test_persistent_optuna_study_name_separates_smpso_leader_scoring() -> None:

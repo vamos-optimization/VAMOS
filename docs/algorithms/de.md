@@ -77,7 +77,7 @@ You can drive DE from outside with `initialize`, `ask` and `tell`: with the same
 
 ## Engines and tuning
 
-DE is vectorized NumPy. With `engine="numba"`, the donors and the trial vectors run compiled, and the run is the same, bit by bit. 100,000 evaluations of Ackley's function take about 0.17 seconds with NumPy and 0.13 with Numba, after a compilation of about 1.4 seconds the first time. DE has no tuning space yet, so `vamos tune` and Studio do not offer it. To search CR and F, build the configurations yourself and compare them in a [study](../guide/studies.md).
+DE is vectorized NumPy. With `engine="numba"`, the donors and the trial vectors run compiled, and the run is the same, bit by bit. 100,000 evaluations of Ackley's function take about 0.17 seconds with NumPy and 0.13 with Numba, after a compilation of about 1.4 seconds the first time. `vamos tune --algorithm de` searches the strategy, CR and F in its tuning [space](../topics/tuning.md#spaces-of-the-algorithms-for-one-objective); Studio does not offer DE.
 
 ## Where the papers leave a choice
 

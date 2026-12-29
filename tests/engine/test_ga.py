@@ -15,6 +15,8 @@ from vamos.exceptions import ConfigurationError
 from vamos.foundation.eval.backends import SerialEvalBackend
 from vamos.foundation.kernel.numpy_backend import NumPyKernel
 
+from ._one_objective import MixedVariables
+
 COPY = {"crossover": ("sbx", {"prob": 0.0}), "mutation": ("pm", {"prob": 0.0})}
 
 
@@ -193,30 +195,8 @@ def test_every_encoding_has_its_operators(encoding: str, n_var: int, objective: 
         assert sorted(result.X[0].tolist()) == list(range(n_var))
 
 
-class _Mixed(vamos.Problem):
-    """Two real variables, an integer and a category; the best solution is (0.25, 0.25, 7, 2)."""
-
-    mixed_spec = {
-        "real_idx": np.array([0, 1]),
-        "int_idx": np.array([2]),
-        "cat_idx": np.array([3]),
-        "real_lower": np.zeros(2),
-        "real_upper": np.ones(2),
-        "int_lower": np.array([0]),
-        "int_upper": np.array([20]),
-        "cat_cardinality": np.array([5]),
-    }
-
-    def __init__(self) -> None:
-        self.n_var, self.n_obj, self.encoding = 4, 1, "mixed"
-        self.xl, self.xu = np.zeros(4), np.array([1.0, 1.0, 20.0, 4.0])
-
-    def objectives(self, X: Any) -> Any:
-        return np.sum((X[:, :2] - 0.25) ** 2, axis=1) + np.abs(X[:, 2] - 7) + (X[:, 3] != 2)
-
-
 def test_mixed_variables_have_their_operators() -> None:
-    result = vamos.optimize(_Mixed(), algorithm="ga", pop_size=40, max_evaluations=6000, seed=1)
+    result = vamos.optimize(MixedVariables(), algorithm="ga", pop_size=40, max_evaluations=6000, seed=1)
     assert result.X[0, 2:].tolist() == [7, 2]
     np.testing.assert_allclose(result.X[0, :2], 0.25, atol=0.01)
 

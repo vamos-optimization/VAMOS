@@ -85,7 +85,7 @@ ADDED_AFTER_1_3_0 = {
 def test_the_fixture_covers_every_space_with_its_population() -> None:
     from vamos.engine.tuning.racing import bridge_spaces
 
-    spaces = {name[len("build_") : -len("_config_space")] for name in bridge_spaces.__all__}
+    spaces = {name[len("build_") : -len("_config_space")] for name in bridge_spaces.__all__ if name.startswith("build_")}
     assert ADDED_AFTER_1_3_0 <= spaces
     assert sorted(FIXTURE) == sorted(spaces - ADDED_AFTER_1_3_0)
     assert all("pop_size" in entry["assignment"] for entries in FIXTURE.values() for entry in entries)

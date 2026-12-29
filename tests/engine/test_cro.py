@@ -19,6 +19,8 @@ from vamos.foundation.kernel.numpy_backend import NumPyKernel
 from vamos.foundation.kernel.registry import resolve_kernel
 from vamos.foundation.kernel.settlement import settled
 
+from ._one_objective import MixedVariables
+
 ENGINES = ["numpy", "numba"]
 # A crossover that gives the middle of its two parents, and a mutation that changes nothing.
 MIDDLE = {"crossover": ("whole_arithmetic", {"prob": 1.0, "alpha": 0.5}), "mutation": ("pm", {"prob": 0.0})}
@@ -331,31 +333,11 @@ def test_every_encoding_has_its_operators_and_both_engines_the_same_run(
         assert all(sorted(row) == list(range(n_var)) for row in result["X"].tolist())
 
 
-class _Mixed(vamos.Problem):
-    """Two real variables, an integer and a category; the best solution is (0.25, 0.25, 7, 2)."""
-
-    mixed_spec = {
-        "real_idx": np.array([0, 1]),
-        "int_idx": np.array([2]),
-        "cat_idx": np.array([3]),
-        "real_lower": np.zeros(2),
-        "real_upper": np.ones(2),
-        "int_lower": np.array([0]),
-        "int_upper": np.array([20]),
-        "cat_cardinality": np.array([5]),
-    }
-
-    def __init__(self) -> None:
-        self.n_var, self.n_obj, self.encoding = 4, 1, "mixed"
-        self.xl, self.xu = np.zeros(4), np.array([1.0, 1.0, 20.0, 4.0])
-
-    def objectives(self, X: Any) -> Any:
-        return np.sum((X[:, :2] - 0.25) ** 2, axis=1) + np.abs(X[:, 2] - 7) + (X[:, 3] != 2)
-
-
 def test_mixed_variables_have_their_operators() -> None:
     pytest.importorskip("numba")
-    results = [vamos.optimize(_Mixed(), algorithm="cro", pop_size=50, max_evaluations=8000, seed=1, engine=engine) for engine in ENGINES]
+    results = [
+        vamos.optimize(MixedVariables(), algorithm="cro", pop_size=50, max_evaluations=8000, seed=1, engine=engine) for engine in ENGINES
+    ]
     np.testing.assert_array_equal(results[0].X, results[1].X)
     assert results[0].X[0, 2:].tolist() == [7, 2]
     np.testing.assert_allclose(results[0].X[0, :2], 0.25, atol=0.02)

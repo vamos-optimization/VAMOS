@@ -322,6 +322,7 @@ def persist_artifacts(
         "algorithm": str(args.algorithm),
         "n_var": int(args.n_var),
         "n_obj": int(args.n_obj),
+        "score": "best_objective" if int(args.n_obj) == 1 else "hypervolume",
         "budget_per_run": int(task.budget_per_run),
         **({"fidelity_levels_run": levels_run, "best_config_budget": max(best_levels, default=None)} if levels_run else {}),
         "seed": int(args.seed),

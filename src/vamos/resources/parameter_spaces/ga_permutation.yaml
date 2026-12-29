@@ -1,0 +1,43 @@
+# The permutation tuning space of GA, for one objective.
+# Development after 1.6.0. The defaults are GAConfig.default() for the encoding, and the operators those of NSGA-II's space.
+# A GA keeps at most pop_size - 1 elites, whatever the space says.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: ga_permutation
+algorithm: ga
+encoding: permutation
+description: The permutation tuning space of GA.
+parameters:
+  offspring_ratio: {type: categorical, default: 1.0, values: [0, 0.25, 0.5, 0.75, 1.0], role: population}
+  replacement:
+    type: categorical
+    default: plus
+    role: structural
+    values:
+      plus: {}
+      generational:
+        conditional_parameters:
+          elites: {type: int, default: 1, range: [0, 5], role: structural}
+  selection:
+    type: categorical
+    default: tournament
+    role: structural
+    values:
+      tournament:
+        conditional_parameters:
+          tournament_size: {type: int, default: 2, range: [2, 10], role: structural}
+      random: {}
+  crossover:
+    type: categorical
+    default: ox
+    role: operator
+    global_sub_parameters:
+      crossover_probability: {type: real, default: 0.9, range: [0.6, 1.0], role: operator_rate}
+    values: [ox, pmx, edge, cycle, position, aex]
+  mutation:
+    type: categorical
+    default: swap
+    role: operator
+    global_sub_parameters:
+      mutation_prob: {type: real, default: 0.1, range: [0.01, 0.5], role: operator_rate}
+    values: [swap, insert, scramble, inversion, displacement, two_opt]

@@ -99,7 +99,7 @@ The command line starts from `--population-size` solutions, 100 when it is not g
 
 ## Engines and tuning
 
-CMA-ES is vectorized NumPy, and every engine gives the same run. It takes about 6 microseconds per evaluation with 30 variables, plus the objective. Numba compiles none of it: NumPy already calls compiled libraries for the axes and the products of the matrix, and compiled exponentials would not give the same floats. The axes of the matrix cost a time that grows with the cube of the variables, and they are computed only every few generations, as the tutorial says. It has no tuning space, so `vamos tune` and Studio do not offer it.
+CMA-ES is vectorized NumPy, and every engine gives the same run. It takes about 6 microseconds per evaluation with 30 variables, plus the objective. Numba compiles none of it: NumPy already calls compiled libraries for the axes and the products of the matrix, and compiled exponentials would not give the same floats. The axes of the matrix cost a time that grows with the cube of the variables, and they are computed only every few generations, as the tutorial says. `vamos tune --algorithm cmaes` searches `sigma` and `restart_growth` in its tuning [space](../topics/tuning.md#spaces-of-the-algorithms-for-one-objective); give `--pop-size`, because the default there is 100 and not `4 + floor(3 ln n)`. Studio does not offer CMA-ES.
 
 ## CMA-ES or L-SHADE?
 

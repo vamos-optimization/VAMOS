@@ -820,6 +820,12 @@ Quick verification path (built-in backend, tiny budgets):
 vamos tune --instances zdt1,zdt2,zdt3,dtlz1,dtlz2,wfg1 --algorithm nsgaii --backend random --smoke --output-dir results/tuning_smoke
 ```
 
+**Development after 1.6.0:** [with one objective](../topics/tuning.md#one-objective-the-best-objective-value), the score is the best objective value:
+
+```bash
+vamos tune --algorithm de --problem rastrigin --n-var 10 --pop-size 50 --budget 5000 --tune-budget 200 --n-seeds 5 --backend racing
+```
+
 Ablation config example
 -----------------------
 
