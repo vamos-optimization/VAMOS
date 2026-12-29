@@ -164,7 +164,7 @@ Evaluations: 400
 
 ![Actual rvea results from the documented protocol.](../assets/coverage/rvea.svg)
 
-*Measured with VAMOS 1.5.3; the [observations and provenance](../tutorials/coverage-setup.md#recorded-evidence) retain the inputs and results.*
+*Measured with VAMOS 1.6.0; the [observations and provenance](../tutorials/coverage-setup.md#recorded-evidence) retain the inputs and results.*
 
 ## Understand the configuration
 
