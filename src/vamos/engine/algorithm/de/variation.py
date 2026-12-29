@@ -13,13 +13,16 @@ The draws come from the run's generator for the whole population at once: ``r1``
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from numpy.typing import NDArray
 
 from vamos.engine.algorithm.components.trial_repair import TrialRepair
-from vamos.engine.variation.differential import binomial_mask, draw_donors
+from vamos.engine.variation.differential import binomial_mask, donor_places, draw_donors
+
+if TYPE_CHECKING:
+    from vamos.foundation.kernel.single_objective_kernels import SingleObjectiveKernels
 
 FloatArray = NDArray[np.float64]
 
@@ -38,17 +41,29 @@ def trial_vectors(X: FloatArray, best: int, strategy: str, cr: float, f: float, 
 
 
 class DEVariation:
-    """The trial vectors of a DE configuration, inside the bounds."""
+    """The trial vectors of a DE configuration, inside the bounds. ``kernels`` computes the same ones, compiled."""
 
-    def __init__(self, config: dict[str, Any], xl: NDArray[Any], xu: NDArray[Any]) -> None:
+    def __init__(self, config: dict[str, Any], xl: NDArray[Any], xu: NDArray[Any], kernels: SingleObjectiveKernels | None = None) -> None:
         self.cr = float(config["cr"])
         self.f = float(config["f"])
         self.strategy = str(config["strategy"])
         self._repair = TrialRepair(config.get("repair"), xl, xu)
+        self._kernels = kernels
 
     def trials(self, X: FloatArray, best: int, rng: np.random.Generator) -> FloatArray:
         """One trial vector per row of ``X``."""
-        return self._repair(trial_vectors(X, best, self.strategy, self.cr, self.f, rng), X, rng)
+        if self._kernels is None:
+            return self._repair(trial_vectors(X, best, self.strategy, self.cr, self.f, rng), X, rng)
+        n, n_var = X.shape
+        places = np.stack(donor_places(n, rng, 3 if self.strategy == "rand/1/bin" else 2))
+        plus, minus, *random_base = self._kernels.distinct_donors(places)
+        best_row = np.full(n, best, dtype=np.int64)
+        itself = np.arange(n, dtype=np.int64)
+        nowhere = np.full(n, -1, dtype=np.int64)
+        base = random_base[0] if random_base else best_row if self.strategy == "best/1/bin" else itself
+        goal = best_row if self.strategy == "current-to-best/1/bin" else nowhere
+        f, cr = np.full(n, self.f), np.full(n, self.cr)
+        return self._repair.compiled_trials(self._kernels, X, np.empty((0, n_var)), (base, goal, plus, minus), f, cr, rng)
 
 
 __all__ = ["DEVariation", "trial_vectors"]

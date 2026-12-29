@@ -670,7 +670,7 @@ These are implementation fixes under the existing stability policy. Record the p
 ## Backends
 
 - NumPy (default): vectorized CPU kernels.
-- Numba: JIT acceleration for supported kernels (set `VAMOS_USE_NUMBA_VARIATION=1` for permutation/binary/integer variation).
+- Numba: JIT acceleration for supported kernels (set `VAMOS_USE_NUMBA_VARIATION=1` for permutation/binary/integer variation). **Development after 1.6.0:** `engine="numba"` alone compiles the permutation and integer operators [listed below](#numba-engine-coverage).
 - MooCore: accelerated kernels via `moocore`. Install optional backends with `python -m pip install "vamos-optimization[compute]==1.6.0"`; see [installation](../guide/installation.md).
 
 ### Backend roles
@@ -772,14 +772,26 @@ never compiles problem evaluation.
 | PAES (VAMOS 1.5.3) | Its default mutation (polynomial, then clipping), the comparisons with the current solution and the archive, and the grid's crowding | Other mutations, through the variation pipeline; the updates of the archive |
 | GDE3 (VAMOS 1.5.3) | The crowding-distance pruning of the front that overflows | DE/rand/1/bin, the selection and the non-dominated sorting under constraint-domination (vectorized NumPy) |
 | PESA-II (VAMOS 1.5.3) | The comparisons of each candidate with the archive, and the grid that chooses the member that leaves an over-full archive | Region-based selection (vectorized NumPy); the variation, through the variation pipeline; the updates of the archive |
-| DE (development after 1.6.0) | Nothing | The trial vectors and the selection (vectorized NumPy) |
-| SHADE and L-SHADE (development after 1.6.0) | Nothing | The memory, the trial vectors, the selection and the archive (vectorized NumPy) |
+| DE (development after 1.6.0) | The donors, and the trial vectors with the default repair | The random numbers, the other repairs and the selection (vectorized NumPy) |
+| SHADE and L-SHADE (development after 1.6.0) | The trial vectors, with the default repair | The random numbers, the memory, the other repairs, the selection and the archive (vectorized NumPy) |
 | CMA-ES (development after 1.6.0) | Nothing | The samples, the adaptation of the distribution and the penalty of the bounds (vectorized NumPy and its linear algebra) |
-| PSO (development after 1.6.0) | Nothing | The moves of the swarm and its memory (vectorized NumPy) |
-| GA (development after 1.6.0) | Tournament selection, SBX, polynomial mutation | The ranking and the replacement (vectorized NumPy); the operators without a compiled version |
+| PSO (development after 1.6.0) | The moves of the swarm, and the best neighbour of each particle of the ring | The random numbers and the memory of the swarm (vectorized NumPy) |
+| GA (development after 1.6.0) | Tournament selection, SBX, polynomial mutation; the permutation and integer operators below | The ranking and the replacement (vectorized NumPy); the operators without a compiled version |
+| CRO (development after 1.6.0) | The settlement of the larvae; the same operators as GA | The budding and the depredation; the operators without a compiled version |
+| CRO-SL (development after 1.6.0) | The settlement of the larvae, polynomial mutation, and the crossovers with a compiled version when they are substrates | The other substrates, the local search, the budding and the depredation |
 | ILS and VNS (development after 1.6.0) | The whole descent, with the moves of a problem that evaluates them from what they change | The random change of a local optimum and the acceptance; the descent, when each neighbour is evaluated as a whole solution |
 | Tabu search (development after 1.6.0) | The whole search between two changes of the tenure, with the moves of a problem that evaluates them from what they change | The random tenures; the choice of the moves, when each neighbour is evaluated as a whole solution |
 | SA (development after 1.6.0) | The moves of a temperature and their acceptance, with the moves of a problem that evaluates them from what they change | The schedule and the random numbers; the moves, when each neighbour is evaluated as a whole solution |
+
+**Development after 1.6.0:** `engine="numba"` compiles these operators, with the same children bit by bit, in GA, CRO,
+NSGA-II, IBEA, AGE-MOEA, RVEA, PAES and PESA-II:
+
+- For permutations, the crossovers `ox`, `pmx`, `cycle` and `position`, and the mutations `swap`, `insert`, `inversion`
+  and `two_opt`.
+- For integers, `sbx` and `polynomial`.
+
+MOEA/D, NSGA-III, SMS-EMOA and SPEA2 run them in NumPy. The other operators for these encodings, and those for binary
+and mixed variables, use NumPy with every engine.
 
 **VAMOS 1.2.0:** steady-state NSGA-II (`.steady_state()`, one
 offspring per step) runs each step as a few compiled calls under

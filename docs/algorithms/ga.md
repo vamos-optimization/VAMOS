@@ -103,7 +103,16 @@ You can drive GA from outside with `initialize`, `ask` and `tell`: with the same
 
 ## Engines and tuning
 
-GA uses the compiled tournaments, SBX and polynomial mutation that NSGA-II uses: 100,000 evaluations of Rastrigin's function take about 1.5 seconds with NumPy and 0.5 with `engine="numba"`. The operators for permutations gain almost nothing. It has no tuning space, so `vamos tune` and Studio do not offer it.
+With `engine="numba"`, the tournaments and the operators that have a compiled version run compiled, and the run is the same, bit by bit. This is the processor time of an evaluation, in microseconds, on a laptop:
+
+| Variables and operators | NumPy | Numba |
+| --- | ---: | ---: |
+| 30 real, SBX and polynomial | 6.1 | 2.9 |
+| 30 integer, SBX and polynomial | 11.8 | 2.3 |
+| A tour of 100 cities, `ox` and `swap` | 14.4 | 6.3 |
+| A tour of 100 cities, `pmx` and `swap` | 28.3 | 6.4 |
+
+The [table of the engines](../reference/algorithms.md#numba-engine-coverage) says which operators are compiled. The first run also compiles them, which takes about 4 seconds. GA has no tuning space, so `vamos tune` and Studio do not offer it.
 
 **GA is a general baseline: use it for integer and mixed variables, or to compare operators.** For the other encodings, VAMOS has algorithms that get closer to the optimum. After 300,000 evaluations with 30 variables, the median distance to the optimum of 25 runs is 71 on `rosenbrock`, 0.0002 on `rastrigin` and 592 on `schwefel226`, and [L-SHADE](lshade.md) reaches the three optima. After 100,000 evaluations of `tsp_kroa100`, GA is 65% above the optimal tour and [ILS](ils.md) 4%.
 
