@@ -6,7 +6,7 @@ description: 'CRO-SL, coral reefs optimization with substrate layers for one obj
 
 **CRO-SL**, *coral reefs optimization with substrate layers*, optimizes **one objective of real variables** with **several operators at once**. It is [CRO](cro.md) with the squares of the reef shared out among several *substrates*, and **a coral makes its larva in the way of the substrate where it lives**: with the improvisation of harmony search, a mutation of differential evolution, a crossover or Gaussian noise. A **local search** improves the best larvae, and a **restart** renews a reef whose corals have become alike. Salcedo-Sanz et al. proposed it in 2016 [1] for problems with 1000 variables.
 
-**Development after 1.6.0.** CRO-SL is **experimental**, at least until VAMOS 2.1: its parameters and its defaults may change. The paper leaves [several rules open](#what-the-paper-leaves-open), and VAMOS [@@SHORT@@](#published-results).
+**Development after 1.6.0.** CRO-SL is **experimental**, at least until VAMOS 2.1: its parameters and its defaults may change. The paper leaves [several rules open](#what-the-paper-leaves-open), and VAMOS [repeats its results only in part](#published-results).
 
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/crosl.md) · [Optimize one objective](../guide/single-objective.md)
 
@@ -120,7 +120,7 @@ This is the median distance to the optimum of 25 runs with 20,000 evaluations an
 | without `harmony` | 8e-5 | 727 | 4.5 | 28 | 3270 | 0.0028 |
 | without `differential` | 0.0024 | 3830 | 39 | 11 | 261 | 0.013 |
 
-**The local search matters most.** More evaluations in each search help it on functions with one optimum, and hurt on `schwefel226`, which has many. **Two substrates matter more than the others**: without `harmony` the results are worse on `rastrigin` and `schwefel226`, whose variables are independent, and without `differential` on `schwefel12` and `rosenbrock`, whose variables are not. To leave out the restart or one of the other four substrates changes less.
+**The local search matters most.** More evaluations in each search help on four functions, and hurt on `rastrigin` and `schwefel226`, which have many local optima. **Two substrates matter more than the others**: without `harmony` the results are worse on `rastrigin` and `schwefel226`, whose variables are independent, and without `differential` on `schwefel12` and `rosenbrock`, whose variables are not. To leave out the restart or one of the other four substrates changes less.
 
 ### Constraints
 
@@ -134,7 +134,7 @@ You can drive CRO-SL from outside with `initialize`, `ask` and `tell`: with the 
 
 ## Engines and tuning
 
-With `engine="numba"`, the settlement of the larvae, the polynomial mutation and the crossovers of VAMOS that have a compiled version run compiled, and the results are the same, bit by bit. The five substrates of CRO-SL and the local search use NumPy. @@TIME@@ CRO-SL has no tuning space, so `vamos tune` and Studio do not offer it.
+With `engine="numba"`, the settlement of the larvae, the polynomial mutation and the crossovers of VAMOS that have a compiled version run compiled, and the results are the same, bit by bit. The five substrates of CRO-SL and the local search use NumPy. 60,000 evaluations of Rastrigin's function take 0.6 seconds with NumPy and 0.5 with Numba, after a compilation of 1.3 seconds the first time. CRO-SL has no tuning space, so `vamos tune` and Studio do not offer it.
 
 ## Comparison with CRO, DE and L-SHADE
 
@@ -160,7 +160,20 @@ Without its local search, it is worse on five of the seven functions. The restar
 
 ## Published results
 
-@@PUB@@
+**VAMOS repeats the results of the paper only in part.** The paper runs the 15 functions of 1000 variables of a benchmark for large problems [4], with 3 million evaluations, and VAMOS does not include them. This comparison has the five that need nothing but a shift of the optimum, written from their definitions with a random shift; the others need the files of the benchmark. VAMOS made 3 runs with a reef of 240 squares, as in the paper, which made 25.
+
+| Function | Paper: best | Median | Worst | VAMOS: best | Median | Worst |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| f<sub>1</sub>, ellipsoid | 9.6e5 | 1.3e6 | 4.4e6 | 6.2e5 | 2.7e6 | 2.4e7 |
+| f<sub>2</sub>, Rastrigin | 836 | 1010 | 1080 | 3000 | 3230 | 3320 |
+| f<sub>3</sub>, Ackley | 20.1 | 20.1 | 20.2 | 20.1 | 20.2 | 20.2 |
+| f<sub>12</sub>, Rosenbrock | 1470 | 2320 | 9690 | 73 | 151 | 164 |
+| f<sub>15</sub>, Schwefel 1.2 | 1.3e7 | 2.0e7 | 2.2e7 | 2.3e8 | 2.4e8 | 3.2e8 |
+
+- **At the end of the run**, VAMOS is better on f<sub>12</sub> and similar on f<sub>3</sub>. On f<sub>1</sub>, its best run is better than any of the paper, and its median is twice as high. It is worse on f<sub>2</sub>, 3 times higher, and on f<sub>15</sub>, 12 times higher.
+- **At 120,000 evaluations**, VAMOS is behind on all five. On f<sub>1</sub>, its median is 7.3e8 and that of the paper 3.4e7.
+
+VAMOS follows the text of both papers, which give each search one step for all the variables. With a step for each variable, which neither paper describes, two trial runs gave results like those of the paper at 120,000 evaluations on f<sub>1</sub> and f<sub>12</sub>, but no better ones on f<sub>15</sub>. So the program of the authors may differ from the text.
 
 ## References
 
@@ -169,3 +182,5 @@ Without its local search, it is worse on five of the seven functions. The restar
 [2] Geem, Z. W., Kim, J. H., & Loganathan, G. V. (2001). [A New Heuristic Optimization Algorithm: Harmony Search](https://doi.org/10.1177/003754970107600201). *Simulation*, 76(2), 60–68.
 
 [3] Tseng, L.-Y., & Chen, C. (2008). [Multiple Trajectory Search for Large Scale Global Optimization](https://doi.org/10.1109/CEC.2008.4631210). *2008 IEEE Congress on Evolutionary Computation (CEC)*, 3052–3059.
+
+[4] Li, X., Tang, K., Omidvar, M. N., Yang, Z., & Qin, K. (2013). *Benchmark Functions for the CEC'2013 Special Session and Competition on Large-Scale Global Optimization*. Technical report, RMIT University.
