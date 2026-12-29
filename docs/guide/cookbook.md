@@ -1,3 +1,7 @@
+---
+description: Short VAMOS recipes to copy, for running algorithms, problems of your own, saving, comparing and plotting results.
+---
+
 # VAMOS Cookbook
 
 Copy-paste recipes for the published **VAMOS 1.6.0** package. Install the core

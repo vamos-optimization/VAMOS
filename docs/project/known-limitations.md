@@ -1,3 +1,7 @@
+---
+description: What the current version of VAMOS does not do, by algorithm, encoding, run artifact and study.
+---
+
 # Known limitations in VAMOS 1.6.0
 
 These limitations are part of the current release scope. They describe

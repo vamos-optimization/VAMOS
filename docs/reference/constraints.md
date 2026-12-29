@@ -1,3 +1,7 @@
+---
+description: Declare inequality and equality constraints in VAMOS, where a solution is feasible when every value is at most zero, and check what each algorithm does with them.
+---
+
 # Constraints
 
 !!! info "Stable problem-definition API"

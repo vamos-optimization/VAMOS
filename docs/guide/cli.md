@@ -1,3 +1,7 @@
+---
+description: Commands, configuration files, output and exit codes of the vamos command line.
+---
+
 # CLI and config files
 
 Install the [published package](installation.md) before using these commands.

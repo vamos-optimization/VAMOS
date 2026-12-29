@@ -1,3 +1,7 @@
+---
+description: Tune the parameters of an algorithm with vamos tune, its search methods, budgets, seeds and results.
+---
+
 # Hyperparameter Tuning
 
 VAMOS can tune **algorithm configuration**: operator probabilities, distribution

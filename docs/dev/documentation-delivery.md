@@ -105,6 +105,13 @@ pages and search-result anchors, and recovery from the 404 page. Use
 public routes and bookmarks remain available. Immutable archives keep their
 original reader experience and are not subjected to new editorial requirements.
 
+It also requires `llms.txt` at the root of the site, with every address in it leading to a built page.
+[llms.txt](https://llmstxt.org) is an index of the documentation for AI assistants. `python tools/build_llms_txt.py --write`
+writes `docs/llms.txt` from its own list of pages and from the title and the front-matter `description` of each one, and the
+site build copies the file. Run it after changing a listed page's title or description, as a release does in the
+installation guide; the documentation tests fail while the file is out of date. There is no `llms-full.txt`: the listed pages
+add up to about 700 KB, and the signatures of the API pages exist only in the built site.
+
 `tools/check_docs_browser.py` exercises the built portal in Chromium at 1440,
 390 and 320 CSS pixels. Its isolated environment is pinned in
 `tools/docs-browser-requirements.txt`; it adds no VAMOS runtime dependency.

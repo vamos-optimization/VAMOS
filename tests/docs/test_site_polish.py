@@ -28,6 +28,7 @@ def make_site(root: Path) -> None:
     (root / "example.py").write_text("print('example')\n")
     (root / "search").mkdir()
     (root / "search/search_index.json").write_text(json.dumps({"docs": [{"location": "#learn"}]}))
+    (root / "llms.txt").write_text("# Example\n\n## Pages\n\n- [Learn](https://docs.example/): Learn\n")
 
 
 def test_site_gate_accepts_a_complete_reader_journey(checker, tmp_path):
@@ -35,13 +36,18 @@ def test_site_gate_accepts_a_complete_reader_journey(checker, tmp_path):
     assert checker.check_site(tmp_path, base_url="https://docs.example/")["downloads"] == 1
 
 
-@pytest.mark.parametrize("defect", ["download", "bookmark", "search", "language", "alt", "recovery"])
+@pytest.mark.parametrize("defect", ["download", "bookmark", "search", "language", "alt", "recovery", "llms", "llms page"])
 def test_site_gate_rejects_reader_failures(checker, tmp_path, defect):
     make_site(tmp_path)
     if defect == "download":
         (tmp_path / "example.py").unlink()
     elif defect == "search":
         (tmp_path / "search/search_index.json").write_text('{"docs": []}')
+    elif defect == "llms":
+        (tmp_path / "llms.txt").unlink()
+    elif defect == "llms page":
+        path = tmp_path / "llms.txt"
+        path.write_text(path.read_text().replace("docs.example/", "docs.example/moved/"))
     elif defect == "recovery":
         path = tmp_path / "404.html"
         path.write_text(path.read_text().replace("noindex", "index"))
@@ -67,6 +73,31 @@ def test_site_gate_rejects_removed_public_bookmarks(checker, tmp_path):
     path.write_text(path.read_text().replace("</main>", '<h2 id="older-heading">More</h2></main>'))
     with pytest.raises(checker.SiteCheckError, match="Removed public route or bookmark"):
         checker.check_site(new, base_url="https://docs.example/", baseline=old)
+
+
+def test_llms_index_is_the_one_its_tool_writes(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
+    tool = importlib.import_module("build_llms_txt")
+    assert (ROOT / tool.TARGET).read_text(encoding="utf-8") == tool.build(), "Run: python tools/build_llms_txt.py --write"
+
+
+def test_llms_index_reports_a_page_without_a_description_and_an_old_file(monkeypatch, tmp_path, capsys):
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
+    tool = importlib.import_module("build_llms_txt")
+    monkeypatch.setattr(tool, "SECTIONS", {"Pages": ("guide/index.md",)})
+    page = tmp_path / "docs/guide/index.md"
+    page.parent.mkdir(parents=True)
+    page.write_text("# Guides\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="docs/guide/index.md needs a description"):
+        tool.build(tmp_path)
+
+    page.write_text("---\ndescription: Steps for one task.\n---\n\n# `vamos` guides {#guides}\n", encoding="utf-8")
+    assert tool.main(["--check"], root=tmp_path) == 1
+    assert "python tools/build_llms_txt.py --write" in capsys.readouterr().err
+    assert tool.main(["--write"], root=tmp_path) == 0
+    assert tool.main(["--check"], root=tmp_path) == 0
+    entry = "- [vamos guides](https://vamos-optimization.org/guide/): Steps for one task.\n"
+    assert (tmp_path / "docs/llms.txt").read_text(encoding="utf-8").endswith(f"## Pages\n\n{entry}")
 
 
 def test_learning_path_metadata_points_to_real_pages_and_downloads():

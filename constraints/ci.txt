@@ -9,12 +9,12 @@ pytest-xdist==3.9.0
 mypy==2.4.1
 # Not declared: mypy installs it, and tools/typecheck.py requires this version.
 typing-extensions==4.16.0
-ruff==0.17.7
+ruff==0.17.8
 build==1.6.1
 setuptools==84.2.1
 wheel==0.48.0
 mkdocs==1.6.1
-mkdocs-material==9.8.2
+mkdocs-material==9.8.3
 mkdocstrings==1.0.8
 jinja2==3.1.6
 pyyaml==6.0.4
@@ -26,7 +26,7 @@ pandas==3.1.2
 matplotlib==3.11.2
 seaborn==0.13.2
 networkx==3.6.1
-plotly==7.2.0
+plotly==7.3.0
 scikit-learn==1.9.1
 ipython==9.19.1
 ipykernel==7.4.0
@@ -34,10 +34,10 @@ ipywidgets==8.1.9
 nbformat==5.11.1
 nbconvert==7.18.0
 panel==1.9.6
-param==2.5.0
+param==2.6.0
 bokeh==3.9.2
 # Not declared: mkdocs-material installs PyMdown, whose Markdown extensions mkdocs.yml configures.
-pymdown-extensions==14.0
+pymdown-extensions==14.0.1
 # Not a VAMOS dependency: the scheduled performance job installs it for tools/benchmark_compare_pymoo.py.
 pymoo==0.6.2
 # Optional tuning backends, exercised by the Ubuntu Python 3.12 test job.
