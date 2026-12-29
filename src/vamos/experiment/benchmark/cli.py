@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import argparse
-import json
 import logging
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, NoReturn
 
+from vamos.engine.config.loader import read_config_file
 from vamos.experiment.benchmark.metric_names import resolve_metrics
 from vamos.experiment.benchmark.report import BenchmarkReport, BenchmarkReportConfig
 from vamos.experiment.benchmark.report_utils import import_pandas
@@ -48,19 +48,12 @@ def _load_config(path: str | None) -> dict[str, Any]:
     cfg_path = Path(path).expanduser()
     if not cfg_path.exists():
         raise FileNotFoundError(f"Config file '{cfg_path}' not found.")
-    if cfg_path.suffix.lower() in {".yaml", ".yml"}:
-        try:
-            import yaml  # type: ignore[import-untyped]
-        except ImportError as exc:  # pragma: no cover - optional dep
-            raise ImportError("PyYAML is required to read YAML configs.") from exc
-        with cfg_path.open("r", encoding="utf-8") as fh:
-            try:
-                data = yaml.safe_load(fh)
-            except yaml.YAMLError as exc:
-                raise ValueError(f"Config file '{cfg_path}' is not valid YAML: {exc}") from exc
-    else:
-        with cfg_path.open("r", encoding="utf-8") as fh:
-            data = json.load(fh)
+    from yaml import YAMLError  # type: ignore[import-untyped]
+
+    try:
+        data = read_config_file(cfg_path)
+    except YAMLError as exc:
+        raise ValueError(f"Config file '{cfg_path}' is not valid YAML: {exc}") from exc
     if data is None:
         return {}
     if not isinstance(data, dict):

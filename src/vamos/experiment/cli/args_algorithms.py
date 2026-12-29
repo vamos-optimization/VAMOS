@@ -127,9 +127,9 @@ def _add_nsga_family_arguments(parser: argparse.ArgumentParser, *, spec_defaults
     )
     parser.add_argument(
         "--nsgaii-repair",
-        choices=("clip", "reflect", "random", "resample", "round", "none"),
+        choices=("clip", "reflect", "random", "resample", "round"),
         default=_as_str(nsgaii_defaults.get("repair")),
-        help="Repair strategy for NSGA-II (continuous encoding; use 'none' to disable).",
+        help="Repair strategy for NSGA-II (continuous encoding).",
     )
 
     parser.add_argument(
