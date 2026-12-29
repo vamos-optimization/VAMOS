@@ -10,6 +10,7 @@ import pytest
 
 import vamos
 from vamos.algorithms import CROConfig, CROSLConfig
+from vamos.engine.algorithm._block_config import configure_algorithm
 from vamos.engine.algorithm.cro import CRO
 from vamos.engine.algorithm.cro.reef import Corals, Reef
 from vamos.engine.algorithm.crosl import CROSL
@@ -303,6 +304,12 @@ def test_the_restart_needs_no_improvement_and_no_diversity(objective: Any, setti
     assert (len(_batches(problem, algorithm, 2)[1]) == 2) is restarts
 
 
+@pytest.mark.parametrize(("steps", "kept"), [(None, 1), (3, 4)])
+def test_the_history_of_the_best_solutions_is_as_long_as_the_restart_needs(steps: int | None, kept: int) -> None:
+    algorithm = _after_steps(None, 40, restart_steps=steps, restart_improvement=0.0)
+    assert len(algorithm.state.bests) == kept
+
+
 def test_a_restart_never_loses_the_best_solution() -> None:
     problem = _problem(lambda X: 100.0 + 0.01 * np.sum(X**2, axis=1))
     algorithm = _start(problem, 3000, restart_steps=2)
@@ -423,6 +430,7 @@ def test_the_builder_sets_every_field_and_the_configuration_survives_json() -> N
         ({"substrates": ("two_point",) * 31}, "a square for each one"),
         ({"substrates": "harmony"}, "sequence of"),
         ({"substrates": (3,)}, "pair; got 3"),
+        ({"substrates": ({"f": 0.5},)}, "pair; got {'f': 0.5}"),
         ({"substrates": ("harmoni",)}, "Did you mean 'harmony'"),
         ({"substrates": (("harmony", {"rate": 1.0}),)}, "it takes memory_rate, adjust_rate, width"),
         ({"substrates": (("harmony", {"memory_rate": 1.5}),)}, "memory_rate .* must be in"),
@@ -434,7 +442,8 @@ def test_the_builder_sets_every_field_and_the_configuration_survives_json() -> N
         ({"substrates": (("sbx", {"etaa": 3.0}),)}, "Unsupported sbx crossover options: etaa; it takes prob, eta"),
         ({"substrates": (("sbx", {"prob": 2.0}),)}, "substrate 'sbx' parameter prob"),
         ({"substrates": (("sbx", {"eta": -1.0}),)}, "substrate 'sbx' parameter eta"),
-        ({"local_search_interval": 0}, "local_search_interval"),
+        ({"local_search_interval": -1}, "local_search_interval"),
+        ({"local_search_evaluations": 0}, "local_search_evaluations"),
         ({"local_search_evaluations": 2.5}, "local_search_evaluations"),
         ({"local_search_step": 0.0}, "local_search_step"),
         ({"restart_steps": -1}, "restart_steps"),
@@ -446,6 +455,21 @@ def test_the_builder_sets_every_field_and_the_configuration_survives_json() -> N
 def test_wrong_settings_are_rejected(settings: dict[str, Any], message: str) -> None:
     with pytest.raises(ConfigurationError, match=message):
         _config(**settings)
+
+
+def test_a_configuration_file_sets_the_substrates_and_leaves_out_the_search_and_the_restart() -> None:
+    # In a file, null keeps the default, so 0 is what leaves them out.
+    substrates_of_the_file = ["harmony", {"method": "differential", "f": 0.5}, ["sbx", {"prob": 0.9, "eta": 20.0}]]
+    block = {"substrates": substrates_of_the_file, "local_search_interval": 0, "restart_steps": 0}
+    config: Any = configure_algorithm("crosl", _problem(), pop_size=50, block=block)
+    substrates = (
+        ("harmony", {"memory_rate": 0.95, "adjust_rate": 0.1, "width": 0.01}),
+        ("differential", {"f": 0.5}),
+        ("sbx", {"prob": 0.9, "eta": 20.0}),
+    )
+    assert config.substrates == substrates
+    assert (config.pop_size, config.local_search_interval, config.restart_steps) == (50, None, None)
+    assert _config(local_search_interval=0)["local_search_interval"] is None and _config(restart_steps=0)["restart_steps"] is None
 
 
 def test_it_takes_one_objective_of_real_variables() -> None:

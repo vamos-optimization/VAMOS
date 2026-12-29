@@ -59,10 +59,10 @@ class CROSLConfig(_SerializableConfig):
     * **A local search**, MTS-LS1 (Tseng and Chen, 2008), every ``local_search_interval`` steps, on the best larva of each
       substrate since the last one. It takes up to ``local_search_evaluations`` for each larva, two for
       each variable when it is ``None``, and starts with moves of ``local_search_step`` times the range of each variable.
-      ``local_search_interval=None`` leaves it out.
+      ``local_search_interval=None``, or 0, leaves it out.
     * **A restart** of the reef, which keeps its best coral, when the best objective improves less than ``restart_improvement``
       in ``restart_steps`` steps and the corals differ in less than ``restart_diversity`` of the largest objective.
-      ``restart_steps=None`` leaves it out.
+      ``restart_steps=None``, or 0, leaves it out.
 
     With one crossover as the only substrate, no local search and no restart, it is CRO.
 
@@ -96,7 +96,9 @@ class CROSLConfig(_SerializableConfig):
         object.__setattr__(self, "substrates", _substrates(self.substrates, self.pop_size))
         for name in ("local_search_interval", "local_search_evaluations", "restart_steps"):
             if getattr(self, name) is not None:
-                object.__setattr__(self, name, check_positive_int(name, getattr(self, name)))
+                # In the interval and the steps, 0 is never: in a configuration file, null is the default.
+                number = check_positive_int(name, getattr(self, name), or_zero=name != "local_search_evaluations")
+                object.__setattr__(self, name, number or None)
         step = check_finite("local_search_step", self.local_search_step, minimum=0.0, maximum=1.0, strict=True)
         object.__setattr__(self, "local_search_step", step)
         for name, maximum in (("restart_improvement", float("inf")), ("restart_diversity", 1.0)):
@@ -136,9 +138,7 @@ def _substrates(value: object, squares: int) -> tuple[Substrate, ...]:
 def _substrate(entry: object) -> Substrate:
     from vamos.engine.variation.helpers import REAL_CROSSOVER_METHODS, resolve_prob_expression
 
-    name, params = (
-        (entry, {}) if isinstance(entry, str) else entry if isinstance(entry, (tuple, list)) and len(entry) == 2 else (None, None)
-    )
+    name, params = _name_and_parameters(entry)
     if not isinstance(name, str) or not isinstance(params, Mapping):
         raise ConfigurationError(f"A substrate of CRO-SL is a (name, parameters) pair; got {entry!r}.")
     if name in REAL_CROSSOVER_METHODS:
@@ -163,6 +163,15 @@ def _substrate(entry: object) -> Substrate:
         else:
             checked[key] = check_finite(field, number, minimum=0.0, maximum=2.0 if key == "f" else 1.0, strict=key == "f")
     return name, checked
+
+
+def _name_and_parameters(entry: object) -> tuple[object, object]:
+    """The two parts of a substrate in any of its forms: a name, a pair, or the mapping with ``method`` of the files."""
+    if isinstance(entry, str):
+        return entry, {}
+    if isinstance(entry, Mapping):
+        return entry.get("method"), {key: value for key, value in entry.items() if key != "method"}
+    return (entry[0], entry[1]) if isinstance(entry, (tuple, list)) and len(entry) == 2 else (None, None)
 
 
 def _crossover_options(name: str) -> tuple[str, ...]:
@@ -201,12 +210,12 @@ class _CROSLConfigBuilder(_ReefBuilder, _MutationBuilder):
         return self
 
     def local_search(self, interval: int | None = 5, evaluations: int | None = None, step: float = 0.1) -> Self:
-        """Search around the best larva of each substrate every ``interval`` steps; ``None``, never."""
+        """Search around the best larva of each substrate every ``interval`` steps; ``None`` or 0, never."""
         self._cfg.update(local_search_interval=interval, local_search_evaluations=evaluations, local_search_step=step)
         return self
 
     def restart(self, steps: int | None = 5, improvement: float = 1e-3, diversity: float = 0.02) -> Self:
-        """Restart a reef that does not improve in ``steps`` steps and whose corals are alike; ``None``, never."""
+        """Restart a reef that does not improve in ``steps`` steps and whose corals are alike; ``None`` or 0, never."""
         self._cfg.update(restart_steps=steps, restart_improvement=improvement, restart_diversity=diversity)
         return self
 

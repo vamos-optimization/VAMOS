@@ -84,6 +84,23 @@ config = (
 
 **With one crossover as its only substrate, no local search and no restart, CRO-SL is CRO**, bit by bit: `.substrate("laplace", prob=1.0, a=0.0, b=0.5).local_search(None).restart(None)` with the other parameters of `CROConfig` gives the same run.
 
+In a [configuration file](../guide/cli.md), the parameters go under the name of the algorithm. There `null` keeps the default, so **0 leaves out the local search or the restart**:
+
+```yaml
+version: "1"
+defaults:
+  problem: rosenbrock
+  algorithm: crosl
+  max_evaluations: 100000
+  crosl:
+    substrates:
+      - harmony
+      - {method: differential, f: 0.5}
+      - {method: sbx, prob: 0.9, eta: 20}
+    local_search_interval: 5
+    restart_steps: 0
+```
+
 ### Local search
 
 It is MTS-LS1 [3], which changes one variable at a time. It subtracts a step from the variable; if the solution is not better, it adds half of the step instead. When a pass over all the variables improves nothing, the step halves. Each substrate has its own step, which starts at 0.1 times the range of each variable, and the next search goes on with the same step and from the next variable.
@@ -99,6 +116,7 @@ The paper gives the reef, the shares, the attempts, the probability of depredati
 - **The parameters of the other substrates**: those of `harmony` come from its first paper [2], except the width, and `multi_point` has four cuts. `differential` has no crossover, because the paper only names the mutation.
 - **The second Gaussian deviation grows.** The paper says so, but prints the values of the one that falls.
 - **The local search starts from the best larva of each substrate.** The paper says it twice, and once *the solution with the best improvement*. The first reading gives results closer to the published ones.
+- **The first step of the local search** is 0.1 times the range of each variable. The paper only gives a number, 20, which is the same for the variables in [-100, 100] of most of its functions.
 - **The squares go to the substrates in turn.** The larvae settle at random in the whole reef, so the shape of the substrates does not matter. A coral with no partner in its substrate makes its larva by mutation.
 
 ### Parameters that matter
