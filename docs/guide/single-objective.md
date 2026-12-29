@@ -96,9 +96,19 @@ print(trace.evaluations_to(1.0))
 
 [`save_result`](run-artifacts.md) writes the incumbent with the results and, only when you asked for it, the trace to a fourth file, `trace.json`. `load_result` restores both, and exact replay compares them. The trace counts evaluations, not time.
 
+## Tune an algorithm
+
+[`vamos tune`](../topics/tuning.md) looks for the configuration of an algorithm that gives the **best objective value** on your problems, with a budget of runs:
+
+```bash
+vamos tune --algorithm de --problem rastrigin --n-var 10 --pop-size 50 --budget 5000 --tune-budget 200 --n-seeds 5 --backend racing
+```
+
+Every algorithm of this page has a [tuning space](../topics/tuning.md#spaces-of-the-algorithms-for-one-objective) for each encoding that it takes. The algorithms with several objectives that also run with one, such as NSGA-II, need `--n-obj 1`.
+
 ## Limits
 
 - The incumbent comes from `vamos.optimize` and from the command line, which has neither the trace nor the criteria of this page. Driving an algorithm yourself with `ask` and `tell` does not record it.
 - Studies stop at an evaluation budget and do not keep traces.
-- The algorithms for one objective have no tuning space, so `vamos tune` does not take them, and Studio, which compares fronts, offers neither them nor problems with one objective.
+- Studio compares fronts, so it offers neither these algorithms nor problems with one objective.
 - VAMOS 1.6.0 and earlier cannot load the results of a saved single-objective run that has an incumbent. Runs with several objectives do not change.

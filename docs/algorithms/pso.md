@@ -79,7 +79,7 @@ The command line has `--population-size` particles, 100 when it is not given. Yo
 
 ## Engines and tuning
 
-PSO is vectorized NumPy. With `engine="numba"`, the moves of the swarm run compiled, and the run is the same, bit by bit. 100,000 evaluations of Ackley's function take about 0.26 seconds with NumPy and 0.16 with Numba, after a compilation of about 1.4 seconds the first time. It has no tuning space, so `vamos tune` and Studio do not offer it.
+PSO is vectorized NumPy. With `engine="numba"`, the moves of the swarm run compiled, and the run is the same, bit by bit. 100,000 evaluations of Ackley's function take about 0.26 seconds with NumPy and 0.16 with Numba, after a compilation of about 1.4 seconds the first time. `vamos tune --algorithm pso` searches the topology, the weights and the largest speed in its tuning [space](../topics/tuning.md#spaces-of-the-algorithms-for-one-objective); Studio does not offer PSO.
 
 **PSO is a baseline, not the first choice for a hard problem.** After 300,000 evaluations with 30 variables, the median distance to the optimum of 25 runs is 10 on `rosenbrock`, 53 on `rastrigin` and 4240 on `schwefel226`. [L-SHADE](lshade.md) reaches the three optima.
 

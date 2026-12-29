@@ -134,7 +134,7 @@ You can drive CRO-SL from outside with `initialize`, `ask` and `tell`: with the 
 
 ## Engines and tuning
 
-With `engine="numba"`, the settlement of the larvae, the polynomial mutation and the crossovers of VAMOS that have a compiled version run compiled, and the results are the same, bit by bit. The five substrates of CRO-SL and the local search use NumPy. 60,000 evaluations of Rastrigin's function take 0.6 seconds with NumPy and 0.5 with Numba, after a compilation of 1.3 seconds the first time. CRO-SL has no tuning space, so `vamos tune` and Studio do not offer it.
+With `engine="numba"`, the settlement of the larvae, the polynomial mutation and the crossovers of VAMOS that have a compiled version run compiled, and the results are the same, bit by bit. The five substrates of CRO-SL and the local search use NumPy. 60,000 evaluations of Rastrigin's function take 0.6 seconds with NumPy and 0.5 with Numba, after a compilation of 1.3 seconds the first time. `vamos tune --algorithm crosl` searches which substrates to use, their parameters, those of the reef, the local search and the restart in its tuning [space](../topics/tuning.md#spaces-of-the-algorithms-for-one-objective); Studio does not offer CRO-SL.
 
 ## Comparison with CRO, DE and L-SHADE
 

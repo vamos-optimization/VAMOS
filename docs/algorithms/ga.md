@@ -112,7 +112,7 @@ With `engine="numba"`, the tournaments and the operators that have a compiled ve
 | A tour of 100 cities, `ox` and `swap` | 14.4 | 6.3 |
 | A tour of 100 cities, `pmx` and `swap` | 28.3 | 6.4 |
 
-The [table of the engines](../reference/algorithms.md#numba-engine-coverage) says which operators are compiled. The first run also compiles them, which takes about 4 seconds. GA has no tuning space, so `vamos tune` and Studio do not offer it.
+The [table of the engines](../reference/algorithms.md#numba-engine-coverage) says which operators are compiled. The first run also compiles them, which takes about 4 seconds. `vamos tune --algorithm ga` searches the operators, the selection and the replacement in the tuning [space](../topics/tuning.md#spaces-of-the-algorithms-for-one-objective) for real variables; `ga_binary`, `ga_integer`, `ga_permutation` and `ga_mixed` are those of the other encodings. Studio does not offer GA.
 
 **GA is a general baseline: use it for integer and mixed variables, or to compare operators.** For the other encodings, VAMOS has algorithms that get closer to the optimum. After 300,000 evaluations with 30 variables, the median distance to the optimum of 25 runs is 71 on `rosenbrock`, 0.0002 on `rastrigin` and 592 on `schwefel226`, and [L-SHADE](lshade.md) reaches the three optima. After 100,000 evaluations of `tsp_kroa100`, GA is 65% above the optimal tour and [ILS](ils.md) 4%.
 

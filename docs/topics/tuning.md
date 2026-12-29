@@ -74,7 +74,8 @@ comparison:
 ### CLI scoring contract: hypervolume
 
 In VAMOS 1.6.0, the maintained `vamos tune` CLI has **no metric selector**. It scores
-candidate runs with **hypervolume (HV) and maximizes that score**.
+candidate runs with **hypervolume (HV) and maximizes that score**. With one objective it
+scores [the best objective value](#one-objective-the-best-objective-value) instead.
 
 The score source is fixed: VAMOS takes the **final population**, removes
 infeasible rows when constraint values are present, Pareto-filters the remaining
@@ -150,6 +151,48 @@ for the objective values produced by every selected problem before a long run;
 setup. If you need IGD, IGD+, epsilon indicators, or another selection metric,
 the current maintained CLI cannot select it; that requires a custom/experimental
 workflow rather than a `vamos tune` flag.
+
+### One objective: the best objective value
+
+**Development after 1.6.0.** With one objective, a run scores its **best feasible
+objective value with its sign changed**, so a higher score is still better. It is the
+value that `optimize` returns for the same configuration, budget and seed:
+
+```bash
+vamos tune --algorithm de --problem rastrigin --n-var 10 --pop-size 50 \
+  --budget 5000 --tune-budget 200 --n-seeds 5 --backend racing
+```
+
+VAMOS 1.6.0 and earlier scored the hypervolume here too, up to the reference point, 10
+by default. Every configuration whose best objective was above 10 had the same score, 0,
+so the tuning could not tell them apart. The scores with two or more objectives do not
+change.
+
+- **`--n-obj` is 1 by default for the algorithms that only take one objective.** The
+  others need it: `--algorithm nsgaii --n-obj 1`.
+- **`--ref-point` is an error**, because there is no hypervolume.
+- **A run without a feasible solution scores `--failure-score`**, as a run that fails
+  does. Its default is -1e30 with one objective: 0, the default with several, would be
+  better than any positive objective value. Write a value of your own with an equals
+  sign, `--failure-score=-1e9`.
+- **`tuning_summary.json` says what the scores are**: `"score": "best_objective"`, or
+  `"hypervolume"` with several objectives.
+
+**The backends do not compare the scores in the same way**, which matters when the
+objectives of your problems have different sizes:
+
+| Backend | What it compares |
+| --- | --- |
+| `racing` | The rank of each configuration on each problem and seed, to eliminate; the aggregate score, to choose among those that are left |
+| `racing` with `--multi-fidelity` or `--no-use-statistical-tests` | The aggregate score, the mean by default |
+| `random`, `optuna`, `bohb_optuna`, `smac3`, `bohb` | The aggregate score |
+| `irace` | It receives the score of each run, and compares them with the test of irace |
+
+VAMOS does not normalize the objectives. In a mean, the problem with the largest values
+decides, so tune with problems of similar values, or with `racing`.
+
+In Python, your own function scores a run: with one objective, return
+`-result.F[0, 0]`.
 
 ### Current CLI seed coupling
 
@@ -900,6 +943,56 @@ them gets 5 bisections and an internal population of 10. `vamos tune
 `pesa2_integer` and `pesa2_permutation` the others; Studio offers PESA-II for
 every encoding.
 
+### Spaces of the algorithms for one objective
+
+**Development after 1.6.0.** Each algorithm for [one objective](../guide/single-objective.md)
+has a space for every encoding that it takes:
+
+| Space | What it tunes |
+| --- | --- |
+| `de` | The strategy (`de_strategy`), CR, F, the initial solutions and the repair of the bounds |
+| `shade`, `lshade` | The sizes of the memory and the archive, what the archive stores, the initial solutions and the repair, and L-SHADE's p. They adapt CR and F by themselves |
+| `pso` | The topology, the two weights, the largest speed and the initial solutions |
+| `cmaes` | The initial step and the growth of the population in each restart |
+| `ga`, `ga_binary`, `ga_integer`, `ga_permutation`, `ga_mixed` | The crossovers and mutations of NSGA-II's space for the encoding, the selection, the number of children and the replacement |
+| `cro`, `cro_binary`, `cro_integer`, `cro_permutation`, `cro_mixed` | The same crossovers and mutations, and the parameters of the reef |
+| `crosl` | Which substrates there are and their parameters, the parameters of the reef, the mutation, and whether there is a local search and a restart |
+| `ils_permutation`, `ils_binary` | The moves, which improvement the descent takes, the perturbation and the acceptance |
+| `vns_permutation`, `vns_binary` | The moves, the improvement, the shaking and its sizes |
+| `sa_permutation`, `sa_binary` | The moves and the cooling |
+| `tabu_permutation`, `tabu_binary` | The moves, the tenure and the aspiration by age |
+
+The defaults of a space run as the algorithm's `default()` configuration. **A parameter is
+in a configuration only when it does something**: `harmony_width`, for example, only when
+`harmony_substrate` is `true`. The binary spaces of the last four have no moves to choose,
+because there is only the change of one bit.
+
+`config_from_values` reads them, as any other space:
+
+```python
+from vamos import optimize
+from vamos.algorithms import config_from_values
+from vamos.parameter_spaces import builtin_parameter_space
+
+space = builtin_parameter_space("de")
+values = {**space.default_values(), "de_crossover_rate": 0.3}
+config = config_from_values(space, values, pop_size=50)
+result = optimize("rastrigin", algorithm="de", algorithm_config=config, max_evaluations=20_000, seed=1)
+print(config.strategy, config.cr, config.f)  # rand/1/bin 0.3 0.5
+```
+
+- **The population is a run setting**, as in the other spaces, 100 by default. That is not
+  the default of CMA-ES, `4 + floor(3 ln n)`, or L-SHADE, `18 n` for `n` variables: give
+  `--pop-size` when you tune them. ILS, VNS, simulated annealing and tabu search have none.
+- **A GA space needs a population of 10 or more**, the largest tournament, and `crosl` of 7
+  or more, one square for each substrate.
+- **In `crosl`, with every substrate off, the reef has the two-point crossover alone.** With
+  `crossover_substrate` as the only one, and no local search and no restart, it is CRO.
+- **`vamos tune` takes the registered problems**, and those with one objective have real
+  variables or permutations. For the binary, integer and mixed spaces, compare the
+  configurations in your own code.
+- Studio does not offer these algorithms.
+
 ### Constrained spaces
 
 **VAMOS 1.2.0:** `nsgaii_constrained`, `nsgaiii_constrained`,
@@ -1269,6 +1362,9 @@ evaluation protocol, so a study holds only trials whose scores can be compared:
   `--timeout-seconds`, or the validation, test and finisher options.
 - **Studies stored by VAMOS 1.6.0 or earlier** are not resumed. They stay in the
   storage under their old names.
+- **With one objective** the name has `__vamos_cli_best_objective` instead. If the storage
+  has a study of hypervolumes with the same base name, the command stops and asks for
+  another `--optuna-study-name` or `--optuna-storage`; it does not touch the stored study.
 
 In VAMOS 1.6.0 and earlier none of those settings entered the name. A second
 tuning in the same storage, for other `--instances` for example, could find its
