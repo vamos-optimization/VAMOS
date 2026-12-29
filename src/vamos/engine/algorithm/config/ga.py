@@ -25,7 +25,6 @@ from .base import (
     _ResultModeBuilder,
     _SelectionBuilder,
     _SerializableConfig,
-    _validate_operators,
 )
 from .types import RepairConfigValue
 
@@ -162,7 +161,6 @@ class _GAConfigBuilder(
 
     def build(self) -> GAConfig:
         _require_fields(self._cfg, ("pop_size", "crossover", "mutation"), "GA")
-        _validate_operators(self._cfg)
         return GAConfig(**self._cfg)
 
 

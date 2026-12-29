@@ -10,13 +10,13 @@ import numpy as np
 from numpy.typing import NDArray
 
 from vamos.engine.config.variation import ensure_operator_tuple
-from vamos.engine.operators.impl.registry import get_operator_registry
 from vamos.engine.variation.helpers import (
     apply_mutation_prob_factor,
     prepare_mutation_params,
     resolve_prob_expression,
     validate_operator_support,
 )
+from vamos.engine.variation.operator_checks import build_repair
 from vamos.engine.variation.protocol import (
     CrossoverName,
     MutationName,
@@ -102,16 +102,7 @@ class VariationPipeline:
             raise ValueError("Repair operators are only supported for real encoding.")
         # A name, a (name, params) pair or a mapping with the name: the forms that every algorithm takes.
         method, params = ensure_operator_tuple("clip" if self.repair_cfg == "auto" else self.repair_cfg, key="repair")
-        try:
-            op_cls = cast(type[Any], get_operator_registry().get(method.lower()))
-        except KeyError as exc:
-            available = ", ".join(get_operator_registry().list())
-            raise ValueError(f"Unknown repair operator '{method}'. Available: {available}") from exc
-        try:
-            op = op_cls(**params) if params else op_cls()
-        except TypeError as exc:
-            raise ValueError(f"Failed to initialize repair '{method}' with params {params}. Error: {exc}") from exc
-        return cast(RepairOperator, op)
+        return build_repair(method, params)
 
     def gather_parents(self, population: NDArray[np.generic], parent_idx: NDArray[np.integer[Any]]) -> NDArray[np.generic]:
         if self.workspace is None:

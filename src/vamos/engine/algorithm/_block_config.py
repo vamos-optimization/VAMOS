@@ -8,7 +8,7 @@ from typing import Any, cast
 
 from vamos.engine.algorithm.catalog import POPULATION_FREE_ALGORITHMS, algorithm_label, check_encoding
 from vamos.engine.algorithm.components.weight_vectors import vector_source
-from vamos.engine.algorithm.config.base import _normalize_tournament_selection_kwargs, _validate_operators
+from vamos.engine.algorithm.config.base import _normalize_tournament_selection_kwargs
 from vamos.engine.algorithm.config.defaults import build_default_algorithm_config, default_result_mode
 from vamos.engine.algorithm.config.moead import _check_neighbourhood
 from vamos.engine.algorithm.config.rvea import reference_vector_partitions
@@ -16,6 +16,7 @@ from vamos.engine.algorithm.config.types import AlgorithmConfigProtocol
 from vamos.engine.archive import ExternalArchiveConfig
 from vamos.engine.config.variation import ensure_operator_tuple, resolve_default_variation_config
 from vamos.engine.variation.helpers import ensure_supported_repair_name
+from vamos.engine.variation.operator_checks import check_operator
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.problem.types import ProblemProtocol
@@ -101,7 +102,10 @@ def _operator_changes(
         for key in _OPERATOR_FIELDS
         if key in values and not (key == "repair" and values[key] == "auto")
     }
-    _validate_operators(cast("dict[str, Any]", operators))
+    own_operators = getattr(type(config), "_own_operators", {})
+    for kind in ("crossover", "mutation", "repair"):
+        if kind in operators:
+            check_operator(kind, *operators[kind], encoding=encoding, own=own_operators.get(kind))
     if "repair" in operators:
         ensure_supported_repair_name(encoding, operators["repair"][0])
     if "selection" in operators:

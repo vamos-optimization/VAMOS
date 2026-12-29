@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Any, Self
+from typing import Any, ClassVar, Self
 
 from vamos.engine.archive import ExternalArchiveConfig
 from vamos.foundation.exceptions import ConfigurationError
@@ -24,9 +24,9 @@ from .base import (
     _require_fields,
     _ResultArchiveBuilder,
     _SerializableConfig,
-    _validate_operators,
 )
 from .types import RepairConfigValue
+from .validation import DE_OPERATORS, OwnOperatorTables, check_differential_crossover
 
 
 @dataclass(frozen=True)
@@ -41,6 +41,7 @@ class ToPConfig(_SerializableConfig):
     ``phase_one_evaluation_fraction`` of the budget.
     """
 
+    _own_operators: ClassVar[OwnOperatorTables] = DE_OPERATORS
     pop_size: int
     crossover: tuple[str, dict[str, Any]]
     mutation: tuple[str, dict[str, Any]]
@@ -55,13 +56,10 @@ class ToPConfig(_SerializableConfig):
     live_callback_mode: LiveCallbackMode = "population"
 
     def __post_init__(self) -> None:
+        # Before the checks of every configuration, whose message for another crossover lists them all.
+        check_differential_crossover("ToP", self.crossover)
         super().__post_init__()
-        name, params = self.crossover if isinstance(self.crossover, tuple) else (None, {})
-        if not isinstance(name, str) or name.strip().lower() != "de":
-            raise ConfigurationError(f"ToP's variation is differential evolution: its crossover must be 'de', got {name!r}.")
-        unknown = sorted(set(params) - {"cr", "CR", "f", "F"})
-        if unknown:
-            raise ConfigurationError(f"ToP's crossover 'de' takes the parameters cr and f; got {', '.join(unknown)}.")
+        params = self.crossover[1]
         f = params.get("f", params.get("F", 0.5))
         if isinstance(f, bool) or not isinstance(f, (int, float)) or not (math.isfinite(f) and f > 0.0):
             raise ConfigurationError(f"ToP's crossover 'de' parameter f must be positive and finite; got {f!r}.")
@@ -123,7 +121,6 @@ class _ToPConfigBuilder(
 
     def build(self) -> ToPConfig:
         _require_fields(self._cfg, ("pop_size", "crossover", "mutation"), "ToP")
-        _validate_operators(self._cfg)
         return ToPConfig(
             pop_size=self._cfg["pop_size"],
             crossover=self._cfg["crossover"],

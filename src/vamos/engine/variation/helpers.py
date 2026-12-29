@@ -19,8 +19,10 @@ from vamos.engine.operators.policies.discrete_operator_maps import (
     PERM_CROSSOVER_COMMON,
     PERM_MUTATION_COMMON,
 )
+from vamos.engine.operators.policies.operator_names import REPAIR_METHODS, unsupported_operator
 from vamos.engine.variation.protocol import CrossoverName, MutationName, RepairName
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
+from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.registry import Registry
 
 _REAL_CROSSOVER_KEYS = (
@@ -78,16 +80,19 @@ def validate_pairwise_real_operators(
     """
     cross = cross_method.lower()
     if cross not in REAL_CROSSOVER_METHODS:
-        supported = ", ".join(name for name in REAL_CROSSOVER_METHODS if name not in THREE_PARENT_REAL_CROSSOVERS)
-        raise ValueError(f"Unsupported crossover '{cross_method}' for real encoding in {algorithm_label}. Supported: {supported}.")
+        two_parents = [name for name in REAL_CROSSOVER_METHODS if name not in THREE_PARENT_REAL_CROSSOVERS or name in three_parent_allowed]
+        tables = operator_tables()
+        tables["crossover"]["real"] = tuple(two_parents)
+        raise ConfigurationError(unsupported_operator("crossover", cross_method, tables, encoding="real", algorithm=algorithm_label))
     if cross in THREE_PARENT_REAL_CROSSOVERS and cross not in three_parent_allowed:
         raise ValueError(
             f"{algorithm_label} mates parents two by two, but crossover '{cross_method}' needs three parents per group. "
             "Use a two-parent crossover, or NSGA-II, IBEA, AGE-MOEA or RVEA, which group parents by crossover arity."
         )
     if mut_method.lower() not in REAL_MUTATION_METHODS:
-        supported = ", ".join(REAL_MUTATION_METHODS)
-        raise ValueError(f"Unsupported mutation '{mut_method}' for real encoding in {algorithm_label}. Supported: {supported}.")
+        raise ConfigurationError(
+            unsupported_operator("mutation", mut_method, operator_tables(), encoding="real", algorithm=algorithm_label)
+        )
 
 
 def _per_variable_numerator(text: str) -> float | None:
@@ -270,7 +275,7 @@ _ENCODING_REGISTRIES = {
 
 
 def validate_operator_support(encoding: EncodingLike, crossover: CrossoverName | None, mutation: MutationName) -> None:
-    """Raise ``ValueError`` unless ``encoding`` supports ``crossover`` and ``mutation``.
+    """Raise ``ConfigurationError`` unless ``encoding`` supports ``crossover`` and ``mutation``.
 
     ``crossover=None`` checks the mutation only, for an algorithm that varies by mutation alone
     (VAMOS 1.5.3).
@@ -280,9 +285,9 @@ def validate_operator_support(encoding: EncodingLike, crossover: CrossoverName |
     crossover_registry, mutation_registry = _ENCODING_REGISTRIES.get(normalized, _ENCODING_REGISTRIES["real"])
     label = normalized if normalized in _ENCODING_REGISTRIES else "real"
     if crossover is not None and crossover not in _get_registry(crossover_registry):
-        raise ValueError(f"Unsupported crossover '{crossover}' for {label} encoding.")
+        raise ConfigurationError(unsupported_operator("crossover", crossover, operator_tables(), encoding=label))
     if mutation not in _get_registry(mutation_registry):
-        raise ValueError(f"Unsupported mutation '{mutation}' for {label} encoding.")
+        raise ConfigurationError(unsupported_operator("mutation", mutation, operator_tables(), encoding=label))
 
 
 def ensure_supported_operator_names(
@@ -319,6 +324,23 @@ def operator_names(kind: Literal["crossover", "mutation"], encoding: str = "real
     return tuple(sorted(_get_registry(f"{prefix}_{kind.upper()}").keys()))
 
 
+def operator_tables() -> dict[str, dict[str, tuple[str, ...]]]:
+    """The names of each kind of operator by encoding; the repairs are for real variables."""
+    return {
+        "crossover": {encoding: operator_names("crossover", encoding) for encoding in _ENCODING_REGISTRY_PREFIX},
+        "mutation": {encoding: operator_names("mutation", encoding) for encoding in _ENCODING_REGISTRY_PREFIX},
+        "repair": {"real": REPAIR_METHODS},
+    }
+
+
+def operator_function(kind: str, encoding: str, method: str) -> Any:
+    """The class or the function that ``encoding`` runs as this crossover or mutation."""
+    _populate_defaults()
+    operator = _get_registry(f"{_ENCODING_REGISTRY_PREFIX[encoding]}_{kind.upper()}").get(method)
+    # A run takes the real-coded ones from the general registry, where a program may have replaced them.
+    return get_operator_registry().get(method, operator) if encoding == "real" else operator
+
+
 def __getattr__(name: str) -> Registry[Any]:
     if name in _REGISTRY_LABELS:
         _populate_defaults()
@@ -337,7 +359,9 @@ __all__ = [
     "validate_operator_support",
     "ensure_supported_operator_names",
     "ensure_supported_repair_name",
+    "operator_function",
     "operator_names",
+    "operator_tables",
     "PERM_CROSSOVER",
     "PERM_MUTATION",
     "BINARY_CROSSOVER",

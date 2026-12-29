@@ -2,25 +2,37 @@
 
 from __future__ import annotations
 
-import difflib
 import math
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from numbers import Integral, Real
 
-from vamos.foundation.exceptions import ConfigurationError
+from vamos.foundation.exceptions import ConfigurationError, _suggest_names
 
 
 def did_you_mean(value: object, options: Sequence[str]) -> str:
-    """`` Did you mean 'x'?`` for the option closest to ``value``, or an empty string."""
-    matches = difflib.get_close_matches(str(value), options, n=1, cutoff=0.6)
+    """`` Did you mean 'x'?`` for the option closest to ``value``, in any letter case, or an empty string."""
+    matches = _suggest_names(str(value), list(options))
     return f" Did you mean '{matches[0]}'?" if matches else ""
 
 
-def check_options(label: str, given: Iterable[object], allowed: Sequence[str]) -> None:
-    """Raise unless every name in ``given`` is one of the ``allowed`` options of ``label``."""
+def check_options(
+    label: str,
+    given: Iterable[object],
+    allowed: Sequence[str],
+    *,
+    listed: str | None = None,
+    suggest: Callable[[str, Sequence[str]], str] = did_you_mean,
+) -> None:
+    """Raise unless every name in ``given`` is one of the ``allowed`` options of ``label``.
+
+    The message lists the allowed options, or ``listed`` in their place, and the one that ``suggest`` finds for each name.
+    """
     unknown = sorted({str(name) for name in given} - set(allowed))
     if unknown:
-        raise ConfigurationError(f"Unsupported {label} options: {', '.join(unknown)}; it takes {', '.join(allowed) or 'none'}.")
+        hints = "".join(dict.fromkeys(suggest(name, allowed) for name in unknown))
+        raise ConfigurationError(
+            f"Unsupported {label} options: {', '.join(unknown)}; it takes {listed or ', '.join(allowed) or 'none'}.{hints}"
+        )
 
 
 def check_finite(field: str, value: object, *, minimum: float, maximum: float = math.inf, strict: bool = False) -> float:

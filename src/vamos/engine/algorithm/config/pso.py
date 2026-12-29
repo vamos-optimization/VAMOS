@@ -18,7 +18,6 @@ from .base import (
     _require_fields,
     _ResultModeBuilder,
     _SerializableConfig,
-    _validate_operators,
 )
 
 #: The particles that a particle learns from: its two neighbours in a ring (lbest) or the whole swarm (gbest).
@@ -110,7 +109,6 @@ class _PSOConfigBuilder(_ConfigBuilderState, _PopSizeBuilder, _InitializerBuilde
 
     def build(self) -> PSOConfig:
         _require_fields(self._cfg, ("pop_size",), "PSO")
-        _validate_operators(self._cfg)
         return PSOConfig(**self._cfg)
 
 
