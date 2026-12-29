@@ -3,10 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any, Protocol
-
-import numpy as np
-from numpy.typing import NDArray
+from typing import Protocol
 
 
 class PermutationKernels(Protocol):
@@ -16,7 +13,7 @@ class PermutationKernels(Protocol):
     """
 
     #: The first row that is not a permutation, or -1.
-    invalid_row: Callable[[NDArray[np.integer[Any]]], int]
+    invalid_row: Callable[..., int]
     #: Crossovers: the pairs of parents, the rows of those that cross and the numbers of each one.
     order_crossover: Callable[..., None]
     partially_mapped_crossover: Callable[..., None]

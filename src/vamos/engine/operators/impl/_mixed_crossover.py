@@ -44,8 +44,8 @@ def _cross_all(
     first, second = pairs[active, 0], pairs[active, 1]
     children = first.copy(), second.copy()
     if reals:
-        parents = (np.asarray(parent[:, real_idx], dtype=float) for parent in (first, second))
-        children[0][:, real_idx], children[1][:, real_idx] = _combinations(*parents, draws[:, :1])
+        one, other = (np.asarray(parent[:, real_idx], dtype=float) for parent in (first, second))
+        children[0][:, real_idx], children[1][:, real_idx] = _combinations(one, other, draws[:, :1])
     swapped = draws[:, reals:] < 0.5
     children[0][:, swap_idx] = np.where(swapped, second[:, swap_idx], first[:, swap_idx])
     children[1][:, swap_idx] = np.where(swapped, first[:, swap_idx], second[:, swap_idx])

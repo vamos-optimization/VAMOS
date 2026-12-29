@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from vamos.engine.operators.impl.binary import (
     bit_flip_mutation,

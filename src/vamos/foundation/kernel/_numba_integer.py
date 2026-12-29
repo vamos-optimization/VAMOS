@@ -24,8 +24,8 @@ def _spread(draw: float, distance: float, difference: float, eta: float) -> floa
     beta = 1.0 + (2.0 * distance / difference)
     alpha = 2.0 - beta ** (-(eta + 1.0))
     if draw <= 1.0 / alpha:
-        return (draw * alpha) ** (1.0 / (eta + 1.0))
-    return (1.0 / (2.0 - draw * alpha)) ** (1.0 / (eta + 1.0))
+        return float((draw * alpha) ** (1.0 / (eta + 1.0)))
+    return float((1.0 / (2.0 - draw * alpha)) ** (1.0 / (eta + 1.0)))
 
 
 @njit(cache=True)
