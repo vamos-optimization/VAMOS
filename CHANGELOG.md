@@ -57,6 +57,11 @@ repeat the runs of 1.6.0.
 - `optimize`, `vamos` and study planning reject an algorithm that cannot run
   the encoding or the number of objectives of a problem, and a mixed problem
   without a complete `mixed_spec`, before any run (#522, #540, #553).
+- An operator of a program that replaces one of VAMOS (`override=True`) is
+  recorded as the program's own: `reproduce()` and studies refuse it, and the workers of a study
+  no longer use the original one in its place. It receives the probability of the
+  configuration in `prob` too, and a replaced binary, integer or permutation
+  operator takes effect (#576).
 - Two merge keys `<<` in the same mapping of a YAML configuration file are an
   error. PyYAML 6.0.5 loses the values of the first one. `vamos bench --config`
   rejects a repeated key too, in YAML and in JSON (#574).
@@ -184,6 +189,11 @@ repeat the runs of 1.6.0.
 - The decision scores of `vamos.ux.api` reject values that are not finite
   (#493), and `reduce_objectives` goes on when two objectives of
   `keep_mandatory` are the most correlated ones (#489).
+- A crossover or a mutation that a program registers runs, except for some
+  operators of SMPSO, PPS, ToP and CRO-SL. The configuration accepted its name and
+  the run refused it. The new argument `encodings` of `register` says which
+  encodings it is for. Its runs can be saved, opened and verified in any program,
+  but `reproduce()` and studies refuse them (#576).
 - The names of the crossover, the mutation and the repair can be written in
   capitals in every algorithm and in studies. Nine algorithms failed in the run,
   and no study accepted them (#577).

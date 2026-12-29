@@ -114,7 +114,8 @@ write the one that it used.
   VAMOS 1.6.0 built that configuration and stopped when the run started. Two programs that ran need a change:
     - A mixed problem whose crossover has an option that it does not take, which VAMOS 1.6.0 ignored. Delete the option, also
       from a configuration that `to_dict()` or `to_json()` saved.
-    - A program that registers operators of its own has to do it before it builds the configuration that names them.
+    - A program that registers an operator after it builds the configuration that names it. Register it first; see
+      [Operators of your program](#operators-of-your-program).
 - **Parameters that an operator cannot use**, such as a negative scale, a `nan` or a probability outside [0, 1].
 - **Parent selections that the algorithm does not run:** SMS-EMOA takes only `random` and `tournament`. NSGA-II and
   IBEA reject unknown names and options.
@@ -357,6 +358,26 @@ before the run starts. `optimize` stopped with the `ValueError` or the `KeyError
 `available_algorithms()` and `available_problem_names()` now include algorithms and problems with one objective. A program that
 runs every algorithm on every problem has to skip the pairs that do not fit; `optimize` and `vamos study plan` reject
 them before the run.
+
+## Operators of your program
+
+A crossover or a mutation that a program [registers](../topics/plugin_guide.md#a-crossover-or-a-mutation-of-your-own) now runs. VAMOS 1.6.0
+accepted its name in the configuration and refused it in the run, except for an operator that replaced a real-coded one of VAMOS
+with `override=True`. The new optional argument `encodings` of `register` says which variables the operator is for. SMPSO, PPS, ToP
+and CRO-SL do not take a name of your own for some of their operators.
+
+A run with your operator can be saved, and opened and verified in any program. **`reproduce()` and studies refuse it**, because they
+build only the operators of VAMOS. To repeat the run, register the operator and call `optimize()` with the same problem,
+configuration and seed.
+
+If your program replaces an operator of VAMOS with `override=True`:
+
+- **`reproduce()` and studies refuse that one too.** In VAMOS 1.6.0 they built the operator of VAMOS where the program had not
+  replaced it, and the worker processes of a study did so without a warning.
+- **The program cannot replay a run, or start or continue a study, that names the original operator.** Register yours with another name.
+- **A constructor with a parameter `prob`** receives the probability of the configuration, or 0.9 for a crossover and `1/n` for a
+  mutation. VAMOS 1.6.0 passed only `prob_crossover` and `prob_mutation`, so `prob` kept its own default.
+- **Replacing a name of the binary, integer or permutation operators**, such as `one_point`, takes effect. VAMOS 1.6.0 went on with its own.
 
 ## Saved runs and studies
 

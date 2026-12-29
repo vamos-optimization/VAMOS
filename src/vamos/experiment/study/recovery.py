@@ -7,6 +7,7 @@ from collections.abc import Collection
 from typing import Literal
 
 from vamos.experiment.artifacts.compatibility import compare_current_environment, environment_differences
+from vamos.experiment.artifacts.errors import ReplacedOperatorError
 from vamos.experiment.artifacts.persistence import load_run
 from vamos.experiment.artifacts.reconstruction import reconstruct_resolved_run
 from vamos.experiment.artifacts.reports import CompatibilityReport
@@ -269,7 +270,7 @@ def _not_rebuilt(
         expected_state="supported persisted built-in configuration",
         expected="exact reconstruction from the immutable resolved task",
         actual=type(cause).__name__,
-        action=action,
+        action=f"{cause.action} Nothing ran, and the study did not change." if isinstance(cause, ReplacedOperatorError) else action,
     )
 
 

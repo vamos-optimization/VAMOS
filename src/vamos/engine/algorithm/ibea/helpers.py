@@ -149,7 +149,7 @@ def _fitness_exponents(indicator: np.ndarray[Any, Any], kappa: float) -> np.ndar
     ``+inf``, from an infinite indicator or a division that overflows, stays the largest contribution.
     """
     with np.errstate(over="ignore"):
-        exponent = -np.asarray(indicator, dtype=float) / kappa
+        exponent: np.ndarray[Any, Any] = -np.asarray(indicator, dtype=float) / kappa
     exponent[np.isnan(exponent)] = -np.inf
     np.fill_diagonal(exponent, -np.inf)
     return exponent

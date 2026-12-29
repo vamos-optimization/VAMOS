@@ -128,6 +128,10 @@ implementation ([statistical methods](../reference/statistics.md)).
 - A mutation without `prob`, or with `prob_factor`, works in every algorithm and encoding. On discrete problems, seven algorithms
   never mutated with it.
 - The `repair` of a configuration can be a plain name in every algorithm.
+- A crossover or a mutation that your program [registers](../topics/plugin_guide.md#a-crossover-or-a-mutation-of-your-own) runs, and
+  `encodings` says for which variables it is. SMPSO, PPS, ToP and CRO-SL do not take one for some of their operators. Its runs can be
+  saved, opened and verified in any program, but `reproduce()` and studies refuse them, also when it replaces one of VAMOS with
+  `override=True` ([migration guide](migrating-to-2.0.md#operators-of-your-program)).
 - The names of operators can have capital letters in every algorithm and in studies: `"SBX"` is `"sbx"`.
 - `tell()` follows its documentation in every algorithm, and infinite objectives no longer end the process.
 - The indicators of one objective no longer depend on the version of MooCore.

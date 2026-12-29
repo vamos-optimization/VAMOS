@@ -14,9 +14,10 @@ from numpy.typing import NDArray
 
 from vamos.engine.algorithm.smpso.helpers import resolve_repair
 from vamos.engine.operators.impl.mixed import mixed_mutation
-from vamos.engine.operators.impl.real import ClampRepair, PolynomialMutation, VariationWorkspace
+from vamos.engine.operators.impl.real import PolynomialMutation, VariationWorkspace
 from vamos.engine.operators.policies.operator_options import POLYNOMIAL_MUTATION_OPTIONS, check_discrete_options
 from vamos.engine.variation import prepare_mutation_params
+from vamos.engine.variation.operator_checks import build_repair
 from vamos.foundation.checks import check_options
 from vamos.foundation.encoding import normalize_encoding
 
@@ -143,6 +144,6 @@ def build_repair_operator(config: dict[str, Any], encoding: str) -> Any | None:
     repair_cfg = config.get("repair", "auto")
     if repair_cfg == "auto":
         if normalized == "real":
-            return ClampRepair()
+            return build_repair("clip", {})
         return None
     return resolve_repair(repair_cfg)

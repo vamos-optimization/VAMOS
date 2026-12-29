@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, TypeAlias, cast
 import numpy as np
 from numpy.typing import NDArray
 
+from vamos.engine.config.variation import encoding_operators
 from vamos.engine.operators.impl.integer import (
     creep_mutation,
     gaussian_integer_mutation,
@@ -29,12 +30,17 @@ from vamos.engine.operators.policies.discrete_operator_maps import (
     PermCrossoverOp,
     PermMutationOp,
 )
-from vamos.engine.operators.policies.operator_names import unsupported_operator
 from vamos.engine.operators.policies.operator_options import check_discrete_options
-from vamos.engine.variation.helpers import apply_mutation_prob_factor, operator_tables, resolve_prob_expression
+from vamos.engine.operators.policies.program_operators import build_program_operator
+from vamos.engine.variation.helpers import (
+    DEFAULT_CROSSOVER_PROB,
+    apply_mutation_prob_factor,
+    program_operator,
+    resolve_prob_expression,
+    unsupported_operator_error,
+)
 from vamos.engine.variation.protocol import RepairConfigValue
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
-from vamos.foundation.exceptions import ConfigurationError
 
 if TYPE_CHECKING:
     from vamos.foundation.kernel.backend import VariationKernels
@@ -92,10 +98,24 @@ def build_discrete_variation_operators(
 
     normalized = normalize_encoding(encoding)
     repair_cfg = cast(RepairConfigValue, config.get("repair", "auto"))
-    if normalized != "real" and repair_cfg != "auto":
+    if normalized == "real":
+        return real_builder(cross_method, cross_params, mut_method, mut_params, n_var, xl, xu, rng, repair_cfg, variation_kernels)
+    if repair_cfg != "auto":
         raise ValueError("Repair operators are only supported for real encoding.")
+    bounds = {"lower": xl, "upper": xu}
+    own_crossover = own_mutation = None
+    # The default operators take the place of those that a program registers while VAMOS builds the others.
+    registered = program_operator("crossover", cross_method, normalized)
+    if registered is not None:
+        options = {"allow_inplace": True, **bounds, **cross_params}
+        own_crossover = _registered("crossover", cross_method, registered, options, DEFAULT_CROSSOVER_PROB, n_var, rng)
+        cross_method, cross_params = encoding_operators(normalized)[0]
+    registered = program_operator("mutation", mut_method, normalized)
+    if registered is not None:
+        own_mutation = _registered("mutation", mut_method, registered, {**bounds, **mut_params}, 1.0 / max(1, n_var), n_var, rng)
+        mut_method, mut_params = encoding_operators(normalized)[1]
     if normalized == "binary":
-        return _build_binary_operators(
+        crossover, mutation = _build_binary_operators(
             algorithm_label,
             cross_method,
             cross_params,
@@ -106,8 +126,8 @@ def build_discrete_variation_operators(
             binary_crossover,
             binary_mutation,
         )
-    if normalized == "integer":
-        return _build_integer_operators(
+    elif normalized == "integer":
+        crossover, mutation = _build_integer_operators(
             algorithm_label,
             cross_method,
             cross_params,
@@ -120,8 +140,8 @@ def build_discrete_variation_operators(
             integer_crossover,
             integer_mutation,
         )
-    if normalized == "permutation":
-        return _build_permutation_operators(
+    elif normalized == "permutation":
+        crossover, mutation = _build_permutation_operators(
             algorithm_label,
             cross_method,
             cross_params,
@@ -132,10 +152,10 @@ def build_discrete_variation_operators(
             permutation_crossover,
             permutation_mutation,
         )
-    if normalized == "mixed":
+    else:
         if mixed_spec is None:
             raise ValueError(f"{algorithm_label} mixed encoding requires problem.mixed_spec.")
-        return _build_mixed_operators(
+        crossover, mutation = _build_mixed_operators(
             algorithm_label,
             cross_method,
             cross_params,
@@ -145,9 +165,21 @@ def build_discrete_variation_operators(
             mixed_spec,
             rng,
         )
-    if normalized == "real":
-        return real_builder(cross_method, cross_params, mut_method, mut_params, n_var, xl, xu, rng, repair_cfg, variation_kernels)
-    raise ValueError(f"{algorithm_label} does not support encoding '{normalized}'.")
+    return own_crossover or crossover, own_mutation or mutation
+
+
+def _registered(
+    kind: str, method: str, factory: object, options: dict[str, Any], default_prob: float, n_var: int, rng: np.random.Generator
+) -> VariationFn:
+    """The operator that a program registered, with the call of the others."""
+    if options.get("prob") is not None:
+        options["prob"] = resolve_prob_expression(options["prob"], n_var, default_prob)
+    operator = build_program_operator(kind, method, factory, options, default_prob=default_prob)
+
+    def vary(solutions: NDArray[np.generic], _rng: np.random.Generator = rng) -> NDArray[np.generic]:
+        return cast(NDArray[np.generic], operator(solutions, _rng))
+
+    return vary
 
 
 def _normalize_operator_entry(value: Any, default_method: str) -> tuple[str, dict[str, Any]]:
@@ -160,7 +192,7 @@ def _normalize_operator_entry(value: Any, default_method: str) -> tuple[str, dic
 def _check_names(encoding: str, algorithm_label: str, crossover: tuple[str, Container[str]], mutation: tuple[str, Container[str]]) -> None:
     for kind, (method, names) in (("crossover", crossover), ("mutation", mutation)):
         if method not in names:
-            raise ConfigurationError(unsupported_operator(kind, method, operator_tables(), encoding=encoding, algorithm=algorithm_label))
+            raise unsupported_operator_error(kind, method, encoding, algorithm=algorithm_label)
 
 
 def _build_binary_operators(

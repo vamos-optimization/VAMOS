@@ -116,7 +116,8 @@ def _constraint_c3_linear(F: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
 
 
 def _constraint_dc1(X: np.ndarray[Any, Any], a: float, b: float) -> np.ndarray[Any, Any]:
-    return b - np.cos(a * np.pi * X[:, 0])
+    margin: np.ndarray[Any, Any] = b - np.cos(a * np.pi * X[:, 0])
+    return margin
 
 
 def _constraint_dc2(g: np.ndarray[Any, Any], a: float, b: float) -> np.ndarray[Any, Any]:

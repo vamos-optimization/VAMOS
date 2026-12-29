@@ -78,6 +78,10 @@ OPERATOR_SYNONYMS = {
     "spx": "one_point",
     "wrapping": "wrap",
 }
+# With the names that earlier versions recorded, the repair that replay cannot build and the names of SMPSO for no repair.
+_OPERATORS_OF_VAMOS = (*BUILT_IN_OPERATORS, *OPERATOR_SYNONYMS, "gradient", "none", "off", "disabled")
+# ``resolution.reason`` of an operator that a program registered with a name of VAMOS, which is in ``resolution.name``.
+REPLACED_OPERATOR = "replaced_by_program"
 BUILT_IN_TERMINATIONS = ("max_evaluations", "n_gen", "hv", "any")
 WALL_CLOCK_TERMINATION = (
     "The run has a wall-clock time limit, which stops it after a number of evaluations that depends on the machine and its "
@@ -228,8 +232,63 @@ def _check_operators(value: object) -> tuple[VerificationReason, ...]:
         resolution = descriptor.get("resolution")
         if isinstance(resolution, Mapping) and resolution.get("active") is False:
             continue
-        reasons.extend(_check_descriptor(descriptor, field, "vamos.operator", BUILT_IN_OPERATORS))
+        found = _check_descriptor(descriptor, field, "vamos.operator", BUILT_IN_OPERATORS)
+        registered = operator_of_a_program(role, descriptor)
+        if found and registered is not None:
+            found = (_not_replayed(role, *registered, found[0]),)
+        reasons.extend(found)
     return tuple(reasons)
+
+
+def operator_of_a_program(role: str, descriptor: Mapping[str, Any]) -> tuple[str, bool] | None:
+    """The name of a recorded operator that a program registered, and whether it replaced one of VAMOS; ``None`` for another."""
+    provider = descriptor.get("provider")
+    if role not in ("crossover", "mutation", "repair") or (isinstance(provider, Mapping) and provider.get("type") == "built_in"):
+        return None
+    resolution = descriptor.get("resolution")
+    if isinstance(resolution, Mapping) and resolution.get("reason") == REPLACED_OPERATOR:
+        return str(resolution.get("name")), True
+    name = _stable_component_name(descriptor.get("component_id"), "vamos.operator")
+    return None if name is None or name in _OPERATORS_OF_VAMOS else (name, False)
+
+
+def replaced_operator_action(role: str, name: str) -> str:
+    """What to do in a program that replaced an operator of VAMOS, where VAMOS needs its own."""
+    return (
+        f"This program replaced the {role} '{name}' of VAMOS. Register that operator with another name, or do this in a program "
+        "that does not replace it."
+    )
+
+
+def unavailable_in_a_study(role: str, descriptor: Mapping[str, Any]) -> dict[str, Any]:
+    """The ``actual`` and the ``action`` of the error for a component that a study cannot run."""
+    registered = operator_of_a_program(role, descriptor)
+    if registered is None:
+        action = "Choose a supported built-in component; planning never discovers or imports plugins."
+        return {"actual": descriptor.get("component_id"), "action": action}
+    name, replaced = registered
+    instead = "Choose one of them, or call optimize() for each problem and seed."
+    return {
+        "actual": f"the {role} '{name}' that this program registered",
+        "action": f"A study runs only the operators of VAMOS. {replaced_operator_action(role, name) if replaced else instead}",
+    }
+
+
+def _not_replayed(role: str, name: str, replaced: bool, reason: VerificationReason) -> VerificationReason:
+    """The reason for an operator that a program registered: only that program can repeat the run."""
+    if replaced:
+        message = f"The program that saved the run had replaced the {role} '{name}' of VAMOS."
+        action = f"{message} Replace it"
+    else:
+        message = f"The {role} '{name}' is not an operator of VAMOS: the program that saved the run registered it."
+        action = f"Register the {role} '{name}'"
+    return VerificationReason(
+        code=reason.code,
+        field=reason.field,
+        message=message,
+        action=f"{action} in a program and call optimize() with the problem, the configuration and the seed of the run. Exact "
+        "replay builds only the operators of VAMOS.",
+    )
 
 
 def _provider_reason(value: Mapping[str, Any], field: str) -> VerificationReason | None:
@@ -287,8 +346,12 @@ __all__ = [
     "BUILT_IN_OPERATORS",
     "BUILT_IN_TERMINATIONS",
     "OPERATOR_SYNONYMS",
+    "REPLACED_OPERATOR",
     "WALL_CLOCK_TERMINATION",
     "component_reconstructability",
     "is_time_limited",
+    "operator_of_a_program",
+    "replaced_operator_action",
     "resolved_component_reconstructability",
+    "unavailable_in_a_study",
 ]
