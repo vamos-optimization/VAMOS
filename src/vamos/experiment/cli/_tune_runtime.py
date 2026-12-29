@@ -4,6 +4,7 @@ import hashlib
 import json
 import time
 from collections.abc import Callable, Mapping
+from types import SimpleNamespace
 from typing import Any, cast
 
 import numpy as np
@@ -258,17 +259,9 @@ def make_evaluator(
         except Exception as exc:
             logger().warning("[tune] evaluation failed; assigning configured failure score.", exc_info=True)
             ledger.first_failure = ledger.first_failure or f"{type(exc).__name__}: {exc}"
-
-            class _EmptyResult:
-                data = {
-                    "F": np.empty((0, n_obj), dtype=float),
-                    "population": {"F": np.empty((0, n_obj), dtype=float)},
-                    "_elapsed_s": 0.0,
-                    "_tuning_n_constraints": 0,
-                    "_tuning_failed": True,
-                }
-
-            return _EmptyResult(), None
+            empty = np.empty((0, n_obj), dtype=float)
+            failed = {"F": empty, "population": {"F": empty}, "_elapsed_s": 0.0, "_tuning_n_constraints": 0, "_tuning_failed": True}
+            return SimpleNamespace(data=failed), None
 
     if warm_start:
         return _tune_scoring.CountingEvaluator(WarmStartEvaluator(run_fn=_run_algorithm, score_fn=_score), ledger)

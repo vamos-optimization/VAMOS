@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from types import SimpleNamespace
 
 import numpy as np
@@ -7,7 +8,7 @@ import pytest
 
 import vamos.experiment.cli._tune_runtime as tune_runtime
 from vamos.algorithms import NSGAIIConfig
-from vamos.engine.tuning import Instance
+from vamos.engine.tuning import EvalContext, Instance
 from vamos.experiment.cli import tune
 from vamos.experiment.cli._tune_scoring import (
     _ensure_constrained_tuning_supported,
@@ -109,6 +110,14 @@ def test_cli_tuning_forces_population_result_mode() -> None:
 @pytest.mark.parametrize("algorithm_name", ["agemoea", "rvea", "nsgaii"])
 def test_constrained_cli_tuning_accepts_population_aligned_algorithms(algorithm_name: str) -> None:
     _ensure_constrained_tuning_supported(algorithm_name, 1)
+
+
+def test_a_failed_run_in_another_process_is_a_failure_too() -> None:
+    # A parallel race sends the evaluator to its processes; there, a failure raised another error, which hid its cause.
+    wrapper = pytest.importorskip("joblib.externals.loky.cloudpickle_wrapper")
+    evaluate = tune_runtime.make_evaluator("zdt1", 5, 2, "nsgaii", 10, None, False, 0.0, 0.0, logger=lambda: logging.getLogger("test"))
+    context = EvalContext(instance=Instance(name="zdt1", n_var=5, kwargs={}), seed=0, budget=50)
+    assert np.isnan(wrapper.loads(wrapper.dumps(evaluate))({"crossover": "nope"}, context))
 
 
 def _grammar_task(algorithm: str, *, without: set[str] | None = None) -> SimpleNamespace:
