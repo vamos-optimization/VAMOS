@@ -179,7 +179,7 @@ for problem, (a, b), p in zip(("zdt1", "zdt2"), pairs, p_values, strict=True):
 | `PM(prob=1.0, prob_var=1/n, eta=20)` | `new PolynomialMutation(1.0 / n, 20.0)` | `.mutation("pm", prob="1/n", eta=20)` |
 | `BitflipMutation(prob=1.0, prob_var=1/n)` | `new BitFlipMutation<>(1.0 / n)` | `.mutation("bitflip", prob="1/n")` |
 | `NSGA2(n_offsprings=1)` | `.setOffspringPopulationSize(1)` | `.offspring_size(1)` |
-| `result.F`: the non-dominated solutions | `algorithm.result()`: the population | `result.front()`; `result.F` |
+| `result.F`: the non-dominated solutions | `algorithm.result()`: the non-dominated solutions with `NSGAII`, the whole population with `SMSEMOA` | `result.front()`: the non-dominated solutions with every algorithm |
 
 - The `prob` of a mutation in VAMOS is the probability **of each variable**, as in jMetal. In pymoo it is that of each solution, 0.9 by default in `PM`, and `prob_var` is that of each variable.
 - The names of the other libraries, such as `simulated_binary`, `eta_c` or `n_gen=100`, are not arguments of VAMOS.
