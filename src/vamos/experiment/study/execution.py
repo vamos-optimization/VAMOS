@@ -71,7 +71,10 @@ class _ExecutionState:
 def execute_study(snapshot: Study, *, workers: int | None = None) -> Study:
     """Execute a newly created study, in this process or with ``workers`` worker processes, and reload it."""
     from .operations import execute_operation
+    from .recovery import verify_new_study
 
+    if snapshot.status == "created":  # Any other status is refused below, with its own reason.
+        verify_new_study(snapshot)
     return execute_operation(snapshot, operation="run", workers=workers, select=_select_run, start=_start_run)
 
 

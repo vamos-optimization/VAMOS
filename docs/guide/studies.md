@@ -386,7 +386,8 @@ architecture, and the same values of `OMP_NUM_THREADS`, `MKL_NUM_THREADS`,
 Python environment until the last task has run, and set the thread variables in
 the script or job that starts it. If the environment is lost, create a new study
 for the remaining tasks; `load_study` and `summarize()` still read the finished
-ones. A study without any run yet can use any environment.
+ones. A study without any run yet can use any environment whose VAMOS can rebuild
+its tasks.
 
 **Development after 1.6.0:** the error names what changed, for example
 `Expected {'OMP_NUM_THREADS': '1'}; received {'OMP_NUM_THREADS': '4'}`, also in its
@@ -396,6 +397,21 @@ it as a warning on standard error and does not suggest `vamos study resume` or
 stored study, and its `next_actions` can name a command that needs that environment.
 In VAMOS 1.6.0 and earlier the error said only that the environment was
 `compatible` instead of exact, and `inspect` suggested the command that failed.
+
+**A study that another version of VAMOS created.** A study keeps the complete
+configuration of every task, and another version of VAMOS may not have one of its
+options. **Development after 1.6.0:** `run()` checks every task before the first one
+starts. If it cannot rebuild one, it raises `ResumeEnvironmentIncompatibilityError`
+(reason `RUN_ENVIRONMENT_INCOMPATIBLE`, exit code 7) and leaves the study as it was;
+a part of `vamos study split` has the same check. Run the study with the VAMOS version
+that created it, or create it again at another path, from the same configuration file
+or with `create_study(load_study("old_study").spec, output="new_study")`. In VAMOS
+1.6.0 and earlier such a task failed when its turn came, and no retry could finish it.
+
+The check has a limit: a study that never ran does not record the version that created
+it. If all its tasks can be rebuilt, it runs without a warning, with its recorded
+configurations and the code of the VAMOS version that runs it, so its results can
+differ from those of the version that created it.
 
 `resume()` does nothing when no task is pending or interrupted. `retry()` needs
 a failed task that can be retried. On a study whose tasks all succeeded, it

@@ -14,6 +14,7 @@ affected and how to repeat the earlier runs. The next two sections are its summa
 ## Before you upgrade
 
 - **Finish your unfinished studies with the version that made them.** VAMOS 2.0 loads them and refuses to resume them.
+  It also refuses to start one that was only created when it cannot rebuild a task: [create it again](migrating-to-2.0.md#saved-runs-and-studies).
 - **Delete the configuration fields without effect:** `replacement_size` of NSGA-II, `pop_size_auto` and `enforce_ref_dirs`
   of NSGA-III, `track_genealogy` of AGE-MOEA and RVEA, and `selection` of SPEA2. The runs stay the same.
 - **Replace three names:** `hv_converged` by `hv_reached`, the selection method `knee` by `balanced_sum`, and the seven
@@ -40,6 +41,8 @@ where a correction below applies.
 - **C-TAEA:** every run. It takes the ideal point as its paper does and crosses the infeasible band of C1-DTLZ3. With
   two objectives and no constraints it converges more slowly: about 1 % less hypervolume on ZDT1 at 10,000 evaluations, 0.1 %
   at 25,000.
+- **PPS without a configuration,** with `optimize` or in a study, returns the output of its paper, and no longer the final
+  population. The search is the same; `result_mode="population"` gives the earlier result.
 - **Integer variables with default operators:** the polynomial mutation moves a variable by at least 1. In 61
   cases measured, the results are better in 23 and worse in none.
 - **Permutations:** `ox`, the default crossover, is now the order crossover with two cuts that Larrañaga et al. (1999) describe,

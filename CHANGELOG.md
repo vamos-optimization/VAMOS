@@ -83,6 +83,10 @@ repeat the runs of 1.6.0.
   encoding (#457), and a mutation without `prob`, `1/n` (`2/n` for
   permutations). On real problems nine algorithms used 0.1 (#484), and on the
   others seven never mutated (#471).
+- `optimize` and studies without a configuration of PPS return the output of its
+  paper, as `vamos` did, and no longer the final population, which stays in
+  `result.data["population"]`. `result_mode="population"` gives it as the result
+  (#559).
 - With integer variables, MOEA/D, NSGA-III, SMS-EMOA and SPEA2 run SBX with its
   own `eta`, not the mutation's (#453).
 - The parent selections `ranking`, `boltzmann` and `sus` of NSGA-II and IBEA:
@@ -172,6 +176,10 @@ repeat the runs of 1.6.0.
 - A run that a callback or `stopping.hv_convergence` ends early is recorded
   with that reason and as `manual` (#459). Whole-float budgets such as `1e4`
   are recorded as integers (#509).
+- `Study.run()` and `vamos study run` refuse a study that another version of
+  VAMOS created when one of its tasks cannot be rebuilt, before anything runs,
+  and say what to do. The task failed when its turn came, and no retry could
+  finish it (#558).
 - `resume()` and `retry()` run the tasks that can run when others cannot
   (#503), and name what changed when the environment did (#516).
 - On Windows: studies with `workers` do not lose about 20 seconds per task in a

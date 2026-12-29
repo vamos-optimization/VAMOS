@@ -29,6 +29,7 @@ one of these lines applies.
 | --- | --- | --- |
 | MOEA/D with its default configuration | Aggregation: Tchebycheff instead of PBI | [Name the aggregation](#default-operators) |
 | C-TAEA | Every run | [Nothing repeats the earlier runs](#c-taea) |
+| PPS without a configuration, with `optimize` or in a study | The result holds the output of its paper, not the final population | [Ask for the population](#pps) |
 | Default operators on integer variables | The mutation moves a variable by at least 1 | [Name the mutation](#default-operators) |
 | `vamos` on integer or binary variables, without operators | It takes the operators of `optimize` | [Name the operators](#default-operators) |
 | Permutations with default operators, `ox`, `aex` or `displacement` | The operators are corrected | [Nothing repeats the earlier runs](#corrected-operators) |
@@ -191,6 +192,25 @@ C1-DTLZ3. On most of the problems measured with three objectives the results are
 objectives and no constraints it converges more slowly: ZDT1 loses about 1 % of the hypervolume at 10,000 evaluations
 and 0.1 % at 25,000. See [C-TAEA](../algorithms/ctaea.md).
 
+## PPS
+
+`optimize(algorithm="pps")` and a study without a configuration of PPS return the output of its paper: the
+non-dominated solutions of the feasible set that PPS keeps apart from its population. They returned the final population,
+dominated and infeasible solutions included. The search is the same, and the final population stays in
+`result.data["population"]`. To have it as the result, write `result_mode: population` in the `pps` block of a
+configuration file, or pass a configuration with that mode:
+
+```python
+from dataclasses import replace
+
+from vamos.algorithms import PPSConfig
+
+config = replace(PPSConfig.default(pop_size=100, n_var=30), result_mode="population")
+```
+
+The new result is not always better. For the same runs, its hypervolume was a little higher than that of the feasible
+solutions of the population on MW3, MW7, MW11, LIR-CMOP2 and LIR-CMOP9, and lower on C2-DTLZ2.
+
 ## External archives
 
 The external archive of MOEA/D, SPEA2, IBEA, AGE-MOEA, RVEA, CCMO, C-TAEA, ToP and CMOEA-MS receives every evaluated solution,
@@ -235,12 +255,10 @@ Compare the configuration that a run records with the one you expected: these fi
 ## The command line
 
 - **A run saves its final population**, as `optimize` returns it, and no longer the non-dominated solutions alone. It
-  affects AGE-MOEA, CCMO, CMOEA-MS, C-TAEA, GDE3, IBEA, MOEA/D, PPS, RVEA, SMS-EMOA, SPEA2 and ToP. NSGA-II and NSGA-III already
-  did, and SMPSO, PAES and PESA-II save their archive, as before. Take the non-dominated feasible solutions with
+  affects AGE-MOEA, CCMO, CMOEA-MS, C-TAEA, GDE3, IBEA, MOEA/D, RVEA, SMS-EMOA, SPEA2 and ToP. NSGA-II and NSGA-III already
+  did. SMPSO, PAES and PESA-II save their archive, and PPS the output of its paper, as before. Take the non-dominated feasible solutions with
   `load_run(...).front()`, or write `result_mode: non_dominated` in the algorithm's block to save the earlier result. A run of
   SPEA2 with `--external-archive-size` saves the archive apart and needs that line to have it as its result.
-- **PPS** needs `result_mode: non_dominated` to save its output set, which is the result of its paper. `front()` takes
-  the best of the final population, which is another set.
 - **The printed hypervolume** counts only the non-dominated feasible solutions of each run. NSGA-II's counted its whole
   population, infeasible solutions included. With many objectives it is MooCore's approximation, marked as such, or is left
   out, so that the command does not wait for hours after its runs.
@@ -319,8 +337,17 @@ exactly still needs the VAMOS version that made it.
 
 **Finish a study with the version that made it.** VAMOS 2.0 refuses to resume a study that VAMOS 1.x started, because all the
 runs of a study use one environment. If you have upgraded already, install the earlier version in another environment and
-resume the study there. A study that was created and never started can run, but with the code of VAMOS 2.0, and its tasks with
-a default configuration that changed, such as MOEA/D's, fail for good: create it again from its specification instead.
+resume the study there.
+
+**A study that was created and never started** depends on its algorithms. A study keeps the complete configuration of each
+task, and those of NSGA-II, NSGA-III, AGE-MOEA and RVEA hold [fields that VAMOS 2.0 removed](#configuration-fields-without-effect).
+`run` refuses a study with one of them before anything starts, and leaves it as it was. Create it again at another path, from
+its configuration file or with `create_study(load_study("old_study").spec, output="new_study")`; if the specification names
+one of those fields, delete it first. The new study takes the defaults of VAMOS 2.0.
+
+With other algorithms the study runs, without a warning, because a study that never ran does not record the version that
+created it. Its tasks keep the configuration that VAMOS 1.x recorded, such as PBI for MOEA/D, and run with the code of VAMOS 2.0,
+corrections included. To have the results of VAMOS 1.x, run it with the version that created it.
 
 In the other direction, do not count on VAMOS 1.x to read what VAMOS 2.0 saves. It cannot open a run with one objective,
 from `vamos`, `save_result` or a study.
