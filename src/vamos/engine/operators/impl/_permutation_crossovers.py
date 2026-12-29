@@ -20,7 +20,7 @@ from ._permutation_common import (
 )
 
 if TYPE_CHECKING:
-    from vamos.foundation.kernel.permutation_kernels import PermutationKernels
+    from vamos.foundation.kernel.discrete_kernels import PermutationKernels
 
 # Change the active pairs, whose rows come with the number of items, in place.
 CompiledPairs = Callable[[PermPop, NDArray[np.int64], int, RNG], None]

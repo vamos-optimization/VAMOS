@@ -244,30 +244,34 @@ class IntegerEncodingStrategy:
         check_discrete_options("crossover", method, cross_fn, params)
         if method == "sbx":
             eta = float(params.get("eta", 20.0))
-            xl, xu = self.ctx.xl, self.ctx.xu
         else:
             eta = None
-            xl, xu = self.ctx.xl, self.ctx.xu
+        xl, xu, compiled = self.ctx.xl, self.ctx.xu, self._compiled()
 
         def crossover(parents: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
             if eta is not None:
-                return cast(NDArray[np.generic], cross_fn(parents, cross_prob, float(eta), xl, xu, rng))
+                return cast(NDArray[np.generic], cross_fn(parents, cross_prob, float(eta), xl, xu, rng, **compiled))
             return cast(NDArray[np.generic], cross_fn(parents, cross_prob, rng))
 
         return crossover
+
+    def _compiled(self) -> dict[str, Any]:
+        """The compiled operators that the backend offers, for SBX and the polynomial mutation."""
+        kernels = self.ctx.variation_kernels
+        return {} if kernels is None else {"kernels": kernels.integers}
 
     def build_mutation(self, method: MutationName, params: dict[str, Any]) -> MutationOperator:
         mut_prob = float(params.get("prob", 0.0))
         mut_fn = cast(Any, INT_MUTATION[method])
         check_discrete_options("mutation", method, mut_fn, params)
         xl, xu = self.ctx.xl, self.ctx.xu
-        last: tuple[int, ...] = ()
+        last: dict[str, Any] = {}
         if method == "creep":
             step = int(params.get("step", 1))
             extra: float | int | None = step
         elif method in {"pm", "polynomial"}:
             extra = float(params.get("eta", 20.0))
-            last = (int(params.get("min_step", 0)),)
+            last = {"min_step": int(params.get("min_step", 0)), **self._compiled()}
         elif method == "gaussian":
             extra = float(params.get("sigma", 1.0))
         else:
@@ -275,7 +279,7 @@ class IntegerEncodingStrategy:
 
         def mutate(offspring: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
             if extra is not None:
-                mut_fn(offspring, mut_prob, extra, xl, xu, rng, *last)
+                mut_fn(offspring, mut_prob, extra, xl, xu, rng, **last)
             else:
                 mut_fn(offspring, mut_prob, xl, xu, rng)
             return offspring

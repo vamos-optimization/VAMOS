@@ -1,4 +1,4 @@
-"""The permutation operators give the same children and leave the generator as they do without their compiled versions."""
+"""The permutation and integer operators give the same children, and leave the generator the same, with their compiled versions."""
 
 from __future__ import annotations
 
@@ -8,10 +8,11 @@ from typing import Any
 import numpy as np
 import pytest
 
-from vamos import optimize
+from vamos import make_problem, optimize
 from vamos.algorithms import GAConfig, NSGAIIConfig
 from vamos.engine.operators.impl import permutation as operators
 from vamos.engine.operators.impl._permutation_common import many_cut_points, two_cut_points
+from vamos.engine.operators.impl.integer import integer_polynomial_mutation, integer_sbx_crossover
 
 CROSSOVERS = [
     operators.order_crossover,
@@ -55,6 +56,48 @@ def test_the_compiled_operator_is_the_reference(kernels: Any, operator: Callable
                 states.append(rng.bit_generator.state)
             np.testing.assert_array_equal(children[0], children[1], strict=True)
             assert states[0] == states[1]
+
+
+# The number of variables, the bounds and the index; the third case has a variable with equal bounds.
+INTEGER_CASES = [(1, 0, 1, 20.0), (6, -50, 50, 20.0), (4, [0, 3, -7, 0], [10, 3, 7, 1], 2.0), (30, -3, 1000, 0.0), (5, 0, 4, 100.0)]
+
+
+@pytest.mark.parametrize(("n", "low", "high", "eta"), INTEGER_CASES)
+@pytest.mark.parametrize("kind", [np.int32, np.int64])
+def test_the_compiled_integer_operators_are_the_references(n: int, low: Any, high: Any, eta: float, kind: Any) -> None:
+    pytest.importorskip("numba")
+    from vamos.foundation.kernel._numba_integer import numba_integer_kernels
+
+    lower, upper = np.broadcast_to(low, n), np.broadcast_to(high, n)
+    for seed in range(20):
+        parents = np.random.default_rng(seed).integers(lower, upper + 1, size=(seed % 5 + 1, n)).astype(kind)
+        if seed % 4 == 0:
+            parents[0] = lower  # On the bounds, and two equal parents.
+            parents[-1] = parents[0]
+        for operate in (
+            lambda X, rng, **options: integer_sbx_crossover(X, 0.8, eta, lower, upper, rng, **options),
+            lambda X, rng, **options: integer_polynomial_mutation(X, 0.7, eta, lower, upper, rng, **options),
+            lambda X, rng, **options: integer_polynomial_mutation(X, 0.7, eta, lower, upper, rng, min_step=1, **options),
+        ):
+            children, states = [], []
+            for options in ({}, {"kernels": numba_integer_kernels()}):
+                rng, X = np.random.default_rng(seed + 50), parents.copy()
+                made = operate(X, rng, **options)
+                children.append(X if made is None else made)
+                states.append(rng.bit_generator.state)
+            np.testing.assert_array_equal(children[0], children[1], strict=True)
+            assert states[0] == states[1]
+
+
+def test_both_engines_give_the_same_run_with_integers() -> None:
+    pytest.importorskip("numba")
+    problem = make_problem(
+        lambda X: ((X - 7.0) ** 2).sum(axis=1), n_var=8, n_obj=1, xl=-100, xu=100, vectorized=True, encoding="integer", name="integers"
+    )
+    config = GAConfig.default(n_var=8, encoding="integer")
+    runs = [optimize(problem, algorithm="ga", algorithm_config=config, max_evaluations=1500, seed=5, engine=e) for e in ("numpy", "numba")]
+    for key in ("X", "F"):
+        np.testing.assert_array_equal(runs[0].data["population"][key], runs[1].data["population"][key], strict=True)
 
 
 @pytest.mark.parametrize("wrong", [[0, 1, 1], [0, 1, 3], [0, -1, 2]])

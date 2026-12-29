@@ -9,7 +9,7 @@ from numpy.typing import NDArray
 from .flags import should_use_numba_variation
 
 if TYPE_CHECKING:
-    from vamos.foundation.kernel.permutation_kernels import PermutationKernels
+    from vamos.foundation.kernel.discrete_kernels import PermutationKernels
 
 PermArray: TypeAlias = NDArray[np.integer[Any]]
 PermVec: TypeAlias = PermArray

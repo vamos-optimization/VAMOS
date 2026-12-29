@@ -1,4 +1,4 @@
-"""The compiled permutation operators that a backend may offer. Development after 1.6.0: new."""
+"""The compiled permutation and integer operators that a backend may offer. Development after 1.6.0: new."""
 
 from __future__ import annotations
 
@@ -28,4 +28,16 @@ class PermutationKernels(Protocol):
     reverse_segments: Callable[..., None]
 
 
-__all__ = ["PermutationKernels"]
+class IntegerKernels(Protocol):
+    """The integer operators that change one variable after another, in place.
+
+    They give what the functions of ``vamos.engine.operators.impl.integer`` do without them.
+    """
+
+    #: The pairs of parents, those that cross, the index, the bounds and the generator, which it uses as the reference does.
+    sbx_crossover: Callable[..., None]
+    #: The population, the rows and the columns that change, the number of each one, the index, the bounds and the smallest step.
+    polynomial_mutation: Callable[..., None]
+
+
+__all__ = ["IntegerKernels", "PermutationKernels"]
