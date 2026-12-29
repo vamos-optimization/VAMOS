@@ -23,7 +23,7 @@ from vamos.engine.reference_directions import RIESZ_ENERGY_MAX_POINTS, das_denni
 from vamos.exceptions import ConfigurationError
 from vamos.experiment.artifacts.errors import ResolvedSpecMismatchError
 from vamos.experiment.artifacts.resolved_reconstruction import reconstruct_resolved_run
-from vamos.experiment.study.errors import UnresolvedStudyTaskError
+from vamos.experiment.study.errors import ResumeEnvironmentIncompatibilityError, UnresolvedStudyTaskError
 from vamos.resources import weight_path
 
 RIESZ = {"path": None, "divisions": None, "method": "riesz_energy", "seed": 0}
@@ -280,13 +280,12 @@ def test_a_study_planned_by_vamos_1_5_3_with_a_packaged_file_is_refused_before_a
         raise AssertionError("the task must not run")
 
     monkeypatch.setattr(execution, "_execute_optimization", evaluate)
-    created.run()
+    with pytest.raises(ResumeEnvironmentIncompatibilityError, match="RUN_ENVIRONMENT_INCOMPATIBLE") as caught:
+        created.run()
 
-    attempt = vamos.load_study(tmp_path / "study").attempts[0]
-    assert attempt.status == "failed"
-    assert attempt.failure is not None
-    assert attempt.failure["code"] == "RESOLVED_SPEC_RECONSTRUCTION_FAILED"
-    assert "ResolvedSpecMismatchError" in attempt.failure["message"] and "W3D_100.dat" in attempt.failure["message"]
+    assert isinstance(caught.value.__cause__, ResolvedSpecMismatchError) and "W3D_100.dat" in str(caught.value.__cause__)
+    loaded = vamos.load_study(tmp_path / "study")
+    assert (loaded.status, loaded.attempts) == ("created", ())
 
 
 def test_moead_populations_lists_every_population_in_the_riesz_range() -> None:

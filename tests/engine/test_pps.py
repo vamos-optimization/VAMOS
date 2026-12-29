@@ -298,6 +298,24 @@ def test_result_is_the_feasible_set() -> None:
     np.testing.assert_array_equal(np.sort(result["F"], axis=0), np.sort(ns["F"][ranks == 0], axis=0))
 
 
+def test_a_run_without_a_configuration_returns_the_papers_output(tmp_path: Path) -> None:
+    from vamos.experiment.cli.main import _run_standard_cli
+
+    def assert_output_of_the_paper(result: Any) -> None:
+        ns = result.data["feasible_set"]
+        assert ns["F"].shape[0] > 0 and not np.array_equal(result.F, result.data["population"]["F"])
+        ranks, _ = NumPyKernel().nsga2_ranking(ns["F"])
+        np.testing.assert_array_equal(np.sort(result.F, axis=0), np.sort(ns["F"][ranks == 0], axis=0))
+
+    from_api = vamos.optimize("mw3", algorithm="pps", pop_size=20, max_evaluations=2000, seed=1, engine="numpy")
+    assert_output_of_the_paper(from_api)
+
+    options = ["--problem=mw3", "--algorithm=pps", "--population-size=20", "--max-evaluations=2000", "--seed=1", "--engine=numpy"]
+    assert _run_standard_cli([*options, f"--output-root={tmp_path}"]) == 0
+    (manifest,) = tmp_path.rglob("manifest.json")
+    np.testing.assert_array_equal(vamos.load_result(manifest.parent).F, from_api.F)
+
+
 def test_without_feasible_solutions_the_result_is_the_least_violated() -> None:
     problem = _InfeasibleProblem()
     result = _run(problem, 300, seed=1)
