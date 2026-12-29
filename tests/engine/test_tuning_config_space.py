@@ -797,7 +797,7 @@ def test_real_spaces_offer_only_runnable_crossovers():
         assert {"pcx", "undc", "simplex"} <= set(builder().to_param_space().params["crossover"].choices)
 
 
-BUILT_IN_SPACES = [getattr(bridge_spaces, name) for name in bridge_spaces.__all__]
+BUILT_IN_SPACES = [getattr(bridge_spaces, name) for name in bridge_spaces.__all__ if name.startswith("build_")]
 _DISCRETE_SUFFIXES = ("_permutation_config_space", "_binary_config_space", "_integer_config_space", "_mixed_config_space")
 REAL_CODED_SPACES = [builder for builder in BUILT_IN_SPACES if not builder.__name__.endswith(_DISCRETE_SUFFIXES)]
 

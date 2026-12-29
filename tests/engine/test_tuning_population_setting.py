@@ -16,12 +16,17 @@ from pathlib import Path
 
 import pytest
 
+from vamos.engine.algorithm.catalog import POPULATION_FREE_ALGORITHMS
 from vamos.engine.algorithm.components.weight_vectors import largest_weighted_population
 from vamos.engine.reference_directions import largest_lattice_divisions, lattice_size
 from vamos.engine.tuning import config_from_assignment
 from vamos.engine.tuning.grammar import builtin_parameter_space, builtin_parameter_space_names
 from vamos.engine.tuning.racing.bridge_spaces import build_moead_config_space
 
+# ILS, simulated annealing, VNS and tabu search keep one solution.
+POPULATION_SPACES = sorted(
+    name for name in builtin_parameter_space_names() if builtin_parameter_space(name).algorithm not in POPULATION_FREE_ALGORITHMS
+)
 REFERENCE_SPACES = sorted(name for name in builtin_parameter_space_names() if name.split("_")[0] in {"moead", "nsgaiii", "rvea"})
 
 
@@ -46,7 +51,7 @@ def test_reference_direction_algorithms_derive_their_population_from_the_fixed_s
         assert config.pop_size == pop_size
 
 
-@pytest.mark.parametrize("name", sorted(builtin_parameter_space_names()))
+@pytest.mark.parametrize("name", POPULATION_SPACES)
 def test_the_fixed_population_reaches_every_algorithm(name: str) -> None:
     space = builtin_parameter_space(name)
     config = config_from_assignment(name, {**space.default_values(), "pop_size": 48, "n_obj": 2})
@@ -54,7 +59,16 @@ def test_the_fixed_population_reaches_every_algorithm(name: str) -> None:
     assert config.pop_size == 48
 
 
-@pytest.mark.parametrize("name", sorted(builtin_parameter_space_names()))
+@pytest.mark.parametrize("name", sorted(set(builtin_parameter_space_names()) - set(POPULATION_SPACES)))
+def test_an_algorithm_without_a_population_leaves_out_the_fixed_one(name: str) -> None:
+    from vamos.engine.tuning.racing.bridge_assignments import assignment_adjustments
+
+    assignment = {**builtin_parameter_space(name).default_values(), "n_obj": 1}
+    assert config_from_assignment(name, {**assignment, "pop_size": 48}) == config_from_assignment(name, dict(assignment))
+    assert assignment_adjustments(name, {**assignment, "pop_size": 48}) == {}
+
+
+@pytest.mark.parametrize("name", POPULATION_SPACES)
 def test_the_recorded_adjustment_is_the_population_the_configuration_runs(name: str) -> None:
     # assignment_adjustments must name every population that config_from_assignment changes, in every space:
     # moead_permutation ran 5995 for 6000 with three objectives and recorded nothing (Codex review of #419).

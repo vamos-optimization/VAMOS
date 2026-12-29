@@ -221,6 +221,11 @@ def test_the_tenure_and_the_aspiration_of_tabu_search() -> None:
 SPACES = [name for name in builtin_parameter_space_names() if builtin_parameter_space(name).algorithm in ONE_OBJECTIVE]
 
 
+def test_the_spaces_of_real_variables_do_not_offer_to_round_them() -> None:
+    offered = {name: builtin_parameter_space(name).parameter("repair").values for name in ("de", "shade", "lshade", "ga", "cro", "crosl")}
+    assert not any("round" in values for values in offered.values()), offered
+
+
 @pytest.mark.parametrize("name", SPACES)
 def test_every_parameter_of_a_space_changes_the_configuration(name: str) -> None:
     space = builtin_parameter_space(name)
