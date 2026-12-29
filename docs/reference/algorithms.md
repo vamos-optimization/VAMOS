@@ -789,6 +789,11 @@ NSGA-II, IBEA, AGE-MOEA, RVEA, PAES and PESA-II:
 MOEA/D, NSGA-III, SMS-EMOA and SPEA2 run them in NumPy. The other operators for these encodings, and those for binary
 and mixed variables, use NumPy with every engine.
 
+**On some machines, such as Linux servers with AVX-512, the operators run in NumPy with `engine="numba"` too.** There,
+the powers of Numba and NumPy can differ in the last digit. VAMOS checks it and, when they differ, keeps the NumPy
+operators for every encoding: the results are the same, without the gain in time. The rest of each algorithm still runs
+compiled.
+
 **VAMOS 1.2.0:** steady-state NSGA-II (`.steady_state()`, one
 offspring per step) runs each step as a few compiled calls under
 `engine="numba"`: the binary tournament, SBX on the mating pair, clip repair,
