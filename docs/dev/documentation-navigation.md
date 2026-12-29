@@ -161,6 +161,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [foundations/advanced/tuning-evolver.md](../foundations/advanced/tuning-evolver.md) | Tutorial | Foundations → Advanced → Tuning → Evolver and Meta-optimization | Add |
 | [foundations/advanced/performance-assessment.md](../foundations/advanced/performance-assessment.md) | Tutorial | Foundations → Advanced → Rigorous Comparison | Add |
 | [experiment/stopping_and_archive.md](../experiment/stopping_and_archive.md) | Reference | Reference → Stopping & Archive | Keep |
+| [guide/ai-assistants.md](../guide/ai-assistants.md) | How-to | How-to Guides → Code with an AI Assistant | Add |
 | [guide/cli.md](../guide/cli.md) | How-to | How-to Guides → CLI & Config | Regroup |
 | [guide/cookbook.md](../guide/cookbook.md) | How-to | How-to Guides → Cookbook | Regroup |
 | [guide/custom-problem.md](../guide/custom-problem.md) | Tutorial | Tutorials → First results → Solve Your Own Problem | Regroup |
