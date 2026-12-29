@@ -10,11 +10,12 @@ from typing import Any
 import numpy as np
 import pytest
 
+from vamos.engine.algorithm.catalog import objective_range
+from vamos.engine.algorithm.variants import canonical_algorithm_name
 from vamos.engine.tuning import AlgorithmConfigSpace, EvalContext, Instance, Int, ParamSpace
 from vamos.experiment.cli import _tune_runtime
 from vamos.experiment.cli import tune as tune_cli
 from vamos.experiment.cli._tune_smoke import smoke_param_space
-from vamos.experiment.cli._tune_spaces import SINGLE_OBJECTIVE_SPACES
 
 # The quick verification command of docs/guide/cli.md and docs/topics/tuning.md.
 GUIDE_SMOKE = ["--instances", "zdt1,zdt2,zdt3,dtlz1,dtlz2,wfg1", "--algorithm", "nsgaii", "--backend", "random", "--smoke"]
@@ -52,7 +53,11 @@ def test_tune_smoke_samples_feasible_population(tmp_path: Path, caplog: pytest.L
 
 @pytest.mark.parametrize(
     ("algorithm", "n_obj"),
-    [(name, n_obj) for name in sorted(_tune_runtime.BUILDERS) for n_obj in ((1,) if name in SINGLE_OBJECTIVE_SPACES else (2, 3))],
+    [
+        (name, n_obj)
+        for name in sorted(_tune_runtime.BUILDERS)
+        for n_obj in ((1,) if objective_range(canonical_algorithm_name(name)).maximum == 1 else (2, 3))
+    ],
 )
 def test_smoke_space_keeps_every_population_within_half_the_budget(algorithm: str, n_obj: int) -> None:
     profile = _smoke_profile(["--algorithm", algorithm, "--n-obj", str(n_obj)])

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from functools import partial
 
 from vamos.engine.tuning import (
     AlgorithmConfigSpace,
@@ -67,18 +66,6 @@ from vamos.engine.tuning import (
 )
 from vamos.engine.tuning.racing.bridge_spaces import builtin_config_space
 
-#: Development after 1.6.0. The spaces of the algorithms for one objective: a run scores its best objective.
-SINGLE_OBJECTIVE_SPACES = (
-    "de",
-    "shade",
-    "lshade",
-    "pso",
-    "cmaes",
-    *(f"{algorithm}{encoding}" for algorithm in ("ga", "cro") for encoding in ("", "_permutation", "_mixed", "_binary", "_integer")),
-    "crosl",
-    *(f"{algorithm}_{encoding}" for algorithm in ("ils", "vns", "sa", "tabu") for encoding in ("permutation", "binary")),
-)
-
 BUILDERS: dict[str, Callable[[], AlgorithmConfigSpace | ParamSpace]] = {
     "nsgaii": build_nsgaii_config_space,
     "nsgaii_permutation": build_nsgaii_permutation_config_space,
@@ -136,7 +123,31 @@ BUILDERS: dict[str, Callable[[], AlgorithmConfigSpace | ParamSpace]] = {
     "pesa2_permutation": build_pesa2_permutation_config_space,
     "pesa2_binary": build_pesa2_binary_config_space,
     "pesa2_integer": build_pesa2_integer_config_space,
-    **{name: partial(builtin_config_space, name) for name in SINGLE_OBJECTIVE_SPACES},
+    # Development after 1.6.0. The algorithms for one objective: a run scores its best objective.
+    "de": lambda: builtin_config_space("de"),
+    "shade": lambda: builtin_config_space("shade"),
+    "lshade": lambda: builtin_config_space("lshade"),
+    "pso": lambda: builtin_config_space("pso"),
+    "cmaes": lambda: builtin_config_space("cmaes"),
+    "ga": lambda: builtin_config_space("ga"),
+    "ga_permutation": lambda: builtin_config_space("ga_permutation"),
+    "ga_mixed": lambda: builtin_config_space("ga_mixed"),
+    "ga_binary": lambda: builtin_config_space("ga_binary"),
+    "ga_integer": lambda: builtin_config_space("ga_integer"),
+    "cro": lambda: builtin_config_space("cro"),
+    "cro_permutation": lambda: builtin_config_space("cro_permutation"),
+    "cro_mixed": lambda: builtin_config_space("cro_mixed"),
+    "cro_binary": lambda: builtin_config_space("cro_binary"),
+    "cro_integer": lambda: builtin_config_space("cro_integer"),
+    "crosl": lambda: builtin_config_space("crosl"),
+    "ils_permutation": lambda: builtin_config_space("ils_permutation"),
+    "ils_binary": lambda: builtin_config_space("ils_binary"),
+    "vns_permutation": lambda: builtin_config_space("vns_permutation"),
+    "vns_binary": lambda: builtin_config_space("vns_binary"),
+    "sa_permutation": lambda: builtin_config_space("sa_permutation"),
+    "sa_binary": lambda: builtin_config_space("sa_binary"),
+    "tabu_permutation": lambda: builtin_config_space("tabu_permutation"),
+    "tabu_binary": lambda: builtin_config_space("tabu_binary"),
 }
 
-__all__ = ["BUILDERS", "SINGLE_OBJECTIVE_SPACES"]
+__all__ = ["BUILDERS"]

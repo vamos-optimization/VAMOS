@@ -14,6 +14,7 @@ from importlib import resources
 import pytest
 import yaml
 
+from vamos.engine.algorithm.variants import canonical_algorithm_name
 from vamos.engine.operators.impl.real.crossover_blend import BLXAlphaBetaCrossover, BLXAlphaCrossover, WholeArithmeticCrossover
 from vamos.engine.operators.impl.real.crossover_multi_parent import PCXCrossover, UNDXCrossover
 from vamos.engine.operators.impl.real.crossover_stochastic import FuzzyCrossover, LaplaceCrossover
@@ -36,13 +37,13 @@ from vamos.engine.tuning.grammar import (
 from vamos.engine.tuning.racing import bridge_spaces
 from vamos.engine.tuning.racing.param_space import Boolean, Categorical, Int, Real
 from vamos.engine.tuning.racing.parameter_names import PARAMETER_NAMES
-from vamos.experiment.cli._tune_spaces import SINGLE_OBJECTIVE_SPACES
+from vamos.experiment.cli._tune_spaces import BUILDERS
 
 from ._one_objective import ONE_OBJECTIVE
 
 SPACE_NAMES = sorted(
     [name[len("build_") : -len("_config_space")] for name in bridge_spaces.__all__ if name.startswith("build_")]
-    + list(SINGLE_OBJECTIVE_SPACES)
+    + [name for name in BUILDERS if canonical_algorithm_name(name) in ONE_OBJECTIVE]
 )
 GRAMMARS = resources.files("vamos.resources") / "parameter_spaces"
 

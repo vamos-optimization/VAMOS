@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 
 import vamos
+from vamos.engine.algorithm.catalog import objective_range
 from vamos.engine.tuning.grammar import builtin_parameter_space, builtin_parameter_space_names, configuration
 from vamos.engine.tuning.racing.bridge_assignments import config_from_assignment
 from vamos.experiment.artifacts.jsonio import normalize_json
@@ -194,12 +195,22 @@ def test_contenders_plan_as_the_list_form_and_algorithm_configs() -> None:
 def test_the_default_configuration_of_every_real_space_plans(name: str, pop_size: int) -> None:
     space = builtin_parameter_space(name)
     constrained = "constrained" in name or space.algorithm in {"ccmo", "ctaea", "top", "cmoeams", "pps"}
-    problem: Any = {"problem": "c1dtlz1", "n_obj": 3} if constrained else {"problem": "dtlz2", "n_obj": 3}
+    one_objective = objective_range(space.algorithm).maximum == 1
+    problem: Any = "rastrigin" if one_objective else {"problem": "c1dtlz1" if constrained else "dtlz2", "n_obj": 3}
     contender = {"algorithm": space.algorithm, "space": name, "values": space.default_values()}
     # NSGA-III's bridge leaves its reference directions to the run; the study freezes the lattice of its population.
     # 91 is a lattice for three objectives and 100 is not: the bridge may run another population than the study's.
     report = vamos.plan_study(_spec({"default": contender}, problems=[problem], seeds=[0], max_evaluations=5_000, pop_size=pop_size))
     assert report.task_count == 1
+
+
+@pytest.mark.parametrize("algorithm", ["ils", "vns", "sa", "tabu", "ga", "cro"])
+def test_a_space_of_permutations_for_one_objective_runs(algorithm: str, tmp_path: Path) -> None:
+    name = f"{algorithm}_permutation"
+    contender = {"algorithm": algorithm, "space": name, "values": builtin_parameter_space(name).default_values()}
+    spec = _spec({"tuned": contender}, problems=["qap_tai12a"], seeds=[0], max_evaluations=400, pop_size=20)
+    completed = vamos.create_study(spec, output=tmp_path / "s").run()
+    assert completed.status == "completed"
 
 
 def test_a_grammar_contender_plans_and_runs_the_population_its_configuration_resolves(tmp_path: Path) -> None:
