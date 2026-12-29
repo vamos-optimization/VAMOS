@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import inspect
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, Self, TypeAlias, cast
+from typing import Any, Self, TypeAlias
 
 from vamos.foundation.checks import check_finite, check_options, check_positive_int, did_you_mean
 from vamos.foundation.exceptions import ConfigurationError
@@ -17,7 +16,6 @@ from .base import (
     _MutationBuilder,
     _require_fields,
     _SerializableConfig,
-    _validate_operators,
 )
 from .cro import REEF_OCCUPANCY, DepredationSchedule, _check_reef_fields, _ReefBuilder
 from .types import RepairConfigValue
@@ -137,12 +135,13 @@ def _substrates(value: object, squares: int) -> tuple[Substrate, ...]:
 
 def _substrate(entry: object) -> Substrate:
     from vamos.engine.variation.helpers import REAL_CROSSOVER_METHODS, resolve_prob_expression
+    from vamos.engine.variation.operator_checks import check_operator
 
     name, params = _name_and_parameters(entry)
     if not isinstance(name, str) or not isinstance(params, Mapping):
         raise ConfigurationError(f"A substrate of CRO-SL is a (name, parameters) pair; got {entry!r}.")
     if name in REAL_CROSSOVER_METHODS:
-        check_options(f"{name} crossover", params, _crossover_options(name))
+        check_operator("crossover", name, params, encoding="real")
         _check_operator_params("substrate", name, dict(params))
         return name, dict(params)
     if name not in SUBSTRATE_DEFAULTS:
@@ -172,15 +171,6 @@ def _name_and_parameters(entry: object) -> tuple[object, object]:
     if isinstance(entry, Mapping):
         return entry.get("method"), {key: value for key, value in entry.items() if key != "method"}
     return (entry[0], entry[1]) if isinstance(entry, (tuple, list)) and len(entry) == 2 else (None, None)
-
-
-def _crossover_options(name: str) -> tuple[str, ...]:
-    """The options of a crossover of VAMOS: the parameters of its class that the run does not set."""
-    from vamos.engine.operators.impl.registry import get_operator_registry
-
-    context = ("prob_crossover", "lower", "upper", "workspace", "allow_inplace", "variation_kernels")
-    names = inspect.signature(cast(type[Any], get_operator_registry().get(name))).parameters
-    return ("prob", *(option for option in names if option not in context))
 
 
 class _CROSLConfigBuilder(_ReefBuilder, _MutationBuilder):
@@ -221,7 +211,6 @@ class _CROSLConfigBuilder(_ReefBuilder, _MutationBuilder):
 
     def build(self) -> CROSLConfig:
         _require_fields(self._cfg, ("pop_size", "substrates", "mutation"), "CRO-SL")
-        _validate_operators(self._cfg)
         return CROSLConfig(**self._cfg)
 
 

@@ -23,7 +23,7 @@ from vamos.engine.operators.policies.discrete_operator_maps import (
     PERM_CROSSOVER_COMMON,
     PERM_MUTATION_COMMON,
 )
-from vamos.engine.operators.policies.operator_options import check_discrete_options
+from vamos.engine.operators.policies.operator_options import check_constructor_options, check_discrete_options
 from vamos.engine.variation.helpers import (
     BINARY_CROSSOVER,
     BINARY_MUTATION,
@@ -44,6 +44,7 @@ from vamos.engine.variation.protocol import (
     VariationWorkspaceProtocol,
 )
 from vamos.foundation.encoding import Encoding
+from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.problem.types import ProblemProtocol
 
 if TYPE_CHECKING:
@@ -147,12 +148,13 @@ class RealEncodingStrategy:
         kwargs.setdefault("lower", self.ctx.xl)
         kwargs.setdefault("upper", self.ctx.xu)
         kwargs.setdefault("workspace", self.ctx.workspace)
+        check_constructor_options("crossover", method, op_cls, kwargs)
         with_variation_kernels(op_cls, kwargs, self.ctx.variation_kernels)
 
         try:
             op = op_cls(**kwargs)
         except TypeError as exc:
-            raise ValueError(f"Failed to initialize crossover '{method}' with params {kwargs}. Error: {exc}") from exc
+            raise ConfigurationError(f"Failed to initialize crossover '{method}': {exc}") from exc
 
         return GroupedRealCrossover(op, self.parents_per_group(method))
 
@@ -173,12 +175,13 @@ class RealEncodingStrategy:
         kwargs.setdefault("lower", self.ctx.xl)
         kwargs.setdefault("upper", self.ctx.xu)
         kwargs.setdefault("workspace", self.ctx.workspace)
+        check_constructor_options("mutation", method, op_cls, kwargs)
         with_variation_kernels(op_cls, kwargs, self.ctx.variation_kernels)
 
         try:
             op = op_cls(**kwargs)
         except TypeError as exc:
-            raise ValueError(f"Failed to initialize mutation '{method}' with params {kwargs}. Error: {exc}") from exc
+            raise ConfigurationError(f"Failed to initialize mutation '{method}': {exc}") from exc
 
         return RealMutation(op)
 

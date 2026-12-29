@@ -33,11 +33,11 @@ from .base import (
     _SelectionBuilder,
     _SerializableConfig,
     _TrackGenealogyBuilder,
-    _validate_operators,
 )
 from .types import RepairConfigValue
 
 _REFERENCE_LATTICE_RULE = "since VAMOS 1.2.0, NSGA-III uses the largest reference-direction lattice that fits in pop_size and runs N >= H"
+_REMOVED_FIELDS = {"enforce_ref_dirs": _REFERENCE_LATTICE_RULE, "pop_size_auto": _REFERENCE_LATTICE_RULE}
 
 # VAMOS 1.5.0: NSGA-III's parent selections. "random" is Deb and Jain's (2014), the
 # default; "tournament" is jMetal's NSGA-III tournament on rank, with ties decided at random.
@@ -81,10 +81,7 @@ def nsgaiii_selection(selection: object) -> tuple[str, int]:
 class NSGAIIIConfig(_SerializableConfig):
     #: The techniques that rank a population into fronts; ``two_rankings`` is defined for NSGA-II only.
     constraint_handling_techniques: ClassVar[tuple[str, ...]] = FRONT_TECHNIQUES
-    _removed_fields: ClassVar[Mapping[str, str]] = {
-        "enforce_ref_dirs": _REFERENCE_LATTICE_RULE,
-        "pop_size_auto": _REFERENCE_LATTICE_RULE,
-    }
+    _removed_fields: ClassVar[Mapping[str, str]] = _REMOVED_FIELDS
     pop_size: int
     crossover: tuple[str, dict[str, Any]]
     mutation: tuple[str, dict[str, Any]]
@@ -183,6 +180,8 @@ class _NSGAIIIConfigBuilder(
         cfg = NSGAIIIConfig.builder().pop_size(92).crossover("sbx", prob=1.0).build()
     """
 
+    _removed_fields: ClassVar[Mapping[str, str]] = _REMOVED_FIELDS
+
     def selection(self, method: str, **kwargs: Any) -> Self:
         """Parent selection: ``"random"`` or ``"tournament"`` (with an optional ``size``, 2 by default).
 
@@ -240,7 +239,6 @@ class _NSGAIIIConfigBuilder(
             ("pop_size", "crossover", "mutation", "selection"),
             "NSGA-III",
         )
-        _validate_operators(self._cfg)
         ref_dirs = self._cfg.get("reference_directions", {})
         return NSGAIIIConfig(
             pop_size=self._cfg["pop_size"],

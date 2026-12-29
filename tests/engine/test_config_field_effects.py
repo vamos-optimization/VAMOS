@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import copy
 import dataclasses
+import inspect
+import pickle
 import warnings
 
 import numpy as np
@@ -93,7 +96,29 @@ def test_vamos_2_0_removed_the_fields_without_effect_and_says_why(algorithm: str
     ],
 )
 def test_the_builders_lose_the_methods_of_the_removed_fields(builder, method: str) -> None:
-    assert not hasattr(builder(), method)
+    with pytest.raises(AttributeError, match=rf"no attribute '{method}'\. VAMOS 2\.0 removed `{method}`: "):
+        getattr(builder(), method)
+
+
+def test_the_builders_say_which_arguments_are_of_optimize() -> None:
+    from vamos.engine.algorithm.config.base import _RUN_ARGUMENTS
+
+    assert set(_RUN_ARGUMENTS) < set(inspect.signature(vamos.optimize).parameters)
+    for config in _defaults().values():
+        builder = type(config).builder()
+        for name in _RUN_ARGUMENTS:
+            with pytest.raises(AttributeError, match=f"`{name}` is an argument of optimize"):
+                getattr(builder, name)
+
+
+def test_the_builders_copy_and_pickle() -> None:
+    builder = _nsgaii()
+    for copied in (copy.copy(builder), copy.deepcopy(builder), pickle.loads(pickle.dumps(builder))):
+        assert copied.build() == builder.build()
+    with pytest.raises(AttributeError, match=r"object has no attribute 'popsize'$") as caught:
+        _ = builder.popsize
+    # Python reads both to suggest the closest method, pop_size, in the traceback.
+    assert (caught.value.name, caught.value.obj) == ("popsize", builder)
 
 
 def test_no_configuration_warns() -> None:

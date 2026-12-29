@@ -8,12 +8,11 @@ This module contains utility functions for SMPSO:
 
 from __future__ import annotations
 
-from functools import lru_cache
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from vamos.engine.operators.impl.registry import get_operator_registry
+from vamos.engine.variation.operator_checks import build_repair
 from vamos.foundation.constraints.utils import compute_violation, is_feasible
 
 if TYPE_CHECKING:
@@ -24,27 +23,6 @@ __all__ = [
     "dominates",
     "update_personal_bests",
 ]
-
-
-_SMPSO_REPAIR_NAMES = (
-    "clip",
-    "clamp",
-    "reflect",
-    "random",
-    "resample",
-    "round",
-    "wrap",
-    "wrapping",
-    "midpoint",
-    "midpoint_base",
-    "gradient",
-)
-
-
-@lru_cache(maxsize=1)
-def _repair_map() -> dict[str, type[Any] | None]:
-    registry = get_operator_registry()
-    return {name: cast(type[Any] | None, registry.get(name, None)) for name in _SMPSO_REPAIR_NAMES}
 
 
 def resolve_repair(cfg: Any | None) -> Any | None:
@@ -66,8 +44,8 @@ def resolve_repair(cfg: Any | None) -> Any | None:
 
     Raises
     ------
-    ValueError
-        If repair strategy is unknown.
+    ConfigurationError
+        If the repair strategy is unknown or does not take one of the options.
     """
     if cfg is None:
         return None
@@ -86,10 +64,7 @@ def resolve_repair(cfg: Any | None) -> Any | None:
     normalized = str(method).lower()
     if normalized in {"none", "off", "disabled"}:
         return None
-    cls = _repair_map().get(normalized)
-    if cls is None:
-        raise ValueError(f"Unknown repair strategy '{method}' for SMPSO.")
-    return cls(**params)
+    return build_repair(normalized, params)
 
 
 def dominates(a: np.ndarray[Any, Any], b: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:

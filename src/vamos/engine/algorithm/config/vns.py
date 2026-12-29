@@ -9,7 +9,7 @@ from vamos.foundation.encoding import EncodingLike, normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.problem.incremental import default_neighborhood
 
-from .base import _ConfigBuilderState, _InitializerBuilder, _SerializableConfig, _validate_operators
+from .base import _ConfigBuilderState, _InitializerBuilder, _SerializableConfig
 from .trajectory import Improvement, check_name, check_neighborhood, check_same_encoding
 
 #: The shakings: the encodings each one takes and its smallest size.
@@ -143,7 +143,6 @@ class _VNSConfigBuilder(_ConfigBuilderState, _InitializerBuilder):
         return self
 
     def build(self) -> VNSConfig:
-        _validate_operators(self._cfg)
         return VNSConfig(**self._cfg)
 
 

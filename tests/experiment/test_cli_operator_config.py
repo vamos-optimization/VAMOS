@@ -16,6 +16,7 @@ import pytest
 
 from vamos.experiment import execution
 from vamos.experiment.cli.main import _run_standard_cli
+from vamos.foundation.exceptions import ConfigurationError
 
 # Algorithm name and the prefix of its operator options.
 FLAGS = {"nsgaii": "nsgaii", "moead": "moead", "smsemoa": "smsemoa", "nsgaiii": "nsga3", "agemoea": "agemoea", "rvea": "rvea"}
@@ -264,9 +265,11 @@ def test_a_malformed_operator_list_is_a_usage_error(capsys: pytest.CaptureFixtur
 
 
 def test_a_repair_option_replaces_the_one_of_the_block(build: Build) -> None:
-    alone = build("nsgaii", "--nsgaii-repair=none")["repair"]
-    # "none" is a name, not the absence of the option, whether or not the block has a repair.
+    alone = build("nsgaii", "--nsgaii-repair=round")["repair"]
     for block in ({"crossover": SBX}, {"repair": "reflect"}, {"repair": {"method": "reflect"}}):
-        assert build("nsgaii", "--nsgaii-repair=none", defaults=block)["repair"] == alone
+        assert build("nsgaii", "--nsgaii-repair=round", defaults=block)["repair"] == alone
+        # "none" is a name that no repair has, not the absence of the option.
+        with pytest.raises(ConfigurationError, match="Unsupported repair 'none' for real encoding"):
+            build("nsgaii", "--nsgaii-repair=none", defaults=block)
     assert alone != build("nsgaii")["repair"]
     assert build("nsgaii", defaults={"repair": {"method": "reflect"}})["repair"][0] == "reflect"

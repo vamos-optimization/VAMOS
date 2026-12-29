@@ -33,7 +33,6 @@ from .base import (
     _SelectionBuilder,
     _SerializableConfig,
     _TrackGenealogyBuilder,
-    _validate_operators,
 )
 from .selection import parent_selection
 from .types import RepairConfigValue
@@ -195,7 +194,6 @@ class _SMSEMOAConfigBuilder(
             ("pop_size", "crossover", "mutation", "selection"),
             "SMS-EMOA",
         )
-        _validate_operators(self._cfg)
         reference_point = self._cfg.get("reference_point", {"offset": 1.0, "adaptive": True})
         return SMSEMOAConfig(
             pop_size=self._cfg["pop_size"],

@@ -1,11 +1,10 @@
-"""The options that each operator takes, for the operators whose builders read them one by one.
-
-The other real-coded operators are classes, whose constructors reject an unknown option.
-"""
+"""The options that each operator takes: the parameters of the class of a real-coded one, and a table for the others."""
 
 from __future__ import annotations
 
+import inspect
 from collections.abc import Callable, Mapping
+from functools import partial
 from typing import Any
 
 import numpy as np
@@ -17,12 +16,19 @@ from vamos.engine.operators.impl.integer import (
     integer_sbx_crossover,
 )
 from vamos.engine.operators.impl.mixed import mixed_crossover, mixed_mutation
+from vamos.engine.operators.policies.operator_names import suggested_option
 from vamos.foundation.checks import check_finite, check_options, check_positive_int
 
 #: MOEA/D's DE crossover.
 DE_CROSSOVER_OPTIONS = ("cr", "f", "scheme", "base", "CR", "F")
+#: The options of every mutation that set ``prob`` as a number of variables.
+MUTATION_FACTOR_OPTIONS = ("prob_factor", "mutation_prob_factor")
 #: SMPSO's polynomial mutation.
-POLYNOMIAL_MUTATION_OPTIONS = ("prob", "eta", "prob_factor", "mutation_prob_factor")
+POLYNOMIAL_MUTATION_OPTIONS = ("prob", "eta", *MUTATION_FACTOR_OPTIONS)
+
+# What an algorithm passes to the class of a real-coded operator: its messages do not list them.
+_CONTEXT = ("lower", "upper", "workspace", "allow_inplace", "variation_kernels", "rng")
+_PROBABILITIES = ("prob_crossover", "prob_mutation")
 
 # A configuration can also replace the segments that the problem's ``mixed_spec`` describes.
 _MIXED_LAYOUT = (
@@ -92,9 +98,46 @@ _DOMAINS: dict[str, dict[str, Any]] = {
 }
 
 
+def constructor_options(operator: Any) -> tuple[tuple[str, ...], tuple[str, ...] | None]:
+    """The options of the class of a real-coded operator: those that a configuration sets, ``prob`` first, and all it accepts.
+
+    The configurations name ``prob`` the probability that the classes call ``prob_crossover`` or ``prob_mutation``, a name
+    that they accept too. ``None`` stands for a class that accepts any option, with ``**options``, or that does not say which
+    ones it accepts, as those of a program can.
+    """
+    try:
+        parameters = inspect.signature(operator).parameters
+    except (TypeError, ValueError):
+        return (), None
+    names = tuple(name for name, parameter in parameters.items() if parameter.kind is not parameter.VAR_KEYWORD)
+    probability = ("prob",) if any(name in names for name in _PROBABILITIES) else ()
+    listed = (*probability, *(name for name in names if name not in _CONTEXT and name not in _PROBABILITIES))
+    return listed, (*probability, *names) if len(names) == len(parameters) else None
+
+
+def discrete_options(operator: Callable[..., Any]) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """The same for a discrete or mixed operator, whose accepted options may replace the segments of the problem."""
+    accepted = ("prob", *_DISCRETE_OPTIONS.get(operator, ()))
+    return tuple(name for name in accepted if name not in _MIXED_LAYOUT), accepted
+
+
+def check_constructor_options(kind: str, method: str, operator: Any, params: Mapping[str, Any]) -> None:
+    """Raise ``ConfigurationError`` for a parameter that the class of a real-coded operator does not have."""
+    listed, accepted = constructor_options(operator)
+    if accepted is None:
+        return
+    check_options(
+        f"{method} {kind}",
+        params,
+        accepted,
+        listed=", ".join(listed) or "none",
+        suggest=lambda name, _: suggested_option(kind, name, listed),
+    )
+
+
 def check_discrete_options(kind: str, method: str, operator: Callable[..., Any], params: Mapping[str, Any]) -> None:
     """Raise ``ConfigurationError`` for an option that a discrete or mixed ``operator`` does not take, or an impossible value."""
-    check_options(f"{method} {kind}", params, ("prob", *_DISCRETE_OPTIONS.get(operator, ())))
+    check_options(f"{method} {kind}", params, discrete_options(operator)[1], suggest=partial(suggested_option, kind))
     for key, value in params.items():
         field = f"{method} {kind} {key}"
         if key in _COUNTS:
@@ -116,4 +159,13 @@ def check_de_options(method: str, params: Mapping[str, Any]) -> None:
             check_finite(f"crossover {method!r} parameter {key}", params[key], minimum=0.0)
 
 
-__all__ = ["DE_CROSSOVER_OPTIONS", "POLYNOMIAL_MUTATION_OPTIONS", "check_de_options", "check_discrete_options"]
+__all__ = [
+    "DE_CROSSOVER_OPTIONS",
+    "MUTATION_FACTOR_OPTIONS",
+    "POLYNOMIAL_MUTATION_OPTIONS",
+    "check_constructor_options",
+    "check_de_options",
+    "check_discrete_options",
+    "constructor_options",
+    "discrete_options",
+]

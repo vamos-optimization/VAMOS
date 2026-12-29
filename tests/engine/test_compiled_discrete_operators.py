@@ -135,13 +135,14 @@ def test_an_operator_of_a_program_keeps_its_signature_with_both_engines(
     monkeypatch: pytest.MonkeyPatch, encoding: str, kind: str, name: str, operator: Callable[..., Any]
 ) -> None:
     pytest.importorskip("numba")
+    default = GAConfig.default(pop_size=10, n_var=6, encoding=encoding)
     table = getattr(helpers, f"{'PERM' if encoding == 'permutation' else 'INT'}_{kind.upper()}")
     monkeypatch.setitem(table._items, name, operator)
     monkeypatch.setitem(get_operator_registry()._items, name, operator)
     problem = make_problem(
         lambda X: np.abs(np.diff(X, axis=1)).sum(axis=1), n_var=6, n_obj=1, xl=0, xu=5, vectorized=True, encoding=encoding, name="jumps"
     )
-    config = dataclasses.replace(GAConfig.default(pop_size=10, n_var=6, encoding=encoding), **{kind: (name, {"prob": 1.0})})
+    config = dataclasses.replace(default, **{kind: (name, {"prob": 1.0})})
     runs = [optimize(problem, algorithm="ga", algorithm_config=config, max_evaluations=60, seed=3, engine=e) for e in ("numpy", "numba")]
     np.testing.assert_array_equal(runs[0].data["population"]["X"], runs[1].data["population"]["X"], strict=True)
 
