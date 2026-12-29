@@ -11,9 +11,9 @@ from functools import partial
 from typing import Any, cast
 
 from vamos.engine.operators.impl.registry import get_operator_registry, is_program_operator
-from vamos.engine.operators.policies.operator_names import REPAIR_METHODS, suggested_option, unsupported_operator
+from vamos.engine.operators.policies.operator_names import REPAIR_METHODS, suggested_option
 from vamos.engine.operators.policies.operator_options import MUTATION_FACTOR_OPTIONS, constructor_options, discrete_options
-from vamos.engine.variation.helpers import operator_function, operator_tables
+from vamos.engine.variation.helpers import operator_function, operator_tables, program_operator, unsupported_operator_error
 from vamos.engine.variation.protocol import RepairOperator
 from vamos.foundation.checks import check_options
 from vamos.foundation.exceptions import ConfigurationError
@@ -39,8 +39,7 @@ def check_operator(
 ) -> None:
     """Raise ``ConfigurationError`` unless some encoding, or ``encoding``, has this operator and it takes these options.
 
-    An option without a value (``None``) keeps its default whatever its name. A crossover or a mutation that a program
-    registers without an encoding is accepted with any option: the run says that no encoding has it.
+    An option without a value (``None``) keeps its default whatever its name.
     """
     key = method.strip().lower()
     given = [name for name, value in params.items() if value is not None]
@@ -54,9 +53,7 @@ def check_operator(
     if encoding is not None and kind != "repair":
         by_encoding = {name: options for name, options in by_encoding.items() if name == encoding}
     if not by_encoding:
-        if is_program_operator(key):
-            return
-        raise ConfigurationError(unsupported_operator(kind, method, operator_tables(), encoding=encoding))
+        raise unsupported_operator_error(kind, method, encoding)
     accepted: dict[str, None] = {}
     for _, options in by_encoding.values():
         if options is None:
@@ -83,11 +80,14 @@ def _options(kind: str, key: str) -> dict[str, _Options]:
         return {"real": constructor_options(get_operator_registry().get(key))} if known else {}
     found: dict[str, _Options] = {}
     for encoding, names in operator_tables()[kind].items():
-        if key in names:
-            operator = operator_function(kind, encoding, key)
-            listed, accepted = constructor_options(operator) if encoding == "real" else discrete_options(operator)
-            factors = MUTATION_FACTOR_OPTIONS if kind == "mutation" else ()
-            found[encoding] = (listed, None if accepted is None else (*accepted, *factors))
+        registered = program_operator(kind, key, encoding)
+        if registered is None and key not in names:
+            continue
+        operator: Any = operator_function(kind, encoding, key) if registered is None else registered
+        by_class = registered is not None or encoding == "real"
+        listed, accepted = constructor_options(operator) if by_class else discrete_options(operator)
+        factors = MUTATION_FACTOR_OPTIONS if kind == "mutation" and "prob" in listed else ()
+        found[encoding] = (listed, None if accepted is None else (*accepted, *factors))
     return found
 
 

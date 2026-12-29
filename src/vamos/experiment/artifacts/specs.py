@@ -13,6 +13,8 @@ from typing import Any
 
 from vamos.engine.algorithm.catalog import POPULATION_FREE_ALGORITHMS, algorithm_label
 from vamos.engine.algorithm.components.weight_vectors import describe_generated_vectors, describe_vector_file, describe_weight_vectors
+from vamos.engine.operators.impl.registry import is_program_operator
+from vamos.engine.variation.helpers import program_operator
 from vamos.experiment.stopping import is_wall_clock, normalize_any
 from vamos.experiment.time_limit import parse_time_limit
 from vamos.foundation.problem.builder import FunctionalProblem
@@ -265,7 +267,7 @@ def _operators(config: Mapping[str, object], *, encoding: str, n_var: int, algor
         if raw is None and role == "selection":
             raw = ("neighborhood", {"delta": config.get("delta", 0.9)}) if algorithm == "moead" else ("tournament", {"size": 2})
         if raw is not None:
-            operators[role] = _operator_component(role, raw, n_var=n_var)
+            operators[role] = _operator_component(role, raw, n_var=n_var, encoding=encoding)
     initializer = config.get("initializer")
     if initializer is None:
         operators["initializer"] = _operator_component("initializer", ("random", {}), n_var=n_var)
@@ -290,7 +292,7 @@ def _operators(config: Mapping[str, object], *, encoding: str, n_var: int, algor
     return operators
 
 
-def _operator_component(role: str, raw: object, *, n_var: int) -> dict[str, Any]:
+def _operator_component(role: str, raw: object, *, n_var: int, encoding: str = "real") -> dict[str, Any]:
     name: str
     config: dict[str, Any]
     if isinstance(raw, str):
@@ -304,7 +306,13 @@ def _operator_component(role: str, raw: object, *, n_var: int) -> dict[str, Any]
     if role == "selection" and name == "tournament" and "size" not in config:
         config["size"] = 2
     stable_name = _OPERATOR_ALIASES.get(name, _slug(name))
-    return _component("operator", f"vamos.operator:{stable_name}@1", config, built_in=name in _OPERATOR_ALIASES)
+    # Another program has the operators of VAMOS alone, and not one that replaces them in this one.
+    registered = (
+        is_program_operator(name)
+        if role == "repair"
+        else (role in ("crossover", "mutation") and program_operator(role, name, encoding) is not None)
+    )
+    return _component("operator", f"vamos.operator:{stable_name}@1", config, built_in=name in _OPERATOR_ALIASES and not registered)
 
 
 def _inactive_operator(role: str, reason: str) -> dict[str, Any]:

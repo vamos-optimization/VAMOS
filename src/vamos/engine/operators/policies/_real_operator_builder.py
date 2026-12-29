@@ -10,10 +10,11 @@ from numpy.typing import NDArray
 
 from vamos.engine.operators.impl.real import VariationWorkspace
 from vamos.engine.operators.impl.real.utils import with_variation_kernels
-from vamos.engine.operators.impl.registry import get_operator_registry
+from vamos.engine.operators.impl.registry import get_operator_registry, replaces_vamos_operator
 from vamos.engine.operators.policies.operator_options import check_constructor_options
+from vamos.engine.operators.policies.program_operators import build_program_operator
 from vamos.engine.operators.policies.real_repair import apply_policy_repair, resolve_policy_repair
-from vamos.engine.variation.helpers import resolve_prob_expression, validate_pairwise_real_operators
+from vamos.engine.variation.helpers import program_operator, resolve_prob_expression, validate_pairwise_real_operators
 from vamos.engine.variation.protocol import CrossoverOperator, MutationOperator, RepairConfigValue, RepairOperator
 from vamos.foundation.exceptions import ConfigurationError
 
@@ -40,6 +41,10 @@ def instantiate_operator(
     variation_kernels: VariationKernels | None = None,
 ) -> Callable[..., object]:
     """Instantiate a registry-backed operator with consistent error handling."""
+    registered = program_operator(label, method, "real")
+    if registered is not None:
+        checked = not replaces_vamos_operator(method)
+        return build_program_operator(label, method, registered, params, kernels=variation_kernels, checked=checked)
     factory = _resolve_operator_factory(method)
     check_constructor_options(label, method, factory, params)
     kwargs = with_variation_kernels(factory, dict(params), variation_kernels)

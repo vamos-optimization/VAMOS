@@ -10,21 +10,33 @@ import numpy as np
 from numpy.typing import NDArray
 
 from vamos.engine.config.variation import ensure_operator_tuple
+from vamos.engine.operators.impl.registry import replaces_vamos_operator
+from vamos.engine.operators.policies.program_operators import build_program_operator
 from vamos.engine.variation.helpers import (
+    DEFAULT_CROSSOVER_PROB,
     apply_mutation_prob_factor,
     prepare_mutation_params,
+    program_operator,
     resolve_prob_expression,
     validate_operator_support,
 )
 from vamos.engine.variation.operator_checks import build_repair
 from vamos.engine.variation.protocol import (
     CrossoverName,
+    CrossoverOperator,
     MutationName,
+    MutationOperator,
     RepairConfigValue,
     RepairOperator,
     VariationWorkspaceProtocol,
 )
-from vamos.engine.variation.strategies import VariationContext, make_encoding_strategy
+from vamos.engine.variation.strategies import (
+    EncodingStrategy,
+    GroupedRealCrossover,
+    RealMutation,
+    VariationContext,
+    make_encoding_strategy,
+)
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
 from vamos.foundation.problem.types import ProblemProtocol
 
@@ -61,7 +73,7 @@ class VariationPipeline:
         n_var = int(getattr(problem, "n_var", None) or np.asarray(xl).size)
         # Operators receive numeric probabilities: "k/n" expressions are resolved here.
         cross_params = _with_resolved_prob(cross_params, n_var)
-        if self.encoding == "real":
+        if self.encoding == "real" or "prob_mutation" in mut_params:
             # The probability may also come as `prob_mutation`, so the strategy sets the default one.
             mut_params = _with_resolved_prob(apply_mutation_prob_factor(mut_params, n_var, None), n_var)
         else:
@@ -91,9 +103,36 @@ class VariationPipeline:
         self.children_per_group = 1 if cross_method is None else strategy.children_per_group(cross_method)
 
         # Build operators
-        self.crossover_op = None if cross_method is None else strategy.build_crossover(cross_method, cross_params)
-        self.mutation_op = strategy.build_mutation(mut_method, mut_params)
+        self.crossover_op = None if cross_method is None else self._build_crossover(cross_method, cross_params, strategy, variation_kernels)
+        self.mutation_op = self._build_mutation(mut_method, mut_params, strategy, variation_kernels)
         self.repair_op = self._resolve_repair()
+
+    def _build_crossover(
+        self, method: CrossoverName, params: dict[str, Any], strategy: EncodingStrategy, kernels: VariationKernels | None
+    ) -> CrossoverOperator:
+        registered = program_operator("crossover", method, self.encoding)
+        if registered is None:
+            return strategy.build_crossover(method, params)
+        operator = self._build_registered("crossover", method, registered, params, DEFAULT_CROSSOVER_PROB, kernels)
+        return GroupedRealCrossover(operator, self.parents_per_group)
+
+    def _build_mutation(
+        self, method: MutationName, params: dict[str, Any], strategy: EncodingStrategy, kernels: VariationKernels | None
+    ) -> MutationOperator:
+        registered = program_operator("mutation", method, self.encoding)
+        if registered is None:
+            return strategy.build_mutation(method, params)
+        return RealMutation(self._build_registered("mutation", method, registered, params, 1.0 / np.asarray(self.xl).size, kernels))
+
+    def _build_registered(
+        self, kind: str, method: str, registered: object, params: dict[str, Any], prob: float, kernels: VariationKernels | None
+    ) -> Any:
+        """The operator that a program registered, with the probability ``prob`` when the configuration sets none."""
+        offer: dict[str, Any] = {"lower": self.xl, "upper": self.xu, "workspace": self.workspace}
+        if kind == "crossover":
+            offer["allow_inplace"] = True
+        checked = self.encoding != "real" or not replaces_vamos_operator(method)
+        return build_program_operator(kind, method, registered, {**offer, **params}, default_prob=prob, kernels=kernels, checked=checked)
 
     def _resolve_repair(self) -> RepairOperator | None:
         if self.encoding != "real":

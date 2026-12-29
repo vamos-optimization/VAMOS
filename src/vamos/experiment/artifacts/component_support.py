@@ -78,6 +78,8 @@ OPERATOR_SYNONYMS = {
     "spx": "one_point",
     "wrapping": "wrap",
 }
+# With the names that earlier versions recorded and the repair that replay cannot build.
+_OPERATORS_OF_VAMOS = (*BUILT_IN_OPERATORS, *OPERATOR_SYNONYMS, "gradient")
 BUILT_IN_TERMINATIONS = ("max_evaluations", "n_gen", "hv", "any")
 WALL_CLOCK_TERMINATION = (
     "The run has a wall-clock time limit, which stops it after a number of evaluations that depends on the machine and its "
@@ -228,8 +230,25 @@ def _check_operators(value: object) -> tuple[VerificationReason, ...]:
         resolution = descriptor.get("resolution")
         if isinstance(resolution, Mapping) and resolution.get("active") is False:
             continue
-        reasons.extend(_check_descriptor(descriptor, field, "vamos.operator", BUILT_IN_OPERATORS))
+        found = _check_descriptor(descriptor, field, "vamos.operator", BUILT_IN_OPERATORS)
+        name = _stable_component_name(descriptor.get("component_id"), "vamos.operator")
+        if found and name is not None and role in ("crossover", "mutation", "repair") and name not in _OPERATORS_OF_VAMOS:
+            found = (_operator_of_a_program(role, name, found[0]),)
+        reasons.extend(found)
     return tuple(reasons)
+
+
+def _operator_of_a_program(role: str, name: str, reason: VerificationReason) -> VerificationReason:
+    """The reason for an operator that a program registered: only that program can repeat the run."""
+    return VerificationReason(
+        code=reason.code,
+        field=reason.field,
+        message=f"The {role} '{name}' is not an operator of VAMOS: the program that saved the run registered it.",
+        action=(
+            f"Register the {role} '{name}' in a program and call optimize() with the problem, the configuration and the seed of "
+            "the run. Exact replay builds only the operators of VAMOS."
+        ),
+    )
 
 
 def _provider_reason(value: Mapping[str, Any], field: str) -> VerificationReason | None:
