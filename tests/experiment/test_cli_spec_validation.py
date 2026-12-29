@@ -117,6 +117,29 @@ def test_spec_loader_keeps_yaml_merge_keys(tmp_path) -> None:
     assert load_experiment_spec(str(path))["defaults"] == {"max_evaluations": 300, "population_size": 20}
 
 
+_TWO_ANCHORS = "version: '1'\nbudget: &budget {max_evaluations: 100}\nsize: &size {population_size: 20}\ndefaults:\n"
+
+
+def test_spec_loader_rejects_two_merge_keys_in_one_mapping(tmp_path) -> None:
+    """PyYAML 6.0.5 keeps only the last ``<<``: the budget of this file was lost without a warning."""
+    from vamos.engine.config.loader import load_experiment_spec
+
+    path = tmp_path / "spec.yaml"
+    path.write_text(_TWO_ANCHORS + "  <<: *budget\n  <<: *size\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match=r"Duplicate key '<<'.*\(line 6\).*'<<: \[\*one, \*other\]'"):
+        load_experiment_spec(str(path))
+
+
+def test_spec_loader_merges_a_list_of_anchors(tmp_path) -> None:
+    from vamos.engine.config.loader import load_experiment_spec
+
+    path = tmp_path / "spec.yaml"
+    path.write_text(_TWO_ANCHORS + "  <<: [*budget, *size]\n  seed: 3\n", encoding="utf-8")
+
+    assert load_experiment_spec(str(path))["defaults"] == {"max_evaluations": 100, "population_size": 20, "seed": 3}
+
+
 _INVALID_HOOK_VALUES = [
     ({"stopping": {"hv_convergence": {"window": 1}}}, "window"),
     ({"stopping": {"hv_convergence": {"every_k": "200"}}}, "every_k"),

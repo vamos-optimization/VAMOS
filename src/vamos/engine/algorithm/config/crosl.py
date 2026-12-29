@@ -140,6 +140,8 @@ def _substrate(entry: object) -> Substrate:
     name, params = _name_and_parameters(entry)
     if not isinstance(name, str) or not isinstance(params, Mapping):
         raise ConfigurationError(f"A substrate of CRO-SL is a (name, parameters) pair; got {entry!r}.")
+    key = name.strip().lower()
+    name = key if key in SUBSTRATE_DEFAULTS or key in REAL_CROSSOVER_METHODS else name
     if name in REAL_CROSSOVER_METHODS:
         check_operator("crossover", name, params, encoding="real")
         _check_operator_params("substrate", name, dict(params))

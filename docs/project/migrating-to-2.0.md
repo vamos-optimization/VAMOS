@@ -266,6 +266,10 @@ Compare the configuration that a run records with the one you expected: these fi
 - **`population_size` under `problems.<name>`** sets the offspring of NSGA-II too. It kept the offspring of the
   population of `defaults`; write `offspring_population_size` for that.
 - **A mutation probability under `problems.<name>`** wins over a `mutation_prob_factor` of `defaults`.
+- **Two `<<` keys in the same section** are an error, as any other repeated key is. PyYAML 6.0.4 merged both and 6.0.5 keeps
+  only the last one, so a new installation could run the file with other values. Write one key with a list, `<<: [*one, *other]`,
+  and do not repeat a key in two anchors: which one wins depends on the version of PyYAML.
+- **The file of `vamos bench --config`** cannot repeat a key. VAMOS 1.6.0 took the last value.
 
 ## The command line
 

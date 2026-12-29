@@ -128,6 +128,7 @@ implementation ([statistical methods](../reference/statistics.md)).
 - A mutation without `prob`, or with `prob_factor`, works in every algorithm and encoding. On discrete problems, seven algorithms
   never mutated with it.
 - The `repair` of a configuration can be a plain name in every algorithm.
+- The names of operators can have capital letters in every algorithm and in studies: `"SBX"` is `"sbx"`.
 - `tell()` follows its documentation in every algorithm, and infinite objectives no longer end the process.
 - The indicators of one objective no longer depend on the version of MooCore.
 - The decision scores reject values that are not finite.

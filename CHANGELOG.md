@@ -57,6 +57,9 @@ repeat the runs of 1.6.0.
 - `optimize`, `vamos` and study planning reject an algorithm that cannot run
   the encoding or the number of objectives of a problem, and a mixed problem
   without a complete `mixed_spec`, before any run (#522, #540, #553).
+- Two merge keys `<<` in the same mapping of a YAML configuration file are an
+  error. PyYAML 6.0.5 loses the values of the first one. `vamos bench --config`
+  rejects a repeated key too, in YAML and in JSON (#574).
 - The tuning space `nsgaii_permutation` tunes `mutation_prob`, and no longer
   `mutation_probability_factor` (#551); the integer spaces gain
   `polynomial_mutation_min_step` (#550); `smpso_mixed` loses `perm_mutation`
@@ -181,6 +184,9 @@ repeat the runs of 1.6.0.
 - The decision scores of `vamos.ux.api` reject values that are not finite
   (#493), and `reduce_objectives` goes on when two objectives of
   `keep_mandatory` are the most correlated ones (#489).
+- The names of the crossover, the mutation and the repair can be written in
+  capitals in every algorithm and in studies. Nine algorithms failed in the run,
+  and no study accepted them (#577).
 - The error for an unknown operator or option lists what is valid and suggests the
   closest name, also for the names of pymoo and jMetal. `optimize` suggests the
   right name for an unknown argument, and the builders explain the methods that
@@ -215,6 +221,9 @@ repeat the runs of 1.6.0.
   `vamos tune`, `quickstart`, `profile` and `create-problem` stop before a run
   that cannot work (#496, #521, #525), and output names cannot lead outside the
   output folder (#532).
+- `--nsgaii-repair` no longer offers `none`, whose run always failed, and the
+  error for `repair: none` says that the repair cannot be turned off. Only SMPSO
+  runs without one (#575).
 - The printed hypervolume counts only feasible non-dominated solutions (#551),
   and `vamos` does not wait for a costly one after the runs (#512).
 - `--plot` and `vamos quickstart` work with Matplotlib 3.9 or later (#462).

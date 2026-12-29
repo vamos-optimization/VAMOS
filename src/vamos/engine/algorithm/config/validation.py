@@ -168,3 +168,14 @@ def operator_pair(value: object) -> object:
     if isinstance(value, list) and len(value) == 2 and isinstance(value[0], str) and isinstance(value[1], dict):
         return (value[0], value[1])
     return value
+
+
+def lower_case_operator(value: object) -> object:
+    """``value``, an operator in any of its forms, with its name in lower case, which is how every algorithm looks for it."""
+    if isinstance(value, str):
+        return value.strip().lower()
+    if isinstance(value, tuple) and len(value) == 2 and isinstance(value[0], str):
+        return (value[0].strip().lower(), value[1])
+    if isinstance(value, Mapping):
+        return {key: item.strip().lower() if key in ("method", "name") and isinstance(item, str) else item for key, item in value.items()}
+    return value

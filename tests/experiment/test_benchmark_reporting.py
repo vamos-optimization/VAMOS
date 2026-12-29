@@ -533,6 +533,36 @@ def test_bench_config_rejects_unknown_keys(tmp_path: Path, capsys: pytest.Captur
     assert not output.exists()
 
 
+@pytest.mark.parametrize(
+    ("name", "text", "key"),
+    [
+        ("overrides.json", '{"max_evaluations": 12, "max_evaluations": 24}', "max_evaluations"),
+        ("overrides.yaml", "max_evaluations: 12\nmax_evaluations: 24\n", "max_evaluations"),
+        ("overrides.yaml", "<<: {max_evaluations: 12}\n<<: {population_size: 4}\n", "<<"),
+    ],
+)
+def test_bench_config_rejects_a_repeated_key(tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str, text: str, key: str):
+    config = tmp_path / name
+    config.write_text(text, encoding="utf-8")
+    output = tmp_path / "report"
+
+    code = _bench(["ZDT_small", "--algorithms", "nsgaii", "--output", str(output), "--smoke", "--config", str(config)])
+
+    assert code == 2
+    assert f"--config: Duplicate key '{key}'" in capsys.readouterr().err
+    assert not output.exists()
+
+
+def test_bench_config_reports_a_file_that_is_not_yaml(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    config = tmp_path / "overrides.yaml"
+    config.write_text("seeds: [1\n", encoding="utf-8")
+
+    code = _bench(["ZDT_small", "--output", str(tmp_path / "report"), "--smoke", "--config", str(config)])
+
+    assert code == 2
+    assert "is not valid YAML" in capsys.readouterr().err
+
+
 def test_bench_config_applies_budget_and_seeds(tmp_path: Path):
     from vamos.study_artifacts import load_study
 

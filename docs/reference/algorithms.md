@@ -980,6 +980,13 @@ names of pymoo and jMetal, which are not aliases: `crossover("simulated_binary")
 suggests `sbx`, and `crossover("sbx", eta_c=15)` suggests `eta`.
 `crossover("polynomial")` says that it is a mutation and which crossovers there are.
 
+Capital letters make no difference in those three names: `crossover("SBX")` and
+`mutation("PM")` are `crossover("sbx")` and `mutation("pm")` in every algorithm,
+also in CRO-SL's `substrates`, and the configuration keeps the name in lower case.
+In VAMOS 1.6.0 AGE-MOEA, CCMO, CMOEA-MS, C-TAEA, PAES, PESA-II, PPS, RVEA and ToP failed in
+the run with a name in capitals, and no algorithm could use one in a study. The options of
+the command line, such as `--nsgaii-crossover`, take the names in lower case.
+
 A configuration does not know the encoding of the problem, so it accepts the
 operators of every encoding, and the run rejects those of another one. NSGA-II,
 IBEA, AGE-MOEA and RVEA build their operators after they evaluate the initial
@@ -1021,6 +1028,12 @@ not only the pair `("reflect", {})` that the builders store. In VAMOS 1.6.0 and
 earlier, IBEA, MOEA/D, NSGA-II, NSGA-III, SMS-EMOA and SPEA2 accepted the name in
 the configuration and failed when the run started. The builders'
 `.repair("reflect")` always worked.
+
+**Development after 1.6.0:** only SMPSO runs without a repair, with
+`repair="none"`. The command line offered `--nsgaii-repair none` to disable the
+repair of NSGA-II, and that run always failed: the option no longer lists it, and
+the message for `none` in a configuration says that the repair cannot be turned
+off and which repairs there are.
 
 ## Comparative benchmarking
 

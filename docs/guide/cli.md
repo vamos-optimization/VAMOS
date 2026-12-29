@@ -490,6 +490,12 @@ and `manifest.json` say which algorithm, seed and settings ran.
 
 **VAMOS 1.2.0:** a key repeated in the same mapping of a YAML or
 JSON config file is an error; VAMOS 1.1.0 kept the last value without warning.
+**Development after 1.6.0:** the merge key `<<` counts as any other, and the
+file of `vamos bench --config` is read with the same rule. Merge several anchors
+with one key and a list, `<<: [*budget, *size]`: with two `<<` in the same
+mapping, PyYAML 6.0.5 keeps only the last one. If two anchors of the list hold
+the same key, PyYAML 6.0.5 takes the first, as YAML says, and earlier versions
+took the last.
 Keys under `problems` are case-insensitive, like the problem registry:
 `ZDT1` applies to `zdt1`, and two keys that differ only in case are an error.
 In VAMOS 1.1.0 `problems.ZDT1` passed validation but none of its overrides
