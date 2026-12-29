@@ -134,7 +134,7 @@ You can drive CRO from outside with `initialize`, `ask` and `tell`: with the sam
 
 ## Engines and tuning
 
-With `engine="numba"`, the settlement of the larvae and the operators that have a compiled version run compiled, and the results are the same, bit by bit. 60,000 evaluations of Rastrigin's function take 0.34 seconds with NumPy and 0.26 with Numba, after a compilation of 0.8 seconds the first time. The operators for permutations gain nothing. CRO has no tuning space, so `vamos tune` and Studio do not offer it.
+With `engine="numba"`, the settlement of the larvae and the [operators that have a compiled version](../reference/algorithms.md#numba-engine-coverage) run compiled, and the results are the same, bit by bit. 60,000 evaluations of Rastrigin's function take 0.34 seconds with NumPy and 0.26 with Numba, after a compilation of 0.8 seconds the first time. CRO has no tuning space, so `vamos tune` and Studio do not offer it.
 
 ## Comparison with GA and DE
 
