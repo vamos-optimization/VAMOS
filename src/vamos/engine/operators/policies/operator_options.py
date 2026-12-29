@@ -98,15 +98,21 @@ _DOMAINS: dict[str, dict[str, Any]] = {
 }
 
 
-def constructor_options(operator: Any) -> tuple[tuple[str, ...], tuple[str, ...]]:
+def constructor_options(operator: Any) -> tuple[tuple[str, ...], tuple[str, ...] | None]:
     """The options of the class of a real-coded operator: those that a configuration sets, ``prob`` first, and all it accepts.
 
     The configurations name ``prob`` the probability that the classes call ``prob_crossover`` or ``prob_mutation``, a name
-    that they accept too.
+    that they accept too. ``None`` stands for a class that accepts any option, with ``**options``, or that does not say which
+    ones it accepts, as those of a program can.
     """
-    names = tuple(inspect.signature(operator).parameters)
+    try:
+        parameters = inspect.signature(operator).parameters
+    except (TypeError, ValueError):
+        return (), None
+    names = tuple(name for name, parameter in parameters.items() if parameter.kind is not parameter.VAR_KEYWORD)
     probability = ("prob",) if any(name in names for name in _PROBABILITIES) else ()
-    return (*probability, *(name for name in names if name not in _CONTEXT and name not in _PROBABILITIES)), (*probability, *names)
+    listed = (*probability, *(name for name in names if name not in _CONTEXT and name not in _PROBABILITIES))
+    return listed, (*probability, *names) if len(names) == len(parameters) else None
 
 
 def discrete_options(operator: Callable[..., Any]) -> tuple[tuple[str, ...], tuple[str, ...]]:
@@ -117,10 +123,9 @@ def discrete_options(operator: Callable[..., Any]) -> tuple[tuple[str, ...], tup
 
 def check_constructor_options(kind: str, method: str, operator: Any, params: Mapping[str, Any]) -> None:
     """Raise ``ConfigurationError`` for a parameter that the class of a real-coded operator does not have."""
-    parameters = inspect.signature(operator).parameters.values()
-    if any(parameter.kind is parameter.VAR_KEYWORD for parameter in parameters):
-        return
     listed, accepted = constructor_options(operator)
+    if accepted is None:
+        return
     check_options(
         f"{method} {kind}",
         params,

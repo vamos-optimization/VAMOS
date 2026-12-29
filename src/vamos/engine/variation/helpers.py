@@ -336,7 +336,9 @@ def operator_tables() -> dict[str, dict[str, tuple[str, ...]]]:
 def operator_function(kind: str, encoding: str, method: str) -> Any:
     """The class or the function that ``encoding`` runs as this crossover or mutation."""
     _populate_defaults()
-    return _get_registry(f"{_ENCODING_REGISTRY_PREFIX[encoding]}_{kind.upper()}").get(method)
+    operator = _get_registry(f"{_ENCODING_REGISTRY_PREFIX[encoding]}_{kind.upper()}").get(method)
+    # A run takes the real-coded ones from the general registry, where a program may have replaced them.
+    return get_operator_registry().get(method, operator) if encoding == "real" else operator
 
 
 def __getattr__(name: str) -> Registry[Any]:

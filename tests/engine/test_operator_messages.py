@@ -4,18 +4,21 @@ from __future__ import annotations
 
 import dataclasses
 import inspect
+from collections.abc import Callable
 from typing import Any, get_args
 
 import numpy as np
 import pytest
 
 import vamos
-from vamos import algorithms
+from vamos import algorithms, optimize
 from vamos.algorithms import GAConfig, MOEADConfig, NSGAIIConfig, SMPSOConfig, available_crossover_methods, available_mutation_methods
 from vamos.engine.algorithm._block_config import configure_algorithm
 from vamos.engine.algorithm.config.types import CrossoverName, MutationName
+from vamos.engine.operators.impl.real import PolynomialMutation, ReflectRepair, SBXCrossover
 from vamos.engine.operators.impl.registry import get_operator_registry
 from vamos.engine.operators.policies.operator_names import OTHER_NAMES, OTHER_OPTIONS, REPAIR_METHODS
+from vamos.engine.variation import helpers
 from vamos.exceptions import ConfigurationError
 from vamos.foundation.problem.registry import make_problem_selection
 
@@ -212,10 +215,100 @@ def test_a_repair_is_checked_in_every_form(repair: object) -> None:
     assert "Unknown repair 'clipp'. Did you mean 'clip'?" in _message(lambda: _with(NSGAIIConfig, repair=repair))
 
 
-def test_a_registered_operator_is_accepted_with_its_options() -> None:
-    get_operator_registry().register("_pytest_message_operator", object, override=True)
-    for kind in ("crossover", "mutation", "repair"):
-        assert _with(NSGAIIConfig, **{kind: ("_pytest_message_operator", {"anything": 1})})
+@pytest.fixture
+def register(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
+    """Add an operator, or replace one of VAMOS, as a program does; the test leaves the registries as they were."""
+
+    def add(name: str, operator: object, *, kind: str | None = None) -> None:
+        monkeypatch.setitem(get_operator_registry()._items, name, operator)
+        if kind is not None:  # A crossover and a mutation also need their encoding.
+            monkeypatch.setitem(getattr(helpers, f"REAL_{kind.upper()}")._items, name, operator)
+
+    return add
+
+
+class OpenSBX(SBXCrossover):
+    """A crossover of another package that reads its options from ``**options``."""
+
+    def __init__(self, prob_crossover: float = 0.9, eta: float = 20.0, *, lower: Any, upper: Any, workspace: Any = None, **options: Any):
+        super().__init__(prob_crossover, eta, lower=lower, upper=upper, workspace=workspace)
+        self.gamma = options["gamma"]
+
+
+class OpenPM(PolynomialMutation):
+    """The same for a mutation."""
+
+    def __init__(self, prob_mutation: float = 0.1, eta: float = 20.0, *, lower: Any, upper: Any, workspace: Any = None, **options: Any):
+        super().__init__(prob_mutation, eta, lower=lower, upper=upper, workspace=workspace)
+        self.gamma = options["gamma"]
+
+
+class OpenRepair:
+    """The same for a repair."""
+
+    def __init__(self, **options: Any) -> None:
+        self.gamma = options["gamma"]
+
+    def __call__(self, values: Any, lower: Any, upper: Any, rng: Any = None) -> Any:
+        return np.clip(values, lower, upper)
+
+
+def _run(config: NSGAIIConfig) -> Any:
+    return optimize("zdt1", algorithm="nsgaii", algorithm_config=config, max_evaluations=60, seed=1, engine="numpy").F
+
+
+def test_a_registered_operator_is_accepted_with_its_options(register: Callable[..., None]) -> None:
+    # Without an encoding, a crossover or a mutation is accepted, and its run says that no encoding has it.
+    register("message_operator", object)
+    for kind in ("crossover", "mutation"):
+        config = _with(NSGAIIConfig, **{kind: ("message_operator", {"anything": 1})})
+        assert f"Unsupported {kind} 'message_operator' for real encoding" in _message(lambda config=config: _run(config))
+
+
+def test_an_operator_that_reads_any_option_runs(register: Callable[..., None]) -> None:
+    register("open_sbx", OpenSBX, kind="crossover")
+    register("open_pm", OpenPM, kind="mutation")
+    register("open_repair", OpenRepair)
+    expected = _run(_with(NSGAIIConfig, crossover=("sbx", {"prob": 0.9, "eta": 20.0}), mutation=("pm", {"prob": 0.1})))
+    config = _with(
+        NSGAIIConfig,
+        crossover=("open_sbx", {"prob": 0.9, "gamma": 0.3}),
+        mutation=("open_pm", {"prob": 0.1, "gamma": 2}),
+        repair=("open_repair", {"gamma": 1}),
+    )
+    np.testing.assert_array_equal(_run(config), expected)
+
+
+def test_an_operator_of_vamos_registered_with_another_name_runs(register: Callable[..., None]) -> None:
+    register("my_reflect", ReflectRepair)
+    np.testing.assert_array_equal(
+        _run(_with(NSGAIIConfig, repair=("my_reflect", {}))),
+        _run(_with(NSGAIIConfig, repair=("reflect", {}))),
+    )
+
+
+def test_an_operator_that_replaces_one_of_vamos_has_its_own_options(register: Callable[..., None]) -> None:
+    expected = _run(_with(NSGAIIConfig, crossover=("sbx", {"prob": 0.9, "eta": 20.0}), repair="clip"))
+    register("sbx", OpenSBX)
+    register("clip", OpenRepair)
+    config = _with(NSGAIIConfig, crossover=("sbx", {"prob": 0.9, "gamma": 0.3}), repair=("clip", {"gamma": 1}))
+    np.testing.assert_array_equal(_run(config), expected)
+    # Another kind of operator can take the name of one of VAMOS, too.
+    register("polynomial", OpenRepair)
+    np.testing.assert_array_equal(
+        _run(_with(NSGAIIConfig, crossover=("sbx", {"prob": 0.9, "gamma": 0.3}), repair=("polynomial", {"gamma": 1}))), expected
+    )
+
+
+def test_the_options_of_a_replacement_are_checked(register: Callable[..., None]) -> None:
+    class Scaled(OpenRepair):
+        def __init__(self, strength: float = 1.0) -> None:
+            self.strength = strength
+
+    register("clip", Scaled)
+    assert _with(NSGAIIConfig, repair=("clip", {"strength": 2.0}))
+    message = _message(lambda: _with(NSGAIIConfig, repair=("clip", {"strenght": 2.0})))
+    assert message == "Unsupported clip repair options: strenght; it takes strength. Did you mean 'strength'?"
 
 
 def _block(problem: str, algorithm: str = "nsgaii", **block: object) -> Any:
