@@ -300,7 +300,7 @@ defaults:
 
 - **One objective:** `vamos tune --n-obj 1` scores each run by its best feasible objective value with the sign changed, so more is
   still better. VAMOS 1.6.0 scored the hypervolume up to the reference point, 10 by default, and gave 0 to every run whose
-  best objective was above it. The scores with several objectives do not change.
+  best objective was above it. The scores with several objectives are still hypervolumes.
     - Do not compare the new scores with earlier ones. `tuning_summary.json` has a new field, `score`, which says
       `best_objective` or `hypervolume`.
     - `--ref-point` is an error: delete it.
