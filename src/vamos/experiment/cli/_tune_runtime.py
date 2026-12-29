@@ -42,6 +42,8 @@ _ARCHIVE_TUNING_PARAMS = {"external_archive", "use_external_archive", "archive_u
 # The scoring contracts of persistent Optuna studies: the final population's HV, and SMPSO's leaders archive.
 _OPTUNA_CLI_STUDY_CONTRACT = "__vamos_cli_final_population_hv"
 _OPTUNA_CLI_LEADERS_CONTRACT = "__vamos_cli_leaders_hv"
+# Development after 1.6.0: with one objective, the best feasible objective value.
+_OPTUNA_CLI_OBJECTIVE_CONTRACT = "__vamos_cli_best_objective"
 # The study name carries this many hexadecimal digits of the SHA-256 of the searched space, and of the evaluation protocol's.
 _STUDY_HASH_DIGITS = 16
 _LEADER_SCORED_ALGORITHMS = ("smpso",)
@@ -93,17 +95,41 @@ def _versioned_optuna_study_name(args: Any, task: TuningTask) -> str:
     The suffix is the contract, the first digits of the space's SHA-256 (``space.identity``) and those of the
     protocol's (``_protocol_hash``), so a study holds only trials whose scores can be compared.
     """
-    raw = str(getattr(args, "optuna_study_name", "") or "").strip()
-    if not raw:
-        problems = problems_label(parse_csv_strings(args.instances) or [str(args.problem)])
-        raw = f"tune_{problems}_{args.algorithm}_{args.backend}_{int(args.seed)}"
-        raw = "".join(ch if (ch.isalnum() or ch in "-_.") else "_" for ch in raw)
     leaders = canonical_algorithm_name(str(getattr(args, "algorithm", ""))) in _LEADER_SCORED_ALGORITHMS
     grammar = task.param_space.grammar
     if grammar is None:
         raise ValueError("vamos tune names persistent Optuna studies after the grammar of a built-in space.")
     contract = _OPTUNA_CLI_LEADERS_CONTRACT if leaders else _OPTUNA_CLI_STUDY_CONTRACT
-    return f"{raw}{contract}_{grammar.identity.sha256[:_STUDY_HASH_DIGITS]}_{_protocol_hash(args, task)}"
+    if int(args.n_obj) == 1:
+        contract = _OPTUNA_CLI_OBJECTIVE_CONTRACT
+    return f"{_study_base_name(args)}{contract}_{grammar.identity.sha256[:_STUDY_HASH_DIGITS]}_{_protocol_hash(args, task)}"
+
+
+def _study_base_name(args: Any) -> str:
+    """The name of ``--optuna-study-name``, or one of the problems, the algorithm, the backend and the seed."""
+    raw = str(getattr(args, "optuna_study_name", "") or "").strip()
+    if not raw:
+        problems = problems_label(parse_csv_strings(args.instances) or [str(args.problem)])
+        raw = f"tune_{problems}_{args.algorithm}_{args.backend}_{int(args.seed)}"
+        raw = "".join(ch if (ch.isalnum() or ch in "-_.") else "_" for ch in raw)
+    return raw
+
+
+def _refuse_study_of_hypervolumes(args: Any) -> None:
+    """With one objective, do not start again beside a stored study of the same name that VAMOS 1.x scored with hypervolumes."""
+    if int(args.n_obj) != 1 or not bool(args.optuna_load_if_exists):
+        return
+    import optuna
+
+    contracts = (_OPTUNA_CLI_STUDY_CONTRACT, _OPTUNA_CLI_LEADERS_CONTRACT)
+    earlier = tuple(f"{_study_base_name(args)}{contract}_" for contract in contracts)
+    stored = [name for name in optuna.study.get_all_study_names(storage=str(args.optuna_storage).strip()) if name.startswith(earlier)]
+    if stored:
+        raise ConfigurationError(
+            f"The stored Optuna study '{stored[0]}' holds hypervolumes, and with one objective vamos tune now scores the best "
+            "objective value: its trials cannot go on.",
+            suggestion="Give another --optuna-study-name or --optuna-storage; the stored study stays as it is.",
+        )
 
 
 def _protocol_hash(args: Any, task: TuningTask) -> str:
@@ -125,7 +151,7 @@ def _protocol_hash(args: Any, task: TuningTask) -> str:
             int(args.fidelity_selection_seed),
         ],
         "pop_size": int(args.pop_size),
-        "ref_point": parse_ref_point(args.ref_point, int(args.n_obj)),
+        "ref_point": None if int(args.n_obj) == 1 else parse_ref_point(args.ref_point, int(args.n_obj)),
         "aggregate_mode": str(args.aggregate_mode),
         "runtime_penalty": float(args.runtime_penalty),
         "failure_score": float(args.failure_score),
@@ -142,9 +168,12 @@ def _scores_leaders(algorithm_name: str, n_constraints: int) -> bool:
     return canonical_algorithm_name(algorithm_name) in _LEADER_SCORED_ALGORITHMS and n_constraints == 0
 
 
-def _tuning_config(config: Any, algorithm_name: str) -> Any:
-    """The config a tuning run uses: the final population scores, except SMPSO's leaders archive."""
-    if canonical_algorithm_name(algorithm_name) in _LEADER_SCORED_ALGORITHMS:
+def _tuning_config(config: Any, algorithm_name: str, n_obj: int) -> Any:
+    """The config a tuning run uses: the final population scores, except SMPSO's leaders archive and one objective.
+
+    With one objective, what scores is the best solution of the result, whatever the result mode.
+    """
+    if n_obj == 1 or canonical_algorithm_name(algorithm_name) in _LEADER_SCORED_ALGORITHMS:
         return config
     return _tune_scoring._force_population_result_mode(config)
 
@@ -165,7 +194,8 @@ def make_evaluator(
 ) -> EvalFn:
     """Build the CLI evaluation function.
 
-    A run that fails scores NaN, so every tuner, the statistical finisher and the validation
+    A run scores the hypervolume of its final front up to the reference point or, with one objective, its best
+    feasible objective value with the sign changed (development after 1.6.0). A run that fails scores NaN, so every tuner, the statistical finisher and the validation
     count it as a failure and give it ``failure_score``; the returned evaluator counts the
     evaluations and failures in its ``ledger``.
     """
@@ -176,6 +206,8 @@ def make_evaluator(
         payload = getattr(result, "data", None)
         if isinstance(payload, dict) and payload.get("_tuning_failed", False):
             return float("nan")
+        if n_obj == 1:
+            return _tune_scoring._score_best_objective(result, runtime_penalty, failure_score)
         return _tune_scoring._score_population_result(result, ref_point, runtime_penalty, failure_score)
 
     def _run_algorithm(
@@ -192,7 +224,7 @@ def make_evaluator(
             if "pop_size" not in start_config:
                 start_config["pop_size"] = fixed_pop_size
 
-            cfg = _tuning_config(config_from_assignment(algorithm_name, start_config), algorithm_name)
+            cfg = _tuning_config(config_from_assignment(algorithm_name, start_config), algorithm_name, n_obj)
             algo_name = canonical_algorithm_name(algorithm_name)
             problem_name = str(getattr(ctx.instance, "name", problem_key))
             problem_kwargs = dict(getattr(ctx.instance, "kwargs", {}) or {})
@@ -287,6 +319,7 @@ def run_backend(
         max_seed_count = int(args.fidelity_max_seed_count)
         optuna_study_name = str(args.optuna_study_name).strip() or None
         if str(args.optuna_storage).strip() and str(args.backend) in {"optuna", "bohb_optuna"}:
+            _refuse_study_of_hypervolumes(args)
             optuna_study_name = _versioned_optuna_study_name(args, task)
             args.optuna_study_name = optuna_study_name
         model_tuner = ModelBasedTuner(

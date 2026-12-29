@@ -150,8 +150,8 @@ def test_smpso_tuning_keeps_its_leaders_result_mode() -> None:
 
     cfg = SMPSOConfig.default(pop_size=20, n_var=10)
 
-    assert tune_runtime._tuning_config(cfg, "smpso").to_dict()["result_mode"] == "non_dominated"
-    assert tune_runtime._tuning_config(NSGAIIConfig.default(pop_size=20, n_var=10), "nsgaii").to_dict()["result_mode"] == "population"
+    assert tune_runtime._tuning_config(cfg, "smpso", 2).to_dict()["result_mode"] == "non_dominated"
+    assert tune_runtime._tuning_config(NSGAIIConfig.default(pop_size=20, n_var=10), "nsgaii", 2).to_dict()["result_mode"] == "population"
 
 
 def test_persistent_optuna_study_name_separates_smpso_leader_scoring() -> None:

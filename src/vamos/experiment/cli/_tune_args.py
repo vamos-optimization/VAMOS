@@ -6,7 +6,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from vamos.engine.algorithm.catalog import initial_evaluations
+from vamos.engine.algorithm.catalog import initial_evaluations, objective_range
 from vamos.engine.algorithm.components.weight_vectors import largest_weighted_population
 from vamos.engine.algorithm.variants import canonical_algorithm_name
 from vamos.engine.tuning import ParamSpace, Scenario
@@ -54,7 +54,9 @@ def build_parser(
     parser.add_argument("--list-backends", action="store_true", help="Print backend availability and exit.")
 
     parser.add_argument("--n-var", type=int, default=30, help="Number of variables.")
-    parser.add_argument("--n-obj", type=int, default=2, help="Number of objectives.")
+    parser.add_argument(
+        "--n-obj", type=int, default=None, help="Number of objectives. Default: 2, or 1 for the algorithms for one objective."
+    )
     parser.add_argument("--budget", type=int, default=5000, help="Max evaluations per algorithm run.")
     parser.add_argument("--tune-budget", type=int, default=200, help="Racing experiments or model trials.")
     parser.add_argument("--seed", type=int, default=1, help="Global seed.")
@@ -63,7 +65,7 @@ def build_parser(
     parser.add_argument("--test-seeds", type=str, default="", help="Test seed list or ranges (e.g., 2001:2011).")
     parser.add_argument("--pop-size", type=int, default=100, help="Population size of every tuning run; the spaces do not tune it.")
     parser.add_argument("--n-jobs", type=int, default=-1, help="Parallel workers (-1 means CPU cores - 1).")
-    parser.add_argument("--ref-point", type=str, default=None, help="HV reference point: comma list, e.g. 10,10,10.")
+    parser.add_argument("--ref-point", type=str, default=None, help="HV reference point: comma list, e.g. 10,10,10. Not for one objective.")
     parser.add_argument(
         "--aggregate-mode",
         type=str,
@@ -75,13 +77,13 @@ def build_parser(
         "--runtime-penalty",
         type=float,
         default=0.0,
-        help="Lambda in score = HV - lambda*log1p(runtime_seconds).",
+        help="Lambda in score = HV - lambda*log1p(runtime_seconds); with one objective, the best objective value with its sign changed instead of HV.",
     )
     parser.add_argument(
         "--failure-score",
         type=float,
-        default=0.0,
-        help="Score used when an evaluation fails.",
+        default=None,
+        help="Score used when an evaluation fails. Default: 0, the worst hypervolume, or -1e30 with one objective.",
     )
 
     parser.add_argument(
@@ -281,6 +283,26 @@ def check_run_budgets(args: argparse.Namespace, param_space: ParamSpace, *, pop_
             )
 
 
+def _resolve_objectives(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    """The number of objectives, and what depends on it: the reference point and the score of a failure."""
+    accepted = objective_range(canonical_algorithm_name(str(args.algorithm)))
+    takes_one = accepted.maximum == 1
+    if args.n_obj is None:
+        args.n_obj = 1 if takes_one else 2
+    if args.n_obj <= 0:
+        parser.error("--n-obj must be > 0.")
+    if takes_one and args.n_obj != 1:
+        parser.error(f"{args.algorithm} takes one objective; got --n-obj {args.n_obj}.")
+    if args.n_obj < accepted.minimum:
+        parser.error(f"{args.algorithm} takes at least {accepted.minimum} objectives; got --n-obj {args.n_obj}.")
+    if args.n_obj == 1 and args.ref_point:
+        parser.error(
+            "--ref-point is for the hypervolume of several objectives: with one, a configuration scores its best objective value. Leave it out."
+        )
+    if args.failure_score is None:
+        args.failure_score = -1e30 if args.n_obj == 1 else 0.0
+
+
 def parse_args(
     argv: Sequence[str] | None,
     *,
@@ -298,8 +320,7 @@ def parse_args(
         parser.error("--tune-budget must be > 0.")
     if args.n_var <= 0:
         parser.error("--n-var must be > 0.")
-    if args.n_obj <= 0:
-        parser.error("--n-obj must be > 0.")
+    _resolve_objectives(args, parser)
     if args.pop_size <= 0:
         parser.error("--pop-size must be > 0.")
     if args.n_seeds <= 0:

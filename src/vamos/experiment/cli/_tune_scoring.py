@@ -149,7 +149,32 @@ def _score_population_result(
         ref = np.asarray(ref_point, dtype=float)
         contributing = F[np.all(F <= ref, axis=1)]
         base_hv = float(hypervolume(contributing, ref)) if len(contributing) > 0 else 0.0
+    return base_hv - _runtime_cost(payload, runtime_penalty)
 
+
+def _score_best_objective(result: Any, runtime_penalty: float, failure_score: float) -> float:
+    """The score of a run with one objective: its best feasible objective, with the sign changed so that more is better.
+
+    Development after 1.6.0. VAMOS 1.6.0 scored the hypervolume here too: 0 for every run whose best objective was
+    above the reference point. A run without a feasible solution scores ``failure_score``.
+    """
+    payload = getattr(result, "data", None)
+    if not isinstance(payload, dict) or payload.get("F") is None:
+        raise RuntimeError("Tuning evaluator requires the objective values 'F' of the result.")
+    best = np.asarray(payload["F"], dtype=float).reshape(-1)
+    feasible = np.isfinite(best)
+    if payload.get("G") is not None:
+        G = np.asarray(payload["G"], dtype=float).reshape(best.size, -1)
+        feasible &= np.all(G <= 0.0, axis=1)
+    elif int(payload.get("_tuning_n_constraints", 0)) > 0:
+        raise RuntimeError("Constrained tuning requires the constraint values G of the result.")
+    if not feasible.any():
+        return float(failure_score)
+    return 0.0 - float(best[feasible].min()) - _runtime_cost(payload, runtime_penalty)
+
+
+def _runtime_cost(payload: object, runtime_penalty: float) -> float:
+    """What ``--runtime-penalty`` takes from the score of a run."""
     elapsed_s = 0.0
     if isinstance(payload, dict):
         elapsed_raw = payload.get("_elapsed_s", 0.0)
@@ -157,4 +182,4 @@ def _score_population_result(
             elapsed_s = float(elapsed_raw)
         except Exception:
             elapsed_s = 0.0
-    return float(base_hv - float(runtime_penalty) * float(np.log1p(max(0.0, elapsed_s))))
+    return float(runtime_penalty) * float(np.log1p(max(0.0, elapsed_s)))
