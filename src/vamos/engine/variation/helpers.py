@@ -10,7 +10,7 @@ from numbers import Real
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from vamos.engine.operators.impl.mixed import mixed_crossover, mixed_mutation
-from vamos.engine.operators.impl.registry import get_operator_registry, is_program_operator, replaces_vamos_operator
+from vamos.engine.operators.impl.registry import get_operator_registry, is_program_operator, replaces_vamos_operator, vamos_operator
 from vamos.engine.operators.policies.discrete_operator_maps import (
     BINARY_CROSSOVER_COMMON,
     BINARY_MUTATION_COMMON,
@@ -256,10 +256,9 @@ def _populate_defaults() -> None:
         },
     )
 
-    registry = get_operator_registry()
-    _populate(real_crossover, {k: registry.get(k) for k in _REAL_CROSSOVER_KEYS})
-    _populate(real_mutation, {k: registry.get(k) for k in _REAL_MUTATION_KEYS})
-    real_mutation.register("pm", registry.get("polynomial"))
+    _populate(real_crossover, {k: vamos_operator(k) for k in _REAL_CROSSOVER_KEYS})
+    _populate(real_mutation, {k: vamos_operator(k) for k in _REAL_MUTATION_KEYS})
+    real_mutation.register("pm", vamos_operator("polynomial"))
     _DEFAULTS_POPULATED = True
 
 
@@ -362,6 +361,24 @@ def program_operator(kind: str, method: str, encoding: str) -> object | None:
     return registry.get(key) if runs else None
 
 
+# The crossovers and the mutations that an algorithm always takes from VAMOS.
+_ALWAYS_OF_VAMOS = (
+    ("moead", "crossover", "de"),
+    ("top", "crossover", "de"),
+    ("smpso", "mutation", "pm"),
+    ("smpso", "mutation", "polynomial"),
+)
+
+
+def runs_program_operator(algorithm: str, role: str, name: str, encoding: str) -> bool:
+    """Whether ``algorithm`` runs an operator that a program registered when its configuration says ``name``."""
+    if role == "repair":
+        return is_program_operator(name)
+    if role not in ("crossover", "mutation") or (algorithm, role, name) in _ALWAYS_OF_VAMOS:
+        return False
+    return program_operator(role, name, encoding) is not None
+
+
 def unsupported_operator_error(
     kind: str, method: str, encoding: str | None, *, algorithm: str = "", tables: dict[str, dict[str, tuple[str, ...]]] | None = None
 ) -> ConfigurationError:
@@ -401,6 +418,7 @@ __all__ = [
     "operator_names",
     "operator_tables",
     "program_operator",
+    "runs_program_operator",
     "unsupported_operator_error",
     "PERM_CROSSOVER",
     "PERM_MUTATION",

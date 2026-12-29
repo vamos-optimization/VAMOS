@@ -13,15 +13,16 @@ import numpy as np
 import pytest
 
 import vamos.algorithms as algorithms
-from vamos import optimize
+from vamos import StudySpec, create_study, optimize, plan_study
 from vamos.algorithms import MOEADConfig, NSGAIIConfig
 from vamos.engine.operators.impl.real import PolynomialMutation, SBXCrossover
 from vamos.engine.operators.impl.registry import get_operator_registry
 from vamos.exceptions import ConfigurationError
-from vamos.experiment.artifacts.errors import UnsupportedReplayProviderError
+from vamos.experiment.artifacts.errors import ReplacedOperatorError, UnsupportedReplayProviderError
 from vamos.experiment.cli.main import main
+from vamos.experiment.study.errors import StudyError
 from vamos.foundation.kernel.registry import KERNELS
-from vamos.run_artifacts import load_result, reproduce, save_result, verify_run
+from vamos.run_artifacts import load_result, load_run, reproduce, save_result, verify_run
 
 
 @pytest.fixture(autouse=True)
@@ -288,8 +289,121 @@ def test_only_the_program_that_registered_the_operator_repeats_the_run(role: str
     with pytest.raises(UnsupportedReplayProviderError) as caught:
         reproduce(tmp_path / "run")
     assert f"$.resolved_spec.operators.{role}.provider" in str(caught.value)
-    if name != "sbx":
-        assert f"Register the {role} '{name}' in a program and call optimize()" in str(caught.value)
+    what = "had replaced the crossover 'sbx' of VAMOS. Replace it" if name == "sbx" else f"Register the {role} '{name}'"
+    assert f"{what} in a program and call optimize() with the problem, the configuration and the seed" in str(caught.value)
+
+
+def test_a_replacement_for_another_encoding_leaves_the_operator_of_vamos(tmp_path: Path) -> None:
+    before = {problem: _run(problem, "nsgaii", _with(NSGAIIConfig, crossover=("sbx", {}))) for problem in ("zdt1", "int_alloc")}
+    get_operator_registry().register("sbx", SwapHalves, override=True, encodings="integer")
+    after = {problem: _run(problem, "nsgaii", _with(NSGAIIConfig, crossover=("sbx", {}))) for problem in before}
+    np.testing.assert_array_equal(after["zdt1"].X, before["zdt1"].X)
+    assert not np.array_equal(after["int_alloc"].X, before["int_alloc"].X)
+    for problem, provider in (("zdt1", "built_in"), ("int_alloc", "unavailable")):
+        save_result(after[problem], tmp_path / problem)
+        assert load_run(tmp_path / problem).manifest.resolved_spec["operators"]["crossover"]["provider"]["type"] == provider
+    assert reproduce(tmp_path / "zdt1", output=tmp_path / "replay").exact is True
+
+
+class Counted:
+    """An operator that changes in place what it receives and returns nothing; ``calls`` says whether it ran."""
+
+    calls = 0
+
+    def __init__(self, **options: Any) -> None:
+        self.step = 1e-3
+
+    def __call__(self, solutions: np.ndarray, rng: np.random.Generator) -> None:
+        Counted.calls += 1
+        solutions += self.step
+
+
+@pytest.mark.parametrize(("algorithm", "config"), _algorithms_with("mutation"))
+def test_the_record_says_which_operators_a_program_replaced(algorithm: str, config: type, tmp_path: Path) -> None:
+    """An algorithm runs the operator that replaces one of VAMOS, or that of VAMOS, and the record of the run says which one."""
+    roles = {"crossover": "de" if algorithm in ("moead", "pps", "top") else "sbx", "mutation": "pm", "repair": "clip"}
+    found = {}
+    for role in sorted(set(roles) & {field.name for field in fields(config)}):
+        registry = get_operator_registry()
+        items = dict(registry._items)
+        operator = Repair if role == "repair" else MeanOfThree if roles[role] == "de" else Counted
+        registry.register(roles[role], operator, override=True)
+        Counted.calls = 0
+        problem = "sphere" if algorithms.objective_range(algorithm).maximum == 1 else "dtlz2"
+        result = optimize(
+            problem, algorithm=algorithm, algorithm_config=_with(config, **{role: (roles[role], {})}), max_evaluations=400, seed=1
+        )
+        save_result(result, tmp_path / role)
+        recorded = load_run(tmp_path / role).manifest.resolved_spec["operators"][role]
+        assert (recorded["provider"]["type"] == "unavailable") == (Counted.calls > 0), role
+        found[role] = Counted.calls > 0
+        registry._items = items
+    always_of_vamos = {"moead": "crossover", "top": "crossover", "smpso": "mutation"}
+    assert found == {role: role != always_of_vamos.get(algorithm) for role in found}
+
+
+class Repair(Counted):
+    def __call__(self, solutions: np.ndarray, lower: np.ndarray, upper: np.ndarray, rng: np.random.Generator) -> np.ndarray:  # type: ignore[override]
+        Counted.calls += 1
+        return np.clip(solutions, lower, upper)
+
+
+class MeanOfThree(Counted):
+    """In place of ``de``: it receives three parents and gives one child."""
+
+    def __call__(self, parents: np.ndarray, rng: np.random.Generator) -> np.ndarray:  # type: ignore[override]
+        Counted.calls += 1
+        assert parents.shape[1] == 3
+        return parents.mean(axis=1)
+
+
+def test_a_replaced_substrate_of_cro_sl_is_recorded(tmp_path: Path) -> None:
+    config = algorithms.CROSLConfig(pop_size=20, substrates=("harmony", ("sbx", {})), mutation=("pm", {"prob": 0.1}))
+    get_operator_registry().register("sbx", SwapHalves, override=True)
+    save_result(optimize("sphere", algorithm="crosl", algorithm_config=config, max_evaluations=100, seed=1), tmp_path / "run")
+    with pytest.raises(UnsupportedReplayProviderError, match="had replaced the crossover 'sbx' of VAMOS"):
+        reproduce(tmp_path / "run")
+
+
+@pytest.mark.parametrize("algorithm", ["nsgaii", "spea2", "moead"])
+def test_the_result_of_a_replaced_real_operator_is_checked(algorithm: str) -> None:
+    config = {"nsgaii": NSGAIIConfig, "spea2": algorithms.SPEA2Config, "moead": MOEADConfig}[algorithm]
+    get_operator_registry().register("sbx", Broken, override=True)
+    message = _message(lambda: _run("dtlz2", algorithm, _with(config, crossover=("sbx", {"what": "shape"}))))
+    assert message.startswith("The crossover 'sbx' returned shape (") and "it has to return shape (" in message
+
+
+def test_a_program_that_replaced_an_operator_knows_what_to_do(tmp_path: Path) -> None:
+    """Where VAMOS needs its own operator, or no operator of a program, the error names it and says what to do."""
+    config = _with(NSGAIIConfig, crossover=("sbx", {}))
+    save_result(_run("zdt1", "nsgaii", config), tmp_path / "run")
+    spec = StudySpec(
+        problems=["zdt1"], algorithms=["nsgaii"], seeds=(1,), max_evaluations=100, algorithm_configs={"nsgaii": config.to_dict()}
+    )
+    study = create_study(spec, output=tmp_path / "study")
+    registry = get_operator_registry()
+    registry.register("sbx", SwapHalves, override=True)
+    registry.register("same_parents", SameParents)
+    replaced = "This program replaced the crossover 'sbx' of VAMOS. Register that operator with another name, or"
+    with pytest.raises(ReplacedOperatorError, match=replaced):
+        reproduce(tmp_path / "run", output=tmp_path / "replay")
+    with pytest.raises(StudyError, match=replaced) as caught:
+        study.run()
+    assert "the VAMOS version that created it" not in str(caught.value)
+    with pytest.raises(StudyError, match=replaced):
+        plan_study(spec)
+    own = {"nsgaii": _with(NSGAIIConfig, crossover=("same_parents", {})).to_dict()}
+    with pytest.raises(StudyError, match="'same_parents' that this program registered.*Choose one of them, or call optimize"):
+        plan_study(replace(spec, algorithm_configs=own))
+
+
+@pytest.mark.parametrize("name", ["none", "off", "disabled"])
+def test_no_repair_is_not_the_operator_of_a_program(name: str, tmp_path: Path) -> None:
+    config = replace(algorithms.SMPSOConfig.default(pop_size=20), repair=name)
+    save_result(optimize("zdt1", algorithm="smpso", algorithm_config=config, max_evaluations=60, seed=1), tmp_path / "run")
+    with pytest.raises(UnsupportedReplayProviderError) as caught:
+        reproduce(tmp_path / "run")
+    assert "Register the repair" not in str(caught.value)
 
 
 def test_the_example_of_the_guide_runs() -> None:

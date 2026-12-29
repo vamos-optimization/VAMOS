@@ -6,21 +6,20 @@ import logging
 import math
 import numbers
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from importlib import metadata as importlib_metadata
-from typing import Any
+from typing import Any, cast
 
 from vamos.engine.algorithm.catalog import POPULATION_FREE_ALGORITHMS, algorithm_label
 from vamos.engine.algorithm.components.weight_vectors import describe_generated_vectors, describe_vector_file, describe_weight_vectors
-from vamos.engine.operators.impl.registry import is_program_operator
-from vamos.engine.variation.helpers import program_operator
+from vamos.engine.variation.helpers import runs_program_operator
 from vamos.experiment.stopping import is_wall_clock, normalize_any
 from vamos.experiment.time_limit import parse_time_limit
 from vamos.foundation.problem.builder import FunctionalProblem
 from vamos.foundation.problem.registry import get_problem_specs, make_problem_selection
 
-from .component_support import BUILT_IN_ALGORITHMS, BUILT_IN_BACKENDS, BUILT_IN_OPERATORS, OPERATOR_SYNONYMS
+from .component_support import BUILT_IN_ALGORITHMS, BUILT_IN_BACKENDS, BUILT_IN_OPERATORS, OPERATOR_SYNONYMS, REPLACED_OPERATOR
 from .jsonio import normalize_json
 from .manifest import RESOLVED_SPEC_VERSION
 
@@ -267,7 +266,11 @@ def _operators(config: Mapping[str, object], *, encoding: str, n_var: int, algor
         if raw is None and role == "selection":
             raw = ("neighborhood", {"delta": config.get("delta", 0.9)}) if algorithm == "moead" else ("tournament", {"size": 2})
         if raw is not None:
-            operators[role] = _operator_component(role, raw, n_var=n_var, encoding=encoding)
+            operators[role] = _operator_component(role, raw, n_var=n_var, encoding=encoding, algorithm=algorithm)
+    for name, params in cast("Iterable[tuple[str, Mapping[str, Any]]]", config.get("substrates") or ()):
+        # The substrates of CRO-SL are in its configuration; only one that a program replaced is not that of VAMOS.
+        if runs_program_operator(algorithm, "crossover", name, encoding):
+            operators["crossover"] = _operator_component("crossover", (name, params), n_var=n_var, encoding=encoding, algorithm=algorithm)
     initializer = config.get("initializer")
     if initializer is None:
         operators["initializer"] = _operator_component("initializer", ("random", {}), n_var=n_var)
@@ -292,7 +295,7 @@ def _operators(config: Mapping[str, object], *, encoding: str, n_var: int, algor
     return operators
 
 
-def _operator_component(role: str, raw: object, *, n_var: int, encoding: str = "real") -> dict[str, Any]:
+def _operator_component(role: str, raw: object, *, n_var: int, encoding: str = "real", algorithm: str = "") -> dict[str, Any]:
     name: str
     config: dict[str, Any]
     if isinstance(raw, str):
@@ -306,13 +309,13 @@ def _operator_component(role: str, raw: object, *, n_var: int, encoding: str = "
     if role == "selection" and name == "tournament" and "size" not in config:
         config["size"] = 2
     stable_name = _OPERATOR_ALIASES.get(name, _slug(name))
+    in_vamos = name in _OPERATOR_ALIASES
     # Another program has the operators of VAMOS alone, and not one that replaces them in this one.
-    registered = (
-        is_program_operator(name)
-        if role == "repair"
-        else (role in ("crossover", "mutation") and program_operator(role, name, encoding) is not None)
-    )
-    return _component("operator", f"vamos.operator:{stable_name}@1", config, built_in=name in _OPERATOR_ALIASES and not registered)
+    replaced = in_vamos and runs_program_operator(algorithm, role, name, encoding)
+    component = _component("operator", f"vamos.operator:{stable_name}@1", config, built_in=in_vamos and not replaced)
+    if replaced:
+        component["resolution"].update(reason=REPLACED_OPERATOR, name=name)
+    return component
 
 
 def _inactive_operator(role: str, reason: str) -> dict[str, Any]:

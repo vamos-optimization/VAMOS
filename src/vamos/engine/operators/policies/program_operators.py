@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+import math
 from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any, cast
 
@@ -25,26 +26,32 @@ class ProgramOperator:
 
     A crossover receives the pairs of parents, with shape ``(pairs, 2, variables)``, and gives as many children; a mutation
     receives the solutions, with shape ``(solutions, variables)``. Without a result, the operator changed them in place.
+    A crossover that replaces one of VAMOS with other groups, such as ``pcx``, receives and gives those: ``children`` in each.
     """
 
-    __slots__ = ("kind", "method", "operator")
+    __slots__ = ("kind", "method", "operator", "children")
 
-    def __init__(self, kind: str, method: str, operator: Callable[..., object]) -> None:
+    def __init__(self, kind: str, method: str, operator: Callable[..., object], children: int = 2) -> None:
         self.kind = kind
         self.method = method
         self.operator = operator
+        self.children = children
 
     def __call__(self, solutions: NDArray[Any], rng: np.random.Generator) -> NDArray[Any]:
-        values = solutions.reshape(-1, 2, solutions.shape[-1]) if self.kind == "crossover" else solutions
+        n_var = solutions.shape[-1]
+        grouped = self.kind != "crossover" or solutions.ndim == 3
+        values = solutions if grouped else solutions.reshape(-1, 2, n_var)
+        shape = (len(values), self.children, n_var) if self.kind == "crossover" else values.shape
         returned = self.operator(values, rng)
         result = values if returned is None else np.asarray(returned)
-        if result.size != values.size or result.shape[-1:] != values.shape[-1:]:
+        if result.size != math.prod(shape) or result.shape[-1:] != (n_var,):
             raise ConfigurationError(
-                f"The {self.kind} '{self.method}' returned shape {result.shape} for solutions of shape {values.shape}."
+                f"The {self.kind} '{self.method}' returned shape {result.shape} for solutions of shape {values.shape}; it has to "
+                f"return shape {shape}."
             )
         if not np.can_cast(result.dtype, values.dtype, "same_kind"):
             raise ConfigurationError(f"The {self.kind} '{self.method}' returned {result.dtype} values for {values.dtype} variables.")
-        return cast(NDArray[Any], result.reshape(solutions.shape).astype(values.dtype, copy=False))
+        return cast(NDArray[Any], result.reshape(shape if grouped else solutions.shape).astype(values.dtype, copy=False))
 
 
 def build_program_operator(
@@ -55,15 +62,13 @@ def build_program_operator(
     *,
     default_prob: float | None = None,
     kernels: VariationKernels | None = None,
-    checked: bool = True,
+    children: int = 2,
 ) -> Callable[..., Any]:
     """The operator that ``factory``, a class or a function, gives with these ``options``.
 
     ``options`` has the ones of the configuration and what the algorithm offers. The constructor receives the probability,
     ``default_prob`` when the options have none, as ``prob_crossover`` or ``prob_mutation``, or as ``prob``; and the rest of
     the offer if it has a parameter for it.
-    ``checked=False`` returns the operator without the checks of its results, for one that replaces a real-coded one of
-    VAMOS, whose groups of parents and children can be others.
     """
     if not callable(factory):
         raise ConfigurationError(f"The {kind} '{method}' is registered as {factory!r}, which is not a class or a function.")
@@ -90,7 +95,7 @@ def build_program_operator(
         ) from exc
     if not callable(operator):
         raise ConfigurationError(f"The {kind} '{method}' cannot be called with the solutions and a generator.")
-    return ProgramOperator(kind, method, operator) if checked else cast("Callable[..., Any]", operator)
+    return ProgramOperator(kind, method, operator, children)
 
 
 def _parameters(factory: Callable[..., object]) -> tuple[frozenset[str], bool]:

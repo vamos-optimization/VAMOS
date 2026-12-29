@@ -227,6 +227,12 @@ def is_program_operator(key: str) -> bool:
     return operator is not None and operator is not _vamos_operators.get(key.strip().lower())
 
 
+def vamos_operator(key: str) -> object:
+    """The operator of VAMOS with this name, also when a program has replaced it; ``KeyError`` without one."""
+    _get_registry()
+    return _vamos_operators[key.strip().lower()]
+
+
 def replaces_vamos_operator(key: str) -> bool:
     """Whether a program registered another operator with a name of VAMOS."""
     return is_program_operator(key) and key.strip().lower() in _vamos_operators

@@ -10,7 +10,6 @@ import numpy as np
 from numpy.typing import NDArray
 
 from vamos.engine.config.variation import ensure_operator_tuple
-from vamos.engine.operators.impl.registry import replaces_vamos_operator
 from vamos.engine.operators.policies.program_operators import build_program_operator
 from vamos.engine.variation.helpers import (
     DEFAULT_CROSSOVER_PROB,
@@ -131,8 +130,8 @@ class VariationPipeline:
         offer: dict[str, Any] = {"lower": self.xl, "upper": self.xu, "workspace": self.workspace}
         if kind == "crossover":
             offer["allow_inplace"] = True
-        checked = self.encoding != "real" or not replaces_vamos_operator(method)
-        return build_program_operator(kind, method, registered, {**offer, **params}, default_prob=prob, kernels=kernels, checked=checked)
+        children = self.children_per_group
+        return build_program_operator(kind, method, registered, {**offer, **params}, default_prob=prob, kernels=kernels, children=children)
 
     def _resolve_repair(self) -> RepairOperator | None:
         if self.encoding != "real":
