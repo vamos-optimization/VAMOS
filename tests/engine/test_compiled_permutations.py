@@ -65,6 +65,62 @@ def test_the_first_row_that_is_not_a_permutation_is_named(kernels: Any, wrong: l
         operators.validate_permutation_population(X, label="X", kernels=kernels if compiled else None)
 
 
+def _edge_recombination(first: np.ndarray, second: np.ndarray, rng: np.random.Generator) -> list[list[int]]:
+    """Edge recombination as it is defined: after an item goes the one of its neighbours that has the fewest neighbours left."""
+    n = first.size
+    edges: list[set[Any]] = [set() for _ in range(n)]
+    for parent in (first, second):
+        for i in range(n):
+            edges[parent[i]].add(parent[(i - 1) % n])
+            edges[parent[i]].add(parent[(i + 1) % n])
+    children = []
+    for one, other in ((first, second), (second, first)):
+        left = [set(items) for items in edges]
+        child = [one[0] if rng.random() < 0.5 else other[0]]
+        while len(child) < n:
+            for items in left:
+                items.discard(child[-1])
+            near = left[child[-1]]
+            fewest = min((len(left[item]) for item in near), default=0)
+            choices = [item for item in near if len(left[item]) == fewest] or np.setdiff1d(np.arange(n), child)
+            child.append(rng.choice(choices))
+        children.append(child)
+    return children
+
+
+def _alternating_edges(first: np.ndarray, second: np.ndarray, rng: np.random.Generator) -> list[list[int]]:
+    """Alternating edges as it is defined: the successor of the item in each parent in turn, or in the other, or any item left."""
+    children = []
+    for parents in ((first, second), (second, first)):
+        child = [parents[0][0]]
+        while len(child) < first.size:
+            turn = len(child) - 1
+            successors = [np.roll(parent, -1)[parent == child[-1]][0] for parent in (parents[turn % 2], parents[(turn + 1) % 2])]
+            free = [item for item in successors if item not in child]
+            child.append(free[0] if free else rng.choice(np.setdiff1d(np.arange(first.size), child)))
+        children.append(child)
+    return children
+
+
+@pytest.mark.parametrize(
+    ("operator", "definition"),
+    [(operators.edge_recombination_crossover, _edge_recombination), (operators.alternating_edges_crossover, _alternating_edges)],
+)
+@pytest.mark.parametrize("n", [2, 3, 5, 9, 30])
+def test_the_crossovers_of_edges_do_what_their_definition_says(
+    operator: Callable[..., Any], definition: Callable[..., Any], n: int
+) -> None:
+    for seed in range(15):
+        parents = operators.random_permutation_population(6, n, np.random.default_rng(seed))
+        if seed % 3 == 0:
+            parents[1] = np.roll(parents[0], 1)
+        rng, other = np.random.default_rng(seed), np.random.default_rng(seed)
+        children = operator(parents, 1.0, rng)
+        other.random(3)  # Whether each pair crosses.
+        assert children.tolist() == [child for pair in range(3) for child in definition(parents[2 * pair], parents[2 * pair + 1], other)]
+        assert rng.bit_generator.state == other.bit_generator.state
+
+
 @pytest.mark.parametrize("length", [2, 3, 50])
 def test_many_cuts_take_the_numbers_of_the_same_cuts_one_by_one(length: int) -> None:
     rng, other = np.random.default_rng(4), np.random.default_rng(4)

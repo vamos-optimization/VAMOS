@@ -46,12 +46,14 @@ def order_crossover(pairs: PermArray, active: IntArray, first: IntArray, last: I
             used[:] = False
             for j in range(first[row], last[row] + 1):
                 used[donor[j]] = True
-            place = last[row] + 1
-            for step in range(n):
-                item = filler[(last[row] + 1 + step) % n]
+            # After the segment and around the end, both in the other parent and in the child.
+            place = source = last[row]
+            for _ in range(n):
+                source = source + 1 if source + 1 < n else 0
+                item = filler[source]
                 if not used[item]:
-                    pairs[active[row], child, place % n] = item
-                    place += 1
+                    place = place + 1 if place + 1 < n else 0
+                    pairs[active[row], child, place] = item
 
 
 @njit(cache=True)
