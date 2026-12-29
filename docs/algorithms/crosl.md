@@ -84,6 +84,23 @@ config = (
 
 **With one crossover as its only substrate, no local search and no restart, CRO-SL is CRO**, bit by bit: `.substrate("laplace", prob=1.0, a=0.0, b=0.5).local_search(None).restart(None)` with the other parameters of `CROConfig` gives the same run.
 
+In a [configuration file](../guide/cli.md), the parameters go under the name of the algorithm. There `null` keeps the default, so **0 leaves out the local search or the restart**:
+
+```yaml
+version: "1"
+defaults:
+  problem: rosenbrock
+  algorithm: crosl
+  max_evaluations: 100000
+  crosl:
+    substrates:
+      - harmony
+      - {method: differential, f: 0.5}
+      - {method: sbx, prob: 0.9, eta: 20}
+    local_search_interval: 5
+    restart_steps: 0
+```
+
 ### Local search
 
 It is MTS-LS1 [3], which changes one variable at a time. It subtracts a step from the variable; if the solution is not better, it adds half of the step instead. When a pass over all the variables improves nothing, the step halves. Each substrate has its own step, which starts at 0.1 times the range of each variable, and the next search goes on with the same step and from the next variable.
@@ -99,6 +116,7 @@ The paper gives the reef, the shares, the attempts, the probability of depredati
 - **The parameters of the other substrates**: those of `harmony` come from its first paper [2], except the width, and `multi_point` has four cuts. `differential` has no crossover, because the paper only names the mutation.
 - **The second Gaussian deviation grows.** The paper says so, but prints the values of the one that falls.
 - **The local search starts from the best larva of each substrate.** The paper says it twice, and once *the solution with the best improvement*. The first reading gives results closer to the published ones.
+- **The first step of the local search** is 0.1 times the range of each variable. The paper gives a number, 20, for every function: 0.1 times the range on those in [-100, 100], but **2 times the range on Rastrigin's**, in [-5, 5], and 0.3 on Ackley's, in [-32, 32]. VAMOS depends on the range, so that a change of units does not change the run. `step=2.0` gives the paper's on Rastrigin's function, and there the result [is close to the published one](#published-results).
 - **The squares go to the substrates in turn.** The larvae settle at random in the whole reef, so the shape of the substrates does not matter. A coral with no partner in its substrate makes its larva by mutation.
 
 ### Parameters that matter
@@ -156,6 +174,8 @@ The value of CRO-SL is in bold where it is better than the other three. These ar
 - **With DE**, it wins on six, and ties on `griewank`.
 - **With L-SHADE**, it wins on `rosenbrock` and `ackley`, loses on `schwefel12`, `rastrigin` and `griewank`, and ties on the other two.
 
+**The median of `rosenbrock` changes much with the seeds**: with 25 others, CRO-SL gets 0.6 and CRO 11.
+
 Without its local search, it is worse on five of the seven functions. The restart changes nothing significant but on `schwefel226`, where the run without it is better.
 
 ## Published results
@@ -166,14 +186,16 @@ Without its local search, it is worse on five of the seven functions. The restar
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | f<sub>1</sub>, ellipsoid | 9.6e5 | 1.3e6 | 4.4e6 | 6.2e5 | 2.7e6 | 2.4e7 |
 | f<sub>2</sub>, Rastrigin | 836 | 1010 | 1080 | 3000 | 3230 | 3320 |
+| f<sub>2</sub>, with the paper's step, `step=2.0` | | | | 1040 | 1060 | 1170 |
 | f<sub>3</sub>, Ackley | 20.1 | 20.1 | 20.2 | 20.1 | 20.1 | 20.2 |
 | f<sub>12</sub>, Rosenbrock | 1470 | 2320 | 9690 | 73 | 151 | 164 |
 | f<sub>15</sub>, Schwefel 1.2 | 1.3e7 | 2.0e7 | 2.2e7 | 2.3e8 | 2.4e8 | 3.2e8 |
 
-- **At the end of the run**, VAMOS is better on f<sub>12</sub> and equal on f<sub>3</sub>. On f<sub>1</sub>, its best run is better than any of the paper, and its median is twice as high. It is worse on f<sub>2</sub>, 3 times higher, and on f<sub>15</sub>, 12 times higher.
+- **At the end of the run**, VAMOS is better on f<sub>12</sub> and equal on f<sub>3</sub>. On f<sub>1</sub>, its best run is better than any of the paper, and its median is twice as high. On f<sub>15</sub> it is 12 times higher.
+- **On f<sub>2</sub>, the difference is the first step of the local search.** With the default of VAMOS the median is 3 times higher; with the step of the paper, 5% higher. A long step crosses the local optima of that function. It does not help on every problem: with 30 variables and 100,000 evaluations, the median of `rastrigin` is 5.3 with the default, and 9 with a step of 0.5 or 1.
 - **At 120,000 evaluations**, VAMOS is behind on all five. On f<sub>1</sub>, its median is 7.3e8 and that of the paper 3.4e7.
 
-VAMOS follows the text of both papers, which give each search one step for all the variables. With a step for each variable, which neither paper describes, two trial runs gave results like those of the paper at 120,000 evaluations on f<sub>1</sub> and f<sub>12</sub>, but no better ones on f<sub>15</sub>. So the program of the authors may differ from the text.
+VAMOS follows the text of both papers, which give each search one step for all the variables. With a step for each variable, which neither paper describes, two trial runs gave results like those of the paper at 120,000 evaluations on f<sub>1</sub> and f<sub>12</sub>, but no better ones on f<sub>15</sub>. So on those functions the program of the authors may differ from the text.
 
 ## References
 

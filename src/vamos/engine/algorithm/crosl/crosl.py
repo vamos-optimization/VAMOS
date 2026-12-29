@@ -51,7 +51,7 @@ class CROSLState(ReefState):
     # The larvae of the step, which wait for the searches to settle.
     waiting: Corals | None = None
     steps: int = 0
-    # The best solutions, as (violation, objective), at the end of the last steps.
+    # The best solutions, as (violation, objective), at the end of the last steps, as many as the restart looks at.
     bests: deque[tuple[float, float]] = field(default_factory=deque)
     restarting: bool = False
 
@@ -79,13 +79,14 @@ class CROSL(ReefAlgorithm[CROSLState]):
         bounds = real_bounds(problem)
         kernels = self.kernel.variation_kernels()
         layers = tuple(build_layer(substrate, self.cfg, problem, kernels) for substrate in self.cfg["substrates"])
-        step = float(self.cfg["local_search_step"])
+        step, history = float(self.cfg["local_search_step"]), self.cfg["restart_steps"]
         st = CROSLState(
             **self._reef_fields(problem, rng, budget),
             layers=layers,
             xl=bounds[0],
             xu=bounds[1],
             searches=tuple(CoordinateSearch(*bounds, step) for _ in layers),
+            bests=deque(maxlen=1 if history is None else int(history) + 1),
         )
         st.bests.append(_best_values(st))
         return st
@@ -202,8 +203,6 @@ class CROSL(ReefAlgorithm[CROSLState]):
         steps = self.cfg["restart_steps"]
         if steps is None or len(st.bests) <= int(steps) or st.n_eval >= st.max_evals:
             return False
-        while len(st.bests) > int(steps) + 1:
-            st.bests.popleft()
         (old_violation, old_objective), (violation, objective) = st.bests[0], st.bests[-1]
         feasible = violation == 0.0
         if feasible != (old_violation == 0.0) or (feasible and st.V.max() > 0.0):
