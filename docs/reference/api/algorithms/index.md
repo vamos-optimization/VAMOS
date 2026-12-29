@@ -1,3 +1,7 @@
+---
+description: Find the configuration class of each VAMOS algorithm, with its fields, defaults and builder methods.
+---
+
 # Algorithm configuration
 
 Choose the configuration class for the algorithm passed to `optimize`. These classes are exported through `vamos.algorithms`; their documented fields follow the [1.x stability policy](../../../project/stability-and-versioning.md).

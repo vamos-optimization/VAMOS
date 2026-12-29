@@ -29,12 +29,13 @@ from .base import (
     _SelectionBuilder,
     _SerializableConfig,
     _TrackGenealogyBuilder,
-    _validate_operators,
 )
 from .selection import parent_selection
 from .types import RepairConfigValue
 
-_SURVIVAL_RULE = "each generation keeps the best pop_size solutions of the population and its offspring, however many that replaces"
+_REMOVED_FIELDS = {
+    "replacement_size": "each generation keeps the best pop_size solutions of the population and its offspring, however many that replaces"
+}
 
 
 def normalize_nsgaii_steady_state(*, steady_state: bool, offspring_size: int | None) -> int | None:
@@ -79,6 +80,8 @@ class _NSGAIIConfigBuilder(
     Fluent builder for NSGA-II configs.
     """
 
+    _removed_fields: ClassVar[Mapping[str, str]] = _REMOVED_FIELDS
+
     def offspring_size(self, value: int) -> _NSGAIIConfigBuilder:
         if value <= 0:
             raise ValueError("offspring size must be positive.")
@@ -121,7 +124,6 @@ class _NSGAIIConfigBuilder(
             ("crossover", "mutation"),
             "NSGA-II",
         )
-        _validate_operators(self._cfg)
         pop_size = int(self._cfg.get("pop_size", 100))
         selection = self._cfg.get("selection", ("tournament", {}))
         return NSGAIIConfig(
@@ -149,7 +151,7 @@ class _NSGAIIConfigBuilder(
 
 @dataclass(frozen=True)
 class NSGAIIConfig(_SerializableConfig):
-    _removed_fields: ClassVar[Mapping[str, str]] = {"replacement_size": _SURVIVAL_RULE}
+    _removed_fields: ClassVar[Mapping[str, str]] = _REMOVED_FIELDS
     pop_size: int
     crossover: tuple[str, dict[str, Any]]
     mutation: tuple[str, dict[str, Any]]

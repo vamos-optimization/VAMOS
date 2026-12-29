@@ -1,3 +1,7 @@
+---
+description: Statistical comparison, plots and multi-criteria decision making for the results of VAMOS runs.
+---
+
 # Analysis and Visualization
 
 VAMOS includes optional post-processing helpers for statistical comparison,

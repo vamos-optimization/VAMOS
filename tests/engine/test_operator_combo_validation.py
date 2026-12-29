@@ -676,7 +676,7 @@ def test_pair_based_algorithms_reject_three_parent_crossovers(algorithm: str, cr
 @pytest.mark.parametrize("algorithm", ["nsgaiii", "smsemoa", "spea2", "moead"])
 @pytest.mark.parametrize(
     "crossover,mutation",
-    [("hux", "pm"), ("one_point", "pm"), ("sbx", "bitflip"), ("sbx", "swap"), ("int_sbx", "pm")],
+    [("hux", "pm"), ("one_point", "pm"), ("sbx", "bitflip"), ("sbx", "swap"), ("blend", "pm")],
 )
 def test_real_builders_reject_operators_of_other_encodings(algorithm: str, crossover: str, mutation: str) -> None:
     from vamos import optimize

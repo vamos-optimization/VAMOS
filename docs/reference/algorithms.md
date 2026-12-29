@@ -953,10 +953,21 @@ NumPy numbers count as numbers in all of them: `theta=np.int64(50)` and
 `offset=np.float32(0.1)` ran the default too.
 
 The binary, integer, permutation and mixed operators check their options as
-well, when the run builds them: `mutation("swap", probability=0.5)` ran the
-default probability. NSGA-II, IBEA, AGE-MOEA and RVEA build their operators
-after they evaluate the initial population, and the other algorithms before.
-The real-coded operators already rejected unknown options.
+well: `mutation("swap", probability=0.5)` ran the default probability. The
+real-coded operators already rejected unknown options.
+
+The names of the crossover, the mutation and the repair, and those of their
+options, are checked when the configuration is built: by the builder, by
+`from_dict()` and in an experiment file. In VAMOS 1.6.0 most of them failed only
+in the run. The message lists the names that exist and suggests one, also for the
+names of pymoo and jMetal, which are not aliases: `crossover("simulated_binary")`
+suggests `sbx`, and `crossover("sbx", eta_c=15)` suggests `eta`.
+`crossover("polynomial")` says that it is a mutation and which crossovers there are.
+
+A configuration does not know the encoding of the problem, so it accepts the
+operators of every encoding, and the run rejects those of another one. NSGA-II,
+IBEA, AGE-MOEA and RVEA build their operators after they evaluate the initial
+population, and the other algorithms before.
 
 The operators also check their values, where VAMOS 1.6.0 ran an impossible one
 as another value or took steps without a meaning:

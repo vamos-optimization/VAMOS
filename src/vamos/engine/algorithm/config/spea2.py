@@ -28,16 +28,15 @@ from .base import (
     _ResultArchiveBuilder,
     _SerializableConfig,
     _TrackGenealogyBuilder,
-    _validate_operators,
 )
 from .types import RepairConfigValue
+
+_REMOVED_FIELDS = {"selection": "SPEA2 always mates with its own binary tournament on strength and density"}
 
 
 @dataclass(frozen=True)
 class SPEA2Config(_SerializableConfig):
-    _removed_fields: ClassVar[Mapping[str, str]] = {
-        "selection": "SPEA2 always mates with its own binary tournament on strength and density"
-    }
+    _removed_fields: ClassVar[Mapping[str, str]] = _REMOVED_FIELDS
     pop_size: int
     archive_size: int  # Internal archive (part of SPEA2 algorithm)
     crossover: tuple[str, dict[str, Any]]
@@ -104,6 +103,8 @@ class _SPEA2ConfigBuilder(
         cfg = SPEA2Config.builder().pop_size(100).archive_size(100).build()
     """
 
+    _removed_fields: ClassVar[Mapping[str, str]] = _REMOVED_FIELDS
+
     def archive_size(self, value: int) -> _SPEA2ConfigBuilder:
         self._cfg["archive_size"] = value
         return self
@@ -136,7 +137,6 @@ class _SPEA2ConfigBuilder(
             ("pop_size", "archive_size", "crossover", "mutation"),
             "SPEA2",
         )
-        _validate_operators(self._cfg)
         return SPEA2Config(
             pop_size=self._cfg["pop_size"],
             archive_size=self._cfg["archive_size"],

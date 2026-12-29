@@ -1,3 +1,7 @@
+---
+description: Stop a command-line experiment when its hypervolume stagnates, and keep an external archive of its solutions.
+---
+
 # Experiment blocks: stopping + external archive
 
 !!! warning "Experimental observation and stopping hooks"

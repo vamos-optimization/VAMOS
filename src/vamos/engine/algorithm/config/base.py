@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import dataclasses
-import difflib
 import json
-import warnings
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict
 from numbers import Integral
-from typing import Any, ClassVar, Literal, Self, TypeAlias, cast, overload
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, NoReturn, Self, TypeAlias, cast, overload
 
 from vamos.engine.algorithm.components.constraint_handling import (
     CONSTRAINT_HANDLING_TECHNIQUES,
@@ -53,6 +51,8 @@ _STATIC_OPERATOR_NAMES: dict[str, set[str]] = {
     },
 }
 _OPERATOR_CATEGORIES = ("crossover", "mutation", "selection", "repair", "initializer")
+# The arguments of optimize that programs also try to set in a configuration.
+_RUN_ARGUMENTS = ("max_evaluations", "termination", "seed", "engine", "eval_strategy", "live_viz", "checkpoint", "trace", "n_var", "n_obj")
 
 _EXTERNAL_ARCHIVE_ALLOWED_KWARGS = {
     "pruning",
@@ -67,65 +67,41 @@ _EXTERNAL_ARCHIVE_ALLOWED_KWARGS = {
 }
 
 
-def _validate_operator_name(name: str, category: str) -> None:
-    """Validate an operator name against known operators.
-
-    - Raises ``ValueError`` when a close match exists (likely a typo).
-    - Issues a ``UserWarning`` for completely unknown names (possibly custom).
-    """
-    known = _known_operator_names(category)
-    if known is None:
-        return
-    lower = name.strip().lower()
-    if lower in known:
-        return
-    matches = difflib.get_close_matches(lower, sorted(known), n=3, cutoff=0.5)
-    if matches:
-        available = ", ".join(sorted(known))
-        raise ValueError(f"Unknown {category} '{name}'. Did you mean: {', '.join(matches)}?\n  Available: {available}")
-    warnings.warn(
-        f"Unknown {category} '{name}'. If this is a custom operator, you can ignore this warning.",
-        UserWarning,
-        stacklevel=4,
-    )
-
-
-def _registry_operator_names(category: str) -> set[str]:
-    from vamos.engine.operators.impl.registry import get_operator_registry
-
-    if category in {"crossover", "mutation"}:
-        from vamos.engine.variation import helpers as variation_helpers
-
-        suffix = "CROSSOVER" if category == "crossover" else "MUTATION"
-        names = {str(key) for key in get_operator_registry().keys()}
-        for prefix in ("REAL", "BINARY", "PERM", "INT", "MIXED"):
-            names.update(str(key) for key in getattr(variation_helpers, f"{prefix}_{suffix}").keys())
-        return names
-    if category == "repair":
-        return {str(key) for key in get_operator_registry().keys()}
-    return set()
-
-
 def _known_operator_names(category: str) -> set[str] | None:
+    from vamos.engine.variation.helpers import operator_tables
+
     key = category.strip().lower()
     if key not in _OPERATOR_CATEGORIES:
         return None
-    return set(_STATIC_OPERATOR_NAMES.get(key, set())) | _registry_operator_names(key)
+    return {*_STATIC_OPERATOR_NAMES.get(key, set()), *(name for names in operator_tables().get(key, {}).values() for name in names)}
 
 
-def _validate_operators(cfg: dict[str, Any]) -> None:
-    """Validate all operator names found in a builder cfg dict."""
-    for key in ("crossover", "mutation", "selection", "repair"):
-        val = cfg.get(key)
-        if val is not None and isinstance(val, tuple) and len(val) >= 1:
-            _validate_operator_name(str(val[0]), key)
+class _RemovedFields:
+    """The fields of VAMOS 1.x that VAMOS 2.0 removed, for the messages that reject them."""
+
+    #: Each removed field with the reason; a configuration and its builder share them.
+    _removed_fields: ClassVar[Mapping[str, str]] = {}
+
+    @classmethod
+    def _removed_fields_note(cls, names: Iterable[str]) -> str:
+        """What a message adds about the ``names`` that VAMOS 2.0 removed; empty without any."""
+        return "".join(f" VAMOS 2.0 removed `{name}`: {cls._removed_fields[name]}." for name in names if name in cls._removed_fields)
 
 
-class _ConfigBuilderState:
+class _ConfigBuilderState(_RemovedFields):
     """Shared mutable state for fluent algorithm config builders."""
 
     def __init__(self) -> None:
         self._cfg: dict[str, Any] = {}
+
+    if not TYPE_CHECKING:  # A type checker reports the methods that a builder does not have.
+
+        def __getattr__(self, name: str) -> NoReturn:
+            """Say where the setting of a missing method went; Python itself suggests the method with the closest name."""
+            hint = self._removed_fields_note((name,))
+            if name in _RUN_ARGUMENTS:
+                hint = f" `{name}` is an argument of optimize, not a field of the configuration."
+            raise AttributeError(f"{type(self).__name__!r} object has no attribute {name!r}{'.' if hint else ''}{hint}")
 
 
 class _PopSizeBuilder:
@@ -304,12 +280,13 @@ class _ResultArchiveBuilder(_ResultModeBuilder):
         return self
 
 
-class _SerializableConfig:
+class _SerializableConfig(_RemovedFields):
     """Mixin to serialize dataclass configs."""
 
     __dataclass_fields__: dict[str, Any]
-    #: The fields of VAMOS 1.x that VAMOS 2.0 removed, each with the reason, for the messages that reject them.
-    _removed_fields: ClassVar[Mapping[str, str]] = {}
+    #: The crossovers, mutations and repairs that the algorithm reads in its own way, with the options that each one takes;
+    #: ``None`` for one that takes any. The other operators take those of their classes.
+    _own_operators: ClassVar[Mapping[str, Mapping[str, tuple[str, ...] | None]]] = {}
 
     def __post_init__(self) -> None:
         fields = self.__dataclass_fields__
@@ -352,11 +329,6 @@ class _SerializableConfig:
                 value = ExternalArchiveConfig(**value)
             filtered[key] = value
         return cls(**filtered)
-
-    @classmethod
-    def _removed_fields_note(cls, names: Iterable[str]) -> str:
-        """What a message adds about the ``names`` that VAMOS 2.0 removed; empty without any."""
-        return "".join(f" VAMOS 2.0 removed `{name}`: {cls._removed_fields[name]}." for name in names if name in cls._removed_fields)
 
     @staticmethod
     def _format_field_value(val: object) -> str:

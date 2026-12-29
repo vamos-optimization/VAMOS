@@ -1,3 +1,7 @@
+---
+description: Choose among the benchmark and engineering problems registered in VAMOS, by family, encoding, number of variables, objectives and constraints.
+---
+
 # Problems catalog
 
 Choose a problem by its **formulation, encoding and dimensions**, then check the

@@ -21,7 +21,6 @@ from .base import (
     _require_fields,
     _ResultModeBuilder,
     _SerializableConfig,
-    _validate_operators,
 )
 from .types import RepairConfigValue
 
@@ -117,7 +116,6 @@ class _DEConfigBuilder(
 
     def build(self) -> DEConfig:
         _require_fields(self._cfg, ("pop_size",), "DE")
-        _validate_operators(self._cfg)
         return DEConfig(**self._cfg)
 
 

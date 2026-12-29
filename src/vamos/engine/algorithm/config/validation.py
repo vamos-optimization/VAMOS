@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from collections.abc import Mapping
+from typing import Any, Literal, TypeAlias
 
 import numpy as np
 
@@ -17,6 +18,19 @@ OPERATOR_PAIR_FIELDS = ("crossover", "mutation", "selection", "aggregation", "re
 _PROBABILITY_PARAMS = ("prob", "cr", "CR")
 _DISTRIBUTION_INDEX_PARAMS = ("eta",)
 _PROB_FACTOR_PARAMS = ("prob_factor", "mutation_prob_factor")
+
+#: The operators that an algorithm reads in its own way: by kind, each one with its options, or ``None`` when it takes any.
+OwnOperatorTables: TypeAlias = Mapping[str, Mapping[str, tuple[str, ...] | None]]
+#: The differential evolution of an algorithm that reads its rate and its scale factor itself.
+DE_OPERATORS: OwnOperatorTables = {"crossover": {"de": ("cr", "f", "CR", "F")}}
+
+
+def check_differential_crossover(algorithm: str, crossover: object) -> None:
+    """Raise ``ConfigurationError`` unless the crossover is ``de``, the only one of an algorithm of differential evolution."""
+    pair = operator_pair(crossover)
+    name = pair[0] if isinstance(pair, tuple) and len(pair) == 2 else None
+    if not isinstance(name, str) or name.strip().lower() != "de":
+        raise ConfigurationError(f"{algorithm}'s variation is differential evolution: its crossover must be 'de', got {name!r}.")
 
 
 def normalize_ibea_indicator(value: object) -> Literal["epsilon", "hypervolume"]:
@@ -48,7 +62,19 @@ def check_normalize(value: object) -> bool:
     return bool(value)
 
 
-def _check_operator_params(field: str, method: str, params: dict[str, Any]) -> None:
+def _operator(field: str, value: object) -> tuple[str, Mapping[str, Any]] | None:
+    """The name and the parameters of an operator field in any of its forms; ``None`` for a value that names none."""
+    if isinstance(value, tuple) and len(value) == 2 and isinstance(value[0], str) and isinstance(value[1], dict):
+        return value[0], value[1]
+    if isinstance(value, str) and not (field == "repair" and value.strip().lower() == "auto"):
+        return value, {}
+    if isinstance(value, Mapping):
+        method = value.get("method") or value.get("name")
+        return (method, {key: item for key, item in value.items() if key not in ("method", "name")}) if isinstance(method, str) else None
+    return None
+
+
+def _check_operator_params(field: str, method: str, params: Mapping[str, Any]) -> None:
     from vamos.engine.variation.helpers import resolve_prob_expression
 
     for key in _PROBABILITY_PARAMS:
@@ -67,7 +93,7 @@ def _check_operator_params(field: str, method: str, params: dict[str, Any]) -> N
         check_positive_int("selection 'tournament' parameter size", params["size"])
 
 
-def _check_aggregation(method: str, params: dict[str, Any]) -> None:
+def _check_aggregation(method: str, params: Mapping[str, Any]) -> None:
     from vamos.engine.algorithm.moead.aggregation import aggregation_methods, resolve_aggregation
 
     options = aggregation_methods()
@@ -123,13 +149,18 @@ def validate_config_fields(config: Any, fields: dict[str, Any]) -> None:
         from vamos.engine.algorithm.components.population import check_initializer
 
         check_initializer(config.initializer)
+    from vamos.engine.variation.operator_checks import check_operator
+
     for name in OPERATOR_PAIR_FIELDS:
-        pair = getattr(config, name, None) if name in fields else None
-        if isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], str) and isinstance(pair[1], dict):
-            if name == "aggregation":
-                _check_aggregation(pair[0], pair[1])
-            else:
-                _check_operator_params(name, pair[0], pair[1])
+        operator = _operator(name, getattr(config, name, None)) if name in fields else None
+        if operator is None:
+            continue
+        if name == "aggregation":
+            _check_aggregation(*operator)
+            continue
+        if name in ("crossover", "mutation", "repair"):
+            check_operator(name, *operator, own=getattr(type(config), "_own_operators", {}).get(name))
+        _check_operator_params(name, *operator)
 
 
 def operator_pair(value: object) -> object:

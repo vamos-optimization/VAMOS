@@ -1,3 +1,7 @@
+---
+description: Statistical tests, effect sizes, corrections for several comparisons and rankings that VAMOS uses to compare algorithms, with their conventions.
+---
+
 # Statistical methods
 
 VAMOS compares algorithms with one implementation of each statistical method.

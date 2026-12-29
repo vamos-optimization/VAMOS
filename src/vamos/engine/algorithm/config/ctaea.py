@@ -25,7 +25,6 @@ from .base import (
     _require_fields,
     _ResultArchiveBuilder,
     _SerializableConfig,
-    _validate_operators,
 )
 from .types import RepairConfigValue
 from .validation import check_normalize
@@ -186,7 +185,6 @@ class _CTAEAConfigBuilder(
 
     def build(self) -> CTAEAConfig:
         _require_fields(self._cfg, ("pop_size", "crossover", "mutation"), "C-TAEA")
-        _validate_operators(self._cfg)
         return CTAEAConfig(
             pop_size=self._cfg["pop_size"],
             crossover=self._cfg["crossover"],

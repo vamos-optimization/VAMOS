@@ -3,10 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from vamos.foundation.documentation import CLI_PAGE, documentation_hint
 from vamos.foundation.exceptions import _suggest_names
-
-_BENCH_DOCS = "docs/guide/cli.md"
-_TROUBLESHOOTING_DOCS = "docs/guide/troubleshooting.md"
 
 
 def _format_unknown_suite(name: str, options: list[str]) -> str:
@@ -17,8 +15,7 @@ def _format_unknown_suite(name: str, options: list[str]) -> str:
             parts.append(f"Did you mean '{suggestions[0]}'?")
         else:
             parts.append("Did you mean one of: " + ", ".join(f"'{item}'" for item in suggestions) + "?")
-    parts.append(f"Docs: {_BENCH_DOCS}.")
-    parts.append(f"Troubleshooting: {_TROUBLESHOOTING_DOCS}.")
+    parts.append(documentation_hint(CLI_PAGE))
     return " ".join(parts)
 
 
