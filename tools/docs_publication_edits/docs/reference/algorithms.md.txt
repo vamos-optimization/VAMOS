@@ -1,0 +1,224 @@
+@@ 1
+-description: Compare VAMOS algorithms, decision encodings, constraint support, archives, and computation backends.
++description: Compare VAMOS algorithms, decision encodings, archives, and computation backends.
+@@ 1
+-| CCMO | `ccmo` | [Two populations for constrained problems](../algorithms/ccmo.md) | [CCMOConfig](api/algorithms/ccmo.md) |
+-| C-TAEA | `ctaea` | [Two archives for constrained problems](../algorithms/ctaea.md) | [CTAEAConfig](api/algorithms/ctaea.md) |
+-| ToP | `top` | [Two phases for constrained problems](../algorithms/top.md) | [ToPConfig](api/algorithms/top.md) |
+-| CMOEA-MS | `cmoeams` | [Two stages for constrained problems](../algorithms/cmoeams.md) | [CMOEAMSConfig](api/algorithms/cmoeams.md) |
+-| PPS | `pps` | [Push and pull search for constrained problems](../algorithms/pps.md) | [PPSConfig](api/algorithms/pps.md) |
+@@ 1
+-To query the installed registry, use `available_algorithms()` from `vamos.algorithms`; see [discovery](api/discovery.md). The 17 algorithms for several objectives and their configuration classes are **stable** under the [2.x stability policy](../project/stability-and-versioning.md); eight of them, `ccmo`, `cmoeams`, `ctaea`, `gde3`, `paes`, `pesa2`, `pps` and `top`, since VAMOS 2.0. **VAMOS 2.0.0:** `de`, `shade`, `lshade`, `ils`, `sa`, `vns`, `tabu`, `cmaes`, `pso`, `ga`, `cro` and `crosl` take problems with **one objective** only. They and their configuration classes are [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1. Stable API status is a compatibility commitment, not evidence that every combination of algorithm, operator and problem has been validated.
++To query the installed registry, use `available_algorithms()` from `vamos.algorithms`; see [discovery](api/discovery.md). The algorithms for several objectives in the table and their configuration classes are **stable** under the [2.x stability policy](../project/stability-and-versioning.md); `gde3`, `paes` and `pesa2`, since VAMOS 2.0. **VAMOS 2.0.0:** `de`, `shade`, `lshade`, `ils`, `sa`, `vns`, `tabu`, `cmaes`, `pso`, `ga`, `cro` and `crosl` take problems with **one objective** only. They and their configuration classes are [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1. Stable API status is a compatibility commitment, not evidence that every combination of algorithm, operator and problem has been validated.
+@@ 1
+-| Algorithm | Encodings | Constraint-aware survival in 2.0.0 | Archive | Backends | API status |
+-| --- | --- | --- | --- | --- | --- |
+-| NSGA-II | R / B / I / P / M | Feasibility-based | Optional external result archive | NumPy / Numba / MooCore | Stable |
+~ 25
+-| SA (one objective) | B / P (moves of a neighbourhood) | No move raises the total violation; the acceptance rule compares the objective when the violation does not change | None | NumPy / Numba / MooCore | Experimental |
+-| VNS (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, in the descent and in the decision to move | None | NumPy / Numba / MooCore | Experimental |
+-| Tabu search (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, to choose a move and for the aspiration | None; a memory of the latest changes | NumPy / Numba / MooCore | Experimental |
++| Algorithm | Encodings | Archive | Backends | API status |
++| --- | --- | --- | --- | --- |
++| NSGA-II | R / B / I / P / M | Optional external result archive | NumPy / Numba / MooCore | Stable |
++| NSGA-III | R / B / I / P / M | Optional external result archive | NumPy / Numba / MooCore | Stable |
++| MOEA/D | R / B / I / P / M | Optional external result archive | NumPy / Numba / MooCore | Stable |
++| SMS-EMOA | R / B / I / P / M | Optional external result archive | NumPy / Numba / MooCore | Stable |
++| SPEA2 | R / B / I / P / M | Internal environmental archive; optional external result archive | NumPy / Numba / MooCore | Stable |
++| IBEA | R / B / I / P / M | Optional external result archive | NumPy / Numba / MooCore | Stable |
++| SMPSO | R / M | Internal leaders archive; optional external result archive | NumPy / Numba / MooCore | Stable |
++| AGE-MOEA | R / B / I / P / M | Optional external result archive | NumPy / Numba / MooCore | Stable |
++| RVEA | R / B / I / P / M | Optional external result archive | NumPy / Numba / MooCore | Stable |
++| PAES | R / B / I / P / M (mutation only) | Archive of `pop_size` non-dominated solutions with an adaptive grid (the result); optional external result archive | NumPy / Numba / MooCore | Stable |
++| GDE3 | R (differential evolution) | Optional external result archive | NumPy / Numba / MooCore | Stable |
++| PESA-II | R / B / I / P / M (crossover and mutation) | Archive of `pop_size` non-dominated solutions with an adaptive grid (the result); optional external result archive | NumPy / Numba / MooCore | Stable |
++| DE (one objective) | R (differential evolution) | None | NumPy / Numba / MooCore | Experimental |
++| SHADE (one objective) | R (differential evolution) | Its own archive of replaced vectors, for the variation | NumPy / Numba / MooCore | Experimental |
++| L-SHADE (one objective) | R (differential evolution) | Its own archive of replaced vectors, for the variation | NumPy / Numba / MooCore | Experimental |
++| CMA-ES (one objective) | R (samples of a normal distribution) | None | NumPy / Numba / MooCore | Experimental |
++| PSO (one objective) | R (moves of a swarm) | None; the best position of each particle | NumPy / Numba / MooCore | Experimental |
++| GA (one objective) | R / B / I / P / M (crossover and mutation) | None | NumPy / Numba / MooCore | Experimental |
++| CRO (one objective) | R / B / I / P / M (crossover and mutation) | None; the squares of the reef, some of them empty | NumPy / Numba / MooCore | Experimental |
++| CRO-SL (one objective) | R (one way to make a solution for each part of the reef) | None; the squares of the reef, some of them empty | NumPy / Numba / MooCore | Experimental |
++| ILS (one objective) | B / P (moves of a neighbourhood) | None | NumPy / Numba / MooCore | Experimental |
++| SA (one objective) | B / P (moves of a neighbourhood) | None | NumPy / Numba / MooCore | Experimental |
++| VNS (one objective) | B / P (moves of a neighbourhood) | None | NumPy / Numba / MooCore | Experimental |
++| Tabu search (one objective) | B / P (moves of a neighbourhood) | None; a memory of the latest changes | NumPy / Numba / MooCore | Experimental |
+@@ 1
+-**Evidence and scope.** The encoding families are exercised by repository operator-combination tests and encoding integration tests. Historical real-coded, unconstrained ZDT1 smoke runs were checked for all nine algorithms on each of the three backends against the installed 1.0.0 package. That is not a validation of the full encoding × constraints × archive × backend Cartesian product, nor a convergence or speed benchmark. Custom operators and untested combinations require a representative check before a large study. SMPSO rejects standalone binary, integer and permutation encodings; its mixed path requires mixed-variable mutation.
++**Evidence and scope.** The encoding families are exercised by repository operator-combination tests and encoding integration tests. Historical real-coded ZDT1 smoke runs were checked for all nine algorithms on each of the three backends against the installed 1.0.0 package. That is not a validation of the full encoding × archive × backend Cartesian product, nor a convergence or speed benchmark. Custom operators and untested combinations require a representative check before a large study. SMPSO rejects standalone binary, integer and permutation encodings; its mixed path requires mixed-variable mutation.
+@@ 1
+-evaluations on `kroa100`, nine of the twelve algorithms that cross over permutations find
++evaluations on `kroa100`, most of the algorithms that cross over permutations find
+@@ 1
+-PESA-II, CCMO, C-TAEA and CMOEA-MS, and 0.9 in MOEA/D, NSGA-III, SMS-EMOA and
++and PESA-II, and 0.9 in MOEA/D, NSGA-III, SMS-EMOA and
+@@ 1
+-  AGE-MOEA, RVEA, CCMO, C-TAEA and CMOEA-MS, which is also what `optimize` uses
++  AGE-MOEA and RVEA, which is also what `optimize` uses
+@@ 1
+-- Any configuration of the first eight algorithms with a crossover for those
++- Any configuration of the first five algorithms with a crossover for those
+@@ 1
+-
+-Constraints use `G <= 0`, with positive residuals representing violation. Consult the [constraint reference](constraints.md) for residual construction; an accepted `constraint_mode` field alone does not establish constraint enforcement. NSGA-III now uses the same feasibility-first contract in both survival and parent selection.
+-
+~ 23
+-
+-Runs of constrained problems with these algorithms therefore differ from 1.0.2
+-runs with the same seed. Unconstrained runs are unchanged.
+@@ 1
+-  only the non-dominated members of the archive, feasible ones first. VAMOS
++  only the non-dominated members of the archive. VAMOS
+@@ 1
+-evaluations, 10 seeds), the hypervolume goes from 0.7259 to 0.7326 on DTLZ2 and
+-from 0.6665 to 0.6832 on C2-DTLZ2, against 0.7354 and 0.6837 for jMetal 7.9's
++evaluations, 10 seeds), the hypervolume goes from 0.7259 to 0.7326 on DTLZ2,
++against 0.7354 for jMetal 7.9's
+@@ 1
+-  removal, and feasibility ranks still come first. Overflow therefore no
++  removal. Overflow therefore no
+@@ 1
+-  They are drawn at random by default, as Deb and Jain (2014) and pymoo do
+-  (under constraints, by a binary tournament on the violation, as Jain and
+-  Deb's constrained NSGA-III), and `selection("tournament")` is jMetal's
++  They are drawn at random by default, as Deb and Jain (2014) and pymoo do,
++  and `selection("tournament")` is jMetal's
+@@ 1
+-| General population-based Pareto search | [NSGA-II tutorial](../algorithms/nsgaii.md) | Encoding, operators and feasibility convention |
++| General population-based Pareto search | [NSGA-II tutorial](../algorithms/nsgaii.md) | Encoding and operators |
+@@ 1
+-| Reference-direction coverage for several objectives | [NSGA-III tutorial](../algorithms/nsgaiii.md) | Exact direction/population count; unconstrained problem |
++| Reference-direction coverage for several objectives | [NSGA-III tutorial](../algorithms/nsgaiii.md) | Exact direction/population count |
+@@ 1
+-| Alternative many-objective diversity mechanisms | AGE-MOEA or RVEA | Geometry/reference vectors and explicit constraint mode |
+-| Constrained problems whose feasible regions are hard to reach | [CCMO](../algorithms/ccmo.md) | Budget of at least `2 * pop_size`; GA or DE variation |
+-| Constrained problems where infeasible regions guide the search to the feasible front | [C-TAEA](../algorithms/ctaea.md) | Population set by its weight vectors (91 for 100 and three objectives, or `pop_size` with `weight_vectors`); budget of at least that size |
+-| Constrained problems whose feasible regions are small or far from the unconstrained front | [ToP](../algorithms/top.md) | Real variables; budget of at least `pop_size`; phase 1 can take up to 90% of the budget |
+-| Constrained problems where the objectives and the constraints must be balanced | [CMOEA-MS](../algorithms/cmoeams.md) | Budget of at least `pop_size`; GA or DE variation; `feasible_ratio_threshold` (lambda) switches the stage |
++| Alternative many-objective diversity mechanisms | AGE-MOEA or RVEA | Geometry/reference vectors |
+@@ 1
+-| Constrained problems whose infeasible regions block the way to the front | [PPS](../algorithms/pps.md) | Real variables; weight vectors for `pop_size`; enough generations to switch before `Tc` |
+@@ 1
+-| Differential evolution for real variables, with or without constraints | [GDE3](../algorithms/gde3.md) | Real variables; `pop_size >= 4`; CR and F suited to the problem (the defaults are jMetal's, 0.5 and 0.5) |
++| Differential evolution for real variables | [GDE3](../algorithms/gde3.md) | Real variables; `pop_size >= 4`; CR and F suited to the problem (the defaults are jMetal's, 0.5 and 0.5) |
+@@ 1
+-
+-**VAMOS 2.0.0:** `optimize`, studies and `vamos` run PPS in `non_dominated` mode too, so its result is the output of its paper, the non-dominated solutions of the feasible set that it keeps apart from its population. In VAMOS 1.6.0 and earlier `optimize` and studies returned the final population, which stays in `result.data["population"]` ([PPS](../algorithms/pps.md#how-it-works)).
+@@ 1
+-**VAMOS 2.0.0:** the external archive of every algorithm receives every evaluated solution, from the initial population on. In VAMOS 1.6.0 and earlier, MOEA/D, SPEA2, IBEA, AGE-MOEA, RVEA, CCMO, C-TAEA, ToP and CMOEA-MS offered it only the solutions that entered their population. Their archives could miss non-dominated solutions that the run had evaluated, and keep solutions that a missing one dominated. On ZDT1 with 10 000 evaluations, unbounded archives missed from 14 % (MOEA/D) to 67 % (RVEA) of those solutions, and none with ToP; on DTLZ2 with three objectives, from about 55 % (ToP) to 92 %. Runs of these algorithms with an external archive now return other solutions. The search and `result.data["population"]` do not change, but hypervolume termination, which reads the archive, can stop a run earlier.
++**VAMOS 2.0.0:** the external archive of every algorithm receives every evaluated solution, from the initial population on. In VAMOS 1.6.0 and earlier, MOEA/D, SPEA2, IBEA, AGE-MOEA and RVEA offered it only the solutions that entered their population. Their archives could miss non-dominated solutions that the run had evaluated, and keep solutions that a missing one dominated. On ZDT1 with 10 000 evaluations, unbounded archives missed from 14 % (MOEA/D) to 67 % (RVEA) of those solutions. Runs of these algorithms with an external archive now return other solutions. The search and `result.data["population"]` do not change, but hypervolume termination, which reads the archive, can stop a run earlier.
+@@ 1
+-**VAMOS 1.5.0:** an unbounded external archive no longer filters itself once per generation. Once it holds feasible, finite rows, it keeps the rows each generation offers and merges them, with moocore's non-dominated filter when moocore is installed, only when something reads the archive (the result, a live callback in `population_archive` mode, hypervolume termination, SMPSO's leaders) or when the kept rows outnumber twice the archive. One merge gives the same rows, in the same order, as one update per generation, so results do not change; a run that reads its archive only at the end filters it once. Over the 200 000 evaluations of an NSGA-II run, the archive took 0.1 s instead of 5.0 s on CRE21 (7 000 rows), 0.16 s instead of 11.5 s on RCM08 and 0.28 s instead of 85 s on RCM25 (112 000 rows). Before the first feasible row, and after rows with non-finite feasible objectives, the archive is updated at once, as before.
++**VAMOS 1.5.0:** an unbounded external archive no longer filters itself once per generation. Once it holds finite rows, it keeps the rows each generation offers and merges them, with moocore's non-dominated filter when moocore is installed, only when something reads the archive (the result, a live callback in `population_archive` mode, hypervolume termination, SMPSO's leaders) or when the kept rows outnumber twice the archive. One merge gives the same rows, in the same order, as one update per generation, so results do not change; a run that reads its archive only at the end filters it once. Before the first finite row, and after rows with non-finite objectives, the archive is updated at once, as before.
+@@ 1
+-**VAMOS 2.0.0:** the same checks cover the encodings that an algorithm runs. GDE3, PPS, ToP, DE, SHADE, L-SHADE, CMA-ES and PSO need real variables. SMPSO needs real or mixed variables, and a mixed problem without a permutation segment. ILS, SA, VNS and tabu search need permutation or binary variables. The other algorithms run every encoding. With another problem, `optimize` raises `ConfigurationError`, study planning raises `UnresolvedStudyTaskError` with `UNSUPPORTED_ENCODING`, and `vamos` stops with exit code 2 before the run. With several problems, those that the algorithm can run still do, and the others are reported as failed. The table is `vamos.engine.algorithm.catalog.SUPPORTED_ENCODINGS`. In VAMOS 1.6.0 and earlier, `vamos study plan` and `vamos study create` accepted such a pair; its tasks then failed with a `ValueError`, and the study did not say why.
++**VAMOS 2.0.0:** the same checks cover the encodings that an algorithm runs. GDE3, DE, SHADE, L-SHADE, CMA-ES and PSO need real variables. SMPSO needs real or mixed variables, and a mixed problem without a permutation segment. ILS, SA, VNS and tabu search need permutation or binary variables. The other algorithms run every encoding. With another problem, `optimize` raises `ConfigurationError`, study planning raises `UnresolvedStudyTaskError` with `UNSUPPORTED_ENCODING`, and `vamos` stops with exit code 2 before the run. With several problems, those that the algorithm can run still do, and the others are reported as failed. The table is `vamos.engine.algorithm.catalog.SUPPORTED_ENCODINGS`. In VAMOS 1.6.0 and earlier, `vamos study plan` and `vamos study create` accepted such a pair; its tasks then failed with a `ValueError`, and the study did not say why.
+@@ 1
+-The resolved spec of a run records where the vectors come from: MOEA/D always, in `algorithm.resolution.weight_vectors`, now also `{"source": "two_layer", "divisions": 3, "inner_divisions": 2, "vectors": 156}`; NSGA-III and RVEA when the configuration names a path, in `algorithm.resolution.reference_directions` (`{"source": "file", "file": "W3D_100.dat"}`) and `algorithm.resolution.reference_vectors` (with `"vectors"`, the population). Their lattices are already stated by the configuration, so a run without a path keeps the resolved spec, and the task id, of VAMOS 1.4.0, and runs and studies stored by 1.4.0 still verify and resume exactly. When a run starts, a `path` is bound to what the run reads: a directory becomes its `W{n_obj}D_{pop_size}.dat`, and `sha256` records the digest of the file's vectors (`sha256:` and the SHA-256 of their shape and float64 values, so a file rewritten with other separators keeps it). The resolved configuration holds both, the records come from it alone, so verification needs neither the file nor the machine it was on, and replay refuses, before any evaluation, a file whose vectors have changed instead of running another experiment. This binds MOEA/D's and NSGA-III's files too, which VAMOS 1.4.0 replayed with whatever the file held; a MOEA/D directory without the file, whose run generates the lattice, is not bound. A `sha256` given in a configuration pins the file in the same way. **VAMOS 1.5.3:** [PPS](../algorithms/pps.md) takes MOEA/D's `weight_vectors`, and its runs, studies and tuning record, bind and size them as MOEA/D's: `algorithm.resolution.weight_vectors` in the resolved spec, a weight file bound to its digest when a study is planned, and the largest population with weight vectors in `vamos tune`. [C-TAEA](../algorithms/ctaea.md#weight-vectors-from-a-file-or-a-lattice) takes the same keys in `weight_vectors`, which replace the vectors it generates from `pop_size`: exactly one per individual, so 100 with `W3D_100.dat` and three objectives, with every component raised to its floor of `1e-6`; it reads a file with two objectives too. Its runs and studies bind a file to its digest as MOEA/D's, and the resolved spec records it in `algorithm.resolution.weight_vectors` (`{"source": "file", "file": "W3D_100.dat", "vectors": 100}`) only when the configuration names a path, so a run without the option keeps its resolved spec and task id.
++The resolved spec of a run records where the vectors come from: MOEA/D always, in `algorithm.resolution.weight_vectors`, now also `{"source": "two_layer", "divisions": 3, "inner_divisions": 2, "vectors": 156}`; NSGA-III and RVEA when the configuration names a path, in `algorithm.resolution.reference_directions` (`{"source": "file", "file": "W3D_100.dat"}`) and `algorithm.resolution.reference_vectors` (with `"vectors"`, the population). Their lattices are already stated by the configuration, so a run without a path keeps the resolved spec, and the task id, of VAMOS 1.4.0, and runs and studies stored by 1.4.0 still verify and resume exactly. When a run starts, a `path` is bound to what the run reads: a directory becomes its `W{n_obj}D_{pop_size}.dat`, and `sha256` records the digest of the file's vectors (`sha256:` and the SHA-256 of their shape and float64 values, so a file rewritten with other separators keeps it). The resolved configuration holds both, the records come from it alone, so verification needs neither the file nor the machine it was on, and replay refuses, before any evaluation, a file whose vectors have changed instead of running another experiment. This binds MOEA/D's and NSGA-III's files too, which VAMOS 1.4.0 replayed with whatever the file held; a MOEA/D directory without the file, whose run generates the lattice, is not bound. A `sha256` given in a configuration pins the file in the same way.
+@@ 1
+-PPS's `weight_vectors`, NSGA-III's `reference_directions` and RVEA's `reference_vectors` take the same `method` and `seed`, in their builder methods and in the mappings of studies and experiment files (`{"method": "riesz_energy", "seed": 1}`); NSGA-III then has one direction per individual. The resolved spec records the set in `algorithm.resolution` under the field's name, for the four algorithms: `{"source": "riesz_energy", "seed": 1, "vectors": 100, "sha256": "sha256:..."}`, with the digest of the vectors the run starts from; verification rebuilds the record, so a run whose vectors another version of VAMOS would generate differently does not verify as exact, and replay refuses it. Study planning accepts the method for two or more objectives and any population from the number of objectives to 5000 individuals, and rejects another problem or population before any task runs, as the run would reject it. Without `method`, every algorithm runs the vectors it ran before, and its configuration and resolved spec are unchanged.
++NSGA-III's `reference_directions` and RVEA's `reference_vectors` take the same `method` and `seed`, in their builder methods and in the mappings of studies and experiment files (`{"method": "riesz_energy", "seed": 1}`); NSGA-III then has one direction per individual. The resolved spec records the set in `algorithm.resolution` under the field's name, for MOEA/D, NSGA-III and RVEA: `{"source": "riesz_energy", "seed": 1, "vectors": 100, "sha256": "sha256:..."}`, with the digest of the vectors the run starts from; verification rebuilds the record, so a run whose vectors another version of VAMOS would generate differently does not verify as exact, and replay refuses it. Study planning accepts the method for two or more objectives and any population from the number of objectives to 5000 individuals, and rejects another problem or population before any task runs, as the run would reject it. Without `method`, every algorithm runs the vectors it ran before, and its configuration and resolved spec are unchanged.
+@@ 1
+-Reading a vector file that repeats vectors now gives a `RuntimeWarning` with the counts, such as `repeats 8 of its 156 vectors, 148 distinct`, and the file is read as before. A row repeats an earlier one when every component is within `1e-5` of it, the rounding within which a file's rows may depart from the simplex. The warning comes from the `path` of MOEA/D, PPS, NSGA-III, RVEA and C-TAEA, the only way a packaged file now runs. VAMOS 1.5.3 read such files silently, although it rejects a two-layer lattice that repeats a direction, and MOEA/D and PPS ran `W8D_156.dat` and `W10D_275.dat` without weight options for 156 individuals with eight objectives and 275 with ten.
++Reading a vector file that repeats vectors now gives a `RuntimeWarning` with the counts, such as `repeats 8 of its 156 vectors, 148 distinct`, and the file is read as before. A row repeats an earlier one when every component is within `1e-5` of it, the rounding within which a file's rows may depart from the simplex. The warning comes from the `path` of MOEA/D, NSGA-III and RVEA, the only way a packaged file now runs. VAMOS 1.5.3 read such files silently, although it rejects a two-layer lattice that repeats a direction, and MOEA/D ran `W8D_156.dat` and `W10D_275.dat` without weight options for 156 individuals with eight objectives and 275 with ten.
+@@ 1
+-**VAMOS 1.6.0:** the Riesz s-energy set is the vectors of every population that no Das-Dennis lattice has. MOEA/D and PPS without weight options, and RVEA's default configuration (`RVEAConfig.default(pop_size=...)`, as `optimize`, studies, Studio and the command line build it), run the lattice of exactly `pop_size` vectors when there is one, and otherwise the `pop_size` vectors of `method="riesz_energy"` with seed 0, the same for every run seed: `vamos.engine.reference_directions.riesz_energy(n_obj, pop_size, seed=0)`. They run any population from the number of objectives to 5000 individuals; outside that range a population without a lattice raises `ConfigurationError` when the run starts, `RVEAConfig.default()` raises at once, and study planning rejects the task with `REFERENCE_DIRECTION_POPULATION_MISMATCH`.
++**VAMOS 1.6.0:** the Riesz s-energy set is the vectors of every population that no Das-Dennis lattice has. MOEA/D without weight options, and RVEA's default configuration (`RVEAConfig.default(pop_size=...)`, as `optimize`, studies, Studio and the command line build it), run the lattice of exactly `pop_size` vectors when there is one, and otherwise the `pop_size` vectors of `method="riesz_energy"` with seed 0, the same for every run seed: `vamos.engine.reference_directions.riesz_energy(n_obj, pop_size, seed=0)`. They run any population from the number of objectives to 5000 individuals; outside that range a population without a lattice raises `ConfigurationError` when the run starts, `RVEAConfig.default()` raises at once, and study planning rejects the task with `REFERENCE_DIRECTION_POPULATION_MISMATCH`.
+@@ 1
+-- **The packaged files run only when a configuration names them with `path`.** VAMOS 1.5.3 ran `W3D_100.dat`, `W4D_100.dat`, `W3D_500.dat` to `W3D_1200.dat`, `W5D_1000.dat` to `W5D_2500.dat`, `W8D_156.dat` and `W10D_275.dat` for MOEA/D and PPS without options, and other populations without a lattice failed; RVEA failed for every population without a lattice. The command line passed the directory of packaged files to every MOEA/D run, so it read `W3D_91.dat` where `optimize` generated the lattice, and saved a lattice it generated in that directory; it now builds the weights of `optimize`.
+-- **Unchanged:** two objectives (uniform weights), NSGA-III (the largest lattice that fits in `pop_size`), C-TAEA (its own vectors), the lattice sizes, and every explicit `path`, `divisions`, `inner_divisions` and `method`. RVEA's `n_partitions` and `divisions` must still match `pop_size`. An explicit choice always takes the place of the Riesz s-energy set: a study's `algorithm_configs` with RVEA's `n_partitions`, or MOEA/D's and PPS's `weight_vectors`, keeps that lattice, and one that does not fit the population fails as in VAMOS 1.5.3 (RVEA's when the study is planned, MOEA/D's and PPS's when the run starts). A `seed` without a `method` raises `ConfigurationError`; it is not the default set's seed.
+-- **Default populations.** MOEA/D without `pop_size` runs 100 individuals from four objectives up (`n_obj` with more than 100), with the Riesz s-energy set, instead of the lattice of 6 divisions (84, 210, 462, 1716 and 5005 individuals with 4, 5, 6, 8 and 10 objectives), so `optimize("dtlz2", algorithm="moead", n_obj=10, max_evaluations=1000)` runs instead of raising; it keeps 100 with two objectives and 91 with three. `PPSConfig.default()` keeps the paper's 300 subproblems with any number of objectives, where with four or more it took the largest population up to 300 with a lattice or a file (286 with four objectives, 156 with eight), and `optimize` runs PPS's quick default population as it is (130 instead of 120 for DTLZ2 with four objectives). [`moead_populations`](api/algorithms/moead.md#populations-with-weight-vectors) lists every population from `n_obj` to 5000 and the lattices above, `vamos tune` runs a sampled MOEA/D, PPS or RVEA population as it is (it ran 136 for a sampled 150 with three objectives), with RVEA's vectors chosen as `RVEAConfig.default()` chooses them, and Studio passes its population to MOEA/D, PPS and RVEA.
+-- **Records and replay.** The resolved configuration of such a run names the set, `{"path": null, "divisions": null, "method": "riesz_energy", "seed": 0}` in MOEA/D's and PPS's `weight_vectors` and RVEA's `reference_vectors`, as if the configuration had asked for it, and `algorithm.resolution` records `{"source": "riesz_energy", "seed": 0, "vectors": 100, "sha256": "sha256:..."}`. Verification and replay take the vectors from the stored configuration and never choose them again, so a later change of the rule cannot replay other vectors. A run or study task stored by VAMOS 1.5.3 whose `algorithm.resolution.weight_vectors` is `{"source": "packaged_file", ...}` did not name its file in the configuration: its reconstruction raises `ResolvedSpecMismatchError` naming the file, so verification reports it unavailable for replay, and replay, study execution and resume refuse it before any evaluation instead of running the Riesz set. Replay already requires the VAMOS version that created a run.
++- **The packaged files run only when a configuration names them with `path`.** VAMOS 1.5.3 ran `W3D_100.dat`, `W4D_100.dat`, `W3D_500.dat` to `W3D_1200.dat`, `W5D_1000.dat` to `W5D_2500.dat`, `W8D_156.dat` and `W10D_275.dat` for MOEA/D without options, and other populations without a lattice failed; RVEA failed for every population without a lattice. The command line passed the directory of packaged files to every MOEA/D run, so it read `W3D_91.dat` where `optimize` generated the lattice, and saved a lattice it generated in that directory; it now builds the weights of `optimize`.
++- **Unchanged:** two objectives (uniform weights), NSGA-III (the largest lattice that fits in `pop_size`), the lattice sizes, and every explicit `path`, `divisions`, `inner_divisions` and `method`. RVEA's `n_partitions` and `divisions` must still match `pop_size`. An explicit choice always takes the place of the Riesz s-energy set: a study's `algorithm_configs` with RVEA's `n_partitions`, or MOEA/D's `weight_vectors`, keeps that lattice, and one that does not fit the population fails as in VAMOS 1.5.3 (RVEA's when the study is planned, MOEA/D's when the run starts). A `seed` without a `method` raises `ConfigurationError`; it is not the default set's seed.
++- **Default populations.** MOEA/D without `pop_size` runs 100 individuals from four objectives up (`n_obj` with more than 100), with the Riesz s-energy set, instead of the lattice of 6 divisions (84, 210, 462, 1716 and 5005 individuals with 4, 5, 6, 8 and 10 objectives), so `optimize("dtlz2", algorithm="moead", n_obj=10, max_evaluations=1000)` runs instead of raising; it keeps 100 with two objectives and 91 with three. [`moead_populations`](api/algorithms/moead.md#populations-with-weight-vectors) lists every population from `n_obj` to 5000 and the lattices above, `vamos tune` runs a sampled MOEA/D or RVEA population as it is (it ran 136 for a sampled 150 with three objectives), with RVEA's vectors chosen as `RVEAConfig.default()` chooses them, and Studio passes its population to MOEA/D and RVEA.
++- **Records and replay.** The resolved configuration of such a run names the set, `{"path": null, "divisions": null, "method": "riesz_energy", "seed": 0}` in MOEA/D's `weight_vectors` and RVEA's `reference_vectors`, as if the configuration had asked for it, and `algorithm.resolution` records `{"source": "riesz_energy", "seed": 0, "vectors": 100, "sha256": "sha256:..."}`. Verification and replay take the vectors from the stored configuration and never choose them again, so a later change of the rule cannot replay other vectors. A run or study task stored by VAMOS 1.5.3 whose `algorithm.resolution.weight_vectors` is `{"source": "packaged_file", ...}` did not name its file in the configuration: its reconstruction raises `ResolvedSpecMismatchError` naming the file, so verification reports it unavailable for replay, and replay, study execution and resume refuse it before any evaluation instead of running the Riesz set. Replay already requires the VAMOS version that created a run.
+@@ 1
+-- **Result mode:** both return the final population, `result_mode="population"`, dominated and infeasible rows
+-  included. SMPSO returns its leaders archive, PPS the output of its paper, and an algorithm for one objective its
+-  best solution. For the non-dominated feasible solutions, write `result_mode: non_dominated` in the algorithm's
++- **Result mode:** both return the final population, `result_mode="population"`, dominated rows
++  included. SMPSO returns its leaders archive, and an algorithm for one objective its
++  best solution. For the non-dominated solutions, write `result_mode: non_dominated` in the algorithm's
+@@ 1
+-- **Objectives:** both refuse AGE-MOEA, C-TAEA, NSGA-III, RVEA and SMS-EMOA with one objective.
++- **Objectives:** both refuse AGE-MOEA, NSGA-III, RVEA and SMS-EMOA with one objective.
+@@ 1
+-of AGE-MOEA, CCMO, CMOEA-MS, C-TAEA, GDE3, IBEA, MOEA/D, PAES, PESA-II, PPS, RVEA, SMS-EMOA, SPEA2 and ToP,
++of AGE-MOEA, GDE3, IBEA, MOEA/D, PAES, PESA-II, RVEA, SMS-EMOA and SPEA2,
+@@ 1
+-**VAMOS 2.0.0:** with constraints, only feasible solutions count
+-towards the target of `hv`, and of `--hv-threshold`, and without any the
+-hypervolume is 0, as in the [indicators of a study](../guide/studies.md). VAMOS 1.6.0
+-and earlier measured every solution that the result reports. An infeasible one
+-can dominate the whole front, so a run could stop in its first evaluations with
+-`hv_reached` true and nothing feasible, and an evaluation count taken from such a
+-run is not the effort to reach the target. Runs without constraints, or with
+-`constraint_mode="none"`, which ignores them, do not change.
+-
+@@ 1
+-against the budget, such as ToP's phases, CMOEA-MS's stages, L-SHADE's
+-population (VAMOS 2.0.0), PPS's control generation and the
+-constraint-handling techniques that relax over the run, then barely advance, so
++against the budget, such as L-SHADE's population (VAMOS 2.0.0), then barely advance, so
+@@ 1
+-`tell(...)` the objectives (and constraints) until `should_terminate()`; then
++`tell(...)` the objectives until `should_terminate()`; then
+@@ 1
+-array of objectives, a mapping with `"F"`, or an object with `F`, the last two
+-with `"G"` or `G` when the problem has constraints. `F` and `G` need one row per
++array of objectives, a mapping with `"F"`, or an object with `F`. `F` needs one row per
+@@ 1
+-with other shapes, or without a `G` that the algorithm needs, raises `ValueError`
++with other shapes raises `ValueError`
+@@ 1
+-asked for, MOEA/D more, and PAES any number of constraint values, without an
++asked for, and MOEA/D more, without an
+@@ 1
+-- **AGE-MOEA and RVEA:** constraint-aware survival and constraint-aligned results are included when constraint handling is enabled. Version 1.0.0 did not enforce constraints in survival. `constraint_mode="none"` remains an explicit opt-out.
+@@ 1
+-- **NSGA-III:** the constraint limitation above remains in 1.0.1.
+@@ 1
+-| NSGA-II | Non-dominated ranking and crowding, survival, tournament selection, SBX, polynomial mutation; the whole one-offspring steady-state step in its supported configuration (below) | Feasibility ordering, archives, steady-state front maintenance outside that configuration |
+-| NSGA-III | Ranking and crowding, tournament selection (**VAMOS 1.5.0:** where configured, and the violation tournament of random parents under constraints), SBX, polynomial mutation | Random parent draws, normalization, association to reference directions, niching (it shuffles with the run generator inside the loop) |
++| NSGA-II | Non-dominated ranking and crowding, survival, tournament selection, SBX, polynomial mutation; the whole one-offspring steady-state step in its supported configuration (below) | Archives, steady-state front maintenance outside that configuration |
++| NSGA-III | Ranking and crowding, tournament selection (**VAMOS 1.5.0:** where configured), SBX, polynomial mutation | Random parent draws, normalization, association to reference directions, niching (it shuffles with the run generator inside the loop) |
+@@ 1
+-| SMS-EMOA | The steady-state step (VAMOS 1.2.0, see below): child variation and clipping, front insertion, two-objective hypervolume contributions, crowding, feasibility-first removal; tournament selection where configured | Parent sampling draws, hypervolume contributions for three or more objectives (MooCore when installed), archives |
++| SMS-EMOA | The steady-state step (VAMOS 1.2.0, see below): child variation and clipping, front insertion, two-objective hypervolume contributions, crowding; tournament selection where configured | Parent sampling draws, hypervolume contributions for three or more objectives (MooCore when installed), archives |
+@@ 1
+-| GDE3 (VAMOS 1.5.3) | The crowding-distance pruning of the front that overflows | DE/rand/1/bin, the selection and the non-dominated sorting under constraint-domination (vectorized NumPy) |
++| GDE3 (VAMOS 1.5.3) | The crowding-distance pruning of the front that overflows | DE/rand/1/bin, the selection and the non-dominated sorting (vectorized NumPy) |
+@@ 1
+-engine's. This covers unconstrained runs with binary tournament selection, SBX,
+-polynomial mutation and the default clip repair. Constrained problems, other
++engine's. This covers runs with binary tournament selection, SBX,
++polynomial mutation and the default clip repair. Other
+@@ 1
+-constraints, external archives, live callbacks and HV termination. Genealogy
++external archives, live callbacks and HV termination. Genealogy
+@@ 1
+-tournament parent selection, duplicate elimination, constraints, fixed or
++tournament parent selection, duplicate elimination, fixed or
+@@ 1
+-Two-objective contributions and constraint-violation sums are compiled only
++Two-objective contributions are compiled only
+@@ 1
+-  earlier, AGE-MOEA, RVEA, CCMO, C-TAEA, CMOEA-MS, PESA-II and PAES ran such a
++  earlier, AGE-MOEA, RVEA, PESA-II and PAES ran such a
+@@ 1
+-  uses `1/n` too. In VAMOS 1.6.0 and earlier, AGE-MOEA, RVEA, CCMO, C-TAEA,
+-  CMOEA-MS, PESA-II, PAES, PPS and ToP used 0.1 whatever the number of variables,
++  uses `1/n` too. In VAMOS 1.6.0 and earlier, AGE-MOEA, RVEA, PESA-II and PAES
++  used 0.1 whatever the number of variables,
+@@ 1
+-  nine that state no probability therefore give other results now; set `prob=0.1`
++  four that state no probability therefore give other results now; set `prob=0.1`
+@@ 1
+-In VAMOS 1.6.0 AGE-MOEA, CCMO, CMOEA-MS, C-TAEA, PAES, PESA-II, PPS, RVEA and ToP failed in
++In VAMOS 1.6.0 AGE-MOEA, PAES, PESA-II and RVEA failed in
+@@ 1
+-dominated and infeasible solutions included, and its title says so. It rescales
++dominated solutions included, and its title says so. It rescales

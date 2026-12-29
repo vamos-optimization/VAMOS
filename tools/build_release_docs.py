@@ -10,6 +10,7 @@ import logging
 import re
 import shutil
 import tarfile
+import zlib
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from html.parser import HTMLParser
@@ -19,6 +20,7 @@ from urllib.parse import urlsplit
 
 from check_docs_portal import WITHDRAWN_ROUTES, is_withdrawn, links_to_withdrawn
 from check_repository_identity import DOCUMENTATION_URL
+from docs_publication import check_published_site, published_navigation, published_sources
 from mkdocs.commands.build import build
 from mkdocs.config import load_config
 
@@ -68,20 +70,23 @@ def _write_redirect(path: Path, target: str) -> None:
 
 
 def _build_site(root: Path, configuration: str, site_dir: Path, site_url: str) -> None:
-    config = load_config(
-        config_file=str(root / configuration),
-        strict=True,
-        site_dir=str(site_dir),
-        site_url=site_url,
-    )
-    # Recovery links and assets must work from any missing nested URL, including
-    # on a preview origin and under an immutable version prefix.
-    config.extra["documentation_base_path"] = urlsplit(site_url).path
-    config.plugins.on_startup(command="build", dirty=False)
-    try:
-        build(config)
-    finally:
-        config.plugins.on_shutdown()
+    with published_sources(root) as sources:
+        config = load_config(
+            config_file=str(sources / configuration),
+            strict=True,
+            site_dir=str(site_dir),
+            site_url=site_url,
+        )
+        config.nav = published_navigation(config.nav or [])
+        # Recovery links and assets must work from any missing nested URL, including
+        # on a preview origin and under an immutable version prefix.
+        config.extra["documentation_base_path"] = urlsplit(site_url).path
+        config.plugins.on_startup(command="build", dirty=False)
+        try:
+            build(config)
+        finally:
+            config.plugins.on_shutdown()
+    check_published_site(site_dir)
 
 
 def _ensure_current_error_page_canonical(site_dir: Path, base_url: str) -> None:
@@ -197,7 +202,7 @@ def _unlink_withdrawn_routes(tree: Path, *, tree_url: str) -> None:
 
 
 def _withdraw_archived_routes(tree: Path, *, tree_url: str) -> None:
-    """Remove withdrawn routes, links to them, and their sitemap/search entries from an archive.
+    """Remove withdrawn routes, links to them, and their entries in the sitemap, the search and the API lists of an archive.
 
     Files are rewritten only when they reference a withdrawn route, so an archive
     without withdrawn content is preserved byte-for-byte.
@@ -234,6 +239,29 @@ def _withdraw_archived_routes(tree: Path, *, tree_url: str) -> None:
         if len(kept) != len(entries):
             payload["docs"] = kept
             index.write_bytes(json.dumps(payload, separators=(",", ":")).encode("utf-8"))
+    _withdraw_archived_addresses(tree, tree_url=tree_url)
+
+
+def _withdraw_archived_addresses(tree: Path, *, tree_url: str) -> None:
+    """Remove the addresses under withdrawn routes from the two lists of API addresses that a site publishes."""
+    bookmarks = tree / "reference" / "api" / "legacy-bookmarks.json"
+    if bookmarks.is_file():
+        payload = json.loads(bookmarks.read_bytes().decode("utf-8"))
+        page_url = f"{tree_url}reference/api_reference/"
+        entries = payload["bookmarks"]
+        kept = {name: href for name, href in entries.items() if not links_to_withdrawn(href, page_url=page_url, tree_url=tree_url)}
+        if len(kept) != len(entries):
+            payload["bookmarks"] = kept
+            bookmarks.write_bytes((json.dumps(payload, indent=2) + "\n").encode("utf-8"))
+
+    inventory = tree / "objects.inv"
+    if inventory.is_file():
+        # Four lines of text, then one compressed line per object: its name, its role, a priority, its address and its title.
+        *header, compressed = inventory.read_bytes().split(b"\n", 4)
+        objects = zlib.decompress(compressed).decode("utf-8").splitlines(keepends=True)
+        remaining = [line for line in objects if not links_to_withdrawn(line.split()[3], page_url=tree_url, tree_url=tree_url)]
+        if len(remaining) != len(objects):
+            inventory.write_bytes(b"\n".join([*header, zlib.compress("".join(remaining).encode("utf-8"), 9)]))
 
 
 @contextmanager

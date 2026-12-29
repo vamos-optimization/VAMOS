@@ -1,0 +1,55 @@
+@@ 1
+-vamos quickstart --template physics_design --yes --no-plot
++vamos quickstart --template demo --yes --no-plot
+@@ 1
+-- `physics_design`: mixed-variable structural design (welded beam)
+@@ 1
+-**VAMOS 2.0.0:** the fronts are the non-dominated feasible solutions
+-of each run or, when none is feasible, the least violated ones. The saved `X` and
++**VAMOS 2.0.0:** the fronts are the non-dominated solutions
++of each run. The saved `X` and
+@@ 1
+-and in VAMOS 1.6.0 and earlier NSGA-II's whole population counted, so an
+-infeasible solution could raise the printed value.
++and in VAMOS 1.6.0 and earlier NSGA-II's whole population counted.
+@@ 1
+-- `result.npz`: objective, decision, constraint, population, and archive arrays
++- `result.npz`: objective, decision, population, and archive arrays
+@@ 1
+-- `--algorithm`: agemoea, ccmo, cmoeams, ctaea, gde3, ibea, moead, nsgaii, nsgaiii, paes, pesa2, pps, rvea, smpso, smsemoa, spea2, top, or both. **VAMOS 2.0.0:** `de`, `shade`, `lshade`, `ils`, `sa`, `vns`, `tabu`, `cmaes`, `pso`, `ga`, `cro` and `crosl`, for problems with one objective; `both` runs, for each problem, the algorithms that take its number of objectives and its encoding, ILS, SA, VNS and tabu search ignore `--population-size`, and L-SHADE, CMA-ES and PSO start from `--population-size` solutions, 100 when it is not given, instead of the number of their papers
++- `--algorithm`: agemoea, gde3, ibea, moead, nsgaii, nsgaiii, paes, pesa2, rvea, smpso, smsemoa, spea2, or both. **VAMOS 2.0.0:** `de`, `shade`, `lshade`, `ils`, `sa`, `vns`, `tabu`, `cmaes`, `pso`, `ga`, `cro` and `crosl`, for problems with one objective; `both` runs, for each problem, the algorithms that take its number of objectives and its encoding, ILS, SA, VNS and tabu search ignore `--population-size`, and L-SHADE, CMA-ES and PSO start from `--population-size` solutions, 100 when it is not given, instead of the number of their papers
+@@ 1
+-`offspring_population_size: 1`), and `constraint_mode`, `result_mode`,
++`offspring_population_size: 1`), and `result_mode`,
+@@ 1
+-- Problem zoo: `vamos zoo list`, `vamos zoo info zdt1`, `vamos zoo run zdt1 --algorithm nsgaii --budget 3000`; **VAMOS 1.5.1:** `vamos zoo fetch-fronts` downloads the MODAct reference fronts that VAMOS does not package (see [Downloading the other MODAct fronts](../reference/problems.md#downloading-the-other-modact-fronts))
++- Problem zoo: `vamos zoo list`, `vamos zoo info zdt1`, `vamos zoo run zdt1 --algorithm nsgaii --budget 3000`
+@@ 1
+-CSV, and the command exits with code 1. The hypervolume uses the feasible
++CSV, and the command exits with code 1. The hypervolume uses the
+@@ 1
+-
+-**VAMOS 1.2.0:** the indicators and their references use only the
+-feasible solutions of each run, those whose stored constraint values are all
+-`G <= 0`. A run without feasible solutions gets HV 0 and +inf for IGD, IGD+,
+-epsilon and Hausdorff, the worst values, and stays in the rank tests, which
+-count two such runs, or two such means, as a tie. The
+-`n_feasible` column counts the feasible solutions of each run. When a run
+-stores no constraint values, `feasibility_known` is `false` and every solution
+-counts as feasible: this is the case for unconstrained problems, and for
+-SPEA2 and SMPSO with `constraint_mode: none`. VAMOS 1.1.0 also measured
+-infeasible solutions, so its values for constrained problems are not valid.
+@@ 1
+-  the measures of each run `time_ms`, `runtime_ms`, `evals`, `evaluations`,
+-  `evals_per_sec` and `n_feasible`. If every metric given needs MooCore and it
++  the measures of each run `time_ms`, `runtime_ms`, `evals`, `evaluations`
++  and `evals_per_sec`. If every metric given needs MooCore and it
+@@ 1
+-- A mean of +inf, from a run without feasible solutions, shows as `inf` with no
++- A mean of +inf shows as `inf` with no
+@@ 1
+-tie or point the other way when the test is significant. A tie, for example when
+-both algorithms end more than half of their runs without feasible solutions, was
+-always written as `+`. A `?` marks a problem in which one of the two algorithms
++tie or point the other way when the test is significant. A tie
++was always written as `+`. A `?` marks a problem in which one of the two algorithms

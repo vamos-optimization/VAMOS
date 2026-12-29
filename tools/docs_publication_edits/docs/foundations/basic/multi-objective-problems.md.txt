@@ -1,0 +1,50 @@
+@@ 1
+-subject to   g_j(x) ≤ 0,   j = 1, …, J
+-             x ∈ X,  for example  x_iᴸ ≤ x_i ≤ x_iᵁ,   i = 1, …, n</div>
++subject to   x ∈ X,  for example  x_iᴸ ≤ x_i ≤ x_iᵁ,   i = 1, …, n</div>
+@@ 1
+-- **g_j(x) ≤ 0** are inequality *constraints*. A candidate that satisfies all
+-  of them is *feasible*. VAMOS uses exactly this convention, `G <= 0`; lesson
+-  [Constraints](../advanced/constrained.md) is devoted to constraints.
+@@ 1
+-Other scalarizations avoid the first limit. The *ε-constraint* method
+-optimizes one objective and turns the others into constraints [4]; the
++Other scalarizations avoid the first limit. The
+@@ 1
+-person, the *decision maker*, states preferences [2, 5]:
++person, the *decision maker*, states preferences [2, 4]:
+@@ 1
+-are *a posteriori* methods. [T03. From a Pareto set to a
+-decision](../../tutorials/t03-pareto-decision.md) shows the decision step
++are *a posteriori* methods. The
++[selection recipe](../../guide/cookbook.md#14-select-one-solution) shows the decision step
+@@ 1
+-VEGA [6] was the first multi-objective genetic algorithm; Goldberg [7]
++VEGA [5] was the first multi-objective genetic algorithm; Goldberg [6]
+@@ 1
+-are noisy, discontinuous or computed by a simulator [8, 9].
++are noisy, discontinuous or computed by a simulator [7, 8].
+@@ 1
+-explains `make_problem` in full, including constraints and vectorized
++explains `make_problem` in full, including vectorized
+@@ 1
+-  decision space, usually subject to constraints g_j(x) ≤ 0.
++  decision space.
+@@ 1
+-[4] Haimes, Y. Y., Lasdon, L. S., and Wismer, D. A. (1971). [On a bicriterion formulation of the problems of integrated system identification and system optimization](https://doi.org/10.1109/TSMC.1971.4308298). *IEEE Transactions on Systems, Man, and Cybernetics*, SMC-1(3), 296–297.
++[4] Branke, J., Deb, K., Miettinen, K., and Słowiński, R. (Eds.) (2008). [*Multiobjective Optimization: Interactive and Evolutionary Approaches*](https://doi.org/10.1007/978-3-540-88908-3). Lecture Notes in Computer Science 5252, Springer.
+@@ 1
+-[5] Branke, J., Deb, K., Miettinen, K., and Słowiński, R. (Eds.) (2008). [*Multiobjective Optimization: Interactive and Evolutionary Approaches*](https://doi.org/10.1007/978-3-540-88908-3). Lecture Notes in Computer Science 5252, Springer.
++[5] Schaffer, J. D. (1985). Multiple objective optimization with vector evaluated genetic algorithms. *Proceedings of the First International Conference on Genetic Algorithms and Their Applications*, 93–100.
+@@ 1
+-[6] Schaffer, J. D. (1985). Multiple objective optimization with vector evaluated genetic algorithms. *Proceedings of the First International Conference on Genetic Algorithms and Their Applications*, 93–100.
++[6] Goldberg, D. E. (1989). *Genetic Algorithms in Search, Optimization and Machine Learning*. Addison-Wesley.
+@@ 1
+-[7] Goldberg, D. E. (1989). *Genetic Algorithms in Search, Optimization and Machine Learning*. Addison-Wesley.
++[7] Deb, K. (2001). *Multi-Objective Optimization Using Evolutionary Algorithms*. Wiley.
+@@ 1
+-[8] Deb, K. (2001). *Multi-Objective Optimization Using Evolutionary Algorithms*. Wiley.
++[8] Coello Coello, C. A., Lamont, G. B., and Van Veldhuizen, D. A. (2007). [*Evolutionary Algorithms for Solving Multi-Objective Problems*](https://doi.org/10.1007/978-0-387-36797-2) (2nd ed.). Springer.
+@@ 1
+-[9] Coello Coello, C. A., Lamont, G. B., and Van Veldhuizen, D. A. (2007). [*Evolutionary Algorithms for Solving Multi-Objective Problems*](https://doi.org/10.1007/978-0-387-36797-2) (2nd ed.). Springer.
+-

@@ -1,0 +1,6 @@
+@@ 1
+-All values must be integral and within the declared bounds. Domain validity does not by itself enforce any additional resource constraints you might add to your own allocation problem.
++All values must be integral and within the declared bounds.
+@@ 1
+-**Next:** use [feature selection](feature-selection.md) for meaningful binary masks, or [engineering design](engineering-design.md) to combine mixed decisions and feasibility. Preserve row alignment when mapping an objective-space candidate back to decisions.
++**Next:** use [feature selection](feature-selection.md) for meaningful binary masks. Preserve row alignment when mapping an objective-space candidate back to decisions.

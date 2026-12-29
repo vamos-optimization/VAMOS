@@ -456,6 +456,8 @@ def test_portal_checker_requires_canonical_on_every_current_html_page(tmp_path: 
         f"docs/{VERSION}/topics/engineering_audit/index.html",
         "dev/adr/index.html",
         f"docs/{VERSION}/dev/adr/0008-durable-study-manifest-contract/index.html",
+        "algorithms/pps/index.html",
+        f"docs/{VERSION}/assets/coverage/engineering.svg",
     ],
 )
 def test_portal_checker_rejects_withdrawn_routes(tmp_path: Path, relative: str) -> None:
@@ -474,6 +476,7 @@ def test_portal_checker_rejects_withdrawn_routes(tmp_path: Path, relative: str) 
         ("algorithms/nsgaii/index.html", "../../dev/adr/"),
         (f"docs/{VERSION}/index.html", "dev/adr/0006-run-artifact-and-replay-contract/#decision"),
         (f"docs/{VERSION}/index.html", f"{BASE_URL}docs/{VERSION}/audit/commands_used/"),
+        ("algorithms/nsgaii/index.html", "../pps/"),
     ],
 )
 def test_portal_checker_rejects_links_to_withdrawn_routes(tmp_path: Path, relative: str, href: str) -> None:

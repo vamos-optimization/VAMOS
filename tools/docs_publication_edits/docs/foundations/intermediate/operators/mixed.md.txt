@@ -1,0 +1,6 @@
+@@ 1
+-Every built-in algorithm except ToP accepts mixed problems; SMPSO does so
+-through the mixed mutation, as the [algorithm reference](../../../reference/algorithms.md#capability-matrix)
+-lists.
++The [algorithm reference](../../../reference/algorithms.md#capability-matrix)
++lists the algorithms that accept mixed problems; SMPSO does so through the mixed mutation.

@@ -19,11 +19,11 @@ ROUTES = (
     "",
     "tutorials/",
     "tutorials/t01-first-result/",
-    "tutorials/t03-pareto-decision/",
+    "guide/custom-problem/",
     "tutorials/t06-fair-study/",
     "tutorials/t07-quality-and-budget/",
     "tutorials/t08-study-report/",
-    "tutorials/engineering-design/",
+    "tutorials/feature-selection/",
     "reference/algorithms/",
     "reference/api/optimization/",
     "guide/installation/",
@@ -119,7 +119,7 @@ def run_journey(browser, base: str, root: Path, output: Path, width: int) -> dic
             hashlib.sha256(saved.read_bytes()).digest()
             == hashlib.sha256((root / "assets/tutorials/t01-first-result.py").read_bytes()).digest()
         )
-        for slug in ("t02-constrained-problem", "t03-pareto-decision", "t06-fair-study", "t07-quality-and-budget", "t08-study-report"):
+        for slug in ("t06-fair-study", "t07-quality-and-budget", "t08-study-report"):
             page.locator('.vamos-lesson-nav a[rel="next"]').click()
             page.wait_for_url(f"**/tutorials/{slug}/")
 
@@ -128,7 +128,6 @@ def run_journey(browser, base: str, root: Path, output: Path, width: int) -> dic
             ("NSGA-II", "algorithms/nsgaii/"),
             ("StudySpec", "study"),
             ("hypervolume", "t07-quality-and-budget/"),
-            ("constraints", "constraints"),
             ("zzqnonexistenttopicqq", None),
         ):
             search(page, query, target)
@@ -210,7 +209,7 @@ def main() -> None:
                 page.goto(f"http://127.0.0.1:{server.server_port}/tutorials/t01-first-result/")
                 assert page.locator(".vamos-download").is_visible()
                 page.locator('.vamos-lesson-nav a[rel="next"]').click()
-                assert urlsplit(page.url).path.endswith("/tutorials/t02-constrained-problem/")
+                assert urlsplit(page.url).path.endswith("/tutorials/t06-fair-study/")
                 context.close()
                 (output / "report.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
                 print(json.dumps({"viewports": [1440, 390, 320], "journeys": len(result), "javascript_disabled": "passed"}))

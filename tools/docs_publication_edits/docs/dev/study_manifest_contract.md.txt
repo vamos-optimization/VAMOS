@@ -1,0 +1,5 @@
+@@ 1
+-  evidence that `resume` compares. A package that evaluates a problem, such as
+-  `modact`, is compared between the runs whose problems need it. The processor model
++  evidence that `resume` compares. A package that evaluates a problem
++  is compared between the runs whose problems need it. The processor model

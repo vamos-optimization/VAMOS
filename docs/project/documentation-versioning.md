@@ -43,7 +43,10 @@ A small, explicit list of routes is withdrawn from every published tree, includi
 
 - `audit/` and `topics/engineering_audit/`: raw internal audit evidence, which belongs outside the product tree rather than in published documentation;
 - `dev/adr/`: the retired architecture decision records; the canonical rules they recorded are maintained in [Architecture Health](../dev/architecture_health.md) and the linked contracts;
-- `website/`: the retired legacy multilingual site, superseded by the canonical documentation.
+- `website/`: the retired legacy multilingual site, superseded by the canonical documentation;
+- the pages and downloads in `HELD_ROUTES`, in the same file, which the website does not publish for now. Their sources stay in the repository.
+
+`tools/docs_publication.py` keeps the rest of the current version consistent with `HELD_ROUTES`: the site is built from a filtered copy of `docs/`, with the replacements of `tools/docs_publication_edits/`, and the build fails when a replacement no longer fits its page or when the built site still mentions what is held. To publish those pages again, empty the list, remove the filter, and build with `--archive-from` a portal that still holds them, that of `v1.6.0`: the portals of later releases do not.
 
 When the builder carries an archive forward, it deletes these routes and removes their entries from that archive's `sitemap.xml`, `sitemap.xml.gz`, and search index. It also removes links to them from the archived pages: navigation items whose links all target withdrawn routes are dropped, `<link rel="prev">` and `<link rel="next">` hints to them are dropped, and any other link to them is unwrapped so its text remains. Pages and files without such references are left byte-for-byte unchanged.
 

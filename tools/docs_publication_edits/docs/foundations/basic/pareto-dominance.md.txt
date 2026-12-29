@@ -1,0 +1,8 @@
+@@ 1
+-A feasible decision vector x* is **Pareto optimal** when no feasible x has
++A decision vector x* is **Pareto optimal** when no other x has
+@@ 1
+-[T03](../../tutorials/t03-pareto-decision.md) selects a solution from a real
+-VAMOS result with explicit preferences.
++The [selection recipe](../../guide/cookbook.md#14-select-one-solution) picks a
++solution of a real VAMOS result with another rule, the smallest sum of the normalized objectives.

@@ -1,0 +1,108 @@
+@@ 1
+-   SPEA2, MOEA/D, SMS-EMOA, IBEA, SMPSO, NSGA-III, RVEA, AGE-MOEA, CCMO,
+-   C-TAEA, ToP and CMOEA-MS), the variation operators, the benchmark fronts
+-   and CTP violations, two-layer reference directions, the constraint-handling
+-   rankings, F-race and the tuning budgets. The distance indicators and the
++   SPEA2, MOEA/D, SMS-EMOA, IBEA, SMPSO, NSGA-III, RVEA and
++   AGE-MOEA), the variation operators, the benchmark fronts,
++   two-layer reference directions,
++   F-race and the tuning budgets. The distance indicators and the
+@@ 1
+-  }
+-
+-  /* CTP2 of Deb, Pratap and Meyarivan (2001), written in objective space. */
+~ 17
+-      if (!fa && !fb) return cv[i] < cv[j];
+-      return dominates(a, b);
+-    };
+@@ 1
+-  /* ---- Constrained algorithms: shared candidates and the selection rules of CCMO, C-TAEA, ToP, CMOEA-MS ---- */
+-
+-  const CS_CANDIDATES = [
+~ 714
+-    return { popSize: N, budget, lambda: threshold, initial, generations, pop, fitness };
+-  }
+-
+@@ 1
+-  /* ---- Advanced extras: two-layer reference directions and constraint-handling techniques ---- */
++  /* ---- Advanced extras: two-layer reference directions ---- */
+@@ 1
+-  /** The overall violation of each row: the sum of its positive constraint values (G <= 0 is feasible). */
+-  function overallViolation(G) {
+-    return G.map((g) => g.reduce((acc, v) => acc + Math.max(0, v), 0));
+~ 124
+-  }
+-
+-  /* ---- Benchmarks: two-objective fronts, position bias and CTP feasibility ---- */
++  /* ---- Benchmarks: two-objective fronts and position bias ---- */
+@@ 1
+-  }
+-
+-  /* CTP1-CTP7 of Deb, Pratap and Meyarivan (2001) in objective space, with the parameters of
+~ 59
+-      }
+-    }
+-    return nonDominated2d(lowest);
+@@ 1
+-    ccmoSelect,
+-    ccmoGeneration,
+-    ctaeaSelect,
+-    ctaeaGeneration,
+-    topSelect,
+-    topGeneration,
+-    cmoeamsSelect,
+-    cmoeamsGeneration,
+-    CS_CANDIDATES,
+@@ 1
+-    ctpViolation,
+-    constrainedDominates,
+@@ 1
+-    overallViolation,
+-    constraintRanks,
+-    stochasticRankingOrder,
+@@ 1
+-    CTP_PROBLEMS,
+@@ 1
+-    ctpTotalViolation,
+-    ctpFront,
+@@ 1
+-  /** CTP2 background: infeasible region, unconstrained front and constrained front. */
+-  function drawCtp2(plot) {
+-    const cols = 120;
+~ 97
+-    render();
+-  };
+-
+@@ 1
+-      { label: "Unconstrained velocity", shape: "line", cls: "vf-line-thin vf-dashed" },
++      { label: "Velocity before χ and clamping", shape: "line", cls: "vf-line-thin vf-dashed" },
+@@ 1
+-      h("p", {}, readout, `unconstrained v = ${v3(r.raw)}   χ·v = ${v3(r.constricted)}   ${state.clamp ? "clamped" : "unclamped"} v′ = ${v3(r.clamped)}`);
++      h("p", {}, readout, `v before χ = ${v3(r.raw)}   χ·v = ${v3(r.constricted)}   ${state.clamp ? "clamped" : "unclamped"} v′ = ${v3(r.clamped)}`);
+@@ 1
+-    }
+-    build();
+-  };
+~ 1655
+-      const infeasible = gen.kept.filter((i) => Q[i].cv > 0).length;
+-      const after = st.gen === 0 ? "" : " Each later generation applies the stage rule again, and returns to stage A whenever half or more of Q is infeasible.";
+-      return `${how} The next population, in the order of Q, is ${set(idsOf(gen.kept))}, with ${infeasible === 0 ? "no infeasible solution" : infeasible === 1 ? "one infeasible solution" : `${infeasible} infeasible solutions`}; its fitness goes to the next tournaments. Stage ${gen.stageB ? "A" : "B"} would have kept ${set(idsOf(other.kept))}.${after}`;
+@@ 1
+-  /* ---- Advanced extras: reference-direction layers, parallel coordinates, constraint-handling techniques ---- */
++  /* ---- Advanced extras: reference-direction layers and parallel coordinates ---- */
+@@ 1
+-  /* Constraint-handling techniques: ten solutions with two objectives and two constraints, ranked by each technique. */
+-  const CH_SOLUTIONS = [
+-    ["A", [0.1, 0.95], [-0.2, -0.1]],
+~ 137
+-    render();
+-  };
+-
+@@ 1
+-    }
+-    render();
+-  };
+~ 74
+-          `f₁ from ${fmt(front[0][0])} to ${fmt(front[front.length - 1][0])}.`
+-      );
+-      h("p", {}, readout, notes[key]);

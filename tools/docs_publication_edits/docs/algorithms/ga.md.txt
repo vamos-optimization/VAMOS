@@ -1,0 +1,22 @@
+@@ 1
+-description: 'GA, a genetic algorithm for one objective with the operators of VAMOS for real, integer, binary, permutation and mixed variables: selection, elitist, generational and steady-state replacement, constraints with the rule of Deb (2000), and its agreement with the results of that paper.'
++description: 'GA, a genetic algorithm for one objective with the operators of VAMOS for real, integer, binary, permutation and mixed variables: selection, and elitist, generational and steady-state replacement, and how they compare.'
+@@ 1
+-**GA**, a *genetic algorithm*, optimizes **one objective** with a population that improves by **selection, crossover and mutation**. It takes the operators of VAMOS for **every encoding**: real, integer, binary, permutation and mixed variables. Solutions compare with the feasibility rule that Deb proposed for genetic algorithms in 2000 [1].
++**GA**, a *genetic algorithm*, optimizes **one objective** with a population that improves by **selection, crossover and mutation**. It takes the operators of VAMOS for **every encoding**: real, integer, binary, permutation and mixed variables.
+@@ 1
+-**VAMOS 2.0.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** With the operators of Deb's paper, the algorithm [repeats the results that it publishes](#agreement-with-the-published-results). For several objectives, see [NSGA-II](nsgaii.md).
++**VAMOS 2.0.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** For several objectives, see [NSGA-II](nsgaii.md).
+@@ 1
+-### Constraints
+-
+-A solution is better with less total violation or, at equal violation, with a lower objective. The rule decides both the tournaments and the replacement, and needs no penalty weight. `constraint_mode="none"` ignores the constraints.
+-
+@@ 1
+-## Agreement with the published results
+-
+-Deb [1] runs a real-coded GA on constrained problems, 50 times each, and counts the runs that end within a percentage of the optimum. His algorithm is generational without elites, has a population of ten solutions per variable, and uses binary tournaments and SBX with probability 0.9 and distribution index 1. The rows of the paper **without niching and without mutation** can be compared, because VAMOS has neither his niching nor his mutation, whose index grows with the generations.
+~ 30
+-
+-[1] Deb, K. (2000). [An efficient constraint handling method for genetic algorithms](https://doi.org/10.1016/S0045-7825(99)00389-8). *Computer Methods in Applied Mechanics and Engineering*, 186(2–4), 311–338.
+-

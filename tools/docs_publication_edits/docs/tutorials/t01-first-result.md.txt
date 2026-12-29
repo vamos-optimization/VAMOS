@@ -1,0 +1,16 @@
+@@ 1
+-  position: 1 of 3
++  position: T01
+@@ 1
+-    url: tutorials/t02-constrained-problem/
+-    label: T02 · Constrained problem
++    url: tutorials/t06-fair-study/
++    label: T06 · Fair study
+@@ 1
+-when changing them. `front()` also does not establish feasibility for a
+-constrained problem; that is the next lesson.
++when changing them.
+@@ 1
+-Continue with [T02. Solve your own constrained problem](t02-constrained-problem.md).
++Continue with [Solve your own problem](../guide/custom-problem.md), or with
++[T06. Run a fair comparative study](t06-fair-study.md) to compare algorithms.

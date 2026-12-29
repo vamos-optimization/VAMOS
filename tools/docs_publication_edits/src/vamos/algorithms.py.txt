@@ -1,0 +1,11 @@
+@@ 1
+-    ``{}``. VAMOS 1.6.0: without vector options, MOEA/D and PPS no longer run the file of their
+-    ``pop_size``, as VAMOS 1.5.3 did when no complete Das-Dennis lattice had that many vectors; they run the
++    ``{}``. VAMOS 1.6.0: without vector options, MOEA/D no longer runs the file of its
++    ``pop_size``, as VAMOS 1.5.3 did when no complete Das-Dennis lattice had that many vectors; it runs the
+@@ 1
+-    defaults to 100. With ``n_obj`` of three or more (two objectives without it), MOEA/D, PPS and RVEA run
++    defaults to 100. With ``n_obj`` of three or more (two objectives without it), MOEA/D and RVEA run
+@@ 1
+-    with a lattice or, for MOEA/D and PPS, a packaged jMetal file (136 for 150 with three objectives).
++    with a lattice or, for MOEA/D, a packaged jMetal file (136 for 150 with three objectives).

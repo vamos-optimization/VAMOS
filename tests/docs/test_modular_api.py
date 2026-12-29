@@ -11,6 +11,8 @@ from urllib.parse import unquote, urljoin, urlsplit
 import pytest
 import yaml
 
+from tools.check_docs_portal import links_to_withdrawn
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -104,6 +106,7 @@ def test_every_legacy_bookmark_resolves_in_current_and_immutable_portal(tmp_path
     )
     assert built.returncode == 0, built.stdout + built.stderr
 
+    frozen = json.loads((ROOT / "docs/reference/api/legacy-bookmarks.json").read_text(encoding="utf-8"))["bookmarks"]
     channels = (
         (output, "https://example.invalid/"),
         (output / "docs" / "1.0.0", "https://example.invalid/docs/1.0.0/"),
@@ -111,9 +114,15 @@ def test_every_legacy_bookmark_resolves_in_current_and_immutable_portal(tmp_path
     for tree, base_root in channels:
         source = tree / "reference/api_reference/index.html"
         parsed = parse_api_html(source.read_text(encoding="utf-8"))
-        assert len(parsed.bookmarks) == 152
-        assert parsed.h1_count == 1
+        assert parsed.bookmarks == json.loads((tree / "reference/api/legacy-bookmarks.json").read_text(encoding="utf-8"))["bookmarks"]
+        # The other bookmarks lead to pages of HELD_ROUTES, or to the members that docs_publication.py leaves out of theirs.
+        missing = {old: target for old, target in frozen.items() if old not in parsed.bookmarks}
+        assert len(parsed.bookmarks) + len(missing) == 152
         base = f"{base_root}reference/api_reference/"
+        for target in missing.values():
+            hidden = target.endswith(("#vamos.Problem.n_constraints", "#vamos.Problem.constraints"))
+            assert hidden or links_to_withdrawn(target, page_url=base, tree_url=base_root), target
+        assert parsed.h1_count == 1
         cache: dict[Path, ApiHTML] = {}
         for old, target in parsed.bookmarks.items():
             resolved = urlsplit(urljoin(base, target))

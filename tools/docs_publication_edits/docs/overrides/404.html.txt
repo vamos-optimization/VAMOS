@@ -1,0 +1,3 @@
+@@ 1
+-      <div><input id="recovery-query" name="q" type="search" placeholder="For example: constraints or MOEA/D" required><button type="submit">Search</button></div>
++      <div><input id="recovery-query" name="q" type="search" placeholder="For example: hypervolume or MOEA/D" required><button type="submit">Search</button></div>

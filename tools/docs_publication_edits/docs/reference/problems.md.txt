@@ -1,0 +1,316 @@
+@@ 1
+-description: Choose among the benchmark and engineering problems registered in VAMOS, by family, encoding, number of variables, objectives and constraints.
++description: Choose among the benchmark and engineering problems registered in VAMOS, by family, encoding, number of variables and number of objectives.
+@@ 1
+-[algorithm compatibility matrix](algorithms.md). This catalog describes the
+-405 registered problems in VAMOS **2.0.0**; **VAMOS 1.5.0:**
+-CTP1–CTP7 and IDTLZ1 and IDTLZ2 are new, so 251 become 260; **VAMOS 1.5.1:**
+-the 20 MODAct problems bring them to 280; **VAMOS 1.5.2:** the 23
+-[reformulated RCM problems](#reformulated-rcm-problems) bring them to 303.
+-**VAMOS 1.5.3:** the 102 [HPA problems](#hpa-human-powered-aircraft-design)
+-bring them to 405. **VAMOS 2.0.0:** 12
++[algorithm compatibility matrix](algorithms.md). This catalog describes benchmark
++problems of VAMOS **2.0.0**. **VAMOS 1.5.0:** IDTLZ1 and IDTLZ2 are new; **VAMOS 1.5.3:**
++so are the [HPA problems](#hpa-human-powered-aircraft-design); **VAMOS 2.0.0:** and 12
+@@ 1
+-and six [assignments](#quadratic-assignment) of one objective bring them to 428. The named selection helpers are
++and six [assignments](#quadratic-assignment) of one objective. The named selection helpers are
+@@ 1
+-| Explicit constraint handling | `c1dtlz1`, `mw1` | Emit inequality constraints separately from objectives |
+@@ 1
+-| Application-inspired test functions | RE, RWA, CRE and RCM tables below; **VAMOS 1.5.1:** MODAct; **VAMOS 1.5.3:** HPA | Fixed engineering formulations with different encodings and objective counts; CRE, RCM and MODAct keep their constraints in G; MODAct needs the `modact` package |
++| Application-inspired test functions | RE and RWA tables below; **VAMOS 1.5.3:** HPA | Fixed engineering formulations with different encodings and objective counts |
+@@ 1
+-holds the members used most in examples and tests: ZDT1–ZDT4 and ZDT6 (pass
+-`n_var`), DTLZ1–DTLZ4 and DTLZ7, WFG1–WFG9, CEC2009 UF1–UF3 and CF1, `TSP`,
+-and three application examples (`FeatureSelectionProblem`,
+-`HyperparameterTuningProblem`, and `WeldedBeamDesignProblem`). These classes
+-are stable. **VAMOS 1.2.0:** the classes added since cover
+-a whole family and take the variant number and the family's parameters:
+-`DASCMOP`, `DCDTLZ`, and `LIRCMOP`. **VAMOS 1.5.0:** `CTP`
+-covers CTP1–CTP7 in the same way. Every registered problem, including the
++holds members used often in examples and tests, such as ZDT1–ZDT4 and ZDT6 (pass
++`n_var`), DTLZ1–DTLZ4 and DTLZ7, WFG1–WFG9, CEC2009 UF1–UF3, `TSP`,
++and two application examples (`FeatureSelectionProblem` and
++`HyperparameterTuningProblem`). These classes are stable. Every registered problem, including the
+@@ 1
+-MW, C-DTLZ, LSMOP, ZCAT, RE, and RWA; **VAMOS 1.5.0:** IDTLZ1
++LSMOP, ZCAT, RE, and RWA; **VAMOS 1.5.0:** IDTLZ1
+@@ 1
+-decision variables, `M` the number of objectives, and `G` the number of explicit
+-inequality outputs (`G <= 0` is feasible). Zero G means no separate inequality
+-outputs; bounds and encoding rules still apply. All objectives returned in `F`
++decision variables and `M` the number of objectives. All objectives returned in `F`
+@@ 1
+-| Registered keys | Default n | Default M | G | Default parameters / dimension rule | Source | Reference sample |
+-| --- | ---: | ---: | ---: | --- | --- | --- |
+-| `zdt1`, `zdt2`, `zdt3` | 30 | 2 | 0 | Variables in `[0, 1]`; fixed M | [ZDT][zdt] | 2D, each |
+~ 12
+-| `cec2009_uf8`–`cec2009_uf10` | 30 | 3 | 0 | Fixed M; UF9: `epsilon=0.1` | [CEC2009][cec] | 3D, each |
+-| `lsmop1`–`lsmop9` | 300 | 3 | 0 | `nk = 5` subcomponents per group | [LSMOP][lsmop] | **2D only**, each |
+-| `zcat1`–`zcat20` | 30 | 2 | 0 | `level = 1`; complicated Pareto set, bias and imbalance all `False` | [ZCAT][zcat] | 2D, 3D, 4D and 6D, each |
++| Registered keys | Default n | Default M | Default parameters / dimension rule | Source | Reference sample |
++| --- | ---: | ---: | --- | --- | --- |
++| `zdt1`, `zdt2`, `zdt3` | 30 | 2 | Variables in `[0, 1]`; fixed M | [ZDT][zdt] | 2D, each |
++| `zdt4` | 10 | 2 | First variable `[0, 1]`, remainder `[-5, 5]`; fixed M | [ZDT][zdt] | 2D |
++| `zdt6` | 10 | 2 | Variables in `[0, 1]`; fixed M | [ZDT][zdt] | 2D |
++| `dtlz1` | 7 | 3 | `n = M + 4` (`k = 5`) when n is omitted | [DTLZ][dtlz] | 2D and 3D; **VAMOS 1.5.0:** also 4D, 6D and 8D |
++| `dtlz2`–`dtlz6` | 12 | 3 | `n = M + 9` (`k = 10`); DTLZ4 uses `alpha = 100` | [DTLZ][dtlz] | 2D and 3D, each; **VAMOS 1.5.0:** DTLZ2–DTLZ4 also 4D, 6D and 8D |
++| `dtlz7` | 22 | 3 | `n = M + 19` (`k = 20`) | [DTLZ][dtlz] | 2D and 3D; **VAMOS 1.5.0:** also 4D, 6D and 8D |
++| `idtlz1` | 7 | 3 | **VAMOS 1.5.0:** `n = M + 4` (`k = 5`) when n is omitted; DTLZ1's front turned over | [IDTLZ][idtlz] | 2D and 3D |
++| `idtlz2` | 12 | 3 | **VAMOS 1.5.0:** `n = M + 9` (`k = 10`); DTLZ2's front turned over | [IDTLZ][idtlz] | 2D and 3D |
++| `wfg1`–`wfg9` | 24 | 3 | `k = 4`, `l = 20`; bounds `[0, 2i]` for variable i | [WFG][wfg] | **2D only**, each |
++| `lz09_f1`, `lz09_f7`, `lz09_f8` | 10 | 2 | Fixed M; family-specific linkage | [Li–Zhang LZ09][lz] | None packaged |
++| `lz09_f2`–`lz09_f5`, `lz09_f9` | 30 | 2 | Fixed M; family-specific linkage | [Li–Zhang LZ09][lz] | None packaged |
++| `lz09_f6` | 10 | 3 | Fixed M | [Li–Zhang LZ09][lz] | None packaged |
++| `cec2009_uf1`–`cec2009_uf7` | 30 | 2 | Fixed M; UF5: `N=10`, UF6: `N=2`, both `epsilon=0.1` | [CEC2009][cec] | 2D, each |
++| `cec2009_uf8`–`cec2009_uf10` | 30 | 3 | Fixed M; UF9: `epsilon=0.1` | [CEC2009][cec] | 3D, each |
++| `lsmop1`–`lsmop9` | 300 | 3 | `nk = 5` subcomponents per group | [LSMOP][lsmop] | **2D only**, each |
++| `zcat1`–`zcat20` | 30 | 2 | `level = 1`; complicated Pareto set, bias and imbalance all `False` | [ZCAT][zcat] | 2D, 3D, 4D and 6D, each |
+@@ 1
+-## Explicitly constrained suites
+-
+-All entries in this table are real-valued. They emit G alongside F; choose an
+~ 235
+-**VAMOS 1.1.0:** CF1 declares its constraint, stores `G = -c(x)` so
+-that `G <= 0` is feasible, and uses the CEC2009 domain `[0, 1]^n`.
+-
+@@ 1
+-**VAMOS 2.0.0:** the objectives and constraints of a solution of a
++**VAMOS 2.0.0:** the objectives of a solution of a
+@@ 1
+-- In `cec2009_uf1`–`cec2009_uf10`, `cec2009_cf1`–`cec2009_cf10`,
+-  `lircmop1`–`lircmop4` and `mixed_design`, only when a solution was evaluated
++- In `cec2009_uf1`–`cec2009_uf10` and `mixed_design`, only when a solution was evaluated
+@@ 1
+-| Key | Encoding | Default n / M | G | Default parameters | Source | Reference sample |
+-| --- | --- | --- | ---: | --- | --- | --- |
+-| `zdt5` | Binary | 80 / 2 | 0 | 30-bit first block, ten 5-bit tail blocks | [ZDT5][zdt5] | 2D, 31 points for default n |
+-| `bin_feat` | Binary | 50 / 2 | 0 | Instance seed 12345 | [VAMOS synthetic][binary] | None packaged |
+-| `bin_knapsack` | Binary | 50 / 2 | 0 | Capacity ratio 0.4; instance seed 2023 | [VAMOS synthetic][binary] | None packaged |
+-| `bin_qubo` | Binary | 30 / 2 | 0 | Symmetric Q; instance seed 7 | [VAMOS synthetic][binary] | None packaged |
+-| `int_alloc` | Integer | 20 / 2 | 0 | Each allocation in `0..10`; instance seed 321 | [VAMOS synthetic][integer] | None packaged |
+-| `int_jobs` | Integer | 30 / 2 | 0 | Five job labels `0..4`; instance seed 99 | [VAMOS synthetic][integer] | None packaged |
+-| `mixed_design` | Mixed | 9 / 2 | 0 | Three real, three integer, three categorical; instance seed 123 | [VAMOS synthetic][mixed] | None packaged |
+-| `tsp6` | Permutation | 6 / 2 | 0 | Six equally spaced cities on the unit circle | [VAMOS TSP][tsp] | None packaged |
+-| `kroa100`, `krob100`, `kroc100`, `krod100`, `kroe100` | Permutation | 100 / 2 | 0 | Fixed packaged coordinates from the respective TSPLIB instance | [TSP formulation][tsp], [coordinates][tsplib] | None packaged |
++| Key | Encoding | Default n / M | Default parameters | Source | Reference sample |
++| --- | --- | --- | --- | --- | --- |
++| `zdt5` | Binary | 80 / 2 | 30-bit first block, ten 5-bit tail blocks | [ZDT5][zdt5] | 2D, 31 points for default n |
++| `bin_feat` | Binary | 50 / 2 | Instance seed 12345 | [VAMOS synthetic][binary] | None packaged |
++| `bin_knapsack` | Binary | 50 / 2 | Capacity ratio 0.4; instance seed 2023 | [VAMOS synthetic][binary] | None packaged |
++| `bin_qubo` | Binary | 30 / 2 | Symmetric Q; instance seed 7 | [VAMOS synthetic][binary] | None packaged |
++| `int_alloc` | Integer | 20 / 2 | Each allocation in `0..10`; instance seed 321 | [VAMOS synthetic][integer] | None packaged |
++| `int_jobs` | Integer | 30 / 2 | Five job labels `0..4`; instance seed 99 | [VAMOS synthetic][integer] | None packaged |
++| `mixed_design` | Mixed | 9 / 2 | Three real, three integer, three categorical; instance seed 123 | [VAMOS synthetic][mixed] | None packaged |
++| `tsp6` | Permutation | 6 / 2 | Six equally spaced cities on the unit circle | [VAMOS TSP][tsp] | None packaged |
++| `kroa100`, `krob100`, `kroc100`, `krod100`, `kroe100` | Permutation | 100 / 2 | Fixed packaged coordinates from the respective TSPLIB instance | [TSP formulation][tsp], [coordinates][tsplib] | None packaged |
+@@ 1
+-| `int_alloc` | Total allocation cost | Negative sum of weighted square-root returns | Diminishing returns; no global budget constraint |
++| `int_alloc` | Total allocation cost | Negative sum of weighted square-root returns | Diminishing returns; no global budget limit |
+@@ 1
+-**VAMOS 2.0.0.** These problems have one objective, no constraints and a known optimum or best known value, which gives a run its `optimum_gap`. They suit [DE](../algorithms/de.md), [SHADE](../algorithms/shade.md), [L-SHADE](../algorithms/lshade.md), [CMA-ES](../algorithms/cmaes.md), [PSO](../algorithms/pso.md), [GA](../algorithms/ga.md), [CRO](../algorithms/cro.md), [CRO-SL](../algorithms/crosl.md), [ILS](../algorithms/ils.md), [SA](../algorithms/sa.md), [VNS](../algorithms/vns.md), [tabu search](../algorithms/tabu.md) and the multi-objective algorithms that [accept one objective](../guide/single-objective.md).
++**VAMOS 2.0.0.** These problems have one objective and a known optimum or best known value, which gives a run its `optimum_gap`. They suit [DE](../algorithms/de.md), [SHADE](../algorithms/shade.md), [L-SHADE](../algorithms/lshade.md), [CMA-ES](../algorithms/cmaes.md), [PSO](../algorithms/pso.md), [GA](../algorithms/ga.md), [CRO](../algorithms/cro.md), [CRO-SL](../algorithms/crosl.md), [ILS](../algorithms/ils.md), [SA](../algorithms/sa.md), [VNS](../algorithms/vns.md), [tabu search](../algorithms/tabu.md) and the multi-objective algorithms that [accept one objective](../guide/single-objective.md).
+@@ 1
+-These are fixed formulations: keep their dimensions as listed. **G = 0** for all
+-RE entries. Several include the **sum of constraint violations as an additional
+-objective**; that trade-off differs from enforcing feasibility through G.
++These are fixed formulations: keep their dimensions as listed. In several of them the
++last objective adds up by how much a design exceeds the limits of the formulation.
+@@ 1
+-| Key / formulation | Encoding | n / M | Violation objective | Default parameters | Source | Reference sample |
++| Key / formulation | Encoding | n / M | Sum of exceeded limits | Default parameters | Source | Reference sample |
+@@ 1
+-| `re91` — car cab | Real | 7 / 9 | No separate violation objective | **Deterministic** mean-value evaluation (`stochastic=False`) | [RE6/9][re69] | 9D |
++| `re91` — car cab | Real | 7 / 9 | No | **Deterministic** mean-value evaluation (`stochastic=False`) | [RE6/9][re69] | 9D |
+@@ 1
+-the application examples `welded_beam`, `fs_real` and `ml_tuning` reject an
++the application examples `fs_real` and `ml_tuning` reject an
+@@ 1
+-  which removes the low-cost designs that violate the shear-stress constraint:
++  which removes low-cost designs:
+@@ 1
+-All RWA entries use real variables, fixed dimensions and bounds, and **zero
+-separate G outputs**. They evaluate application response functions. The
++All RWA entries use real variables, fixed dimensions and bounds.
++They evaluate application response functions. The
+@@ 1
+-### CRE and RCM: constrained real-world suites
+-
+-These problems keep their constraints in **G** (`G <= 0` is feasible) instead of
+~ 323
+-`--force`, and `--output DIR` writes elsewhere. A failed download or checksum
+-leaves no file behind and exits with code 1.
+-
+@@ 1
+-The key `hpa<MNL>_<l>` is the paper's HPA*MNL*-*l*: *M* objectives, *N*
+-constraints, problem index *L* and difficulty level *l*. Each constrained problem
+-has a penalized version with *N* = 0, which is unconstrained:
++The key `hpa<M0L>_<l>` is the paper's HPA*M0L*-*l*, with *M* objectives, problem index
++*L* and difficulty level *l*:
+@@ 1
+-| Keys | n at l = 0 / 1 / 2 | M / G | Objectives, all minimized |
++| Keys | n at l = 0 / 1 / 2 | M | Objectives, all minimized |
+@@ 1
+-| `hpa241_<l>`, `hpa201_<l>` | 18 / 33 / 109 | 2 / 4 | power, −cruise speed |
+-| `hpa222_<l>`, `hpa202_<l>` | 16 / 31 / 187 | 2 / 2 | power, wing deflection |
+-| `hpa233_<l>`, `hpa203_<l>` | 19 / 34 / 190 | 2 / 3 | drag, −payload |
+~ 11
+-| `hpa542_<l>`, `hpa502_<l>` | 19 / 34 / 190 | 5 / 4 | power, −cruise speed, root angle of attack, wire tension, −payload |
+-| `hpa641_<l>`, `hpa601_<l>` | 18 / 33 / 189 | 6 / 4 | power, −cruise speed, wing twist, −span efficiency, empty weight, span |
+-| `hpa941_<l>`, `hpa901_<l>` | 19 / 34 / 190 | 9 / 4 | the nine objectives above, without drag and wing deflection |
++| `hpa201_<l>` | 18 / 33 / 109 | 2 | power, −cruise speed |
++| `hpa202_<l>` | 16 / 31 / 187 | 2 | power, wing deflection |
++| `hpa203_<l>` | 19 / 34 / 190 | 2 | drag, −payload |
++| `hpa204_<l>` | 18 / 33 / 189 | 2 | −cruise speed, wing twist |
++| `hpa205_<l>` | 18 / 33 / 189 | 2 | −cruise speed, wire tension |
++| `hpa301_<l>` | 18 / 33 / 109 | 3 | power, −cruise speed, −span efficiency |
++| `hpa302_<l>` | 16 / 31 / 187 | 3 | power, wing deflection, wing twist |
++| `hpa303_<l>` | 19 / 34 / 190 | 3 | drag, root angle of attack, −payload |
++| `hpa304_<l>` | 18 / 33 / 189 | 3 | drag, −cruise speed, wing twist |
++| `hpa305_<l>` | 18 / 33 / 189 | 3 | power, −cruise speed, wire tension |
++| `hpa401_<l>` | 18 / 33 / 189 | 4 | drag, −cruise speed, wing twist, empty weight |
++| `hpa402_<l>` | 16 / 31 / 187 | 4 | power, wing deflection, wing twist, span |
++| `hpa403_<l>` | 18 / 33 / 189 | 4 | −cruise speed, −span efficiency, empty weight, wire tension |
++| `hpa501_<l>` | 18 / 33 / 189 | 5 | drag, −cruise speed, wing twist, −span efficiency, empty weight |
++| `hpa502_<l>` | 19 / 34 / 190 | 5 | power, −cruise speed, root angle of attack, wire tension, −payload |
++| `hpa601_<l>` | 18 / 33 / 189 | 6 | power, −cruise speed, wing twist, −span efficiency, empty weight, span |
++| `hpa901_<l>` | 19 / 34 / 190 | 9 | the nine objectives above, without drag and wing deflection |
+@@ 1
+-- **Constraints:** `G <= 0` is feasible, in the reference code's order: the
+-  strain of the CFRP (the paper's g1), the wing tip above the ground when
+-  parked (g3), the dihedral angle at the tip in flight (g2), and the power at
+-  most 400 W (g4). HPA222, HPA322 and HPA422, without wires, have the strain
+-  and a cruise speed of at least 7.3 m/s (g5).
+-- **Penalized versions:** each objective is `f_i + v_i * sum_j w_j * max(0, g_j)`,
+-  the paper's eq. 5 with its weights (Table 1).
++- **Objectives:** each one is `f_i + v_i * sum_j w_j * max(0, g_j)`, the paper's
++  eq. 5 with its weights (Table 1). Each `g_j` measures by how much the design
++  exceeds a limit of the paper, such as the strain of the CFRP or the power of 400 W.
+@@ 1
+-- **Fronts:** the authors' approximated fronts of the penalized problems, the
+-  references of the paper's IGD+ values, are packaged as `hpa201_0.csv` to
+-  `hpa901_2.csv`. The paper normalizes the objectives before computing IGD+.
+-  The constrained problems have no packaged front: a penalized objective equals
+-  the constrained one only where every constraint holds, so the penalized fronts
+-  are not theirs.
++- **Fronts:** the authors' approximated fronts, the references of the paper's IGD+
++  values, are packaged as `hpa201_0.csv` to `hpa901_2.csv`. The paper normalizes the
++  objectives before computing IGD+.
+@@ 1
+-### Learning and mixed engineering examples
++### Learning examples
+@@ 1
+-classifier examples. The base package is sufficient for `welded_beam`.
++classifier examples.
+@@ 1
+-| Key | Encoding | Default n / M | G | Defaults and objective meaning | Source | Reference sample |
+-| --- | --- | --- | ---: | --- | --- | --- |
+-| `fs_real` | Binary | 30 / 2 | 0 | Breast-cancer data; stratified 70/30 split, `random_state=0`; logistic-regression validation error vs selected-feature count | [Feature selection][fs] | None packaged |
+-| `ml_tuning` | Mixed | 4 / 2 | 0 | Same dataset/split; SVC validation error vs support-vector count plus `0.1 × degree` | [SVM tuning][ml] | None packaged |
+-| `welded_beam` | Mixed | 6 / 2 | 4 | Four real dimensions, one material category, one stiffener count; fabrication cost vs deflection | [Engineering example][beam] | None packaged |
++| Key | Encoding | Default n / M | Defaults and objective meaning | Source | Reference sample |
++| --- | --- | --- | --- | --- | --- |
++| `fs_real` | Binary | 30 / 2 | Breast-cancer data; stratified 70/30 split, `random_state=0`; logistic-regression validation error vs selected-feature count | [Feature selection][fs] | None packaged |
++| `ml_tuning` | Mixed | 4 / 2 | Same dataset/split; SVC validation error vs support-vector count plus `0.1 × degree` | [SVM tuning][ml] | None packaged |
+@@ 1
+-
+-**VAMOS 1.1.0 constraint metadata:** `WeldedBeamDesignProblem` declares its
+-four constraint columns, so registry-created problems enforce them. In 1.0.2,
+~ 21
+-
+-Its results are therefore not comparable with published welded-beam results.
+-See [Known limitations](../project/known-limitations.md).
+@@ 1
+-- **VAMOS 1.5.0:** CTP1–CTP7 have two-objective samples,
+-  `ctp1.csv` to `ctp7.csv`.
+@@ 1
+-- C-DTLZ, DC-DTLZ, ZCAT and ZXH-CF supply dimension-specific samples, named
+-  `<key>.<M>d.csv`: at M = 2 and 3 for C-DTLZ and DC-DTLZ, at M = 2, 3, 4
+-  and 6 for ZCAT, and at M = 3 for ZXH-CF. Other objective counts need a
+-  supplied reference.
++- ZCAT supplies dimension-specific samples, named `<key>.<M>d.csv`, at M = 2, 3, 4
++  and 6. Other objective counts need a supplied reference.
+@@ 1
+-number of objectives: WFG and LSMOP at their default three objectives, DTLZ at
+-two, and C-DTLZ and DC-DTLZ at three, have no automatic reference. VAMOS 1.1.0
++number of objectives: WFG and LSMOP at their default three objectives, and DTLZ at
++two, have no automatic reference. VAMOS 1.1.0
+@@ 1
+-for those cases had the wrong number of objectives. The C-DTLZ and DC-DTLZ
+-files of 1.1.0 (`c1dtlz1.csv` and so on, two-objective) are replaced by
+-`<key>.2d.csv` and `<key>.3d.csv`.
++for those cases had the wrong number of objectives.
+@@ 1
+-- **VAMOS 1.5.1:** MODAct CS1–CS4 and CT1–CT4 have the authors'
+-  best-known fronts, `modact_cs1.csv` to `modact_ct4.csv`. `vamos zoo
+-  fetch-fronts` downloads those of the problems with three to five objectives
+-  (see [Downloading the other MODAct fronts](#downloading-the-other-modact-fronts)).
+-- **VAMOS 1.5.3:** the penalized HPA problems have the authors'
+-  approximated fronts, `hpa201_0.csv` to `hpa901_2.csv`; the constrained ones
+-  have none (see [HPA](#hpa-human-powered-aircraft-design)).
++- **VAMOS 1.5.3:** the HPA problems have the authors' approximated fronts,
++  `hpa201_0.csv` to `hpa901_2.csv`.
+@@ 1
+-| `mw1`–`mw3`, `mw5`–`mw7` | Unchanged; within a mean distance of 0.0085 of pymoo 0.6.2's fronts |
+@@ 1
+-| `binh2`, `golinski`, `water`, `car_side_impact` | jMetal's fronts (commit `1e4b83cae6`), under `LICENSE-jmetal.txt` |
+-| `osyczka2` | **VAMOS 2.0.0:** regenerated, 1000 points spaced evenly along the exact front, as VAMOS evaluates the five pieces of its Pareto set; 1.6.0 and earlier packaged jMetal's approximation (see the note on Osyczka2's front) |
+-| `srinivas`, `constrex`, `tanaka` | Regenerated: the feasible, non-dominated designs of the Pareto-set pieces and the constraint boundaries that hold the front, as VAMOS evaluates them, 1000 points. jMetal's samples have dominated points: 310 of Srinivas's 3794 are dominated by another of its points or by a random feasible design, and 774 by those or by the new sample |
+-| `mw4`, `mw8`, `mw14` (`.2d` and `.3d`), `mw9`–`mw13` | jMetal's fronts (`resources/referenceFronts` at commit `1e4b83cae6`), under `LICENSE-jmetal.txt`; jMetal's MW problems are VAMOS's, which the reference values check |
+-| `cec2009_cf2`–`cec2009_cf10` | jMetal's fronts (`resources/referenceFronts` at commit `1e4b83cae6`), under `LICENSE-jmetal.txt`; a feasible design on the Pareto set reaches every point. CF4 and CF5, CF6 and CF7, and CF9 and CF10 share their fronts |
+-| `zxh_cf1.3d`–`zxh_cf16.3d` | Regenerated: on the Pareto set `S = 1` and `h = 0`, so the objectives are the front shape of the angles; designs on a 301 × 301 grid of angles, evaluated by VAMOS's problem, keep the feasible, non-dominated ones, thinned to 5050 points. A feasible design reaches every point within 1e-9 (see the notes on jMetal's fronts) |
+-| `ctp1`–`ctp7` | **VAMOS 1.5.0:** generated from the paper's definition at g = 1 and on the constraint boundaries, as VAMOS evaluates them. CTP1: the envelope `max(exp(-f1), a_j exp(-b_j f1))`, 1000 points. CTP2–CTP7: the feasible, non-dominated points of the boundary, sampled at 2 000 001 values of `sin(θ) (f2 - e) + cos(θ) f1` and at the zeros of its sine, of the unconstrained front `f2 = 1 - f1` and of the least feasible `f2` at `f1 = 0` and 1, thinned to at most 1000 with the zeros kept: CTP2's 13 segments, the 13 isolated points of CTP3 and CTP4 (the same file), CTP5's first arch and 15 points, CTP6's boundary in `1 <= sin(θ) (f2 - e) + cos(θ) f1 <= 2`, and six pieces of CTP7's unconstrained front with `(0, 1.0446)`, the least feasible point at `f1 = 0`. A feasible design reaches every point (within 1e-6 at the isolated points; see the notes on CTP above) |
+-| `lircmop1`–`lircmop14`, `dascmop1`–`dascmop9` | jMetal's fronts (`resources/referenceFronts` at commit `1e4b83cae6`), under its MIT notice in `LICENSE-jmetal.txt`; DAS-CMOP8 and DAS-CMOP9 leave out two rows each, which another row dominates |
+-| `cre21`–`cre25`, `cre31`, `cre32`, `cre51`, `rcm01`–`rcm49` except `rcm17`, `rcm23` and `rcm26` | jMetal's fronts (`resources/referenceFronts` at commit `1e4b83cae6`), unchanged, under `LICENSE-jmetal.txt`; approximations (see the notes on jMetal's CRE and RCM fronts). `cre51` and `rcm11` are the same file |
+-| `modact_cs1`–`modact_cs4`, `modact_ct1`–`modact_ct4` | **VAMOS 1.5.1:** Picard and Schiffmann's best-known fronts (`<problem>_PF.dat` of [Zenodo record 10.5281/zenodo.3824302][modact-fronts], version 1.1.0), under CC BY 4.0 with the attribution in `LICENSE-modact-fronts.txt`. The second column, which MODAct maximizes, has the opposite sign; the values keep their digits, and no row is added or removed. Approximations (see the notes on MODAct's fronts) |
+-| `c1dtlz1`–`dc3dtlz3`, `.2d` and `.3d`, `c3dtlz4` included | Regenerated: the feasible, non-dominated part of DTLZ's front (C3-DTLZ1 and C3-DTLZ4: of their constraint boundaries), as VAMOS evaluates it; 1000 points at M = 2 and up to 5050 at M = 3 |
+@@ 1
+-- **Osyczka2's front:** its Pareto set has five pieces, always with
+-  `x4 = x6 = 0` (Deb, 2001), so the front is known exactly. The front of VAMOS
+-  1.6.0 and earlier, jMetal's, approximated it: 357 of its 570 points lay above the
+~ 16
+-    angles, which no feasible design reaches.
+-
+-  200 000 random designs already dominate points of CF3, CF4, CF6 and CF16.
+@@ 1
+-- **jMetal's CRE and RCM fronts:** they approximate the fronts: the
+-  non-dominated feasible solutions of many runs of several algorithms, polished
+-  near their extremes and, where the equalities leave thin feasible sets, by
+~ 25
+-  of CTSE1–CTSE4 and CTSEI1–CTSEI4 11 to 193 MB each, so they are not
+-  packaged; `vamos zoo fetch-fronts` downloads them. The CTSE4 front, for
+-  example, has 109 150 rows.
+@@ 1
+-  - DC2-DTLZ fronts on an infeasible layer at `g ≈ 62`;
+-  - two-objective C-DTLZ and DC-DTLZ files that the automatic lookup returned
+-    for the problems' default three objectives;
+@@ 1
+-| `cec` | CEC2009 UF1–10 and CF1 |
+-| `constrained_many` | The 10 C-/DC-DTLZ and 14 MW cases |
++| `cec` | CEC2009, UF1–10 among them |
+@@ 1
+-| `real_world` | `ml_tuning`, `welded_beam`, `fs_real`; this preset does not include RE/RWA |
++| `real_world` | Application examples, `ml_tuning` and `fs_real` among them; this preset does not include RE/RWA |
+@@ 1
+-[constrained]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/constrained_many.py
+-[dcdtlz-authors]: https://github.com/COLA-Laboratory/cola_www_src/tree/main/content/codes/Samaritan/testproblem/DCDTLZ
+-[dcdtlz-supplement]: https://doi.org/10.1109/TEVC.2018.2855411
+-[jmetal-classics]: https://github.com/jMetal/jMetal/tree/1e4b83cae6/jmetal-problem/src/main/java/org/uma/jmetal/problem/multiobjective
+-[lircmop]: https://doi.org/10.1007/s00500-019-03794-x
+-[dascmop]: https://doi.org/10.1162/evco_a_00259
+-[cec2009-cf]: https://github.com/jMetal/jMetal/tree/1e4b83cae6/jmetal-problem/src/main/java/org/uma/jmetal/problem/multiobjective/cec2009
+-[zxh-cf]: https://doi.org/10.1109/TEVC.2020.3011829
+-[ctp]: https://doi.org/10.1007/3-540-44719-9_20
+@@ 1
+-[cre-paper]: https://doi.org/10.1016/j.asoc.2020.106078
+-[rcm-paper]: https://doi.org/10.1016/j.swevo.2021.100961
+-[rcm-reformulation]: https://doi.org/10.1145/3712255.3726689
+-[jmetal-cre]: https://github.com/jMetal/jMetal/tree/1e4b83cae6/jmetal-problem/src/main/java/org/uma/jmetal/problem/multiobjective/cre
+-[jmetal-rcm]: https://github.com/jMetal/jMetal/tree/1e4b83cae6/jmetal-problem/src/main/java/org/uma/jmetal/problem/multiobjective/cec2021
+-[modact-paper]: https://doi.org/10.1109/TEVC.2020.3020046
+@@ 1
+-[modact]: https://github.com/epfl-lamd/modact
+-[modact-fronts]: https://doi.org/10.5281/zenodo.3824302
+@@ 1
+-[beam]: https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/src/vamos/foundation/problem/real_world/engineering.py

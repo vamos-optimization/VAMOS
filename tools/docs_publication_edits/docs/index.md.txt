@@ -1,0 +1,11 @@
+@@ 1
+-  <a class="vamos-journey" href="tutorials/t02-constrained-problem/">
++  <a class="vamos-journey" href="guide/custom-problem/">
+@@ 1
+-    <p>Define your decisions, objectives, bounds, and constraints.</p>
+-    <span class="vamos-journey__link">Constrained problem tutorial →</span>
++    <p>Define your decisions, objectives, and bounds.</p>
++    <span class="vamos-journey__link">Your own problem guide →</span>
+@@ 1
+-  <div class="vamos-capability"><strong>Algorithms</strong><span>17 for several objectives, such as NSGA-II/III, MOEA/D and SMS-EMOA, five of them for constrained problems, and ten for one objective.</span></div>
++  <div class="vamos-capability"><strong>Algorithms</strong><span>For several objectives, such as NSGA-II/III, MOEA/D and SMS-EMOA, and others for one objective.</span></div>

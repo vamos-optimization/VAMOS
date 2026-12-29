@@ -1,0 +1,50 @@
+@@ 1
+-- Objective and constraint values must be finite: a NaN or an infinity stops
+-  the run with `EvaluationError`. Give failed evaluations a large finite penalty
+-  or a violated constraint.
+-  - **VAMOS 1.2.0:** constraint values from a problem that does not
+-    declare `n_constraints` raise `EvaluationError`; they were ignored.
++- Objective values must be finite: a NaN or an infinity stops
++  the run with `EvaluationError`. Give failed evaluations a large finite penalty.
+@@ 1
+-  - **VAMOS 1.6.0:** MOEA/D, PPS and RVEA without vector options
++  - **VAMOS 1.6.0:** MOEA/D and RVEA without vector options
+@@ 1
+-  the budget, and the chosen ones keep their objective and constraint values
+-  instead of being evaluated again. The initializer keeps feasible candidates
+-  first, then the best by non-domination rank and crowding distance. VAMOS
++  the budget, and the chosen ones keep their objective values
++  instead of being evaluated again. The initializer keeps the
++  best candidates by non-domination rank and crowding distance. VAMOS
+@@ 1
+-  `2 * pop_size` more rows than it reported, and chose them by objectives alone,
+-  discarding feasible candidates for infeasible ones.
++  `2 * pop_size` more rows than it reported.
+@@ 1
+-- `welded_beam` is a six-variable mixed design example with its own formulas,
+-  materials and stiffeners. Its constraint metadata is fixed, but its formulas
+-  are not those of the four-variable welded-beam benchmark that `re32` and
+-  `cre22` use: the weld cost lacks the factor `l`, the normal stress uses
+-  `t b^2` for `t^2 b`, the polar moment and the shear stress differ, the
+-  deflection is divided by the stiffener count, and there is no buckling
+-  constraint. Its results are not comparable with published welded-beam
+-  results; the formulas are listed under
+-  [Problems](../reference/problems.md#learning-and-mixed-engineering-examples).
+@@ 1
+-  - **Analytic samples:** ZDT, DTLZ, WFG1, WFG2, LSMOP9, UF6, UF9, and C-DTLZ
+-    and DC-DTLZ at two and three objectives;
++  - **Analytic samples:** ZDT, DTLZ, WFG1, WFG2, LSMOP9, UF6 and UF9;
+@@ 1
+-- DC-DTLZ follows its authors' implementation (Li et al., 2019) by default,
+-  as pymoo does. jMetal, PlatEMO and STEP use other constants in all six
+-  problems, so their DC-DTLZ results are not comparable with those of VAMOS's
+-  defaults. `vamos.problems.DCDTLZ` takes their constants as parameters. See
+-  [Problems](../reference/problems.md#explicitly-constrained-suites).
+@@ 1
+-  Python and operating-system constraints. **VAMOS 1.2.0:** the
++  Python and operating-system requirements. **VAMOS 1.2.0:** the
+@@ 1
+-- **VAMOS 1.2.0:** the Statistical Comparison counts a run without
+-  feasible solutions as the worst IGD+ (∞). VAMOS 1.1.0 and earlier leave those
+-  runs out of IGD+, which favors algorithms that are rarely feasible; see
+-  [Statistical comparison](../guide/studio.md#statistical-comparison).

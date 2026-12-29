@@ -1,0 +1,18 @@
+@@ 1
+-- what VAMOS does when the last front has one point, with more than two
+-  objectives and with constraints;
++- what VAMOS does when the last front has one point, and with more than two
++  objectives;
+@@ 1
+-- **Constraints.** With the default `constraint_mode="feasibility"`, while any of
+-  the N + 1 solutions is infeasible, the one with the largest total violation is
+-  removed (the last one on ties), and no hypervolume is computed. A
+-  `constraint_handling(...)` technique ranks the N + 1 solutions instead, and the
+-  least contributor of its last front leaves; see
+-  [choose a constraint-handling technique](../../reference/constraints.md#choose-a-constraint-handling-technique).
+@@ 1
+-- VAMOS removes a single-member last front directly, computes exact
+-  contributions for any number of objectives, and handles constraints by
+-  violation first.
++- VAMOS removes a single-member last front directly, and computes exact
++  contributions for any number of objectives.

@@ -1,0 +1,38 @@
+@@ 1
+-- A constraint is satisfied when `g(x) <= 0`.
+@@ 1
+-## A problem of your own, with constraints
++## A problem of your own
+@@ 1
+-A cantilever beam: choose its diameter and length to minimize its mass and its deflection, with limits on the stress and the deflection.
++A cantilever beam: choose its diameter and length to minimize its mass and its deflection.
+@@ 1
+-def constraints(x):
+-    diameter, length = x
+-    stress = 32 * 1000 * length / (np.pi * diameter**3)  # MPa
+-    return [stress - 300, deflection(diameter, length) - 5]
+-
+-
+@@ 1
+-    constraints=constraints,
+-    n_constraints=2,
+@@ 1
+-X, G = result.X[rows], result.data["G"][rows]
+-print(len(F), "designs; all feasible:", bool((G <= 0).all()))
++X = result.X[rows]
++print(len(F), "designs; the first:", X[0], F[0])
+@@ 1
+-The [capability matrix](../reference/algorithms.md#capability-matrix) says which encodings, numbers of objectives and constraints each algorithm supports. A configuration comes from the class of its algorithm:
++The [capability matrix](../reference/algorithms.md#capability-matrix) says which encodings and numbers of objectives each algorithm supports. A configuration comes from the class of its algorithm:
+@@ 1
+-print(best["value"], best["X"], best["feasible"])
++print(best["value"], best["X"])
+@@ 1
+-| `result.data["G"]` | The constraint values of the same rows, for a problem with constraints. There is no `result.G`. |
+-| `result.front(return_indices=True)` | The objectives of the non-dominated feasible solutions, and their rows in `X`. Without a feasible one, it uses the least violated. |
++| `result.front(return_indices=True)` | The objectives of the non-dominated solutions, and their rows in `X`. |
+@@ 1
+-3. Run every algorithm with several seeds, a few dozen to publish. Fix the number before you see any result, and report all the runs, also those that fail or find nothing feasible.
++3. Run every algorithm with several seeds, a few dozen to publish. Fix the number before you see any result, and report all the runs, also those that fail.
+@@ 1
+-| `out["G"] <= 0` is feasible | `constraints()[i] >= 0` is feasible: **change the sign** | `g(x) <= 0` is feasible |

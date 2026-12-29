@@ -1,0 +1,4 @@
+@@ 1
+-generation-end ranking for the next parent selection and no longer computes a
+-discarded ranking under constraints, and MOEA/D samples the parents of a single
++generation-end ranking for the next parent selection, and MOEA/D samples the parents of a single

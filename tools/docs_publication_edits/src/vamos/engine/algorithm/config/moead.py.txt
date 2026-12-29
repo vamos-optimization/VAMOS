@@ -1,0 +1,7 @@
+@@ 1
+-        """How a new solution replaces the solution of a subproblem under constraints.
+-
+-        ``name`` is ``feasibility_rules`` (the default), ``improved_epsilon`` (``tao``,
+-        ``feasibility_ratio_threshold``, ``decay_fraction``) or ``violation_threshold``, the criteria of
+-        jMetal's package ``subproblemupdate``. See :mod:`vamos.engine.algorithm.moead.update_criteria`.
+-        """

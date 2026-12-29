@@ -1,0 +1,4 @@
+@@ 1
+-  [Real-world problems](real-world.md)), and `welded_beam` mixes real, integer
+-  and categorical variables.
++  [Real-world problems](real-world.md)).

@@ -1,0 +1,5 @@
+@@ 1
+-### Constraints
+-
+-A solution is better with less total violation or, at equal violation, with a lower objective. The rule decides the settlement, the budding and the depredation, and needs no penalty weight. `constraint_mode="none"` ignores the constraints.
+-

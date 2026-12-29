@@ -1,0 +1,11 @@
+@@ 1
+-| Prerequisites | A saved [T06 study](t06-fair-study.md); non-dominance and feasibility from [T02](t02-constrained-problem.md) |
++| Prerequisites | A saved [T06 study](t06-fair-study.md); non-dominance from [T01](t01-first-result.md) |
+@@ 1
+-its returned population's non-dominated subset. These two benchmarks are
+-unconstrained; for other models, establish feasibility first and apply the same
+-mask to the aligned arrays. Non-dominance alone does not prove feasibility.
++its returned population's non-dominated subset.
+@@ 1
+-explicitly frozen pooled feasible non-dominated set can be useful, but an
++explicitly frozen pooled non-dominated set can be useful, but an

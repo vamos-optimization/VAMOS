@@ -1,0 +1,33 @@
+@@ 1
+-        """Evaluate the objective (and optional constraint) functions."""
++        """Evaluate the objective function."""
+@@ 1
+-    constraints : callable, optional
+-        Constraint function following the same signature convention as
+-        *fn*.  Must return ``n_constraints`` values where
+-        ``g(x) <= 0`` is feasible.
+-
+-    n_constraints : int, default 0
+-        Number of constraint values.  Required when *constraints* is
+-        provided.
+-
+@@ 1
+-        If *fn* or *constraints* is not callable, or *encoding* is unknown.
++        If *fn* is not callable, or *encoding* is unknown.
+@@ 1
+-        If *n_var* or *n_obj* is not a positive integer, if *n_constraints*
+-        is not a non-negative integer, or if *constraints* is given without
+-        *n_constraints* or *n_constraints* without *constraints*.
++        If *n_var* or *n_obj* is not a positive integer.
+@@ 1
+-        )
+-
+-    With constraints (``g(x) <= 0`` is feasible)::
+-
+-        problem = make_problem(
+-            lambda x: [x[0] + x[1], x[0] * x[1]],
+-            n_var=2, n_obj=2,
+-            bounds=[(0, 5), (0, 5)],
+-            encoding="real",
+-            constraints=lambda x: [x[0] + x[1] - 4],
+-            n_constraints=1,

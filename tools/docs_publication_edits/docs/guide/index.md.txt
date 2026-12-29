@@ -1,0 +1,6 @@
+@@ 1
+-| Express objectives, bounds, and constraints | [Define your problem](custom-problem.md#translate-your-model-into-vamos) and [check the evaluator](custom-problem.md#check-your-evaluator-before-spending-a-budget). |
++| Express objectives and bounds | [Define your problem](custom-problem.md#translate-your-model-into-vamos) and [check the evaluator](custom-problem.md#check-your-evaluator-before-spending-a-budget). |
+@@ 1
+-| Select one feasible solution using preferences | [Selection recipe](cookbook.md#14-select-one-solution). |
++| Select one solution using preferences | [Selection recipe](cookbook.md#14-select-one-solution). |

@@ -1,0 +1,15 @@
+@@ 1
+-a decision maker's preferences, proposes a variant that regenerates the
+-vectors left without solutions on irregular fronts (RVEA\*), and extends the
+-algorithm to constraints [1]. VAMOS provides the basic RVEA with vector
++a decision maker's preferences, and proposes a variant that regenerates the
++vectors left without solutions on irregular fronts (RVEA\*) [1]. VAMOS provides the basic RVEA with vector
+@@ 1
+-from the survivors. With constraints only feasible solutions define z_min and
+-z_max, and the vectors do not adapt until a feasible solution exists. The
++from the survivors. The
+@@ 1
+-builder method. With constraints, RVEA keeps feasible solutions first and
+-applies the APD among them; `constraint_handling` accepts the techniques that
+-judge one solution at a time (lesson [Constraints](constrained.md)).
++builder method.

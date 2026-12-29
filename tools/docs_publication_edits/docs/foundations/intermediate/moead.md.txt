@@ -1,0 +1,11 @@
+@@ 1
+-
+-## Constraints
+-
+-With constraints (g_j(x) ≤ 0, lesson [Constraints](../advanced/constrained.md)), VAMOS's
+-replacement follows the feasibility rules by default: a feasible offspring
+-replaces an infeasible solution; between two infeasible solutions the smaller
+-constraint violation wins; only two feasible solutions are compared by the
+-aggregation function. `subproblem_update_criterion(...)` replaces this rule by
+-an improved ε method or an adaptive violation threshold, as described in
+-[subproblem update criteria](../../reference/constraints.md#moead-subproblem-update-criteria).

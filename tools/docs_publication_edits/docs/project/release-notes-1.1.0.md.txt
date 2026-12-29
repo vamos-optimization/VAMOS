@@ -1,0 +1,24 @@
+@@ 1
+-VAMOS 1.1.0 fixes constraint handling and IBEA's hypervolume indicator, both of
+-which could produce scientifically invalid results, and expands the
++VAMOS 1.1.0 corrects IBEA's hypervolume indicator, which
++could produce scientifically invalid results, and expands the
+@@ 1
+-schemas remain the compatibility baseline.
+-
+-## Constraint corrections
+~ 18
+-experiments. Unconstrained regression and replay checks are retained. Exact
+-replay requires a matching material environment; keep the original environment
+-when reproducing historical artifacts.
++schemas remain the compatibility baseline. The
++[changelog](https://github.com/vamos-optimization/VAMOS/blob/main/CHANGELOG.md) has the full list of changes, including others that change results.
+@@ 1
+-- The problem and algorithm catalogs, environment panel, feasible/objective
++- The problem and algorithm catalogs, environment panel, objective
+@@ 1
+-Explicit `engine="auto"` prefers loadable, JIT-enabled Numba for all nine
++Explicit `engine="auto"` prefers loadable, JIT-enabled Numba for the
+@@ 1
+-The welded-beam variant, UF3 domain, independent algorithm validation,
++The UF3 domain, independent algorithm validation,

@@ -1,0 +1,5 @@
+@@ 1
+-    ``offspring_size=1`` makes a steady-state GA with either of them. Solutions compare with the feasibility rule of Deb
+-    (2000), in the selection too. The result is the best solution or, with ``result_mode="population"``, the last population.
++    ``offspring_size=1`` makes a steady-state GA with either of them.
++    The result is the best solution or, with ``result_mode="population"``, the last population.

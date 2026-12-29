@@ -1,0 +1,40 @@
+@@ 1
+-description: 'NSGA-III step by step in VAMOS: Das and Dennis reference directions and the population rule, adaptive normalization with extreme points and intercepts, association by perpendicular distance, niche counts and the niche-preservation loop, mating selection and constraints, with an interactive figure and VAMOS code.'
++description: 'NSGA-III step by step in VAMOS: Das and Dennis reference directions and the population rule, adaptive normalization with extreme points and intercepts, association by perpendicular distance, niche counts and the niche-preservation loop and mating selection, with an interactive figure and VAMOS code.'
+@@ 1
+-objectives; a companion paper extended it to constraints and to reference
++objectives; a companion paper extended it to reference
+@@ 1
+-- how VAMOS chooses parents and treats constraints.
++- how VAMOS chooses parents.
+@@ 1
+-## Mating selection and constraints
++## Mating selection
+@@ 1
+-keeps the population diverse [1]; their constrained version runs a binary
+-tournament on constraint violation [2]. VAMOS offers two selections, and
++keeps the population diverse [1]. VAMOS offers two selections, and
+@@ 1
+-  Jain do. With constraints, each parent is the winner of a binary tournament
+-  on violation: a feasible solution beats an infeasible one, the smaller
+-  violation wins, and a tie, such as two feasible solutions, is drawn at
+-  random [2]. pymoo's NSGA-III does the same.
++  Jain do.
+@@ 1
+-
+-**Constraints.** With constraint values, VAMOS puts feasible solutions first,
+-following Jain and Deb [2]. When at most N merged solutions are feasible, all
+-of them survive and the least violated infeasible ones fill the remaining
+-places, with no niching. Otherwise the infeasible ones are discarded and
+-sorting, normalization and niching run on the feasible solutions only. The
+-rank-based tournament ranks every infeasible solution after the feasible ones
+-and compares two infeasible solutions by violation. Since VAMOS 1.2.0,
+-`constraint_handling` replaces this rule by another technique, whose fronts
+-take the place of the non-dominated ones in the survival and in the
+-rank-based tournament, while the random selection then ignores constraints (lesson
+-[Constraints](constrained.md) and the
+-[constraint reference](../../reference/constraints.md#choose-a-constraint-handling-technique)).
+@@ 1
+-  tournament on rank, never by crowding distance, and treats constraints
+-  feasibility first, unless `constraint_handling` names another technique.
++  tournament on rank, never by crowding distance.

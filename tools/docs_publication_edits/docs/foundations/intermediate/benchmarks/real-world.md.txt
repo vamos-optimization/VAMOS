@@ -1,0 +1,91 @@
+@@ 1
+-description: 'Real-world benchmark problems in VAMOS (RE, RWA, CRE, RCM and its reformulations, and MODAct): what makes them different from artificial test problems, where their reference fronts come from, and VAMOS examples.'
++description: 'Real-world benchmark problems in VAMOS (RE and RWA): what makes them different from artificial test problems, where their reference fronts come from, and VAMOS examples.'
+@@ 1
+-wildly different scales, equality constraints, discrete variables and
++wildly different scales, discrete variables and
+@@ 1
+-- why equality constraints defeat standard algorithms, and how the RCM
+-  reformulations get around them;
+-- how MODAct problems are evaluated, by a package outside VAMOS;
+@@ 1
+-| Suite | Problems | Objectives | Constraints | Source |
+-| --- | --- | --- | --- | --- |
+-| RE | 16 engineering designs, `re21`–`re91` | 2 to 9 | Several add the total violation as an extra objective; no `G` | Tanabe and Ishibuchi [1] |
+-| RWA | 10 applications, `rwa1`–`rwa10` | 2 to 7 | Box constraints only | Zapotecas-Martínez et al. [2] |
+-| CRE | 8, `cre21`–`cre51` | 2 to 5 | In `G` | Tanabe and Ishibuchi [1] |
+-| RCM | 50, `rcm01`–`rcm50`, the CEC 2021 suite | 2 to 5 | In `G`, equalities included | Kumar et al. [3] |
+-| Reformulated RCM | 23, `rcm22_reformulated`, … | 2 to 4 | Equalities met by construction | VAMOS 1.5.2; Wang et al. [4] |
+-| MODAct | 20 actuator designs, `modact_cs1`–`modact_ctsei4` | 2 to 5 | In `G`, 7 to 10 | Picard and Schiffmann [5] |
++| Suite | Problems | Objectives | Source |
++| --- | --- | --- | --- |
++| RE | 16 engineering designs, `re21`–`re91` | 2 to 9 | Tanabe and Ishibuchi [1] |
++| RWA | 10 applications, `rwa1`–`rwa10` | 2 to 7 | Zapotecas-Martínez et al. [2] |
+@@ 1
+-The catalog also has three application examples of VAMOS: `welded_beam`, a
+-mixed-variable design, and `fs_real` and `ml_tuning`, which train a classifier
++The catalog also has two application examples of VAMOS, `fs_real` and `ml_tuning`,
++which train a classifier
+@@ 1
+-- **Constraints of every kind.** Inequalities, equalities relaxed to
+-  |h(x)| ≤ 10⁻⁴, and variables that must be integers but are stored as reals and
+-  rounded inside the evaluation. RE turns the total violation into an objective,
+-  so the trade-off includes infeasible designs; CRE and RCM keep the
+-  constraints separate.
+-- **Expensive or external evaluation.** A MODAct design takes 10 to 30
+-  milliseconds with the authors' package alone (**VAMOS 1.5.3:**
+-  2 to 4 with VAMOS's exact stand-ins for the trimesh meshes it builds), against
+-  microseconds for an analytical test problem, and calls a package outside VAMOS.
++- **Rounded variables.** Some variables must be integers, but are stored as reals
++  and rounded inside the evaluation.
++- **Expensive evaluation.** `fs_real` and `ml_tuning` train a classifier for each
++  candidate, against microseconds for an analytical test problem.
+@@ 1
+-for name in ["re21.csv", "re33.csv", "rwa1.csv", "rcm01.csv"]:
++for name in ["re21.csv", "re33.csv", "rwa1.csv"]:
+@@ 1
+-rcm01.csv   1000 points: f1 [61.9, 3.6e+05], f2 [-5.86e+07, -7.33e+03]
+@@ 1
+-objective, its total constraint violation, reaches 4.3 × 10⁹. RWA1's first objective is
++objective reaches 4.3 × 10⁹. RWA1's first objective is
+@@ 1
+-
+-## Equality constraints and reformulations
+-
+~ 120
+-1.5.3:** with trimesh 5.2.2 too, VAMOS replaces trimesh's mesh objects by
+-stand-ins that give the same bits, and such a run takes one to two minutes
+-(see [MODAct in the catalog](../../../reference/problems.md#modact-actuator-design-evaluated-by-the-modact-package)).
+@@ 1
+-gives the origin of every file. For the real-world suites:
++gives the origin of the files. For the real-world suites:
+@@ 1
+-- **CRE and RCM**: jMetal's fronts, the non-dominated feasible solutions of many
+-  runs of several algorithms. Three are not packaged because feasible designs
+-  dominate some of their rows, and RCM17 has no front, since one of its
+-  objectives is unbounded on the feasible set.
+-- **MODAct**: the authors' best-known fronts, aggregated from 30 runs of NSGA-II
+-  (NSGA-III with three or more objectives) and 30 of C-TAEA with 300,000
+-  evaluations each. VAMOS packages those of the two-objective problems;
+-  `vamos zoo fetch-fronts` downloads the others, up to 193 MB each.
+@@ 1
+-- RE, RWA, CRE, RCM and MODAct come from engineering models; their fronts are
++- RE and RWA come from engineering models; their fronts are
+@@ 1
+-- They differ from artificial problems in their objective scales, constraint
+-  types, discrete or rounded variables, evaluation cost and lack of designed
+-  structure.
+-- Equality constraints defeat standard algorithms; the 23 reformulated RCM
+-  problems decode a genotype into designs that meet them, and resolve their
+-  original's reference front.
+-- MODAct is evaluated by the external `modact` package, and its runs replay only
+-  with the same package versions.
++- They differ from artificial problems in their objective scales, discrete or
++  rounded variables, evaluation cost and lack of designed structure.
+@@ 1
+-[3] Kumar, A., Wu, G., Ali, M. Z., Luo, Q., Mallipeddi, R., Suganthan, P. N., and Das, S. (2021). [A benchmark-suite of real-world constrained multi-objective optimization problems and some baseline results](https://doi.org/10.1016/j.swevo.2021.100961). *Swarm and Evolutionary Computation*, 67, 100961.
+@@ 1
+-[4] Wang, J., Zhu, H., Nan, Y., and Ishibuchi, H. (2025). [Impact of reformulation for the real-world constrained multi-objective problems on the performance of evolutionary algorithms](https://doi.org/10.1145/3712255.3726689). *Proceedings of the Genetic and Evolutionary Computation Conference Companion (GECCO '25 Companion)*, 443–446.
+-
+-[5] Picard, C., and Schiffmann, J. (2021). [Realistic constrained multiobjective optimization benchmark problems from design](https://doi.org/10.1109/TEVC.2020.3020046). *IEEE Transactions on Evolutionary Computation*, 25(2), 234–246.
+-

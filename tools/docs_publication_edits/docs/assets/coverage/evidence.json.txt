@@ -1,0 +1,5 @@
+@@ 1
+-    "engineering": "Algorithm: nsgaii; encoding: mixed; backend: numpy; seed: 42\nReturned X: (40, 6); F: (40, 2); result mode: population\nFeasible rows: 40/40; feasible non-dominated rows: 40\nEvaluations: 400\nMinimum-cost feasible front row: 1\nDecision (h, l, t, b, material, stiffeners): [0.54069, 5.063734, 2.133841, 3.454451, 0.0, 2.0]\nObjectives (cost, deflection proxy): [17.083547, 0.032702]\nConstraint residuals G <= 0: [-9539.915624, -10207.062281, -0.217298, -2.913761]\n",
+@@ 1
+-    "engineering.py": "36f4a4c240672d4fa1c8a52a0d9573a834336a997ec61cc384c6cbedddebfbc8",
+-    "engineering.svg": "5db7dc91fd5ef128dc3ccb706a156eefab46e7cf81a1add9dd1ec5b76678fac6",

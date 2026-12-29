@@ -1,0 +1,3 @@
+@@ 1
+-| Update T01–T03, their shared template, downloads, and observed output | [Maintaining fundamental tutorials](fundamental-tutorials.md). |
++| Update T01, its template, download, and observed output | [Maintaining fundamental tutorials](fundamental-tutorials.md). |

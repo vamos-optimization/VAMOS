@@ -1,0 +1,27 @@
+@@ 1
+-- problem identity, dimensions, encoding, constraint convention, provider, and
++- problem identity, dimensions, encoding, provider, and
+@@ 1
+-`bin_knapsack`; a run without options records only the dimensions, the encoding
+-and the constraint convention, as before. Verification and replay pass the
++`bin_knapsack`; a run without options records none, as before. Verification and replay pass the
+@@ 1
+-or PPS run without weight options whose population has no Das-Dennis lattice
++run without weight options whose population has no Das-Dennis lattice
+@@ 1
+-**VAMOS 1.5.3:** a MOEA/D, PPS, NSGA-III or RVEA run whose vectors are generated (`method` of `weight_vectors`, `reference_directions` or `reference_vectors`, such as `"riesz_energy"`) records them in `algorithm.resolution.weight_vectors`, `.reference_directions` or `.reference_vectors`: `source` is the method, `seed` its seed (0 when the configuration leaves it out), `vectors` their number, the population, and `sha256` the digest of the generated vectors, computed as for a file. Verification rebuilds the record, so the vectors are generated again from the stored configuration; a version of VAMOS that generates other vectors does not match the record, and replay refuses the run. Runs without `method` record nothing new.
++**VAMOS 1.5.3:** a MOEA/D, NSGA-III or RVEA run whose vectors are generated (`method` of `weight_vectors`, `reference_directions` or `reference_vectors`, such as `"riesz_energy"`) records them in `algorithm.resolution.weight_vectors`, `.reference_directions` or `.reference_vectors`: `source` is the method, `seed` its seed (0 when the configuration leaves it out), `vectors` their number, the population, and `sha256` the digest of the generated vectors, computed as for a file. Verification rebuilds the record, so the vectors are generated again from the stored configuration; a version of VAMOS that generates other vectors does not match the record, and replay refuses the run. Runs without `method` record nothing new.
+@@ 1
+-**VAMOS 2.0.0:** `incumbent/F`, `incumbent/X` and, on a constrained
+-problem, `incumbent/G` hold the best solution that a run with one objective
++**VAMOS 2.0.0:** `incumbent/F`, `incumbent/X` and, when the run
++has `G`, `incumbent/G` hold the best solution that a run with one objective
+@@ 1
+-  constraint violation of that solution.
++  `violation` of that solution.
+@@ 1
+-A solution is better with less violation or, at equal violation, a lower
+-objective. The reader requires increasing evaluations up to `n_evaluations`,
+-finite numbers, non-negative violations, and entries that each improve the one
++The reader requires increasing evaluations up to `n_evaluations`,
++finite numbers, no negative `violation`, and entries that each improve the one

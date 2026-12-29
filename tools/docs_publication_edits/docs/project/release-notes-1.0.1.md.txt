@@ -1,0 +1,14 @@
+@@ 1
+-remain the compatibility baseline.
+-
++remain the compatibility baseline.
++
++The [changelog](https://github.com/vamos-optimization/VAMOS/blob/main/CHANGELOG.md) has the full list of changes.
++
+@@ 1
+-- AGE-MOEA and RVEA apply their configured constraint handling.
+@@ 1
+-CLI tuning scores a consistent final-population source, validates constrained
+-algorithm support before execution, and namespaces persistent Optuna studies
++CLI tuning scores a consistent final-population source
++and namespaces persistent Optuna studies

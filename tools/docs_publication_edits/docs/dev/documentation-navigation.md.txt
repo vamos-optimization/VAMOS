@@ -1,0 +1,47 @@
+@@ 1
+-This is the maintained inventory of canonical Markdown pages under `docs/`.
++This is the maintained inventory of canonical Markdown pages of `docs/` on the website.
+@@ 1
+-three homepage journeys lead directly to T01, T02, and T06.
++three homepage journeys lead directly to T01, the custom-problem guide, and T06.
+@@ 1
+-| Quickstart | Keep the complete page and anchors; route focused first-run learning to T01–T03. | Preserve its numbered section anchors and link onward instead of duplicating executable sources. |
++| Quickstart | Keep the complete page and anchors; route focused first-run learning to T01. | Preserve its numbered section anchors and link onward instead of duplicating executable sources. |
+@@ 1
+-| [algorithms/ccmo.md](../algorithms/ccmo.md) | Tutorial | Tutorials → Algorithms | Add |
+@@ 1
+-| [algorithms/cmoeams.md](../algorithms/cmoeams.md) | Tutorial | Tutorials → Algorithms | Add |
+@@ 1
+-| [algorithms/ctaea.md](../algorithms/ctaea.md) | Tutorial | Tutorials → Algorithms | Add |
+@@ 1
+-| [algorithms/pps.md](../algorithms/pps.md) | Tutorial | Tutorials → Algorithms | Add |
+@@ 1
+-| [algorithms/top.md](../algorithms/top.md) | Tutorial | Tutorials → Algorithms | Add |
+@@ 1
+-| [tutorials/engineering-design.md](../tutorials/engineering-design.md) | Tutorial | Tutorials → Representations and applications → Engineering Design | Add |
+@@ 1
+-| [foundations/intermediate/benchmarks/constrained.md](../foundations/intermediate/benchmarks/constrained.md) | Tutorial | Foundations → Intermediate → Benchmarks → Constrained Benchmarks | Add |
+@@ 1
+-| [foundations/advanced/constrained.md](../foundations/advanced/constrained.md) | Tutorial | Foundations → Advanced → Constraints → Constrained Optimization | Add |
+-| [foundations/advanced/constraint-handling.md](../foundations/advanced/constraint-handling.md) | Tutorial | Foundations → Advanced → Constraints → Constraint Handling | Add |
+-| [foundations/advanced/ccmo.md](../foundations/advanced/ccmo.md) | Tutorial | Foundations → Advanced → Constraints → CCMO | Add |
+-| [foundations/advanced/ctaea.md](../foundations/advanced/ctaea.md) | Tutorial | Foundations → Advanced → Constraints → C-TAEA | Add |
+-| [foundations/advanced/top.md](../foundations/advanced/top.md) | Tutorial | Foundations → Advanced → Constraints → ToP | Add |
+-| [foundations/advanced/cmoeams.md](../foundations/advanced/cmoeams.md) | Tutorial | Foundations → Advanced → Constraints → CMOEA-MS | Add |
+@@ 1
+-| [reference/api/algorithms/ccmo.md](../reference/api/algorithms/ccmo.md) | Reference | Reference → API Reference → Algorithm configuration → CCMO | Add |
+@@ 1
+-| [reference/api/algorithms/cmoeams.md](../reference/api/algorithms/cmoeams.md) | Reference | Reference → API Reference → Algorithm configuration → CMOEA-MS | Add |
+@@ 1
+-| [reference/api/algorithms/ctaea.md](../reference/api/algorithms/ctaea.md) | Reference | Reference → API Reference → Algorithm configuration → C-TAEA | Add |
+@@ 1
+-| [reference/api/algorithms/pps.md](../reference/api/algorithms/pps.md) | Reference | Reference → API Reference → Algorithm configuration → PPS | Add |
+@@ 1
+-| [reference/api/algorithms/top.md](../reference/api/algorithms/top.md) | Reference | Reference → API Reference → Algorithm configuration → ToP | Add |
+@@ 1
+-| [reference/api/internal/constraints.md](../reference/api/internal/constraints.md) | Development | Developer → Internal API → Constraint implementation | Keep |
+@@ 1
+-| [reference/constraints.md](../reference/constraints.md) | Reference | Reference → Constraints | Keep |
+@@ 1
+-| [tutorials/t02-constrained-problem.md](../tutorials/t02-constrained-problem.md) | Tutorial | Tutorials → First results → T02. Your Constrained Problem | Add |
+-| [tutorials/t03-pareto-decision.md](../tutorials/t03-pareto-decision.md) | Tutorial | Tutorials → First results → T03. From Pareto Set to Decision | Add |

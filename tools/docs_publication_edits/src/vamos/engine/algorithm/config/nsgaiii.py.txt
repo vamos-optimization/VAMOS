@@ -1,0 +1,10 @@
+@@ 1
+-        ``"random"`` draws the parents at random, as Deb and Jain (2014). With constraint values and
+-        feasibility first (``constraint_mode="feasibility"`` without ``constraint_handling``), each
+-        parent wins a binary tournament on the constraint violation that is decided at random between
+-        two feasible solutions, as the constrained NSGA-III of Jain and Deb (2014) and pymoo's NSGA-III.
++        ``"random"`` draws the parents at random, as Deb and Jain (2014).
+@@ 1
+-        non-dominated rank (feasible solutions first, then by violation, or the fronts of
+-        ``constraint_handling``), with ties decided at random: jMetal's NSGA-III tournament. It does not
++        non-dominated rank, with ties decided at random: jMetal's NSGA-III tournament. It does not

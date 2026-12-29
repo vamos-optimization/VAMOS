@@ -1,0 +1,9 @@
+@@ 1
+-For this unconstrained example, `result.F` contains the non-dominated solutions selected from the final population. Its row count is **not guaranteed to equal the population size**. The complete final population is available through `result.data["population"]`. The [result API](../reference/api/results.md) describes the container and its selection helpers.
++For this example, `result.F` contains the non-dominated solutions selected from the final population. Its row count is **not guaranteed to equal the population size**. The complete final population is available through `result.data["population"]`. The [result API](../reference/api/results.md) describes the container and its selection helpers.
+@@ 1
+-This is the algorithmic idea. The encoding, variation operators, constraint handling, result selection and optional archives below are implementation/configuration choices that must be reported separately when comparing runs.
++This is the algorithmic idea. The encoding, variation operators, result selection and optional archives below are implementation/configuration choices that must be reported separately when comparing runs.
+@@ 1
+-With the default feasibility constraint mode, feasible candidates are favoured over infeasible ones; selection then uses objective space among feasible candidates and total violation among infeasible candidates. Constraints use the `G <= 0` convention. **VAMOS 1.2.0:** `constraint_handling` replaces that rule by another of jMetal's constraint-handling techniques, such as epsilon-constrained or stochastic ranking; see [choose a constraint-handling technique](../reference/constraints.md#choose-a-constraint-handling-technique). The present ZDT1 example has no constraints; follow the [custom-problem guide](../guide/custom-problem.md) for a constrained problem rather than inferring feasibility from an objective scatter plot.
+-

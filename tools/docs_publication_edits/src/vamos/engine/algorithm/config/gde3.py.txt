@@ -1,0 +1,5 @@
+@@ 1
+-    stay fixed during the run. Each trial vector competes with its target by weak
+-    constraint-domination, and a generation that keeps both is pruned back to ``pop_size`` by
++    stay fixed during the run. Each trial vector competes with its target by
++    Pareto dominance, and a generation that keeps both is pruned back to ``pop_size`` by

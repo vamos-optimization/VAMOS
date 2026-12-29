@@ -1,0 +1,19 @@
+@@ 1
+-### Constraints
+-
+-An infeasible solution ranks after every feasible one of its generation, and two infeasible ones by their total violation, which is Deb's feasibility rule. Its fitness is the worst feasible objective of the generation plus the violation [4]. `constraint_mode="none"` ignores the constraints.
+-
+@@ 1
+-Auger and Hansen [2] give the mean number of evaluations that IPOP-CMA-ES needs to reach the optimum of the functions of the CEC 2005 competition [5], within 1e-6 (f1 to f5) or 1e-2 (the others), and the fraction of runs that reach it within 10,000 evaluations per variable. These are the means of the runs that reach it, with the fraction of those runs in brackets when it is not all of them: 25 runs in the paper, and in VAMOS 50 with 10 variables and 25 with 30. All of them take `sigma=0.5`, as the paper does. The column *2005* is a modified copy of VAMOS with the parameters of that year, which had no negative weights:
++Auger and Hansen [2] give the mean number of evaluations that IPOP-CMA-ES needs to reach the optimum of the functions of the CEC 2005 competition [4], within 1e-6 (f1 to f5) or 1e-2 (the others), and the fraction of runs that reach it within 10,000 evaluations per variable. These are the means of the runs that reach it, with the fraction of those runs in brackets when it is not all of them: 25 runs in the paper, and in VAMOS 50 with 10 variables and 25 with 30. All of them take `sigma=0.5`, as the paper does. The column *2005* is a modified copy of VAMOS with the parameters of that year, which had no negative weights:
+@@ 1
+-- **f9 to f12 with 30 variables.** These functions have good values outside their bounds too, and Liao et al. [6] report that leading algorithms give infeasible best solutions on most functions of this suite when nothing enforces the bounds. A copy of VAMOS that evaluates the points outside the bounds, where they fall, reaches the target in fractions like those of the paper: 0.32, 0.24, 0.28 and 0.48 of the runs. VAMOS itself never evaluates a point outside the bounds, and there none of its runs reaches the target.
++- **f9 to f12 with 30 variables.** These functions have good values outside their bounds too. A copy of VAMOS that evaluates the points outside the bounds, where they fall, reaches the target in fractions like those of the paper: 0.32, 0.24, 0.28 and 0.48 of the runs. VAMOS itself never evaluates a point outside the bounds, and there none of its runs reaches the target.
+@@ 1
+-[4] Deb, K. (2000). [An efficient constraint handling method for genetic algorithms](https://doi.org/10.1016/S0045-7825(99)00389-8). *Computer Methods in Applied Mechanics and Engineering*, 186(2–4), 311–338.
++[4] Suganthan, P. N., Hansen, N., Liang, J. J., Deb, K., Chen, Y.-P., Auger, A., and Tiwari, S. (2005). Problem definitions and evaluation criteria for the CEC 2005 special session on real-parameter optimization. Technical Report, Nanyang Technological University.
+@@ 1
+-[5] Suganthan, P. N., Hansen, N., Liang, J. J., Deb, K., Chen, Y.-P., Auger, A., and Tiwari, S. (2005). Problem definitions and evaluation criteria for the CEC 2005 special session on real-parameter optimization. Technical Report, Nanyang Technological University.
+-
+-[6] Liao, T., Molina, D., Montes de Oca, M. A., and Stützle, T. (2014). [A note on bound constraints handling for the IEEE CEC'05 benchmark function suite](https://doi.org/10.1162/EVCO_a_00120). *Evolutionary Computation*, 22(2), 351–359.
+-

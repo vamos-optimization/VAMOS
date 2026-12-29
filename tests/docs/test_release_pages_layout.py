@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tarfile
+import zlib
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
@@ -161,6 +162,15 @@ _SITEMAP_GUIDE = f"    <url>\n         <loc>{ARCHIVED_URL}guide/</loc>\n    </ur
 _SITEMAP_WITHDRAWN = f"    <url>\n         <loc>{ARCHIVED_URL}audit/commands_used/</loc>\n    </url>\n"
 
 
+_HELD_OBJECT = "vamos.algorithms.PPSConfig py:class 1 reference/api/algorithms/pps/#$ -\n"
+
+
+def _inventory(*objects: str) -> bytes:
+    return b"# Sphinx inventory version 2\n# Project: VAMOS\n# Version: 0.0.0\n# zlib\n" + zlib.compress(
+        "".join(objects).encode("utf-8"), 9
+    )
+
+
 def _write_release_with_withdrawn_routes(immutable: Path) -> None:
     files = {
         "index.html": f'<link rel="canonical" href="{ARCHIVED_URL}">\n',
@@ -169,6 +179,13 @@ def _write_release_with_withdrawn_routes(immutable: Path) -> None:
         "audit/findings.csv": "id,severity\n",
         "topics/engineering_audit/index.html": f'<link rel="canonical" href="{ARCHIVED_URL}topics/engineering_audit/">\n',
         "topics/tuning/index.html": f'<link rel="canonical" href="{ARCHIVED_URL}topics/tuning/">\n',
+        "algorithms/pps/index.html": f'<link rel="canonical" href="{ARCHIVED_URL}algorithms/pps/">\n',
+        "assets/coverage/engineering.py": "print()\n",
+        "assets/coverage/mixed.py": "print()\n",
+        "reference/api/legacy-bookmarks.json": json.dumps(
+            {"source_commit": "abc", "bookmarks": {"a": "../api/results/#a", "b": "../api/internal/constraints/#b"}}, indent=2
+        )
+        + "\n",
         "sitemap.xml": f"<urlset>\n{_SITEMAP_GUIDE}{_SITEMAP_WITHDRAWN}</urlset>\n",
         "search/search_index.json": json.dumps(
             {
@@ -186,6 +203,7 @@ def _write_release_with_withdrawn_routes(immutable: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
     (immutable / "sitemap.xml.gz").write_bytes(gzip.compress(files["sitemap.xml"].encode("utf-8")))
+    (immutable / "objects.inv").write_bytes(_inventory("vamos.a py:function 1 reference/api/results/#$ -\n", _HELD_OBJECT))
     (immutable / "dev" / "adr").mkdir(parents=True)
     (immutable / "dev" / "adr" / "index.html").write_text(f'<link rel="canonical" href="{ARCHIVED_URL}dev/adr/">\n', encoding="utf-8")
     studies = immutable / "dev" / "studies" / "index.html"
@@ -215,6 +233,12 @@ def _check_withdrawn_routes(immutable: Path, output: Path) -> None:
     assert not (carried / "audit").exists()
     assert not (carried / "topics" / "engineering_audit").exists()
     assert not (carried / "dev" / "adr").exists()
+    assert not (carried / "algorithms" / "pps").exists()
+    assert [path.name for path in (carried / "assets" / "coverage").iterdir()] == ["mixed.py"]
+    assert not (output / "1.0.0" / "algorithms" / "pps").exists()
+    bookmarks = {"source_commit": "abc", "bookmarks": {"a": "../api/results/#a"}}
+    assert json.loads((carried / "reference" / "api" / "legacy-bookmarks.json").read_text(encoding="utf-8")) == bookmarks
+    assert (carried / "objects.inv").read_bytes() == _inventory("vamos.a py:function 1 reference/api/results/#$ -\n")
     assert not (output / "1.0.0" / "audit").exists()
     assert not (output / "1.0.0" / "dev" / "adr").exists()
     assert (carried / "dev" / "studies" / "index.html").read_bytes().decode("utf-8") == (

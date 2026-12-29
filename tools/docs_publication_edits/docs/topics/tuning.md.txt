@@ -1,0 +1,83 @@
+@@ 1
+-| HV input | Top-level `result.F`; may be population, archive, or SMPSO leaders depending on the algorithm/configuration | Feasible non-dominated final population |
++| HV input | Top-level `result.F`; may be population, archive, or SMPSO leaders depending on the algorithm/configuration | Non-dominated final population |
+@@ 1
+-| AGE-MOEA/RVEA constraint handling | Constraints are not used in survival | Feasibility-aware behavior when enabled |
+@@ 1
+-The score source is fixed: VAMOS takes the **final population**, removes
+-infeasible rows when constraint values are present, Pareto-filters the remaining
+-objective vectors, and computes HV on that feasible non-dominated population.
++The score source is fixed: VAMOS takes the **final population**, Pareto-filters its
++objective vectors, and computes HV on that non-dominated population.
+@@ 1
+-**VAMOS 1.2.0:** on unconstrained problems, SMPSO is scored on its
+-leaders archive instead, because its final swarm is not elitist. Constrained
+-SMPSO runs keep scoring the swarm: the leaders carried no constraint values when
+-this contract was set, and scoring them now would change the tuning scores. Persistent Optuna studies for SMPSO
++**VAMOS 1.2.0:** SMPSO is scored on its leaders archive instead,
++because its final swarm is not elitist. Persistent Optuna studies for SMPSO
+@@ 1
+-
+-!!! note "Constrained AGE-MOEA and RVEA (1.0.1)"
+-    Since VAMOS 1.0.1, AGE-MOEA and RVEA preserve population-aligned constraint values whenever
+-    constraint handling is active, so constrained runs can use the same
+-    final-population HV scoring contract as the other maintained algorithms.
+-    Their stable `constraint_mode="none"` setting remains an explicit opt-out:
+-    in that mode constraints are ignored and no `G` values participate in
+-    survival, archives, or population results.
+@@ 1
+-**VAMOS 2.0.0.** With one objective, a run scores its **best feasible
++**VAMOS 2.0.0.** With one objective, a run scores its **best
+@@ 1
+-- **A run without a feasible solution scores `--failure-score`**, as a run that fails
+-  does. Its default is -1e30 with one objective: 0, the default with several, would be
++- **A run that fails scores `--failure-score`.**
++  Its default is -1e30 with one objective: 0, the default with several, would be
+@@ 1
+-The current CLI also has an important seed-coupling constraint: `--seed` is the
++The current CLI also has an important seed-coupling limitation: `--seed` is the
+@@ 1
+-it: `--pop-size` evaluations for most algorithms, twice as many for CCMO, one per
+-weight vector for C-TAEA, and one for PAES. PESA-II's space tunes the size of its
+-initial population, 2 to 50. MOEA/D, PPS and RVEA with three or more objectives
++it: `--pop-size` evaluations for most algorithms, and one for PAES. PESA-II's space tunes the size of its
++initial population, 2 to 50. MOEA/D and RVEA with three or more objectives
+@@ 1
+-- the real-coded MOEA/D spaces (`moead`, `moead_constrained`):
++- the real-coded MOEA/D space (`moead`):
+@@ 1
+-(`moead`, `moead_constrained`, `smsemoa`, `smsemoa_constrained`) also offer
++(`moead`, `smsemoa`) also offer
+@@ 1
+-table gains `linked_polynomial_mutation_distribution_index` and CCMO's and
+-CMOEA-MS's `variation` (`crossoverAndMutationVariation`,
+-`differentialEvolutionVariation`), and Evolver's
++table gains `linked_polynomial_mutation_distribution_index`, and Evolver's
+@@ 1
+-  `crossover`, the mutation probability from `mutation`. CCMO's and CMOEA-MS's
+-  spaces choose a `variation`, `crossover_and_mutation` (with `crossover` and its
+-  probability) or `differential_evolution` (with `de_crossover_rate`,
+-  `de_scale_factor` and, for CMOEA-MS, `de_variant`), as Evolver's.
++  `crossover`, the mutation probability from `mutation`.
+@@ 1
+-  constant. The real-coded spaces of NSGA-III, SPEA2, IBEA, SMPSO, AGE-MOEA,
+-  RVEA, CCMO, C-TAEA, ToP and CMOEA-MS, and the binary and integer spaces of
++  constant. The real-coded spaces of NSGA-III, SPEA2, IBEA, SMPSO, AGE-MOEA and
++  RVEA, and the binary and integer spaces of
+@@ 1
+-**VAMOS 1.5.0:** every AGE-MOEA space (`agemoea`, `agemoea_constrained`,
++**VAMOS 1.5.0:** every AGE-MOEA space (`agemoea`,
+@@ 1
+-### Constrained spaces
+-
+-**VAMOS 1.2.0:** `nsgaii_constrained`, `nsgaiii_constrained`,
+~ 109
+-has weight vectors: 190 for 200 and three objectives. `vamos tune --algorithm
+-pps` tunes it.
+-
+@@ 1
+-**VAMOS 1.6.0:** MOEA/D and PPS run the sampled or fixed
++**VAMOS 1.6.0:** MOEA/D runs the sampled or fixed
+@@ 1
+-Above 5000 without a lattice, MOEA/D, PPS and RVEA run the larger of 5000 and
++Above 5000 without a lattice, MOEA/D and RVEA run the larger of 5000 and

@@ -1,0 +1,22 @@
+@@ 1
+-with [T01. Your first meaningful result](../tutorials/t01-first-result.md), then
+-follow T02 and T03. This complete Quickstart retains the longer progression
++with [T01. Your first meaningful result](../tutorials/t01-first-result.md).
++This complete Quickstart retains the longer progression
+@@ 1
+-This small teaching surrogate uses temperature and residence time as decisions, minimizes an energy score and a conversion-shortfall score, and requires `temperature * residence_time >= 450`.
++This small teaching surrogate uses temperature and residence time as decisions and minimizes an energy score and a conversion-shortfall score.
+@@ 1
+-def constraints(x):
+-    # temperature * residence_time >= 450
+-    # becomes 450 - temperature * residence_time <= 0
+-    temperature, residence_time = x
+-    return [450.0 - temperature * residence_time]
+-
+-
+@@ 1
+-    constraints=constraints,
+-    n_constraints=1,
+@@ 1
+-The equations above are illustrative, not a validated physical process model. The [Solve your own problem](custom-problem.md) guide shows how to map real variables, bounds, objectives and constraints into this interface, validate the evaluator before optimization, vectorize an existing batch model, and translate the returned rows back into domain quantities.
++The equations above are illustrative, not a validated physical process model. The [Solve your own problem](custom-problem.md) guide shows how to map real variables, bounds and objectives into this interface, validate the evaluator before optimization, vectorize an existing batch model, and translate the returned rows back into domain quantities.

@@ -1,0 +1,11 @@
+@@ 1
+-DTLZ, WFG, IDTLZ, ZCAT and LSMOP accept any number of objectives, and so do
+-the constrained C-DTLZ, DC-DTLZ, MW4, MW8, MW14 and ZXH-CF (lesson
+-[Constrained benchmarks](constrained.md)). They scale differently:
++DTLZ, WFG, IDTLZ, ZCAT and LSMOP accept any number of objectives. They scale differently:
+@@ 1
+-give the constraints, for example the even l of WFG2 and WFG3. The default
++give the rules, for example the even l of WFG2 and WFG3. The default
+@@ 1
+-**Next:** [Constrained benchmarks](constrained.md).
++**Next:** [Real-world problems](real-world.md).

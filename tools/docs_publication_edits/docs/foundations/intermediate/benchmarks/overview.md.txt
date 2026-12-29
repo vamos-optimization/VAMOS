@@ -1,0 +1,46 @@
+@@ 1
+-description: 'What multi-objective benchmark problems test: front shapes, multimodality, bias, deception, separability, scalability and constraints, why reference fronts matter for indicators, and how to choose a suite for a study, with an interactive gallery of fronts and VAMOS code.'
++description: 'What multi-objective benchmark problems test: front shapes, multimodality, bias, deception, separability and scalability, why reference fronts matter for indicators, and how to choose a suite for a study, with an interactive gallery of fronts and VAMOS code.'
+@@ 1
+-VAMOS registers 405 of them. The [problems catalog](../../../reference/problems.md)
+-lists every key with its dimensions, source and reference front; this section
++VAMOS registers several hundred of them. The [problems catalog](../../../reference/problems.md)
++describes them by suite, with their dimensions, source and reference front; this section
+@@ 1
+-## Scalability and constraints
++## Scalability
+@@ 1
+-
+-**Constraints** split the decision space into feasible and infeasible regions.
+-A constrained benchmark tests whether an algorithm reaches the feasible region,
+-crosses infeasible barriers and covers a front that the constraints may cut
+-into pieces; lesson [Constrained benchmarks](constrained.md) describes the
+-suites.
+@@ 1
+-for key in ["zdt1", "dtlz2", "wfg4", "c2dtlz2", "re21", "bin_knapsack"]:
++for key in ["zdt1", "dtlz2", "wfg4", "re21", "bin_knapsack"]:
+@@ 1
+-    n_g = out["G"].shape[1] if "G" in out else 0
+@@ 1
+-    print(f"{key:12s} n={selection.n_var:<3d} M={selection.n_obj} ({scalable}), G columns: {n_g}, encoding: {selection.spec.encoding}")
++    print(f"{key:12s} n={selection.n_var:<3d} M={selection.n_obj} ({scalable}), encoding: {selection.spec.encoding}")
+@@ 1
+-zdt1         n=30  M=2 (fixed M), G columns: 0, encoding: real
+-dtlz2        n=12  M=3 (any M), G columns: 0, encoding: real
+-wfg4         n=24  M=3 (any M), G columns: 0, encoding: real
+-c2dtlz2      n=12  M=3 (any M), G columns: 1, encoding: real
+-re21         n=4   M=2 (fixed M), G columns: 0, encoding: continuous
+-bin_knapsack n=50  M=2 (fixed M), G columns: 0, encoding: binary
++zdt1         n=30  M=2 (fixed M), encoding: real
++dtlz2        n=12  M=3 (any M), encoding: real
++wfg4         n=24  M=3 (any M), encoding: real
++re21         n=4   M=2 (fixed M), encoding: continuous
++bin_knapsack n=50  M=2 (fixed M), encoding: binary
+@@ 1
+-`out["F"]` holds one row of objectives per solution, and a constrained problem
+-also writes `out["G"]`, with `G <= 0` feasible. `make_problem_selection(key,
++`out["F"]` holds one row of objectives per solution. `make_problem_selection(key,
+@@ 1
+-   problems at several values of M; a claim about constraint handling needs
+-   constrained problems with different kinds of difficulty; a claim about
++   problems at several values of M; a claim about

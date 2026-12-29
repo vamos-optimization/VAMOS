@@ -1,0 +1,90 @@
+@@ 1
+-adds four algorithms (PPS, PAES, GDE3 and PESA-II), nine constraint-handling
+-techniques, C-TAEA's explicit weight vectors, Riesz s-energy reference and
+-weight vectors for populations that no lattice fits, the 102 problems of the
+-human-powered aircraft (HPA) benchmark, and the Foundations lessons on tuning,
+-benchmarks and operators; MODAct problems evaluate 3–4 times faster. These
++adds the algorithms PAES, GDE3 and PESA-II, Riesz s-energy reference and
++weight vectors for populations that no lattice fits, the
++human-powered aircraft (HPA) problems, and the Foundations lessons on tuning,
++benchmarks and operators. These
+@@ 1
+-1.5.3 for them. No default changes. Seeded tuning runs of the constrained
+-spaces of NSGA-II, NSGA-III, SMS-EMOA and AGE-MOEA draw different trials, as
+-those spaces now offer the new techniques; see
++1.5.3 for them. No default changes; see
+@@ 1
+-compatibility baseline.
++compatibility baseline. The
++[changelog](https://github.com/vamos-optimization/VAMOS/blob/main/CHANGELOG.md) has the full list of changes.
+@@ 1
+-## Four algorithms
++## New algorithms
+@@ 1
+-- **PPS** (`algorithm="pps"`, `PPSConfig`), the push and pull search in MOEA/D
+-  for constrained problems of Fan et al. (2019). Its default is the paper's
+-  configuration, its result is the non-dominated part of the paper's feasible
+-  output set, and `result.data` holds the set, the stage, the switch
+-  generation and the epsilon level. Its IGD on LIR-CMOP1–14 is compared with
+-  the paper's Table 1, and its tuning space is `pps`.
+@@ 1
+-  variables: DE/rand/1/bin, constraint-domination and a crowding-distance
++  variables: DE/rand/1/bin and a crowding-distance
+@@ 1
+-## Constraint-handling techniques
+-
+-`constraint_handling` takes nine more techniques, none of which jMetal or
+~ 18
+-a technique reject it, and `to_evolver` refuses them all. `cdp` stays the
+-default.
+-
+@@ 1
+-  MOEA/D's and PPS's `weight_vectors`, NSGA-III's `reference_directions` and
++  MOEA/D's `weight_vectors`, NSGA-III's `reference_directions` and
+@@ 1
+-- **C-TAEA's weight vectors.** `weight_vectors` (`path=`, `divisions=`,
+-  `inner_divisions=`) gives C-TAEA its weight vectors from a file, a directory
+-  of jMetal's `W{n_obj}D_{pop_size}.dat` files or a lattice, one per
+-  individual, so C-TAEA runs exactly `pop_size` individuals (100 with
+-  `W3D_100.dat` and three objectives instead of 91). A file is bound to its
+-  digest and recorded in `algorithm.resolution.weight_vectors`.
+@@ 1
+-The multi-objective problems of Namura's human-powered aircraft benchmark (EMO
+-2025), ported from the authors' reference code (BSD-3-Clause-Clear): 102 keys,
+-`hpa201_0` to `hpa941_2`, the 17 problem types of the paper's Table 2,
+-constrained and penalized, at difficulty levels 0, 1 and 2, with four wing
+-segments. The authors' approximated fronts of the 51 penalized problems are
++Problems of Namura's human-powered aircraft benchmark (EMO
++2025), ported from the authors' reference code (BSD-3-Clause-Clear): the keys
++`hpa201_0` to `hpa901_2`, at difficulty levels 0, 1 and 2, with four wing
++segments. The authors' approximated fronts are
+@@ 1
+-in the problems catalog, which now lists 405 registered problems.
+-
+-## Faster MODAct problems
+-
+-With modact 1.0.1 and trimesh 5.2.2, the MODAct problems evaluate 3–4 times
+-faster: VAMOS gives modact exact stand-ins for trimesh's cylinders, union and
+-hull, so `F` and `G` are the same bit for bit, and writes Qhull's messages to
+-`os.devnull` instead of a temporary file per design.
+-`MODActProblem(name, geometry="modact")` keeps trimesh's objects.
++in the problems catalog.
+@@ 1
+-benchmark problems, reference directions, visualizing many objectives,
+-constraint-handling techniques and tuning (racing, model-based tuning and
++benchmark problems, reference directions, visualizing many objectives
++and tuning (racing, model-based tuning and
+@@ 1
+-- **Tuning.** The constrained tuning spaces of NSGA-II, NSGA-III, SMS-EMOA and
+-  AGE-MOEA offer the new techniques and their parameters, so a seeded tuning
+-  run of these spaces draws different trials than with VAMOS 1.5.2, and a
+-  persistent Optuna study of them starts anew. `cdp` stays the default.
+-- **Everything else is unchanged.** No default configuration changes, and the
+-  new options leave runs without them as they were: C-TAEA without
+-  `weight_vectors`, and every algorithm without `method="riesz_energy"`, run
++No default configuration changes, and the
++  new options leave runs without them as they were: every
++  algorithm without `method="riesz_energy"` runs
+@@ 1
+-  MODAct problems evaluate the same values bit for bit. Every problem key and
++  Every problem key and

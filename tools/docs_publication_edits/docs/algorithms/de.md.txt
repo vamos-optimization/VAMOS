@@ -1,0 +1,12 @@
+@@ 1
+-description: 'DE: differential evolution for one objective, with the rand/1, best/1 and current-to-best/1 strategies, binomial crossover and the feasibility rule, checked against the results published by Zhang and Sanderson.'
++description: 'DE: differential evolution for one objective, with the rand/1, best/1 and current-to-best/1 strategies and binomial crossover, checked against the results published by Zhang and Sanderson.'
+@@ 1
+-**VAMOS 2.0.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** The mutation and the selection are those of Storn and Price's report [1]. The binomial crossover, the strategies, the repair of the bounds and the default parameters are as Zhang and Sanderson [3] give them. Its runs are [compared with the results they publish](#agreement-with-the-published-results). [SHADE](shade.md) and [L-SHADE](lshade.md) learn CR and F during the run. For several objectives, use [GDE3](gde3.md), which is this algorithm with constraint-domination and a pruned population.
++**VAMOS 2.0.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** The mutation and the selection are those of Storn and Price's report [1]. The binomial crossover, the strategies, the repair of the bounds and the default parameters are as Zhang and Sanderson [3] give them. Its runs are [compared with the results they publish](#agreement-with-the-published-results). [SHADE](shade.md) and [L-SHADE](lshade.md) learn CR and F during the run. For several objectives, use [GDE3](gde3.md), which is this algorithm with a pruned population.
+@@ 1
+-**Constraints.** A solution is better than another when its total constraint violation is smaller or, at equal violation, when its objective is lower (Deb's feasibility rule), so a feasible trial always replaces an infeasible target.
+-
+@@ 1
+-- **The bounds.** The report treats them as constraints. `repair="auto"` puts a variable outside its bounds halfway between the bound and the target's value, the rule of Zhang and Sanderson. VAMOS's other real repairs, such as `"clip"`, can be named instead.
++- **The bounds.** `repair="auto"` puts a variable outside its bounds halfway between the bound and the target's value, the rule of Zhang and Sanderson. VAMOS's other real repairs, such as `"clip"`, can be named instead.

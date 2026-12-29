@@ -1,0 +1,6 @@
+@@ 1
+-Prerequisites: [T02](t02-constrained-problem.md), [T03](t03-pareto-decision.md), and the [coverage setup](coverage-setup.md). The [problem reference](../reference/problems.md) lists the built-in evaluator; the [public protocol](../reference/api/problem-definition.md) explains its metadata.
++Prerequisites: [T01](t01-first-result.md) and the [coverage setup](coverage-setup.md). The [problem reference](../reference/problems.md) lists the built-in evaluator; the [public protocol](../reference/api/problem-definition.md) explains its metadata.
+@@ 1
+-State a maximum feature count, select only eligible feasible-front rows, and compare validation errors. If no row meets the limit, report that absence rather than quietly relaxing the preference.
++State a maximum feature count, select only eligible front rows, and compare validation errors. If no row meets the limit, report that absence rather than quietly relaxing the preference.

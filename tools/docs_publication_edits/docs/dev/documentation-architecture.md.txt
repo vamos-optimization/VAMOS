@@ -1,0 +1,6 @@
+@@ 1
+-| User-defined objective functions and constraints | [custom problem](../guide/custom-problem.md) |
++| User-defined objective functions | [custom problem](../guide/custom-problem.md) |
+@@ 1
+-4. **Reference** — inspect exact API, algorithm, problem, constraint, and stopping contracts, and the support and version commitments.
++4. **Reference** — inspect exact API, algorithm, problem, and stopping contracts, and the support and version commitments.

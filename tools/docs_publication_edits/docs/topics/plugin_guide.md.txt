@@ -1,0 +1,3 @@
+@@ 1
+-- **Where it does not run:** SMPSO always uses the polynomial mutation of VAMOS, and ToP and the `de` crossover of MOEA/D use its differential evolution. PPS only takes the crossover `de`, and CRO-SL only the names of its substrates; both run an operator that replaces one of those.
++- **Where it does not run:** SMPSO always uses the polynomial mutation of VAMOS, and the `de` crossover of MOEA/D its differential evolution. CRO-SL only takes the names of its substrates, and runs an operator that replaces one of those.
