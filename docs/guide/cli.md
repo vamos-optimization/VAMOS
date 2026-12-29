@@ -1,3 +1,7 @@
+---
+description: Commands, configuration files, output and exit codes of the vamos command line.
+---
+
 # CLI and config files
 
 Install the [published package](installation.md) before using these commands.
@@ -391,7 +395,7 @@ when saving, and a series stopped at the first collision.
 Key flags
 ---------
 
-- `--algorithm`: agemoea, ccmo, cmoeams, ctaea, gde3, ibea, moead, nsgaii, nsgaiii, paes, pesa2, pps, rvea, smpso, smsemoa, spea2, top, or both. **Development after 1.6.0:** `de`, `shade`, `lshade`, `ils`, `sa`, `vns`, `tabu`, `cmaes`, `pso`, `ga` and `cro`, for problems with one objective; `both` runs, for each problem, the algorithms that take its number of objectives and its encoding, ILS, SA, VNS and tabu search ignore `--population-size`, and L-SHADE, CMA-ES and PSO start from `--population-size` solutions, 100 when it is not given, instead of the number of their papers
+- `--algorithm`: agemoea, ccmo, cmoeams, ctaea, gde3, ibea, moead, nsgaii, nsgaiii, paes, pesa2, pps, rvea, smpso, smsemoa, spea2, top, or both. **Development after 1.6.0:** `de`, `shade`, `lshade`, `ils`, `sa`, `vns`, `tabu`, `cmaes`, `pso`, `ga`, `cro` and `crosl`, for problems with one objective; `both` runs, for each problem, the algorithms that take its number of objectives and its encoding, ILS, SA, VNS and tabu search ignore `--population-size`, and L-SHADE, CMA-ES and PSO start from `--population-size` solutions, 100 when it is not given, instead of the number of their papers
 - `--engine`: numpy | numba | moocore | auto. The deterministic default is `numpy`; `auto` prefers available Numba with a NumPy fallback. See the [automatic engine policy](../reference/algorithms.md#automatic-engine-selection) for the selection and replay rules in VAMOS 1.6.0.
 - `--problem`: any registry key (see [Problems](../reference/problems.md))
 - `--problem-set`: predefined sets (e.g., `families`)
@@ -814,6 +818,12 @@ Quick verification path (built-in backend, tiny budgets):
 
 ```bash
 vamos tune --instances zdt1,zdt2,zdt3,dtlz1,dtlz2,wfg1 --algorithm nsgaii --backend random --smoke --output-dir results/tuning_smoke
+```
+
+**Development after 1.6.0:** [with one objective](../topics/tuning.md#one-objective-the-best-objective-value), the score is the best objective value:
+
+```bash
+vamos tune --algorithm de --problem rastrigin --n-var 10 --pop-size 50 --budget 5000 --tune-budget 200 --n-seeds 5 --backend racing
 ```
 
 Ablation config example

@@ -1,3 +1,7 @@
+---
+description: Read the result of a run, with its decision variables, objectives and constraints, the difference between the final population and its non-dominated solutions, and what to check before using them.
+---
+
 # Understanding optimization results
 
 For the focused learning path with complete code and actual output, start

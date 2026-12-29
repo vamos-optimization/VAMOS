@@ -1,3 +1,7 @@
+---
+description: Find the configuration class of each VAMOS algorithm, with its fields, defaults and builder methods.
+---
+
 # Algorithm configuration
 
 Choose the configuration class for the algorithm passed to `optimize`. These classes are exported through `vamos.algorithms`; their documented fields follow the [2.x stability policy](../../../project/stability-and-versioning.md).
@@ -28,6 +32,7 @@ Choose the configuration class for the algorithm passed to `optimize`. These cla
 | `pso` | [`PSOConfig`](pso.md) | Experimental, one objective |
 | `ga` | [`GAConfig`](ga.md) | Experimental, one objective |
 | `cro` | [`CROConfig`](cro.md) | Experimental, one objective |
+| `crosl` | [`CROSLConfig`](crosl.md) | Experimental, one objective, real variables |
 | `ils` | [`ILSConfig`](ils.md) | Experimental, one objective |
 | `sa` | [`SAConfig`](sa.md) | Experimental, one objective |
 | `vns` | [`VNSConfig`](vns.md) | Experimental, one objective |

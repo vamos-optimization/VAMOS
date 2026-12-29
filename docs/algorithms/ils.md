@@ -89,6 +89,8 @@ With the same moves and budget, both ways give the same run, up to the rounding 
 
 ILS accepts `max_evaluations`, `max_time` and, in combination, `target` and `stagnation`. It rejects `n_gen`: an iteration takes as many evaluations as its descent needs, so a number of iterations is not a budget. `result.data["generation"]` is the number of local optima reached, and a live callback gets the best solution after each one. The time limit, the other criteria and the callback's `should_stop` are also checked inside a descent: after each evaluation of a whole solution, or every 65,536 moves evaluated from what they change.
 
+`vamos tune --algorithm ils_permutation` searches the moves, the improvement, the perturbation and the acceptance in the tuning [space](../topics/tuning.md#spaces-of-the-algorithms-for-one-objective) for permutations, and `ils_binary` is that of bits. Studio does not offer ILS.
+
 ## Distance to the published optima
 
 The lengths of `tsp_kroa100` to `tsp_kroe100` use TSPLIB's rounded distances, so they compare with the [published optima](../reference/problems.md#tours-of-one-objective). The table has the mean distance to the optimum of 25 runs (seeds 1 to 25) with the default configuration, and how many of them reach it. The last column restarts the 2-opt descent from random tours with the same budget:

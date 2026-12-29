@@ -18,6 +18,7 @@ from .ccmo import CCMOConfig
 from .cmaes import CMAESConfig
 from .cmoeams import CMOEAMSConfig
 from .cro import CROConfig
+from .crosl import CROSLConfig
 from .ctaea import CTAEAConfig
 from .de import DEConfig
 from .ga import GAConfig
@@ -104,6 +105,8 @@ __all__ = [
     "GAConfig",
     # CRO
     "CROConfig",
+    # CRO-SL
+    "CROSLConfig",
     # Plugin/custom
     "GenericAlgorithmConfig",
     # Typing helpers

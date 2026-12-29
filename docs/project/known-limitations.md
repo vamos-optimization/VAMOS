@@ -1,3 +1,7 @@
+---
+description: What the current version of VAMOS does not do, by algorithm, encoding, run artifact and study.
+---
+
 # Known limitations in VAMOS 1.6.0
 
 These limitations are part of the current release scope. They describe
@@ -50,9 +54,9 @@ unsupported behavior rather than future compatibility promises.
   three-parent crossover, ran binary operators on real variables, and gave
   binary problems fractional initial bits.
 - **Development after 1.6.0:** the algorithms for one objective are
-  experimental. `vamos tune` and Studio do not take them, and studies keep
-  neither their convergence traces nor the criteria `target` and `stagnation`;
-  see [Optimize one objective](../guide/single-objective.md#limits).
+  experimental. Studio does not take them, and studies keep neither their
+  convergence traces nor the criteria `target` and `stagnation`; see
+  [Optimize one objective](../guide/single-objective.md#limits).
 - Deterministic same-environment runs do not imply bitwise equality across
   different kernels, BLAS implementations, operating systems, architectures,
   or optional third-party engines.

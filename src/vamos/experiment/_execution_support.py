@@ -38,6 +38,7 @@ _VARIATION_FIELDS = (
     "pso",
     "ga",
     "cro",
+    "crosl",
 )
 
 
@@ -73,6 +74,7 @@ class VariationConfigs:
     pso: VariationConfig | None = None
     ga: VariationConfig | None = None
     cro: VariationConfig | None = None
+    crosl: VariationConfig | None = None
 
     @classmethod
     def from_namespace(cls, args: Namespace) -> VariationConfigs:

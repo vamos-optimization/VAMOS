@@ -11,6 +11,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from .distribution import SearchDistribution
+from .quantiles import median
 
 FloatArray = NDArray[np.float64]
 
@@ -37,7 +38,7 @@ class StoppingCriteria:
         ``fitness`` is that of the generation it adapted to.
         """
         self._best.append(float(fitness.min()))
-        self._median.append(float(np.median(fitness)))
+        self._median.append(median(fitness.tolist()))
         return self._by_fitness(fitness) or self._by_distribution(distribution)
 
     def _by_fitness(self, fitness: FloatArray) -> str | None:
@@ -76,7 +77,7 @@ class StoppingCriteria:
 def _stagnates(history: list[float]) -> bool:
     """Whether the median of the last 30 % of the values is not better than that of the first 30 %."""
     part = max(1, math.ceil(0.3 * len(history)))
-    return bool(np.median(history[-part:]) >= np.median(history[:part]))
+    return median(history[-part:]) >= median(history[:part])
 
 
 __all__ = ["StoppingCriteria"]

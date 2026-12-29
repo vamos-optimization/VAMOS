@@ -4,7 +4,7 @@ description: Optimize one objective with VAMOS, read the best solution of the wh
 
 # Optimize one objective
 
-**Development after 1.6.0:** `optimize` records the best solution of a run with one objective, can stop at a target or when the search stagnates, and can keep how the best solution improved. Eleven algorithms are for one objective only. [DE](../algorithms/de.md), [SHADE](../algorithms/shade.md), [L-SHADE](../algorithms/lshade.md), [CMA-ES](../algorithms/cmaes.md) and [PSO](../algorithms/pso.md) are for real variables: DE runs with the parameters you give it, SHADE learns them during the run, L-SHADE also shrinks its population as the budget is spent, CMA-ES samples a normal distribution that learns how the variables depend on each other, and PSO moves a swarm whose particles learn from the best position of their neighbours. [GA](../algorithms/ga.md) is a genetic algorithm with operators for every encoding: real, integer, binary, permutation and mixed variables. [CRO](../algorithms/cro.md) takes the same operators and encodings, and its solutions fight for the squares of a reef. [ILS](../algorithms/ils.md), [VNS](../algorithms/vns.md), [SA](../algorithms/sa.md) and [tabu search](../algorithms/tabu.md) are for permutations and binary variables, and follow one solution: ILS descends to a local optimum, changes it and descends again, VNS does the same with a change that grows until the solution improves, SA accepts worse solutions less and less often, and tabu search makes the best move that does not undo a recent one. These functions also work with the twelve multi-objective ones that accept one objective. `vamos.algorithms.objective_range(name)` gives the smallest and largest number of objectives of each one.
+**Development after 1.6.0:** `optimize` records the best solution of a run with one objective, can stop at a target or when the search stagnates, and can keep how the best solution improved. Twelve algorithms are for one objective only. [DE](../algorithms/de.md), [SHADE](../algorithms/shade.md), [L-SHADE](../algorithms/lshade.md), [CMA-ES](../algorithms/cmaes.md) and [PSO](../algorithms/pso.md) are for real variables: DE runs with the parameters you give it, SHADE learns them during the run, L-SHADE also shrinks its population as the budget is spent, CMA-ES samples a normal distribution that learns how the variables depend on each other, and PSO moves a swarm whose particles learn from the best position of their neighbours. [GA](../algorithms/ga.md) is a genetic algorithm with operators for every encoding: real, integer, binary, permutation and mixed variables. [CRO](../algorithms/cro.md) takes the same operators and encodings, and its solutions fight for the squares of a reef; [CRO-SL](../algorithms/crosl.md) uses several operators at once and a local search, for real variables. [ILS](../algorithms/ils.md), [VNS](../algorithms/vns.md), [SA](../algorithms/sa.md) and [tabu search](../algorithms/tabu.md) are for permutations and binary variables, and follow one solution: ILS descends to a local optimum, changes it and descends again, VNS does the same with a change that grows until the solution improves, SA accepts worse solutions less and less often, and tabu search makes the best move that does not undo a recent one. These functions also work with the twelve multi-objective ones that accept one objective. `vamos.algorithms.objective_range(name)` gives the smallest and largest number of objectives of each one.
 
 ## Run and read the best solution
 
@@ -96,9 +96,19 @@ print(trace.evaluations_to(1.0))
 
 [`save_result`](run-artifacts.md) writes the incumbent with the results and, only when you asked for it, the trace to a fourth file, `trace.json`. `load_result` restores both, and exact replay compares them. The trace counts evaluations, not time.
 
+## Tune an algorithm
+
+[`vamos tune`](../topics/tuning.md) looks for the configuration of an algorithm that gives the **best objective value** on your problems, with a budget of runs:
+
+```bash
+vamos tune --algorithm de --problem rastrigin --n-var 10 --pop-size 50 --budget 5000 --tune-budget 200 --n-seeds 5 --backend racing
+```
+
+Every algorithm of this page has a [tuning space](../topics/tuning.md#spaces-of-the-algorithms-for-one-objective) for each encoding that it takes. The algorithms with several objectives that also run with one, such as NSGA-II, need `--n-obj 1`.
+
 ## Limits
 
 - The incumbent comes from `vamos.optimize` and from the command line, which has neither the trace nor the criteria of this page. Driving an algorithm yourself with `ask` and `tell` does not record it.
 - Studies stop at an evaluation budget and do not keep traces.
-- The algorithms for one objective have no tuning space, so `vamos tune` does not take them, and Studio, which compares fronts, offers neither them nor problems with one objective.
+- Studio compares fronts, so it offers neither these algorithms nor problems with one objective.
 - VAMOS 1.6.0 and earlier cannot load the results of a saved single-objective run that has an incumbent. Runs with several objectives do not change.

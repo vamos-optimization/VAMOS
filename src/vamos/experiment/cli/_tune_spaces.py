@@ -64,6 +64,7 @@ from vamos.engine.tuning import (
     build_spea2_permutation_config_space,
     build_top_config_space,
 )
+from vamos.engine.tuning.racing.bridge_spaces import builtin_config_space
 
 BUILDERS: dict[str, Callable[[], AlgorithmConfigSpace | ParamSpace]] = {
     "nsgaii": build_nsgaii_config_space,
@@ -122,6 +123,31 @@ BUILDERS: dict[str, Callable[[], AlgorithmConfigSpace | ParamSpace]] = {
     "pesa2_permutation": build_pesa2_permutation_config_space,
     "pesa2_binary": build_pesa2_binary_config_space,
     "pesa2_integer": build_pesa2_integer_config_space,
+    # Development after 1.6.0. The algorithms for one objective: a run scores its best objective.
+    "de": lambda: builtin_config_space("de"),
+    "shade": lambda: builtin_config_space("shade"),
+    "lshade": lambda: builtin_config_space("lshade"),
+    "pso": lambda: builtin_config_space("pso"),
+    "cmaes": lambda: builtin_config_space("cmaes"),
+    "ga": lambda: builtin_config_space("ga"),
+    "ga_permutation": lambda: builtin_config_space("ga_permutation"),
+    "ga_mixed": lambda: builtin_config_space("ga_mixed"),
+    "ga_binary": lambda: builtin_config_space("ga_binary"),
+    "ga_integer": lambda: builtin_config_space("ga_integer"),
+    "cro": lambda: builtin_config_space("cro"),
+    "cro_permutation": lambda: builtin_config_space("cro_permutation"),
+    "cro_mixed": lambda: builtin_config_space("cro_mixed"),
+    "cro_binary": lambda: builtin_config_space("cro_binary"),
+    "cro_integer": lambda: builtin_config_space("cro_integer"),
+    "crosl": lambda: builtin_config_space("crosl"),
+    "ils_permutation": lambda: builtin_config_space("ils_permutation"),
+    "ils_binary": lambda: builtin_config_space("ils_binary"),
+    "vns_permutation": lambda: builtin_config_space("vns_permutation"),
+    "vns_binary": lambda: builtin_config_space("vns_binary"),
+    "sa_permutation": lambda: builtin_config_space("sa_permutation"),
+    "sa_binary": lambda: builtin_config_space("sa_binary"),
+    "tabu_permutation": lambda: builtin_config_space("tabu_permutation"),
+    "tabu_binary": lambda: builtin_config_space("tabu_binary"),
 }
 
 __all__ = ["BUILDERS"]

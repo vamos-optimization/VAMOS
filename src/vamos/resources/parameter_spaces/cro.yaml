@@ -1,0 +1,103 @@
+# The real-coded tuning space of CRO, for one objective.
+# Development after 1.6.0. The operators apply to every larva, as in the default reef.
+# The defaults are CROConfig.default() for the encoding, and the operators those of NSGA-II's space,
+# but for the Laplace crossover.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: cro
+algorithm: cro
+encoding: real
+description: The real-coded tuning space of CRO.
+parameters:
+  occupancy: {type: real, default: 0.7, range: [0.3, 1.0], role: population}
+  spawning_fraction: {type: real, default: 0.9, range: [0.5, 1.0], role: operator_rate}
+  settlement_attempts: {type: int, default: 3, range: [1, 10], role: structural}
+  budding_fraction: {type: real, default: 0.1, range: [0.0, 0.3], role: operator_rate}
+  depredation_fraction: {type: real, default: 0.1, range: [0.01, 0.3], role: operator_rate}
+  depredation_probability: {type: real, default: 0.1, range: [0.0, 1.0], role: operator_rate}
+  depredation_schedule: {type: categorical, default: linear, values: [linear, constant], role: adaptive}
+  initial_solutions:
+    type: categorical
+    default: auto
+    role: structural
+    values:
+      auto: {}
+      random: {}
+      lhs: {}
+      scatter:
+        conditional_parameters:
+          scatter_base_size_factor: {type: categorical, default: 0.2, values: [0.1, 0.2, 0.3, 0.5, 0.75, 1.0], role: operator}
+      sobol: {}
+      halton: {}
+      obl: {}
+  crossover:
+    type: categorical
+    default: laplace
+    role: operator
+    global_sub_parameters:
+      crossover_probability: {type: real, default: 1.0, range: [0.6, 1.0], role: operator_rate}
+    values:
+      sbx:
+        conditional_parameters:
+          sbx_distribution_index: {type: real, default: 20.0, range: [5.0, 40.0], role: operator_rate}
+      blx_alpha:
+        conditional_parameters:
+          crossover_alpha: {type: real, default: 0.5, range: [0.0, 1.0], role: operator_rate}
+      blx_alpha_beta:
+        conditional_parameters:
+          blxab_alpha: {type: real, default: 0.5, range: [0.0, 1.0], role: operator_rate}
+          blxab_beta: {type: real, default: 0.5, range: [0.0, 1.0], role: operator_rate}
+      arithmetic: {}
+      whole_arithmetic:
+        conditional_parameters:
+          wa_alpha: {type: real, default: 0.5, range: [0.0, 1.0], role: operator_rate}
+      laplace:
+        conditional_parameters:
+          laplace_a: {type: real, default: 0.0, range: [-1.0, 1.0], role: operator_rate}
+          laplace_b: {type: real, default: 0.5, range: [0.01, 2.0], role: operator_rate}
+      fuzzy:
+        conditional_parameters:
+          fuzzy_d: {type: real, default: 0.5, range: [0.0, 2.0], role: operator_rate}
+      pcx:
+        conditional_parameters:
+          pcx_sigma_eta: {type: real, default: 0.1, range: [0.01, 0.5], role: operator_rate}
+          pcx_sigma_zeta: {type: real, default: 0.1, range: [0.01, 0.5], role: operator_rate}
+      undc:
+        conditional_parameters:
+          undx_zeta: {type: real, default: 0.5, range: [0.1, 1.0], role: operator_rate}
+          undx_eta: {type: real, default: 0.35, range: [0.1, 1.0], role: operator_rate}
+      simplex:
+        conditional_parameters:
+          simplex_epsilon: {type: real, default: 2.0, range: [1.0, 3.0], role: operator_rate}
+  mutation:
+    type: categorical
+    default: polynomial
+    role: operator
+    global_sub_parameters:
+      mutation_probability_factor: {type: real, default: 1.0, range: [0.25, 3.0], role: operator_rate}
+    values:
+      polynomial:
+        conditional_parameters:
+          polynomial_mutation_distribution_index: {type: real, default: 20.0, range: [5.0, 40.0], role: operator_rate}
+      linked_polynomial:
+        conditional_parameters:
+          linked_polynomial_mutation_distribution_index: {type: real, default: 20.0, range: [5.0, 40.0], role: operator_rate}
+      non_uniform: {}
+      gaussian:
+        conditional_parameters:
+          gaussian_sigma: {type: real, default: 0.1, range: [0.001, 0.5], role: operator_rate}
+      uniform_reset: {}
+      cauchy:
+        conditional_parameters:
+          cauchy_gamma: {type: real, default: 0.1, range: [0.001, 0.5], role: operator_rate}
+      uniform:
+        conditional_parameters:
+          uniform_perturb: {type: real, default: 0.1, range: [0.01, 0.5], role: operator_rate}
+      levy_flight:
+        conditional_parameters:
+          levy_beta: {type: real, default: 1.5, range: [0.5, 2.0], role: operator_rate}
+          levy_scale: {type: real, default: 0.01, range: [0.001, 0.1], role: operator_rate}
+      power_law:
+        conditional_parameters:
+          power_index: {type: real, default: 1.0, range: [0.5, 5.0], role: operator_rate}
+  repair: {type: categorical, default: auto, values: [auto, clip, reflect, random, wrap, midpoint], role: structural}

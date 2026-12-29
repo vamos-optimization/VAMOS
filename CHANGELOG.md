@@ -6,14 +6,12 @@ All notable public changes to VAMOS are documented here.
 
 ## [2.0.0] - Unreleased
 
-<!-- PENDING 2.0.0: write the release date in the heading, and add the entries of CRO with substrates, Numba for the
-algorithms with one objective, their parameter spaces, the error messages and the guide for AI assistants when their pull
-requests are in main. -->
+<!-- PENDING 2.0.0: write the release date in the heading. -->
 
 VAMOS 2.0.0 is a major release. It removes the names that 1.x announced for
 removal, gives the command line and `optimize` the same operators and results,
 makes MOEA/D-DE the default MOEA/D, corrects defects that changed the results
-of some runs, and adds eleven algorithms for one objective, `vamos.statistics` and
+of some runs, and adds twelve algorithms for one objective, `vamos.statistics` and
 studies split into parts. See the
 [2.0.0 release notes](docs/project/release-notes-2.0.0.md) and
 [Migrating to VAMOS 2.0](docs/project/migrating-to-2.0.md), which says how to
@@ -52,6 +50,10 @@ repeat the runs of 1.6.0.
   SMS-EMOA's reference point and parent selection, the initializers and the
   discrete and mixed operators. So are values that an operator cannot use, such
   as a negative scale or a `nan` (#452, #453).
+- An unknown operator, or an unknown option of an operator, is an error when the
+  configuration is built, not when the run starts. A program that registers its
+  own operators does it before it builds the configuration that names them.
+  Mixed crossovers no longer ignore an option that they do not take (#560).
 - `optimize`, `vamos` and study planning reject an algorithm that cannot run
   the encoding or the number of objectives of a problem, and a mixed problem
   without a complete `mixed_spec`, before any run (#522, #540, #553).
@@ -61,7 +63,10 @@ repeat the runs of 1.6.0.
   and `perm_mutation_prob` (#508). `configuration_from_document` rejects the
   documents that 1.x saved for the spaces that changed.
 - `vamos tune --optuna-storage` does not resume the studies that 1.6.0 or
-  earlier stored (#501).
+  earlier stored (#501). With one objective it stops when it finds one with the
+  same name, which it does not change (#573).
+- `vamos tune` rejects `--ref-point` with one objective, and a number of
+  objectives that the algorithm does not take (#573).
 
 ### Changed: runs that give other results
 
@@ -109,6 +114,10 @@ repeat the runs of 1.6.0.
 - C1-DTLZ3 uses the published radius, 15, with 10 to 12 objectives (#479). The
   reference fronts of ZCAT13 and ZCAT16 (#481) and of Osyczka2 (#482) are on
   the Pareto front, so indicators on these problems change.
+- With one objective, `vamos tune` scores the best feasible objective value, and
+  no longer the hypervolume, which was 0 above the reference point. A run without
+  a feasible solution scores `--failure-score`, -1e30 by default with one
+  objective. `tuning_summary.json` names the score in `score` (#573).
 - The value of a solution of `bin_feat`, `bin_knapsack`, `bin_qubo`,
   `int_alloc`, `int_jobs` and `wfg1` no longer depends on the solutions
   evaluated with it. It changes in the last bit (#520).
@@ -122,13 +131,16 @@ repeat the runs of 1.6.0.
   problem classes of CTP, DAS-CMOP, DC-DTLZ and LIR-CMOP. The compatibility
   check of 2.x includes `vamos.exceptions`, `vamos.indicators`,
   `vamos.parameter_spaces` and `vamos.statistics`.
-- Experimental at least until 2.1: the eleven algorithms for one objective.
+- Experimental at least until 2.1: the twelve algorithms for one objective.
 
 ### Added
 
-- Eleven algorithms for one objective, with their configuration classes: `de` and
+- Twelve algorithms for one objective, with their configuration classes: `de` and
   `ils` (#540), `shade` and `lshade` (#541), `sa` (#542), `vns` (#543), `tabu`
-  (#544), `cmaes` (#545), `pso` (#546), `ga` (#547) and `cro` (#557).
+  (#544), `cmaes` (#545), `pso` (#546), `ga` (#547), `cro` (#557) and
+  `crosl` (#570).
+- Parameter spaces for the twelve algorithms for one objective, 24 in all, which
+  `vamos tune` and `config_from_values` take (#573).
 - Problems with one objective and a known optimum: 12 functions, five tours of
   TSPLIB and `TourLengthProblem` (#540); `QuadraticAssignmentProblem` and
   `qap_tai12a` to `qap_tai30a` (#544).
@@ -147,6 +159,8 @@ repeat the runs of 1.6.0.
 - `TwoPhaseScenario.phase2_first_test` sets the blocks before the first
   statistical test of the race (#488).
 - `environment.json` records the processor model as `cpu_model` (#537).
+- A guide to write VAMOS code with an AI assistant, and `llms.txt`, the list of
+  pages that an assistant should read (#569).
 
 ### Fixed
 
@@ -167,6 +181,10 @@ repeat the runs of 1.6.0.
 - The decision scores of `vamos.ux.api` reject values that are not finite
   (#493), and `reduce_objectives` goes on when two objectives of
   `keep_mandatory` are the most correlated ones (#489).
+- The error for an unknown operator or option lists what is valid and suggests the
+  closest name, also for the names of pymoo and jMetal. `optimize` suggests the
+  right name for an unknown argument, and the builders explain the methods that
+  2.0 removed. Errors that point to the documentation give a web address (#560).
 - The Friedman test gives statistic 0 and p-value 1 when every result ties,
   instead of NaN (#435).
 
@@ -219,6 +237,7 @@ repeat the runs of 1.6.0.
   failed evaluation (#470). Races with elitist restarts sample from the
   survivors and vary the Boolean parameters, and `convergence_window=w` stops
   after `w` stages (#487, #491, #517).
+- A parallel race whose runs all fail reports the cause, not a `NameError` (#573).
 - Multi-fidelity racing says which levels ran (#519), and `ModelBasedTuner`
   names the package that an Optuna sampler needs (#527).
 
@@ -238,6 +257,10 @@ repeat the runs of 1.6.0.
 - VAMOS starts in about half the time, and saving several runs in one process
   takes about a fifth of the time from the second on (#451).
 - C-TAEA updates its diversity archive faster, with the same results (#518).
+- `engine="numba"` compiles DE, SHADE, L-SHADE, PSO and the permutation and
+  integer operators of NSGA-II, IBEA, AGE-MOEA, RVEA, PAES, PESA-II, GA and CRO.
+  Mixed crossover, edge recombination and alternating edges are faster with
+  every engine. The results do not change (#572).
 
 ### Documentation
 

@@ -67,7 +67,7 @@ class _StopAfterTwo(vamos.StoppableLiveVisualization):
 _OTHER_RUNS: dict[str, dict[str, Any]] = {
     **{
         name: {"problem": "sphere", "pop_size": 20, "max_evaluations": 2000}
-        for name in ("de", "shade", "lshade", "cmaes", "pso", "ga", "cro")
+        for name in ("de", "shade", "lshade", "cmaes", "pso", "ga", "cro", "crosl")
     },
     # A descent of ILS or VNS, its generation, takes more than the 4850 moves of a whole neighbourhood.
     "ils": {"problem": "tsp_kroa100", "max_evaluations": 400_000},

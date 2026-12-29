@@ -15,6 +15,7 @@ from importlib import metadata
 from typing import Any, Protocol, cast
 
 from vamos.engine.algorithm.config.types import AlgorithmConfigMapping
+from vamos.foundation.documentation import ALGORITHMS_PAGE, documentation_hint
 from vamos.foundation.exceptions import InvalidAlgorithmError, _suggest_names
 from vamos.foundation.kernel.backend import KernelBackend
 from vamos.foundation.problem.types import ProblemProtocol
@@ -44,8 +45,6 @@ AlgorithmBuilder = Callable[[AlgorithmConfigMapping, KernelBackend | None], Algo
 
 _ALGORITHMS: Registry[AlgorithmBuilder] | None = None
 _ALGORITHM_PLUGINS_LOADED = False
-_ALGO_DOCS = "docs/reference/algorithms.md"
-_TROUBLESHOOTING_DOCS = "docs/guide/troubleshooting.md"
 _ENTRY_POINT_GROUP = "vamos.algorithms"
 
 
@@ -57,8 +56,7 @@ def _format_unknown_algorithm(name: str, options: list[str]) -> str:
             parts.append(f"Did you mean '{suggestions[0]}'?")
         else:
             parts.append("Did you mean one of: " + ", ".join(f"'{item}'" for item in suggestions) + "?")
-    parts.append(f"Docs: {_ALGO_DOCS}.")
-    parts.append(f"Troubleshooting: {_TROUBLESHOOTING_DOCS}.")
+    parts.append(documentation_hint(ALGORITHMS_PAGE))
     return " ".join(parts)
 
 
@@ -220,6 +218,12 @@ def _build_cro(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None)
     return CRO(dict(cfg), kernel=kernel)
 
 
+def _build_crosl(cfg: AlgorithmConfigMapping, kernel: KernelBackend | None = None) -> AlgorithmLike:
+    from .crosl import CROSL
+
+    return CROSL(dict(cfg), kernel=kernel)
+
+
 def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("nsgaii", _build_nsgaii)
     registry.register("nsgaiii", _build_nsgaiii)
@@ -249,6 +253,7 @@ def _register_algorithms(registry: Registry[AlgorithmBuilder]) -> None:
     registry.register("pso", _build_pso)
     registry.register("ga", _build_ga)
     registry.register("cro", _build_cro)
+    registry.register("crosl", _build_crosl)
 
 
 def get_builtin_algorithm_names() -> tuple[str, ...]:
@@ -269,6 +274,7 @@ def get_builtin_algorithm_names() -> tuple[str, ...]:
         "pso",
         "ga",
         "cro",
+        "crosl",
         "lshade",
         "moead",
         "nsgaii",

@@ -14,17 +14,13 @@ from typing import TYPE_CHECKING, Any, ClassVar
 import numpy as np
 from numpy.typing import NDArray
 
-from vamos.engine.algorithm.components.operator_variation import build_operator_variation
-from vamos.engine.algorithm.components.results import wants_population_result
-from vamos.engine.algorithm.components.single_objective import SingleObjectiveAlgorithm, SingleObjectiveState, best_row
-from vamos.engine.algorithm.config.base import normalize_constraint_mode
-from vamos.engine.algorithm.config.cro import CROConfig, initial_corals
+from vamos.engine.algorithm.config.cro import CROConfig
 from vamos.foundation.constraints.utils import compute_violation
 
-from .reef import Corals, Reef, share
+from .base import ReefAlgorithm, ReefState
+from .reef import Corals, share
 
 if TYPE_CHECKING:
-    from vamos.engine.variation.pipeline import VariationPipeline
     from vamos.foundation.kernel.backend import KernelBackend
     from vamos.foundation.problem.types import ProblemProtocol
 
@@ -32,17 +28,11 @@ FloatArray = NDArray[np.float64]
 
 
 @dataclass
-class CROState(SingleObjectiveState):
-    """A CRO run: its reef, and the crossover, the mutation and the repair that make its larvae.
-
-    ``X``, ``F``, ``G`` and ``V`` are the living corals, in the order of their squares.
-    """
-
-    reef: Reef | None = None
-    variation: VariationPipeline | None = None
+class CROState(ReefState):
+    """A CRO run: its reef, and the crossover, the mutation and the repair that make its larvae."""
 
 
-class CRO(SingleObjectiveAlgorithm[CROState]):
+class CRO(ReefAlgorithm[CROState]):
     """Coral reefs optimization: larvae that fight for the squares of a reef with some of them empty.
 
     Each step evaluates the larvae of all the corals as one batch: one of each couple of the corals that spawn, by
@@ -62,37 +52,8 @@ class CRO(SingleObjectiveAlgorithm[CROState]):
     def __init__(self, config: dict[str, Any], kernel: KernelBackend | None = None) -> None:
         super().__init__(CROConfig.from_dict(config).to_dict(), kernel)
 
-    def _generation_size(self) -> None:
-        return None
-
     def _first_state(self, problem: ProblemProtocol, rng: np.random.Generator, budget: int) -> CROState:
-        squares = int(self.cfg["pop_size"])
-        corals = initial_corals(float(self.cfg["occupancy"]), squares)
-        if budget < corals:
-            raise ValueError(
-                f"{self.label} needs max_evaluations >= {corals}, the corals that a reef of {squares} squares starts with; got {budget}."
-            )
-        constraint_mode = normalize_constraint_mode(self.cfg["constraint_mode"])
-        variation = build_operator_variation(self.cfg, problem, self.kernel.variation_kernels())
-        rows = self._initial_rows(problem, rng, corals, budget, constraint_mode)
-        reef = Reef(squares, Corals(rows.X, rows.F, rows.G, rows.V), rng, self.kernel.single_objective_kernels())
-        living = reef.corals()
-        return CROState(
-            X=living.X,
-            F=living.F,
-            G=living.G,
-            V=living.V,
-            rng=rng,
-            pop_size=squares,
-            offspring_size=corals,
-            constraint_mode=constraint_mode,
-            n_constraints=0 if rows.G is None else rows.G.shape[1],
-            n_eval=rows.evaluations,
-            max_evals=budget,
-            result_mode=str(self.cfg["result_mode"]),
-            reef=reef,
-            variation=variation,
-        )
+        return CROState(**self._reef_fields(problem, rng, budget))
 
     def _propose(self, st: CROState) -> NDArray[Any]:
         """The larvae of the corals: those of the couples, then those of the corals on their own."""
@@ -111,28 +72,8 @@ class CRO(SingleObjectiveAlgorithm[CROState]):
         return np.concatenate(larvae)
 
     def _receive(self, st: CROState, X: NDArray[Any], F: FloatArray, G: FloatArray | None) -> bool:
-        reef = st.reef
-        assert reef is not None
-        attempts = int(self.cfg["attempts"])
-        reef.settle(Corals(X, F, G, compute_violation(G, n=X.shape[0])), attempts, st.rng)
-        reef.bud(float(self.cfg["budding_fraction"]), attempts, st.rng)
-        if st.rng.random() < self._depredation_probability(st):
-            reef.depredate(float(self.cfg["depredation_fraction"]))
-        living = reef.corals()
-        st.X, st.F, st.G, st.V = living.X, living.F, living.G, living.V
+        self._end_step(st, Corals(X, F, G, compute_violation(G, n=X.shape[0])))
         return True
-
-    def _depredation_probability(self, st: CROState) -> float:
-        probability = float(self.cfg["depredation_probability"])
-        return probability if self.cfg["depredation_schedule"] == "constant" else probability * (st.n_eval / st.max_evals)
-
-    def _result_rows(self, st: CROState) -> dict[str, Any]:
-        """The best coral or, with ``result_mode="population"``, the whole reef; ``population`` is always there."""
-        population = {"X": st.X.copy(), "F": st.F.copy(), "G": None if st.G is None else st.G.copy()}
-        if wants_population_result(st):
-            return {**population, "population": population}
-        row = [best_row(st.F, st.V)]
-        return {**{key: None if rows is None else rows[row] for key, rows in population.items()}, "population": population}
 
 
 __all__ = ["CRO", "CROState"]

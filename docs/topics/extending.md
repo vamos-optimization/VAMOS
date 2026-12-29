@@ -1,3 +1,7 @@
+---
+description: Add a problem, an operator, an algorithm, a backend or an indicator to VAMOS.
+---
+
 # Extending VAMOS
 
 Choose one extension boundary and follow its canonical developer guide:

@@ -8,18 +8,25 @@ from numpy.typing import NDArray
 IntArray = NDArray[np.int64]
 
 
-def draw_donors(n: int, rng: np.random.Generator, count: int = 3) -> tuple[IntArray, ...]:
-    """``count`` indices for each of ``n > count`` target vectors: mutually different and different from the target.
+def donor_places(n: int, rng: np.random.Generator, count: int = 3, size: int | None = None) -> list[IntArray]:
+    """The random numbers of :func:`draw_donors`: the place of the ``k``-th index among the ``n - 1 - k`` not yet taken.
+
+    One for each of the ``n`` target vectors, or for ``size`` of them.
+    """
+    if n <= count:
+        raise ValueError(f"Differential evolution with {count} donors needs at least {count + 1} vectors, got {n}.")
+    return [rng.integers(0, n - 1 - k, size=n if size is None else size, dtype=np.int64) for k in range(count)]
+
+
+def draw_donors(n: int, rng: np.random.Generator, count: int = 3, targets: IntArray | None = None) -> tuple[IntArray, ...]:
+    """``count`` indices for each of ``n > count`` target vectors, or only for ``targets``: mutually different and different from the target.
 
     Each ordered choice of the other ``n - 1`` indices is equally likely. The ``k``-th index is
     drawn among the ``n - 1 - k`` indices not yet taken by its row and mapped past the taken ones.
     """
-    if n <= count:
-        raise ValueError(f"Differential evolution with {count} donors needs at least {count + 1} vectors, got {n}.")
-    taken = np.arange(n, dtype=np.int64).reshape(n, 1)
+    taken = (np.arange(n, dtype=np.int64) if targets is None else targets).reshape(-1, 1)
     donors: list[IntArray] = []
-    for k in range(count):
-        index = rng.integers(0, n - 1 - k, size=n, dtype=np.int64)
+    for index in donor_places(n, rng, count, taken.shape[0]):
         for column in np.sort(taken, axis=1).T:
             index = index + (index >= column)
         donors.append(index)
@@ -39,4 +46,4 @@ def binomial_mask(n: int, n_var: int, cr: float | NDArray[np.float64], rng: np.r
     return mask
 
 
-__all__ = ["binomial_mask", "draw_donors"]
+__all__ = ["binomial_mask", "donor_places", "draw_donors"]

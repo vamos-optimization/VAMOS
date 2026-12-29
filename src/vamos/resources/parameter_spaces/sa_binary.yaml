@@ -1,0 +1,14 @@
+# The binary tuning space of simulated annealing, for one objective.
+# Development after 1.6.0. The defaults are SAConfig.default() for the encoding, the values of Johnson et al. (1989).
+# A binary problem has one neighbourhood, the changes of one bit.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: sa_binary
+algorithm: sa
+encoding: binary
+description: The binary tuning space of simulated annealing.
+parameters:
+  initial_acceptance: {type: real, default: 0.4, range: [0.1, 0.9], role: operator_rate}
+  cooling: {type: real, default: 0.95, range: [0.8, 0.99], role: operator_rate}
+  size_factor: {type: real, default: 16.0, range: [0.25, 64.0], log: true, role: operator_rate}
+  min_acceptance: {type: real, default: 0.02, range: [0.0, 0.1], role: operator_rate}

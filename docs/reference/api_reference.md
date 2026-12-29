@@ -1,3 +1,7 @@
+---
+description: Find a public function, configuration or result type of VAMOS by task.
+---
+
 # API Reference
 
 Find a public function, configuration, or result type without browsing the entire implementation. Signatures and parameter descriptions on the linked pages are generated from Python docstrings.

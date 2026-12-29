@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "policy": "structured-diagnostic-ratchet",
-  "generation_commit": "0eb77660018bed17e09a190fcbfbc5964f01d15e",
-  "generation_command": "python tools/typecheck.py --scope full --update-baseline --generation-commit 0eb77660018bed17e09a190fcbfbc5964f01d15e",
+  "generation_commit": "e798457e99433f4900ee4a714708f7cd88cce63c",
+  "generation_command": "python tools/typecheck.py --scope full --update-baseline --generation-commit e798457e99433f4900ee4a714708f7cd88cce63c",
   "environment": {
     "python": "3.12",
     "mypy": "2.4.1",
@@ -18,7 +18,7 @@
       "joblib": "1.6.0",
       "mypy": "2.4.1",
       "numpy": "2.4.6",
-      "pyyaml": "6.0.4",
+      "pyyaml": "6.0.5",
       "scipy": "1.17.1",
       "typing-extensions": "4.16.0"
     }

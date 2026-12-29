@@ -10,7 +10,7 @@ from vamos.foundation.encoding import EncodingLike, normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.problem.incremental import default_neighborhood
 
-from .base import _ConfigBuilderState, _InitializerBuilder, _SerializableConfig, _validate_operators
+from .base import _ConfigBuilderState, _InitializerBuilder, _SerializableConfig
 from .trajectory import check_neighborhood
 
 
@@ -122,7 +122,6 @@ class _SAConfigBuilder(_ConfigBuilderState, _InitializerBuilder):
         return self
 
     def build(self) -> SAConfig:
-        _validate_operators(self._cfg)
         return SAConfig(**self._cfg)
 
 

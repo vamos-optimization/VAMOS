@@ -8,8 +8,8 @@ from typing import Any, ClassVar
 from vamos.engine.algorithm.components.constraint_handling import PAIRWISE_TECHNIQUES, TechniqueParameter
 from vamos.engine.archive import ExternalArchiveConfig
 from vamos.engine.operators.policies.operator_options import POLYNOMIAL_MUTATION_OPTIONS
-from vamos.foundation.checks import check_options
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
+from vamos.foundation.exceptions import ConfigurationError
 
 from .base import (
     DEFAULT_POP_SIZE,
@@ -29,13 +29,21 @@ from .base import (
     _ResultArchiveBuilder,
     _SerializableConfig,
     _TrackGenealogyBuilder,
-    _validate_operators,
 )
 from .types import RepairConfigValue
+from .validation import OwnOperatorTables
+
+#: The mutations of SMPSO: the first two for real variables and the others for mixed ones.
+_MUTATIONS = ("pm", "polynomial", "mixed", "gaussian")
+_NO_REPAIR = ("none", "off", "disabled")
 
 
 @dataclass(frozen=True)
 class SMPSOConfig(_SerializableConfig):
+    _own_operators: ClassVar[OwnOperatorTables] = {
+        "mutation": dict.fromkeys(_MUTATIONS[:2], POLYNOMIAL_MUTATION_OPTIONS),
+        "repair": dict.fromkeys(_NO_REPAIR),
+    }
     pop_size: int
     archive_size: int  # Internal archive (part of SMPSO algorithm)
     mutation: tuple[str, dict[str, Any]]
@@ -57,9 +65,11 @@ class SMPSOConfig(_SerializableConfig):
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        name, params = self.mutation
-        if name.strip().lower() in {"pm", "polynomial"}:
-            check_options(f"{name} mutation", params, POLYNOMIAL_MUTATION_OPTIONS)
+        method = self.mutation[0] if isinstance(self.mutation, tuple) else self.mutation
+        if not isinstance(method, str) or method.strip().lower() not in _MUTATIONS:
+            raise ConfigurationError(
+                f"SMPSO's mutation must be 'pm' (or 'polynomial') for real variables, or 'mixed' (or 'gaussian') for mixed ones; got {method!r}."
+            )
 
     @classmethod
     def default(
@@ -150,7 +160,6 @@ class _SMPSOConfigBuilder(
             ("pop_size", "archive_size", "mutation"),
             "SMPSO",
         )
-        _validate_operators(self._cfg)
         return SMPSOConfig(
             pop_size=self._cfg["pop_size"],
             archive_size=self._cfg["archive_size"],

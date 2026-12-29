@@ -18,10 +18,12 @@ from typing import overload
 
 from vamos.engine.algorithm.catalog import quick_population
 from vamos.engine.algorithm.config.types import AlgorithmConfigProtocol, AlgorithmName, EngineName
+from vamos.experiment._argument_hints import with_argument_hints
 from vamos.experiment._optimize_inputs import (
     check_algorithm_config,
     check_algorithm_limits,
     check_budget,
+    check_config_population,
     check_population,
     check_problem_arguments,
     coerce_int,
@@ -98,6 +100,7 @@ def optimize(
 ) -> StudyResult: ...
 
 
+@with_argument_hints
 def optimize(
     problem: str | ProblemProtocol,
     *,
@@ -368,29 +371,7 @@ def _run_single(
             raise ConfigurationError(
                 "algorithm_config must be a config object (e.g., NSGAIIConfig.default(...), or GenericAlgorithmConfig for plugin algorithms)."
             )
-        cfg_dict = dict(algorithm_config.to_dict())
-        if pop_size is not None:
-            cfg_pop_size = cfg_dict.get("pop_size")
-            if cfg_pop_size is None:
-                raise ConfigurationError(
-                    "pop_size cannot be provided unless algorithm_config defines 'pop_size'; set it on algorithm_config instead."
-                )
-            if isinstance(cfg_pop_size, bool):
-                raise ConfigurationError("algorithm_config 'pop_size' must be an int.")
-            if isinstance(cfg_pop_size, int):
-                cfg_pop_size_int = cfg_pop_size
-            elif isinstance(cfg_pop_size, str):
-                try:
-                    cfg_pop_size_int = int(cfg_pop_size)
-                except ValueError as exc:
-                    raise ConfigurationError("algorithm_config 'pop_size' must be an int.") from exc
-            else:
-                raise ConfigurationError("algorithm_config 'pop_size' must be an int.")
-            if int(pop_size) != cfg_pop_size_int:
-                raise ConfigurationError(
-                    f"Conflicting pop_size: pop_size={pop_size} but algorithm_config.pop_size={cfg_pop_size_int}. "
-                    "Set pop_size on algorithm_config (single source of truth)."
-                )
+        check_config_population(algorithm_config, pop_size)
         algo_cfg = with_run_inputs(algorithm_config, seed, n_obj)
 
     algo_cfg_dict = dict(algo_cfg.to_dict())

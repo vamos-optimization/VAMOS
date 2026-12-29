@@ -26,7 +26,7 @@ from vamos.engine.algorithm.config.shade import LSHADEConfig, SHADEConfig
 from vamos.foundation.constraints.utils import compute_violation
 
 from .history import SuccessHistory
-from .variation import current_to_pbest_1_bin
+from .variation import current_to_pbest_1_bin, draw_vectors
 
 if TYPE_CHECKING:
     from vamos.foundation.kernel.backend import KernelBackend
@@ -128,6 +128,11 @@ class SHADE(SingleObjectiveAlgorithm[SHADEState]):
         st.cr, st.f = st.history.draw(st.X.shape[0], st.rng)
         top = self._pbest_counts(st)
         ranking = np.lexsort((st.F[:, 0], st.V))
+        kernels = self.kernel.single_objective_kernels()
+        if kernels is not None:
+            pbest, r1, r2 = draw_vectors(st.X.shape[0], st.archive.shape[0], ranking, top, st.rng)
+            itself = np.arange(st.X.shape[0], dtype=np.int64)
+            return st.repair.compiled_trials(kernels, st.X, st.archive, (itself, pbest, r1, r2), st.f, st.cr, st.rng)
         trial = current_to_pbest_1_bin(st.X, st.archive, ranking, top, st.cr, st.f, st.rng)
         return st.repair(trial, st.X, st.rng)
 

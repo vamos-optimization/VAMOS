@@ -47,7 +47,7 @@ CrossoverName: TypeAlias = Literal[
     "single_point",
     "1point",
     "two_point",
-    "binary_uniform",
+    "2point",
     "uniform",
     "hux",
     "spx",
@@ -65,10 +65,8 @@ CrossoverName: TypeAlias = Literal[
     "edge",
     "edge_recombination",
     "aex",
+    "alternating_edges",
     # Integer
-    "int_uniform",
-    "int_arithmetic",
-    "int_sbx",
     "blend",
     # Mixed
     "mixed",
@@ -100,12 +98,9 @@ MutationName: TypeAlias = Literal[
     # Integer
     "reset",
     "random_reset",
-    "int_pm",
     "creep",
     "boundary",
-    "int_gaussian",
     # Mixed
-    "mixed_mutation",
     "mixed",
 ]
 
@@ -173,6 +168,7 @@ AlgorithmName: TypeAlias = Literal[
     "pso",
     "ga",
     "cro",
+    "crosl",
 ]
 
 EngineName: TypeAlias = Literal["numpy", "numba", "moocore"]

@@ -32,12 +32,12 @@ from .base import (
     _require_fields,
     _ResultArchiveBuilder,
     _SerializableConfig,
-    _validate_operators,
 )
 from .types import RepairConfigValue
 
 RVEAVariant: TypeAlias = Literal["pymoo", "platemo"]
 _RVEA_VARIANTS = ("pymoo", "platemo")
+_REMOVED_FIELDS = {"track_genealogy": "RVEA records no genealogy"}
 
 
 def normalize_rvea_variant(value: object) -> RVEAVariant:
@@ -109,7 +109,7 @@ class RVEAConfig(_SerializableConfig):
     variant: RVEAVariant = "pymoo"
     #: The techniques that judge the violation of a single solution, the only ones this algorithm takes.
     constraint_handling_techniques: ClassVar[tuple[str, ...]] = PAIRWISE_TECHNIQUES
-    _removed_fields: ClassVar[Mapping[str, str]] = {"track_genealogy": "RVEA records no genealogy"}
+    _removed_fields: ClassVar[Mapping[str, str]] = _REMOVED_FIELDS
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -209,6 +209,8 @@ class _RVEAConfigBuilder(
         cfg = RVEAConfig.builder().pop_size(100).n_partitions(12).build()
     """
 
+    _removed_fields: ClassVar[Mapping[str, str]] = _REMOVED_FIELDS
+
     def n_partitions(self, value: int) -> _RVEAConfigBuilder:
         self._cfg["n_partitions"] = value
         return self
@@ -264,7 +266,6 @@ class _RVEAConfigBuilder(
             ("pop_size", "alpha", "crossover", "mutation") if vectors else ("pop_size", "n_partitions", "alpha", "crossover", "mutation")
         )
         _require_fields(self._cfg, required, "RVEA")
-        _validate_operators(self._cfg)
         return RVEAConfig(
             pop_size=self._cfg["pop_size"],
             n_partitions=self._cfg.get("n_partitions", reference_vector_partitions(vectors)),

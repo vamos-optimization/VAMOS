@@ -1,0 +1,11 @@
+# The real-coded tuning space of CMA-ES, for one objective.
+# Development after 1.6.0. The defaults are CMAESConfig.default(). The population, 4 + 3 ln n, is a run setting.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: cmaes
+algorithm: cmaes
+encoding: real
+description: The real-coded tuning space of CMA-ES.
+parameters:
+  sigma: {type: real, default: 0.3, range: [0.05, 1.0], log: true, role: operator_rate}
+  restart_growth: {type: real, default: 2.0, range: [1.0, 4.0], role: population}

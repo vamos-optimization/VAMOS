@@ -1,0 +1,30 @@
+# The binary tuning space of tabu search, for one objective.
+# Development after 1.6.0. The defaults are TabuConfig.default() for the encoding.
+# A binary problem has one neighbourhood, the changes of one bit.
+# The longest tenure is tenure_min + tenure_spread.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: tabu_binary
+algorithm: tabu
+encoding: binary
+description: The binary tuning space of tabu search.
+parameters:
+  tenure:
+    type: categorical
+    default: auto
+    role: adaptive
+    values:
+      auto: {}
+      given:
+        conditional_parameters:
+          tenure_min: {type: int, default: 10, range: [1, 100], log: true, role: adaptive}
+          tenure_spread: {type: int, default: 10, range: [0, 100], role: adaptive}
+  aspiration_age:
+    type: categorical
+    default: none
+    role: adaptive
+    values:
+      none: {}
+      given:
+        conditional_parameters:
+          aspiration_moves: {type: int, default: 1000, range: [10, 100000], log: true, role: adaptive}

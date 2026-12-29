@@ -86,6 +86,18 @@ def run_pop_size(assignment: dict[str, Any]) -> int:
     return int(assignment.get("pop_size", DEFAULT_POP_SIZE))
 
 
+def offspring_size(assignment: dict[str, Any], pop_size: int) -> int:
+    """The children of a generation, from 1 to ``pop_size``: ``offspring_size``, or ``offspring_ratio`` times ``pop_size``."""
+    size = assignment.get("offspring_size")
+    if size is None:
+        try:
+            ratio = float(assignment.get("offspring_ratio", 1.0))
+        except (TypeError, ValueError):
+            ratio = 1.0
+        size = math.floor(pop_size * max(0.0, min(1.0, ratio)) + 0.5)
+    return max(1, min(pop_size, int(size)))
+
+
 def apply_initializer(builder: Any, assignment: dict[str, Any], pop_size: int) -> None:
     """The initializer of the assignment; ``auto`` leaves the configuration's automatic choice.
 
@@ -270,6 +282,7 @@ __all__ = [
     "extend_crossover_params",
     "extend_mutation_params",
     "has_mixed_mutation_assignment",
+    "offspring_size",
     "run_pop_size",
     "sanitize_assignment",
 ]

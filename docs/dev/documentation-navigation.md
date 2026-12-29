@@ -54,6 +54,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [algorithms/cmaes.md](../algorithms/cmaes.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/cmoeams.md](../algorithms/cmoeams.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/cro.md](../algorithms/cro.md) | Tutorial | Tutorials → Algorithms | Add |
+| [algorithms/crosl.md](../algorithms/crosl.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/ctaea.md](../algorithms/ctaea.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/de.md](../algorithms/de.md) | Tutorial | Tutorials → Algorithms | Add |
 | [algorithms/ga.md](../algorithms/ga.md) | Tutorial | Tutorials → Algorithms | Add |
@@ -161,6 +162,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [foundations/advanced/tuning-evolver.md](../foundations/advanced/tuning-evolver.md) | Tutorial | Foundations → Advanced → Tuning → Evolver and Meta-optimization | Add |
 | [foundations/advanced/performance-assessment.md](../foundations/advanced/performance-assessment.md) | Tutorial | Foundations → Advanced → Rigorous Comparison | Add |
 | [experiment/stopping_and_archive.md](../experiment/stopping_and_archive.md) | Reference | Reference → Stopping & Archive | Keep |
+| [guide/ai-assistants.md](../guide/ai-assistants.md) | How-to | How-to Guides → Code with an AI Assistant | Add |
 | [guide/cli.md](../guide/cli.md) | How-to | How-to Guides → CLI & Config | Regroup |
 | [guide/cookbook.md](../guide/cookbook.md) | How-to | How-to Guides → Cookbook | Regroup |
 | [guide/custom-problem.md](../guide/custom-problem.md) | Tutorial | Tutorials → First results → Solve Your Own Problem | Regroup |
@@ -202,6 +204,7 @@ and reachable through the named parent pages even when absent from the menu.
 | [reference/api/algorithms/cmaes.md](../reference/api/algorithms/cmaes.md) | Reference | Reference → API Reference → Algorithm configuration → CMA-ES | Add |
 | [reference/api/algorithms/cmoeams.md](../reference/api/algorithms/cmoeams.md) | Reference | Reference → API Reference → Algorithm configuration → CMOEA-MS | Add |
 | [reference/api/algorithms/cro.md](../reference/api/algorithms/cro.md) | Reference | Reference → API Reference → Algorithm configuration → CRO | Add |
+| [reference/api/algorithms/crosl.md](../reference/api/algorithms/crosl.md) | Reference | Reference → API Reference → Algorithm configuration → CRO-SL | Add |
 | [reference/api/algorithms/ctaea.md](../reference/api/algorithms/ctaea.md) | Reference | Reference → API Reference → Algorithm configuration → C-TAEA | Add |
 | [reference/api/algorithms/de.md](../reference/api/algorithms/de.md) | Reference | Reference → API Reference → Algorithm configuration → DE | Add |
 | [reference/api/algorithms/ga.md](../reference/api/algorithms/ga.md) | Reference | Reference → API Reference → Algorithm configuration → GA | Add |

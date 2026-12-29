@@ -51,8 +51,8 @@ def check_default_configuration(
     )
     if reference is None:  # pragma: no cover - rule G6 admits built-in algorithms only
         raise ParameterSpaceError("G7", "algorithm", f"{space.algorithm!r} has no default configuration")
-    size = int(cast(int, reference.to_dict()["pop_size"]))
-    tuned = config_from_values(space, space.default_values(), n_obj=n_obj, pop_size=size)
+    size = reference.to_dict().get("pop_size")  # the algorithms that follow one solution have none
+    tuned = config_from_values(space, space.default_values(), n_obj=n_obj, pop_size=None if size is None else int(cast(int, size)))
     expected = _run(space.algorithm, reference, problem, seed, max_evaluations)
     actual = _run(space.algorithm, tuned, problem, seed, max_evaluations)
     for key in ("X", "F"):

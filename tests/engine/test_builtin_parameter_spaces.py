@@ -2,8 +2,8 @@
 
 The grammars were written once from the Python builders of VAMOS 1.3.0 with the migration M1 to M7
 of the VAMOS-CONFIG design, without ``pop_size``, which is a run setting, and with ``auto`` for the
-initializer and the repair. They are maintained as YAML: ``build_<space>_config_space()`` reads its
-grammar.
+initializer and the repair. They are maintained as YAML: ``builtin_config_space(name)`` reads a
+grammar, and so does ``build_<space>_config_space()`` for the algorithms with several objectives.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from importlib import resources
 import pytest
 import yaml
 
+from vamos.engine.algorithm.variants import canonical_algorithm_name
 from vamos.engine.operators.impl.real.crossover_blend import BLXAlphaBetaCrossover, BLXAlphaCrossover, WholeArithmeticCrossover
 from vamos.engine.operators.impl.real.crossover_multi_parent import PCXCrossover, UNDXCrossover
 from vamos.engine.operators.impl.real.crossover_stochastic import FuzzyCrossover, LaplaceCrossover
@@ -36,8 +37,14 @@ from vamos.engine.tuning.grammar import (
 from vamos.engine.tuning.racing import bridge_spaces
 from vamos.engine.tuning.racing.param_space import Boolean, Categorical, Int, Real
 from vamos.engine.tuning.racing.parameter_names import PARAMETER_NAMES
+from vamos.experiment.cli._tune_spaces import BUILDERS
 
-SPACE_NAMES = sorted(name[len("build_") : -len("_config_space")] for name in bridge_spaces.__all__)
+from ._one_objective import ONE_OBJECTIVE
+
+SPACE_NAMES = sorted(
+    [name[len("build_") : -len("_config_space")] for name in bridge_spaces.__all__ if name.startswith("build_")]
+    + [name for name in BUILDERS if canonical_algorithm_name(name) in ONE_OBJECTIVE]
+)
 GRAMMARS = resources.files("vamos.resources") / "parameter_spaces"
 
 
@@ -74,7 +81,7 @@ def test_vamos_reads_the_built_in_spaces_from_their_yaml_files() -> None:
 @pytest.mark.parametrize("name", SPACE_NAMES)
 def test_the_tuning_space_is_the_view_of_its_grammar(name: str) -> None:
     space = grammar(name)
-    view = getattr(bridge_spaces, f"build_{name}_config_space")()
+    view = bridge_spaces.builtin_config_space(name)
     params = view.to_param_space().params
 
     assert view.algorithm_name == name
@@ -93,7 +100,7 @@ def test_the_tuning_space_is_the_view_of_its_grammar(name: str) -> None:
 
 @pytest.mark.parametrize("name", SPACE_NAMES)
 def test_pop_size_is_a_run_setting_not_a_tuned_parameter(name: str) -> None:
-    view = getattr(bridge_spaces, f"build_{name}_config_space")()
+    view = bridge_spaces.builtin_config_space(name)
 
     assert "pop_size" not in grammar(name).names()
     assert "pop_size" not in view.to_param_space().params
@@ -109,7 +116,7 @@ def test_every_default_is_inside_its_domain_and_auto_is_the_default_initializer_
         if choice in space.names():
             assert space.parameter(choice).values[0] == "auto"
             assert space.parameter(choice).default == "auto"
-    if space.encoding == "real" and space.algorithm not in {"smpso"}:
+    if space.encoding == "real" and space.algorithm not in {"smpso", "pso", "cmaes"}:
         assert {"initial_solutions", "repair"} <= set(space.names())
 
 
@@ -214,7 +221,7 @@ def test_the_external_archive_is_one_choice(name: str) -> None:
     # M1: none, unbounded or bounded, with the pruning policy under bounded, as Evolver's algorithmResult and archiveType.
     space = grammar(name)
     assert not {"use_external_archive", "archive_unbounded"} & set(space.names())
-    if space.algorithm in {"ccmo", "ctaea", "top", "cmoeams", "pps"}:
+    if space.algorithm in {"ccmo", "ctaea", "top", "cmoeams", "pps", *ONE_OBJECTIVE}:
         assert "external_archive" not in space.names()
         return
     archive = space.parameter("external_archive")
@@ -272,8 +279,9 @@ def test_the_mutation_probability_is_a_factor_of_one_over_n(name: str) -> None:
     # segments of the mixed operators. The default mixed mutation takes the factor: its probability is 1/n.
     space = grammar(name)
     names = set(space.names())
-    if space.encoding == "permutation" or space.algorithm == "gde3":
-        # GDE3 (VAMOS 1.5.3) varies by DE/rand/1/bin alone and has no mutation.
+    if space.encoding == "permutation" or space.algorithm in {"gde3", *ONE_OBJECTIVE} - {"ga", "cro", "crosl"}:
+        # GDE3 (VAMOS 1.5.3) varies by DE/rand/1/bin alone and has no mutation. Of the algorithms for one
+        # objective, GA, CRO and CRO-SL take a mutation; DE's, PSO's and CMA-ES's are their own, and the others make moves.
         assert "mutation_probability_factor" not in names
         return
     if space.encoding == "mixed":

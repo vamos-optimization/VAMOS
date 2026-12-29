@@ -82,6 +82,8 @@ A problem that [evaluates a move from what it changes](../dev/add_problem.md#eva
 
 VNS accepts `max_evaluations`, `max_time` and, in combination, `target` and `stagnation`. It rejects `n_gen`: an iteration takes as many evaluations as its descent needs. `result.data["generation"]` is the number of local optima reached, and a live callback gets the best solution after each one. The time limit, the other criteria and the callback's `should_stop` are also checked inside a descent: after each evaluation of a whole solution, or every 65,536 moves evaluated from what they change.
 
+`vamos tune --algorithm vns_permutation` searches the moves, the improvement and the shaking in the tuning [space](../topics/tuning.md#spaces-of-the-algorithms-for-one-objective) for permutations, and `vns_binary` is that of bits. Studio does not offer VNS.
+
 ## Agreement with the paper
 
 Hansen and Mladenović [2, Table 1] take random cities in a square of side 100, keep the best of two 2-opt descents from random tours, and give VNS-1 the time of both. These are the mean lengths of the same experiment here, with evaluations instead of time: 100 sets of cities for up to 300 of them, 50 for 400 and 25 for 500; the paper has 100 of each size. The sets are not the same, since the paper does not give its own.

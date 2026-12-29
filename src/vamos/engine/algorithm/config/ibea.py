@@ -28,7 +28,6 @@ from .base import (
     _SelectionBuilder,
     _SerializableConfig,
     _TrackGenealogyBuilder,
-    _validate_operators,
 )
 from .selection import parent_selection
 from .types import RepairConfigValue
@@ -123,7 +122,6 @@ class _IBEAConfigBuilder(
             ("pop_size", "crossover", "mutation", "selection", "indicator", "kappa"),
             "IBEA",
         )
-        _validate_operators(self._cfg)
         return IBEAConfig(
             pop_size=self._cfg["pop_size"],
             crossover=self._cfg["crossover"],

@@ -11,12 +11,12 @@ from typing import Any, cast
 from vamos.engine.algorithm.catalog import (
     ENABLED_ALGORITHMS,
     INTERNAL_POPULATION_STARTS,
-    OTHER_ALGORITHM_SUGGESTION,
     POPULATION_FREE_ALGORITHMS,
     WEIGHT_VECTOR_POPULATIONS,
     encoding_violation,
     initial_evaluations,
     limit_violation,
+    other_algorithm_suggestion,
     quick_population,
 )
 from vamos.engine.algorithm.components.weight_vectors import bind_default_weights, bind_vector_file
@@ -409,7 +409,7 @@ def _reject_unsupported_encoding(algorithm: str, candidate: _Candidate, *, encod
             field=f"$.matrix[{candidate.index}].algorithm",
             expected=f"an algorithm that runs {candidate.problem}, whose encoding is {encoding}",
             actual=algorithm,
-            action=f"{violation} {OTHER_ALGORITHM_SUGGESTION} No study directory was published.",
+            action=f"{violation} {other_algorithm_suggestion(algorithm)} No study directory was published.",
         )
 
 

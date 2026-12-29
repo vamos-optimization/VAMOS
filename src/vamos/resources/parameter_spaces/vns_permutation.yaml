@@ -1,0 +1,23 @@
+# The permutation tuning space of VNS, for one objective.
+# Development after 1.6.0. The defaults are VNSConfig.default() for the encoding.
+# With auto, the moves are those that fit the problem: 2-opt for the tours of VAMOS and swaps for the others.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: vns_permutation
+algorithm: vns
+encoding: permutation
+description: The permutation tuning space of VNS.
+parameters:
+  neighborhood: {type: categorical, default: auto, values: [auto, two_opt, swap, insertion], role: structural}
+  improvement: {type: categorical, default: best, values: [first, best], role: structural}
+  shaking: {type: categorical, default: auto, values: [auto, k_opt, swap, insertion], role: operator}
+  largest_shaking:
+    type: categorical
+    default: all_variables
+    role: structural
+    values:
+      all_variables: {}
+      limited:
+        conditional_parameters:
+          k_max: {type: int, default: 10, range: [2, 50], log: true, role: operator_rate}
+  k_step: {type: int, default: 1, range: [1, 5], role: operator_rate}

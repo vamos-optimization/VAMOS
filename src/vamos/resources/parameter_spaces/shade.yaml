@@ -1,0 +1,24 @@
+# The real-coded tuning space of SHADE, for one objective.
+# Development after 1.6.0. The defaults are the paper's, SHADEConfig.default(). SHADE adapts CR and F by itself.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: shade
+algorithm: shade
+encoding: real
+description: The real-coded tuning space of SHADE.
+parameters:
+  memory_size: {type: int, default: 100, range: [5, 200], log: true, role: adaptive}
+  archive_rate: {type: real, default: 1.0, range: [0.0, 3.0], role: adaptive}
+  archive_stores: {type: categorical, default: target, values: [target, trial], role: adaptive}
+  initial_solutions:
+    type: categorical
+    default: auto
+    role: structural
+    values:
+      auto: {}
+      random: {}
+      lhs: {}
+      scatter:
+        conditional_parameters:
+          scatter_base_size_factor: {type: categorical, default: 0.2, values: [0.1, 0.2, 0.3, 0.5, 0.75, 1.0], role: structural}
+  repair: {type: categorical, default: auto, values: [auto, clip, reflect, random], role: structural}

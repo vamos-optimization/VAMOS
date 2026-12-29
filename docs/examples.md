@@ -1,3 +1,7 @@
+---
+description: Runnable VAMOS examples and notebooks, by task and by level.
+---
+
 # Examples
 
 VAMOS keeps executable learning material in `examples/` and `notebooks/`, while the documentation explains the supported workflow around that code. This separation avoids maintaining several slightly different copies of the same example.

@@ -102,7 +102,7 @@ Laplace's lost to SBX on Schwefel's function 2.26 with every number of variables
 
 The mutation is polynomial. The paper uses a Gaussian one, whose deviation is 1% of the range of each variable; with it, the median distance to the optimum on `rastrigin` is 150 after 100,000 evaluations, instead of 0.003. On `sphere` and `schwefel12` it is similar or better. To use it, write `.mutation("gaussian", prob=1.0, sigma=0.01)`.
 
-The other encodings take uniform crossover and bit-flip mutation for binary variables, order crossover and swap mutation for permutations, SBX and polynomial mutation with a step of at least 1 for integers, and the operator of each type for mixed variables. Any other [operator of the encoding](../foundations/intermediate/operators/overview.md) works too.
+The other encodings take uniform crossover and bit-flip mutation for binary variables, order crossover and swap mutation for permutations, SBX and polynomial mutation with a step of at least 1 for integers, and the operator of each type for mixed variables. Any other [operator of the encoding](../foundations/intermediate/operators/overview.md) works too. For real variables, [CRO-SL](crosl.md) uses several operators at once and adds a local search.
 
 ### Parameters that matter
 
@@ -134,7 +134,7 @@ You can drive CRO from outside with `initialize`, `ask` and `tell`: with the sam
 
 ## Engines and tuning
 
-With `engine="numba"`, the settlement of the larvae and the operators that have a compiled version run compiled, and the results are the same, bit by bit. 60,000 evaluations of Rastrigin's function take 0.34 seconds with NumPy and 0.26 with Numba, after a compilation of 0.8 seconds the first time. The operators for permutations gain nothing. CRO has no tuning space, so `vamos tune` and Studio do not offer it.
+With `engine="numba"`, the settlement of the larvae and the [operators that have a compiled version](../reference/algorithms.md#numba-engine-coverage) run compiled, and the results are the same, bit by bit. 60,000 evaluations of Rastrigin's function take 0.34 seconds with NumPy and 0.26 with Numba, after a compilation of 0.8 seconds the first time. `vamos tune --algorithm cro` searches the operators and the parameters of the reef in the tuning [space](../topics/tuning.md#spaces-of-the-algorithms-for-one-objective) for real variables; `cro_binary`, `cro_integer`, `cro_permutation` and `cro_mixed` are those of the other encodings. Studio does not offer CRO.
 
 ## Comparison with GA and DE
 
@@ -144,7 +144,7 @@ This is the median distance to the optimum of 25 runs with 100,000 evaluations a
 | --- | ---: | ---: | ---: |
 | `sphere` | **3e-15** | 0.0047 | 4e-8 |
 | `schwefel12` | 111 | 244 | **24** |
-| `rosenbrock` | 27 | 74 | 22 |
+| `rosenbrock` | 26 | 74 | 22 |
 | `rastrigin` | 0.0030 | 0.0029 | 186 |
 | `ackley` | **2e-7** | 0.016 | 5e-5 |
 | `griewank` | 0.017 | 0.013 | 1e-7 |

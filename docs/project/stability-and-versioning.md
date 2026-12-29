@@ -1,3 +1,7 @@
+---
+description: Which functions, commands, files and exceptions of VAMOS are stable, and what a new version can change.
+---
+
 # Stability and versioning
 
 VAMOS follows semantic versioning. VAMOS 2.0.0 is the current compatibility
@@ -60,7 +64,8 @@ experimental, and a minor release may change them:
 - from `vamos.algorithms`, the configuration classes of the
   [algorithms for one objective](#algorithms-for-one-objective): `DEConfig`,
   `SHADEConfig`, `LSHADEConfig`, `CMAESConfig`, `PSOConfig`, `GAConfig`,
-  `CROConfig`, `ILSConfig`, `SAConfig`, `VNSConfig`, and `TabuConfig`;
+  `CROConfig`, `CROSLConfig`, `ILSConfig`, `SAConfig`, `VNSConfig`, and
+  `TabuConfig`;
 - `objective_range` and `ObjectiveRange`, from `vamos.algorithms`, and
   `KnownOptimum`, `TourLengthProblem`, and `QuadraticAssignmentProblem`, from
   `vamos.problems`;
@@ -118,8 +123,8 @@ or execution of an existing study plan. See the
 
 #### Algorithms for one objective
 
-`de`, `shade`, `lshade`, `cmaes`, `pso`, `ga`, `cro`, `ils`, `sa`, `vns`, and
-`tabu` are new in VAMOS 2.0 and experimental, with their configuration classes. They stay
+`de`, `shade`, `lshade`, `cmaes`, `pso`, `ga`, `cro`, `crosl`, `ils`, `sa`, `vns`,
+and `tabu` are new in VAMOS 2.0 and experimental, with their configuration classes. They stay
 experimental at least until VAMOS 2.1. Until then a minor release may change
 their options, their defaults and their results.
 

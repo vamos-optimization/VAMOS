@@ -1,3 +1,7 @@
+---
+description: Turn a model of your own into a VAMOS problem with make_problem, with its variables, objectives, bounds, constraints and encoding, and solve it.
+---
+
 # Solve your own problem
 
 For a guided lesson with a standalone download and verified output, follow

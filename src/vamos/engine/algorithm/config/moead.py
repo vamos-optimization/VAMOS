@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import comb
-from typing import Any, Literal, TypeAlias, cast, overload
+from typing import Any, ClassVar, Literal, TypeAlias, cast, overload
 
 from vamos.engine.algorithm.components.weight_vectors import bind_default_weights, vector_source
 from vamos.engine.algorithm.moead.subproblems import normalize_subproblem_order
 from vamos.engine.algorithm.moead.update_criteria import normalize_subproblem_update_criterion
 from vamos.engine.archive import ExternalArchiveConfig
 from vamos.engine.operators.policies.moead import check_de_neighbourhood, normalize_de_base, normalize_de_scheme
-from vamos.engine.operators.policies.operator_options import check_de_options
+from vamos.engine.operators.policies.operator_options import DE_CROSSOVER_OPTIONS, check_de_options
 from vamos.foundation.encoding import EncodingLike
 from vamos.foundation.exceptions import ConfigurationError
 
@@ -32,9 +32,9 @@ from .base import (
     _ResultArchiveBuilder,
     _SerializableConfig,
     _TrackGenealogyBuilder,
-    _validate_operators,
 )
 from .types import AggregationName, RepairConfigValue
+from .validation import OwnOperatorTables
 
 MOEADVariant: TypeAlias = Literal["de", "sbx"]
 SubproblemOrder: TypeAlias = Literal["random_permutation", "cyclic"]
@@ -98,6 +98,7 @@ class MOEADConfig(_SerializableConfig):
     three objectives).
     """
 
+    _own_operators: ClassVar[OwnOperatorTables] = {"crossover": dict.fromkeys(_DE_NAMES, DE_CROSSOVER_OPTIONS)}
     pop_size: int
     batch_size: int
     neighbor_size: int
@@ -121,6 +122,7 @@ class MOEADConfig(_SerializableConfig):
     subproblem_order: SubproblemOrder = "random_permutation"
 
     def __post_init__(self) -> None:
+        _check_de_only_options(self.crossover)
         super().__post_init__()
         object.__setattr__(self, "weight_vectors", vector_source(self.weight_vectors, field="weight_vectors", allow_method=True))
         criterion = normalize_subproblem_update_criterion(self.subproblem_update_criterion)
@@ -340,7 +342,6 @@ class _MOEADConfigBuilder(
             ),
             "MOEA/D",
         )
-        _validate_operators(self._cfg)
         _check_neighbourhood(self._cfg["neighbor_size"], self._cfg["pop_size"])
         return MOEADConfig(
             pop_size=self._cfg["pop_size"],
@@ -395,22 +396,29 @@ def _exact_lattice_divisions(n_obj: int, pop_size: int) -> int | None:
     return divisions if size == pop_size else None
 
 
+def _check_de_only_options(crossover: object) -> None:
+    """Reject a DE ``scheme`` or ``base`` in another crossover."""
+    if not (isinstance(crossover, tuple) and len(crossover) == 2 and isinstance(crossover[1], dict)):
+        return
+    name, params = crossover
+    options = [key for key in ("scheme", "base") if key in params]
+    if options and str(name).strip().lower() not in _DE_NAMES:
+        raise ConfigurationError(f"The {options[0]} applies to the DE crossover ('de'), not to crossover {name!r}.")
+
+
 def _check_de_crossover(crossover: object, neighbor_size: object) -> object:
     """The crossover with its DE ``scheme`` and ``base`` in lower case, after checking the options of a DE crossover.
 
-    Both belong to the DE crossover, and its random parents must fit in the neighbourhood: 2 for
-    rand/1, 4 for rand/2, one more with ``base="random"``.
+    Its random parents must fit in the neighbourhood: 2 for rand/1, 4 for rand/2, one more with ``base="random"``.
     """
     if not (isinstance(crossover, tuple) and len(crossover) == 2 and isinstance(crossover[1], dict)):
         return crossover
     name, params = crossover
-    if str(name).strip().lower() in _DE_NAMES:
-        check_de_options(name, params)
-    options = [key for key in ("scheme", "base") if key in params]
-    if not options:
-        return crossover
     if str(name).strip().lower() not in _DE_NAMES:
-        raise ConfigurationError(f"The {options[0]} applies to the DE crossover ('de'), not to crossover {name!r}.")
+        return crossover
+    check_de_options(name, params)
+    if "scheme" not in params and "base" not in params:
+        return crossover
     scheme = normalize_de_scheme(params.get("scheme", "rand_1_bin"))
     base = normalize_de_base(params.get("base", "current"))
     if isinstance(neighbor_size, int):

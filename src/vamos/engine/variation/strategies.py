@@ -8,6 +8,7 @@ extensible.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
@@ -16,7 +17,13 @@ from numpy.typing import NDArray
 
 from vamos.engine.operators.impl.real.utils import with_variation_kernels
 from vamos.engine.operators.impl.registry import get_operator_registry
-from vamos.engine.operators.policies.operator_options import check_discrete_options
+from vamos.engine.operators.policies.discrete_operator_maps import (
+    INT_CROSSOVER_COMMON,
+    INT_MUTATION_COMMON,
+    PERM_CROSSOVER_COMMON,
+    PERM_MUTATION_COMMON,
+)
+from vamos.engine.operators.policies.operator_options import check_constructor_options, check_discrete_options
 from vamos.engine.variation.helpers import (
     BINARY_CROSSOVER,
     BINARY_MUTATION,
@@ -37,6 +44,7 @@ from vamos.engine.variation.protocol import (
     VariationWorkspaceProtocol,
 )
 from vamos.foundation.encoding import Encoding
+from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.problem.types import ProblemProtocol
 
 if TYPE_CHECKING:
@@ -140,12 +148,13 @@ class RealEncodingStrategy:
         kwargs.setdefault("lower", self.ctx.xl)
         kwargs.setdefault("upper", self.ctx.xu)
         kwargs.setdefault("workspace", self.ctx.workspace)
+        check_constructor_options("crossover", method, op_cls, kwargs)
         with_variation_kernels(op_cls, kwargs, self.ctx.variation_kernels)
 
         try:
             op = op_cls(**kwargs)
         except TypeError as exc:
-            raise ValueError(f"Failed to initialize crossover '{method}' with params {kwargs}. Error: {exc}") from exc
+            raise ConfigurationError(f"Failed to initialize crossover '{method}': {exc}") from exc
 
         return GroupedRealCrossover(op, self.parents_per_group(method))
 
@@ -166,14 +175,20 @@ class RealEncodingStrategy:
         kwargs.setdefault("lower", self.ctx.xl)
         kwargs.setdefault("upper", self.ctx.xu)
         kwargs.setdefault("workspace", self.ctx.workspace)
+        check_constructor_options("mutation", method, op_cls, kwargs)
         with_variation_kernels(op_cls, kwargs, self.ctx.variation_kernels)
 
         try:
             op = op_cls(**kwargs)
         except TypeError as exc:
-            raise ValueError(f"Failed to initialize mutation '{method}' with params {kwargs}. Error: {exc}") from exc
+            raise ConfigurationError(f"Failed to initialize mutation '{method}': {exc}") from exc
 
         return RealMutation(op)
+
+
+def _compiled(operator: Any, own: Mapping[str, Any], kernels: Any) -> dict[str, Any]:
+    """The compiled versions that the backend offers, for an operator of VAMOS; the one of a program does not take them."""
+    return {"kernels": kernels} if kernels is not None and any(operator is each for each in own.values()) else {}
 
 
 @dataclass(frozen=True)
@@ -200,20 +215,25 @@ class PairwiseEncodingStrategy:
         cross_prob = float(params.get("prob", DEFAULT_CROSSOVER_PROB))
         cross_fn = cast(Any, registry[method])
         check_discrete_options("crossover", method, cross_fn, params)
+        compiled = _compiled(cross_fn, PERM_CROSSOVER_COMMON, self._kernels())
 
         def crossover(parents: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
-            return cast(NDArray[np.generic], cross_fn(parents, cross_prob, rng))
+            return cast(NDArray[np.generic], cross_fn(parents, cross_prob, rng, **compiled))
 
         return crossover
+
+    def _kernels(self) -> Any:
+        return None if self.ctx.variation_kernels is None else self.ctx.variation_kernels.permutations
 
     def build_mutation(self, method: MutationName, params: dict[str, Any]) -> MutationOperator:
         registry = PERM_MUTATION if self.encoding == "permutation" else BINARY_MUTATION
         mut_prob = float(params.get("prob", 0.0))
         mut_fn = cast(Any, registry[method])
         check_discrete_options("mutation", method, mut_fn, params)
+        compiled = _compiled(mut_fn, PERM_MUTATION_COMMON, self._kernels())
 
         def mutate(offspring: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
-            mut_fn(offspring, mut_prob, rng)
+            mut_fn(offspring, mut_prob, rng, **compiled)
             return offspring
 
         return mutate
@@ -236,17 +256,20 @@ class IntegerEncodingStrategy:
         check_discrete_options("crossover", method, cross_fn, params)
         if method == "sbx":
             eta = float(params.get("eta", 20.0))
-            xl, xu = self.ctx.xl, self.ctx.xu
         else:
             eta = None
-            xl, xu = self.ctx.xl, self.ctx.xu
+        xl, xu = self.ctx.xl, self.ctx.xu
+        compiled = _compiled(cross_fn, INT_CROSSOVER_COMMON, self._kernels())
 
         def crossover(parents: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
             if eta is not None:
-                return cast(NDArray[np.generic], cross_fn(parents, cross_prob, float(eta), xl, xu, rng))
+                return cast(NDArray[np.generic], cross_fn(parents, cross_prob, float(eta), xl, xu, rng, **compiled))
             return cast(NDArray[np.generic], cross_fn(parents, cross_prob, rng))
 
         return crossover
+
+    def _kernels(self) -> Any:
+        return None if self.ctx.variation_kernels is None else self.ctx.variation_kernels.integers
 
     def build_mutation(self, method: MutationName, params: dict[str, Any]) -> MutationOperator:
         mut_prob = float(params.get("prob", 0.0))
@@ -254,12 +277,14 @@ class IntegerEncodingStrategy:
         check_discrete_options("mutation", method, mut_fn, params)
         xl, xu = self.ctx.xl, self.ctx.xu
         last: tuple[int, ...] = ()
+        compiled: dict[str, Any] = {}
         if method == "creep":
             step = int(params.get("step", 1))
             extra: float | int | None = step
         elif method in {"pm", "polynomial"}:
             extra = float(params.get("eta", 20.0))
             last = (int(params.get("min_step", 0)),)
+            compiled = _compiled(mut_fn, INT_MUTATION_COMMON, self._kernels())
         elif method == "gaussian":
             extra = float(params.get("sigma", 1.0))
         else:
@@ -267,7 +292,7 @@ class IntegerEncodingStrategy:
 
         def mutate(offspring: NDArray[np.generic], rng: np.random.Generator) -> NDArray[np.generic]:
             if extra is not None:
-                mut_fn(offspring, mut_prob, extra, xl, xu, rng, *last)
+                mut_fn(offspring, mut_prob, extra, xl, xu, rng, *last, **compiled)
             else:
                 mut_fn(offspring, mut_prob, xl, xu, rng)
             return offspring

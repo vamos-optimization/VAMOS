@@ -1,0 +1,31 @@
+# The permutation tuning space of CRO, for one objective.
+# Development after 1.6.0. The operators apply to every larva, as in the default reef.
+# The defaults are CROConfig.default() for the encoding, and the operators those of NSGA-II's space.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: cro_permutation
+algorithm: cro
+encoding: permutation
+description: The permutation tuning space of CRO.
+parameters:
+  occupancy: {type: real, default: 0.7, range: [0.3, 1.0], role: population}
+  spawning_fraction: {type: real, default: 0.9, range: [0.5, 1.0], role: operator_rate}
+  settlement_attempts: {type: int, default: 3, range: [1, 10], role: structural}
+  budding_fraction: {type: real, default: 0.1, range: [0.0, 0.3], role: operator_rate}
+  depredation_fraction: {type: real, default: 0.1, range: [0.01, 0.3], role: operator_rate}
+  depredation_probability: {type: real, default: 0.1, range: [0.0, 1.0], role: operator_rate}
+  depredation_schedule: {type: categorical, default: linear, values: [linear, constant], role: adaptive}
+  crossover:
+    type: categorical
+    default: ox
+    role: operator
+    global_sub_parameters:
+      crossover_probability: {type: real, default: 1.0, range: [0.6, 1.0], role: operator_rate}
+    values: [ox, pmx, edge, cycle, position, aex]
+  mutation:
+    type: categorical
+    default: swap
+    role: operator
+    global_sub_parameters:
+      mutation_prob: {type: real, default: 1.0, range: [0.1, 1.0], role: operator_rate}
+    values: [swap, insert, scramble, inversion, displacement, two_opt]

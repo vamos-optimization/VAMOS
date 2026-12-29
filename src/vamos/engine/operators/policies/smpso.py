@@ -105,8 +105,9 @@ def build_mutation_operator(
         return _MixedMutationOperator(prob, spec)
 
     if mut_method != "polynomial":
-        raise ValueError(f"Unsupported SMPSO mutation '{mut_method}'.")
-    check_options(f"{mut_method} mutation", mut_params or {}, POLYNOMIAL_MUTATION_OPTIONS)
+        raise ValueError(f"Unsupported SMPSO mutation '{mut_method}' for {normalized} encoding. Use 'pm' or 'polynomial'.")
+    given = [name for name, value in (mut_params or {}).items() if value is not None]
+    check_options(f"{mut_method} mutation", given, POLYNOMIAL_MUTATION_OPTIONS)
 
     mut_params = prepare_mutation_params(dict(mut_params or {}), normalized, n_var)
     workspace = VariationWorkspace()

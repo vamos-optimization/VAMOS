@@ -73,7 +73,7 @@ The command line starts from `--population-size` vectors, 100 when it is not giv
 
 ## Engines and tuning
 
-L-SHADE is vectorized NumPy, and every engine gives the same run: 300,000 evaluations of Rastrigin's function take about 1.5 seconds. It has no tuning space, so `vamos tune` and Studio do not offer it. To compare other parameters, build the configurations and run a [study](../guide/studies.md).
+L-SHADE is vectorized NumPy. With `engine="numba"`, the trial vectors run compiled, and the run is the same, bit by bit. 300,000 evaluations of Rastrigin's function take about 0.67 seconds with NumPy and 0.56 with Numba, after a compilation of about 1.2 seconds the first time. `vamos tune --algorithm lshade` searches the sizes of the memory and the archive and `p` in its tuning [space](../topics/tuning.md#spaces-of-the-algorithms-for-one-objective); give `--pop-size`, because the default there is 100 and not 18 for each variable. Studio does not offer L-SHADE.
 
 ## Where VAMOS follows the paper and not the program
 

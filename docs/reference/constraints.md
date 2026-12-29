@@ -1,3 +1,7 @@
+---
+description: Declare inequality and equality constraints in VAMOS, where a solution is feasible when every value is at most zero, and check what each algorithm does with them.
+---
+
 # Constraints
 
 !!! info "Stable problem-definition API"
@@ -426,7 +430,7 @@ a second solution neither dominates it nor is dominated by it.
 [DE](../algorithms/de.md), [SHADE](../algorithms/shade.md),
 [L-SHADE](../algorithms/lshade.md), [CMA-ES](../algorithms/cmaes.md),
 [PSO](../algorithms/pso.md), [GA](../algorithms/ga.md),
-[CRO](../algorithms/cro.md),
+[CRO](../algorithms/cro.md), [CRO-SL](../algorithms/crosl.md),
 [ILS](../algorithms/ils.md),
 [VNS](../algorithms/vns.md) and [tabu search](../algorithms/tabu.md), follow the
 feasibility rule with the total violation, and take no `constraint_handling`

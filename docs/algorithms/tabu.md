@@ -76,6 +76,8 @@ A problem that [evaluates a move from what it changes](../dev/add_problem.md#eva
 
 Tabu search accepts `max_evaluations`, `max_time` and, in combination, `target` and `stagnation`. It rejects `n_gen`: `result.data["generation"]` counts the changes of the tenure, `result.data["moves"]` the iterations, and a live callback gets the best solution after each generation. The time limit, the other criteria and the callback's `should_stop` are also checked inside a generation: after each group of up to 64 whole solutions, or every 65,536 moves evaluated from what they change.
 
+`vamos tune --algorithm tabu_permutation` searches the moves, the tenure and the aspiration in the tuning [space](../topics/tuning.md#spaces-of-the-algorithms-for-one-objective) for permutations, and `tabu_binary` is that of bits. Studio does not offer tabu search.
+
 ## Agreement with the paper
 
 Taillard [2, Table 2] gives the mean percentage above the best known cost after 1000, `4 n` and `n²` iterations, from 30 random assignments for each size. VAMOS builds the same instances, since the paper has their generator. These are the means of 100 runs with `swap` moves and the default tenure:

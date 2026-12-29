@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 from typing import Any
 
 import numpy as np
@@ -34,8 +33,10 @@ from ._bridge_assignment_shared import (
     extend_crossover_params,
     extend_mutation_params,
     has_mixed_mutation_assignment,
+    offspring_size,
     run_pop_size,
 )
+from ._bridge_assignment_single_objective import single_objective_builders
 from .bridge_space_parts_constraints import apply_constraint_handling, apply_subproblem_update_criterion
 
 NSGAII_NAMES = ALGORITHM_VARIANT_GROUPS["nsgaii"]
@@ -63,18 +64,7 @@ def build_nsgaii_config(assignment: dict[str, Any], *, mixed: bool = False) -> N
     builder.pop_size(pop_size)
     apply_initializer(builder, assignment, pop_size)
 
-    raw_offspring_size = assignment.get("offspring_size")
-    if raw_offspring_size is not None:
-        offspring_size = int(raw_offspring_size)
-    else:
-        ratio = assignment.get("offspring_ratio", 1.0)
-        try:
-            ratio_f = float(ratio)
-        except (TypeError, ValueError):
-            ratio_f = 1.0
-        ratio_f = max(0.0, min(1.0, ratio_f))
-        offspring_size = int(math.floor(pop_size * ratio_f + 0.5))
-    builder.offspring_size(max(1, min(pop_size, int(offspring_size))))
+    builder.offspring_size(offspring_size(assignment, pop_size))
 
     cross = assignment["crossover"]
     cross_params: dict[str, Any] = {}
@@ -477,6 +467,7 @@ def config_builders() -> dict[str, tuple[set[str], Any]]:
         "paes": (PAES_NAMES, build_paes_config),
         "gde3": (GDE3_NAMES, build_gde3_config),
         "pesa2": (PESA2_NAMES, build_pesa2_config),
+        **single_objective_builders(),
     }
 
 

@@ -1,3 +1,7 @@
+---
+description: Every change of VAMOS 2.0 that can stop a program written for VAMOS 1.x or change its results, and what to write instead.
+---
+
 # Migrating to VAMOS 2.0
 
 **Development after 1.6.0:** VAMOS 2.0 removes the names and fields that the 1.x releases announced for
@@ -41,8 +45,13 @@ one of these lines applies.
 | `bin_feat`, `bin_knapsack`, `bin_qubo`, `int_alloc`, `int_jobs`, `wfg1`, or C1-DTLZ3 with 10 to 12 objectives | The value of a solution | [Problems and reference fronts](#problems-and-reference-fronts) |
 | Indicators on ZCAT13, ZCAT16 or Osyczka2 | The reference front | [Problems and reference fronts](#problems-and-reference-fronts) |
 | A configuration file | Which value wins | [Configuration files](#configuration-files) |
+| `vamos tune` with one objective | The scores: the best objective value, not the hypervolume | [Tuning](#tuning) |
 | `vamos tune` or the tuning classes | The candidates, the spaces and the stored studies | [Tuning](#tuning) |
 | The tables of `vamos bench`, decision scores or `reduce_objectives` | Corrected results | [Benchmark tables and analysis](#benchmark-tables-and-analysis) |
+
+**The engine does not change a result.** `engine="numba"` compiles more operators than in VAMOS 1.6.0, for permutations and integers,
+and its runs are those of NumPy, bit by bit. On some machines, such as Linux servers with AVX-512, those operators keep running
+in NumPy, so the runs are the same and not faster.
 
 ## Configuration fields without effect
 
@@ -100,6 +109,12 @@ write the one that it used.
 
 - **Misspelt options and names** in MOEA/D's aggregation and DE crossover, SMPSO's mutation, SMS-EMOA's reference point, the
   initializers, and the operators for binary, integer, permutation and mixed variables.
+- **Unknown operators and unknown options of an operator, when the configuration is built.** `.crossover("sbx", prob=0.9, eta_c=15)`
+  is an error in a builder, a constructor, `from_dict()` and a configuration file, and the message lists what `sbx` takes.
+  VAMOS 1.6.0 built that configuration and stopped when the run started. Two programs that ran need a change:
+    - A mixed problem whose crossover has an option that it does not take, which VAMOS 1.6.0 ignored. Delete the option, also
+      from a configuration that `to_dict()` or `to_json()` saved.
+    - A program that registers operators of its own has to do it before it builds the configuration that names them.
 - **Parameters that an operator cannot use**, such as a negative scale, a `nan` or a probability outside [0, 1].
 - **Parent selections that the algorithm does not run:** SMS-EMOA takes only `random` and `tournament`. NSGA-II and
   IBEA reject unknown names and options.
@@ -283,6 +298,14 @@ defaults:
 
 ## Tuning
 
+- **One objective:** `vamos tune --n-obj 1` scores each run by its best feasible objective value with the sign changed, so more is
+  still better. VAMOS 1.6.0 scored the hypervolume up to the reference point, 10 by default, and gave 0 to every run whose
+  best objective was above it. The scores with several objectives do not change.
+    - Do not compare the new scores with earlier ones. `tuning_summary.json` has a new field, `score`, which says
+      `best_objective` or `hypervolume`.
+    - `--ref-point` is an error: delete it.
+    - A run without a feasible solution scores `--failure-score`, which is -1e30 by default with one objective, and still 0
+      with several.
 - **Spaces:** the integer spaces gain `polynomial_mutation_min_step`, 0 or 1 (the default). `nsgaii_permutation` tunes
   `mutation_prob`, as the other permutation spaces do, and no longer `mutation_probability_factor`. `smpso_mixed` loses
   `perm_mutation` and `perm_mutation_prob`, which SMPSO cannot use. The default crossover probability of
@@ -300,7 +323,8 @@ defaults:
   `use_elitist_restarts=True`, which `vamos tune` does not use, the new configurations come from the survivors, and
   `convergence_window=w` stops after `w` stages without improvement, not `w - 1`.
 - **`--optuna-storage`:** VAMOS 2.0 does not resume the Optuna studies that 1.6.0 or earlier stored. Those could answer with the
-  result of another problem, seed or budget.
+  result of another problem, seed or budget. With several objectives it starts a new study beside the stored one. With one
+  objective it stops, because the stored trials are hypervolumes: give another `--optuna-study-name` or `--optuna-storage`. The stored study stays as it is in both cases.
 
 A search that samples one of the [corrected operators](#corrected-operators), such as the `ranking` or `sus` selections
 of NSGA-II, scores those configurations differently.

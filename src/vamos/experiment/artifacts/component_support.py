@@ -26,6 +26,7 @@ BUILT_IN_ALGORITHMS = (
     "pso",
     "ga",
     "cro",
+    "crosl",
     "lshade",
     "moead",
     "nsgaii",

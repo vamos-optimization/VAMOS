@@ -119,6 +119,7 @@ nav:
       - PSO (one objective): algorithms/pso.md
       - GA (one objective): algorithms/ga.md
       - CRO (one objective): algorithms/cro.md
+      - CRO-SL (one objective): algorithms/crosl.md
       - ILS (one objective): algorithms/ils.md
       - SA (one objective): algorithms/sa.md
       - VNS (one objective): algorithms/vns.md
@@ -137,6 +138,7 @@ nav:
   - How-to Guides:
     - Overview: guide/index.md
     - Cookbook: guide/cookbook.md
+    - Code with an AI Assistant: guide/ai-assistants.md
     - Optimize One Objective: guide/single-objective.md
     - Run Artifacts & Replay: guide/run-artifacts.md
     - CLI & Config: guide/cli.md
@@ -186,6 +188,7 @@ nav:
         - PSO: reference/api/algorithms/pso.md
         - GA: reference/api/algorithms/ga.md
         - CRO: reference/api/algorithms/cro.md
+        - CRO-SL: reference/api/algorithms/crosl.md
         - ILS: reference/api/algorithms/ils.md
         - SA: reference/api/algorithms/sa.md
         - VNS: reference/api/algorithms/vns.md

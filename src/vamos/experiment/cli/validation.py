@@ -217,5 +217,6 @@ def finalize_args(
     args.pso_variation = defaults.get("pso", {})
     args.ga_variation = defaults.get("ga", {})
     args.cro_variation = defaults.get("cro", {})
+    args.crosl_variation = defaults.get("crosl", {})
 
     return args

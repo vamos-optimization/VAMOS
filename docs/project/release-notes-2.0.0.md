@@ -4,7 +4,7 @@
 
 VAMOS 2.0.0 is a major release, the first that breaks compatibility since 1.0.0. It removes the names that the 1.x releases
 announced for removal, gives the command line and `optimize` the same operators and results, makes MOEA/D-DE the default
-MOEA/D, and corrects defects that changed the results of some runs. It adds **eleven algorithms for one objective**, the
+MOEA/D, and corrects defects that changed the results of some runs. It adds **twelve algorithms for one objective**, the
 stable module `vamos.statistics`, and studies split into parts that run apart. Eight algorithms and three modules that were
 experimental or outside the compatibility check are now stable.
 
@@ -71,13 +71,14 @@ The [stability policy](stability-and-versioning.md) describes the 2.x series, an
   `ResultSelectionError`, and VAMOS does not raise them directly.
 - **`vamos.algorithms.moead_populations`**, the population sizes that MOEA/D's weights admit.
 - **The constrained problem classes** of CTP, DAS-CMOP, DC-DTLZ and LIR-CMOP.
-- **Still experimental, at least until VAMOS 2.1:** the eleven algorithms for one objective, the parts of a study, and the
+- **Still experimental, at least until VAMOS 2.1:** the twelve algorithms for one objective, the parts of a study, and the
   surfaces that the policy lists, such as Studio, tuning and `vamos bench`.
 
 ## Algorithms for one objective
 
-`optimize`, the command line and studies run eleven algorithms for problems with one objective, with the feasibility rule
-for constraints. Each page compares its runs with published results; CRO's do not repeat the ones of its paper.
+`optimize`, the command line and studies run twelve algorithms for problems with one objective, with the feasibility rule
+for constraints. Each page compares its runs with published results. VAMOS does not repeat those of CRO, whose paper does not give all
+its operators, and repeats those of CRO-SL only in part.
 
 | Algorithm | Variables | Name |
 | --- | --- | --- |
@@ -86,10 +87,9 @@ for constraints. Each page compares its runs with published results; CRO's do no
 | [CMA-ES](../algorithms/cmaes.md) with restarts | Real | `cmaes` |
 | [Particle swarm](../algorithms/pso.md), the standard of 2007 | Real | `pso` |
 | [Genetic algorithm](../algorithms/ga.md) | Every encoding | `ga` |
-| [Coral reefs optimization](../algorithms/cro.md) | Every encoding | `cro` |
+| [Coral reefs optimization](../algorithms/cro.md) (CRO) | Every encoding | `cro` |
+| [CRO-SL](../algorithms/crosl.md), a reef with several operators at once and a local search | Real | `crosl` |
 | [Iterated local search](../algorithms/ils.md), [variable neighbourhood search](../algorithms/vns.md), [simulated annealing](../algorithms/sa.md) and [tabu search](../algorithms/tabu.md) | Permutations and binary | `ils`, `vns`, `sa`, `tabu` |
-
-<!-- PENDING 2.0.0: CRO with substrates (CRO-SL): a row when its pull request is in main; "eleven" becomes "twelve" here, in README.md, in CHANGELOG.md and in the policy. -->
 
 - **The best solution of the run:** `result.incumbent` is the best of every evaluation, and `result.optimum_gap` its distance
   to a known optimum, which a problem declares with `KnownOptimum`.
@@ -98,7 +98,10 @@ for constraints. Each page compares its runs with published results; CRO's do no
 - **Problems:** 12 functions of real variables and five tours of TSPLIB, `TourLengthProblem` and `QuadraticAssignmentProblem` with
   six of Taillard's instances. `vamos.algorithms.objective_range` says how many objectives an algorithm takes.
 
-[Optimize one objective](../guide/single-objective.md) explains them. `vamos tune` and Studio do not take these algorithms yet.
+- **Tuning:** `vamos tune` searches the parameters of the twelve, with a [space](../topics/tuning.md#spaces-of-the-algorithms-for-one-objective)
+  for each encoding, and scores a run by its best objective value. Studio does not take these algorithms, because it compares fronts.
+
+[Optimize one objective](../guide/single-objective.md) explains them.
 
 ## Statistics
 
@@ -129,9 +132,13 @@ implementation ([statistical methods](../reference/statistics.md)).
 - The indicators of one objective no longer depend on the version of MooCore.
 - The decision scores reject values that are not finite.
 
-<!-- PENDING 2.0.0: the error messages (fix/error-messages) and the guide for AI assistants (docs/llms-guide): describe them when their pull requests are in main. -->
+## Clearer errors, and a guide for AI assistants
 
-<!-- PENDING 2.0.0: Numba and parameter spaces for the algorithms with one objective: describe them when their pull requests are in main. If the spaces arrive, correct "`vamos tune` and Studio do not take these algorithms yet". -->
+- **A wrong operator or option** stops the program when the configuration is built. The error lists what is valid and suggests the
+  closest name, also for the names of pymoo and jMetal: `eta_c` suggests `eta`, and `simulated_binary`, `sbx`.
+- **A wrong argument of `optimize`**, such as `n_gen`, gets the name to use, and a builder method that VAMOS 2.0 removed, the reason.
+- **[Write VAMOS code with an AI assistant](../guide/ai-assistants.md)** has rules, examples that run and the equivalents in pymoo and
+  jMetal. [`llms.txt`](https://vamos-optimization.org/llms.txt) lists the pages that an assistant should read.
 
 ## Command line, tuning and Studio
 
@@ -142,6 +149,8 @@ implementation ([statistical methods](../reference/statistics.md)).
 - **SMPSO** runs mixed problems from the command line, and plugin algorithms run permutations.
 - **`vamos tune`** returns a configuration that survived the race, stops before the search when a budget is too small for
   any run, and starts a new Optuna study when the problem, the seeds or the budget change. Studies stored by 1.6.0 are not resumed.
+- **`vamos tune --n-obj 1`** scores the best objective value, and no longer the hypervolume, so its scores cannot be compared with
+  earlier ones ([migration guide](migrating-to-2.0.md#tuning)).
 - **`vamos bench`** checks its metrics and dependencies before the runs, its LaTeX tables compile, and the marks of
   `lab/wilcoxon/` follow the rank-sum test.
 - **Studio** offers CCMO, C-TAEA and CMOEA-MS for every encoding that they run, and advises the commands that a study allows.
@@ -150,6 +159,9 @@ implementation ([statistical methods](../reference/statistics.md)).
 ## Speed
 
 - VAMOS starts in about half the time, and saving several runs in one process takes about a fifth of the time from the second on.
+- `engine="numba"` compiles the operators for permutations and integers in NSGA-II, IBEA, AGE-MOEA, RVEA, PAES, PESA-II, GA and
+  CRO, with the same results: GA on a tour of 100 cities takes 6 microseconds per evaluation, and 14 with NumPy. The first run
+  compiles, once. On some machines, such as Linux servers with AVX-512, these operators stay in NumPy.
 - C-TAEA updates its diversity archive faster: 10,000 evaluations on Osyczka2 take 1.5 s instead of 21 s, with the same results.
 
 ## Security

@@ -1,0 +1,23 @@
+# The permutation tuning space of ILS, for one objective.
+# Development after 1.6.0. The defaults are ILSConfig.default() for the encoding.
+# With auto, the moves are those that fit the problem: 2-opt for the tours of VAMOS and swaps for the others.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: ils_permutation
+algorithm: ils
+encoding: permutation
+description: The permutation tuning space of ILS.
+parameters:
+  neighborhood: {type: categorical, default: auto, values: [auto, two_opt, swap, insertion], role: structural}
+  improvement: {type: categorical, default: first, values: [first, best], role: structural}
+  perturbation:
+    type: categorical
+    default: auto
+    role: operator
+    values:
+      auto: {}
+      double_bridge: {}
+      swap:
+        conditional_parameters:
+          perturbation_strength: {type: int, default: 3, range: [1, 20], role: operator_rate}
+  acceptance: {type: categorical, default: better, values: [better, random_walk], role: structural}

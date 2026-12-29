@@ -19,6 +19,14 @@ def _view(name: str) -> AlgorithmConfigSpace:
     return to_algorithm_config_space(builtin_parameter_space(name))
 
 
+def builtin_config_space(name: str) -> AlgorithmConfigSpace:
+    """The tuning space ``name``, such as ``"nsgaii"`` or ``"ils_permutation"``.
+
+    Development after 1.6.0: new. The spaces of the algorithms for one objective have no function of their own.
+    """
+    return _view(name)
+
+
 def build_nsgaii_config_space() -> AlgorithmConfigSpace:
     return _view("nsgaii")
 
@@ -280,6 +288,7 @@ def build_pesa2_integer_config_space() -> AlgorithmConfigSpace:
 
 
 __all__ = [
+    "builtin_config_space",
     # NSGA-II
     "build_nsgaii_config_space",
     "build_nsgaii_constrained_config_space",

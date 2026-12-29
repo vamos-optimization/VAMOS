@@ -92,6 +92,8 @@ With the same moves and budget, both ways give the same run, up to the rounding 
 
 SA accepts `max_evaluations`, `max_time` and, in combination, `target` and `stagnation`. It rejects `n_gen`: a number of temperatures is not a number of evaluations. `result.data["generation"]` is the number of temperatures, and a live callback gets the best solution after each one. The time limit, the other criteria and the callback's `should_stop` are also checked inside a temperature: after each evaluation of a whole solution, or every 65,536 moves evaluated from what they change.
 
+`vamos tune --algorithm sa_permutation` searches the moves and the cooling in the tuning [space](../topics/tuning.md#spaces-of-the-algorithms-for-one-objective) for permutations, and `sa_binary` is that of bits. Studio does not offer SA.
+
 ## Agreement with the paper
 
 Johnson et al. partition a random graph of 500 vertices with a mean degree of 5 into two equal halves with few edges between them. Their objective, over all partitions, is the number of edges cut plus 0.05 times the square of the difference of sizes, and the moves change the side of one vertex, `bit_flip` here. That graph is not published, so these are the means of 20 runs on each of six random graphs with 500 vertices and the same number of edges, 1196. **Trials** are the evaluations of one annealing divided by the 500 moves of the neighbourhood, without those of the search for the starting temperature.

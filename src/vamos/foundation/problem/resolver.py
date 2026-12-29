@@ -4,6 +4,7 @@ import logging
 from argparse import Namespace
 from collections.abc import Iterable, Sequence
 
+from vamos.foundation.documentation import PROBLEMS_PAGE, documentation_hint
 from vamos.foundation.exceptions import _suggest_names
 
 
@@ -104,8 +105,6 @@ PROBLEM_SET_PRESETS: dict[str, Sequence[str]] = {
     "tsplib": ("kroa100", "krob100", "kroc100", "krod100", "kroe100"),
     "real_world": ("ml_tuning", "welded_beam", "fs_real"),
 }
-_PROBLEM_DOCS = "docs/reference/problems.md"
-_TROUBLESHOOTING_DOCS = "docs/guide/troubleshooting.md"
 
 
 def _format_unknown_problem(name: str, options: list[str]) -> str:
@@ -116,8 +115,7 @@ def _format_unknown_problem(name: str, options: list[str]) -> str:
             parts.append(f"Did you mean '{suggestions[0]}'?")
         else:
             parts.append("Did you mean one of: " + ", ".join(f"'{item}'" for item in suggestions) + "?")
-    parts.append(f"Docs: {_PROBLEM_DOCS}.")
-    parts.append(f"Troubleshooting: {_TROUBLESHOOTING_DOCS}.")
+    parts.append(documentation_hint(PROBLEMS_PAGE))
     return " ".join(parts)
 
 
@@ -129,8 +127,7 @@ def _format_unknown_problem_set(name: str, options: list[str]) -> str:
             parts.append(f"Did you mean '{suggestions[0]}'?")
         else:
             parts.append("Did you mean one of: " + ", ".join(f"'{item}'" for item in suggestions) + "?")
-    parts.append(f"Docs: {_PROBLEM_DOCS}.")
-    parts.append(f"Troubleshooting: {_TROUBLESHOOTING_DOCS}.")
+    parts.append(documentation_hint(PROBLEMS_PAGE))
     return " ".join(parts)
 
 

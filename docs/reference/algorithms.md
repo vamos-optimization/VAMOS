@@ -34,12 +34,13 @@ Choose a built-in algorithm through its public identifier in `optimize()`. Start
 | PSO | `pso` | [Particle swarm optimization for one objective](../algorithms/pso.md) | [PSOConfig](api/algorithms/pso.md) |
 | GA | `ga` | [Genetic algorithm for one objective and every encoding](../algorithms/ga.md) | [GAConfig](api/algorithms/ga.md) |
 | CRO | `cro` | [Coral reefs optimization for one objective and every encoding](../algorithms/cro.md) | [CROConfig](api/algorithms/cro.md) |
+| CRO-SL | `crosl` | [Coral reefs optimization with substrates and local search, for one objective of real variables](../algorithms/crosl.md) | [CROSLConfig](api/algorithms/crosl.md) |
 | ILS | `ils` | [Iterated local search for one objective](../algorithms/ils.md) | [ILSConfig](api/algorithms/ils.md) |
 | SA | `sa` | [Simulated annealing for one objective](../algorithms/sa.md) | [SAConfig](api/algorithms/sa.md) |
 | VNS | `vns` | [Variable neighbourhood search for one objective](../algorithms/vns.md) | [VNSConfig](api/algorithms/vns.md) |
 | Tabu search | `tabu` | [Tabu search for one objective](../algorithms/tabu.md) | [TabuConfig](api/algorithms/tabu.md) |
 
-To query the installed registry, use `available_algorithms()` from `vamos.algorithms`; see [discovery](api/discovery.md). The 17 algorithms for several objectives and their configuration classes are **stable** under the [2.x stability policy](../project/stability-and-versioning.md); eight of them, `ccmo`, `cmoeams`, `ctaea`, `gde3`, `paes`, `pesa2`, `pps` and `top`, since VAMOS 2.0. **Development after 1.6.0:** `de`, `shade`, `lshade`, `ils`, `sa`, `vns`, `tabu`, `cmaes`, `pso`, `ga` and `cro` take problems with **one objective** only. They and their configuration classes are [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1. Stable API status is a compatibility commitment, not evidence that every combination of algorithm, operator and problem has been validated.
+To query the installed registry, use `available_algorithms()` from `vamos.algorithms`; see [discovery](api/discovery.md). The 17 algorithms for several objectives and their configuration classes are **stable** under the [2.x stability policy](../project/stability-and-versioning.md); eight of them, `ccmo`, `cmoeams`, `ctaea`, `gde3`, `paes`, `pesa2`, `pps` and `top`, since VAMOS 2.0. **Development after 1.6.0:** `de`, `shade`, `lshade`, `ils`, `sa`, `vns`, `tabu`, `cmaes`, `pso`, `ga`, `cro` and `crosl` take problems with **one objective** only. They and their configuration classes are [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1. Stable API status is a compatibility commitment, not evidence that every combination of algorithm, operator and problem has been validated.
 
 ## Capability matrix
 
@@ -71,6 +72,7 @@ This table describes the **VAMOS 1.6.0 package**. Changes since 1.0.0 are listed
 | PSO (one objective) | R (moves of a swarm) | Feasibility rule: the total violation, then the objective | None; the best position of each particle | NumPy / Numba / MooCore | Experimental |
 | GA (one objective) | R / B / I / P / M (crossover and mutation) | Feasibility rule: the total violation, then the objective | None | NumPy / Numba / MooCore | Experimental |
 | CRO (one objective) | R / B / I / P / M (crossover and mutation) | Feasibility rule: the total violation, then the objective | None; the squares of the reef, some of them empty | NumPy / Numba / MooCore | Experimental |
+| CRO-SL (one objective) | R (one way to make a solution for each part of the reef) | Feasibility rule: the total violation, then the objective | None; the squares of the reef, some of them empty | NumPy / Numba / MooCore | Experimental |
 | ILS (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, in the descent and in the acceptance | None | NumPy / Numba / MooCore | Experimental |
 | SA (one objective) | B / P (moves of a neighbourhood) | No move raises the total violation; the acceptance rule compares the objective when the violation does not change | None | NumPy / Numba / MooCore | Experimental |
 | VNS (one objective) | B / P (moves of a neighbourhood) | Feasibility rule, in the descent and in the decision to move | None | NumPy / Numba / MooCore | Experimental |
@@ -388,6 +390,7 @@ the range of each variable.
 | One objective, real variables, as a baseline of particle swarms | [PSO](../algorithms/pso.md) | One objective only; `pop_size >= 2`, 50 in the standard |
 | One objective, integer or mixed variables, or a comparison of operators | [GA](../algorithms/ga.md) | One objective only; any encoding; `pop_size` of at least the size of the tournament, 2 by default |
 | The same, with fewer parents per child: a population with free places that better solutions take | [CRO](../algorithms/cro.md) | One objective only; any encoding; `pop_size` is the reef, with free squares; experimental |
+| One objective, real variables: several operators at once in one population, with a local search | [CRO-SL](../algorithms/crosl.md) | One objective only; `pop_size` is the reef, with free squares; experimental |
 | One objective, permutations or binary variables | [ILS](../algorithms/ils.md) or [VNS](../algorithms/vns.md) | One objective only; no population; a neighbourhood whose moves the problem evaluates quickly |
 | The same, with a small neighbourhood, such as the swaps of an assignment | [Tabu search](../algorithms/tabu.md) | One objective only; no population; every iteration evaluates the whole neighbourhood |
 | The same, with a budget of about a thousand times the size of the neighbourhood | [SA](../algorithms/sa.md) | One objective only; no population; a budget long enough for the solution to freeze, or a shorter schedule |
@@ -667,7 +670,7 @@ These are implementation fixes under the existing stability policy. Record the p
 ## Backends
 
 - NumPy (default): vectorized CPU kernels.
-- Numba: JIT acceleration for supported kernels (set `VAMOS_USE_NUMBA_VARIATION=1` for permutation/binary/integer variation).
+- Numba: JIT acceleration for supported kernels (set `VAMOS_USE_NUMBA_VARIATION=1` for permutation/binary/integer variation). **Development after 1.6.0:** `engine="numba"` alone compiles the permutation and integer operators [listed below](#numba-engine-coverage).
 - MooCore: accelerated kernels via `moocore`. Install optional backends with `python -m pip install "vamos-optimization[compute]==1.6.0"`; see [installation](../guide/installation.md).
 
 ### Backend roles
@@ -768,14 +771,31 @@ never compiles problem evaluation.
 | PAES (VAMOS 1.5.3) | Its default mutation (polynomial, then clipping), the comparisons with the current solution and the archive, and the grid's crowding | Other mutations, through the variation pipeline; the updates of the archive |
 | GDE3 (VAMOS 1.5.3) | The crowding-distance pruning of the front that overflows | DE/rand/1/bin, the selection and the non-dominated sorting under constraint-domination (vectorized NumPy) |
 | PESA-II (VAMOS 1.5.3) | The comparisons of each candidate with the archive, and the grid that chooses the member that leaves an over-full archive | Region-based selection (vectorized NumPy); the variation, through the variation pipeline; the updates of the archive |
-| DE (development after 1.6.0) | Nothing | The trial vectors and the selection (vectorized NumPy) |
-| SHADE and L-SHADE (development after 1.6.0) | Nothing | The memory, the trial vectors, the selection and the archive (vectorized NumPy) |
+| DE (development after 1.6.0) | The donors, and the trial vectors with the default repair | The random numbers, the other repairs and the selection (vectorized NumPy) |
+| SHADE and L-SHADE (development after 1.6.0) | The trial vectors, with the default repair | The random numbers, the memory, the other repairs, the selection and the archive (vectorized NumPy) |
 | CMA-ES (development after 1.6.0) | Nothing | The samples, the adaptation of the distribution and the penalty of the bounds (vectorized NumPy and its linear algebra) |
-| PSO (development after 1.6.0) | Nothing | The moves of the swarm and its memory (vectorized NumPy) |
-| GA (development after 1.6.0) | Tournament selection, SBX, polynomial mutation | The ranking and the replacement (vectorized NumPy); the operators without a compiled version |
+| PSO (development after 1.6.0) | The moves of the swarm, and the best neighbour of each particle of the ring | The random numbers and the memory of the swarm (vectorized NumPy) |
+| GA (development after 1.6.0) | Tournament selection, SBX, polynomial mutation; the permutation and integer operators below | The ranking and the replacement (vectorized NumPy); the operators without a compiled version |
+| CRO (development after 1.6.0) | The settlement of the larvae; the same operators as GA | The budding and the depredation; the operators without a compiled version |
+| CRO-SL (development after 1.6.0) | The settlement of the larvae, polynomial mutation, and the crossovers with a compiled version when they are substrates | The other substrates, the local search, the budding and the depredation |
 | ILS and VNS (development after 1.6.0) | The whole descent, with the moves of a problem that evaluates them from what they change | The random change of a local optimum and the acceptance; the descent, when each neighbour is evaluated as a whole solution |
 | Tabu search (development after 1.6.0) | The whole search between two changes of the tenure, with the moves of a problem that evaluates them from what they change | The random tenures; the choice of the moves, when each neighbour is evaluated as a whole solution |
 | SA (development after 1.6.0) | The moves of a temperature and their acceptance, with the moves of a problem that evaluates them from what they change | The schedule and the random numbers; the moves, when each neighbour is evaluated as a whole solution |
+
+**Development after 1.6.0:** `engine="numba"` compiles these operators, with the same children bit by bit, in GA, CRO,
+NSGA-II, IBEA, AGE-MOEA, RVEA, PAES and PESA-II:
+
+- For permutations, the crossovers `ox`, `pmx`, `cycle` and `position`, and the mutations `swap`, `insert`, `inversion`
+  and `two_opt`.
+- For integers, `sbx` and `polynomial`.
+
+MOEA/D, NSGA-III, SMS-EMOA and SPEA2 run them in NumPy. The other operators for these encodings, and those for binary
+and mixed variables, use NumPy with every engine.
+
+**On some machines, such as Linux servers with AVX-512, the operators run in NumPy with `engine="numba"` too.** There,
+the powers of Numba and NumPy can differ in the last digit. VAMOS checks it and, when they differ, keeps the NumPy
+operators for every encoding: the results are the same, without the gain in time. The rest of each algorithm still runs
+compiled.
 
 **VAMOS 1.2.0:** steady-state NSGA-II (`.steady_state()`, one
 offspring per step) runs each step as a few compiled calls under
@@ -949,10 +969,21 @@ NumPy numbers count as numbers in all of them: `theta=np.int64(50)` and
 `offset=np.float32(0.1)` ran the default too.
 
 The binary, integer, permutation and mixed operators check their options as
-well, when the run builds them: `mutation("swap", probability=0.5)` ran the
-default probability. NSGA-II, IBEA, AGE-MOEA and RVEA build their operators
-after they evaluate the initial population, and the other algorithms before.
-The real-coded operators already rejected unknown options.
+well: `mutation("swap", probability=0.5)` ran the default probability. The
+real-coded operators already rejected unknown options.
+
+The names of the crossover, the mutation and the repair, and those of their
+options, are checked when the configuration is built: by the builder, by
+`from_dict()` and in an experiment file. In VAMOS 1.6.0 most of them failed only
+in the run. The message lists the names that exist and suggests one, also for the
+names of pymoo and jMetal, which are not aliases: `crossover("simulated_binary")`
+suggests `sbx`, and `crossover("sbx", eta_c=15)` suggests `eta`.
+`crossover("polynomial")` says that it is a mutation and which crossovers there are.
+
+A configuration does not know the encoding of the problem, so it accepts the
+operators of every encoding, and the run rejects those of another one. NSGA-II,
+IBEA, AGE-MOEA and RVEA build their operators after they evaluate the initial
+population, and the other algorithms before.
 
 The operators also check their values, where VAMOS 1.6.0 ran an impossible one
 as another value or took steps without a meaning:
