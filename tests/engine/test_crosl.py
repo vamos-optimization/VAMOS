@@ -446,6 +446,7 @@ def test_the_builder_sets_every_field_and_the_configuration_survives_json() -> N
         ({"local_search_evaluations": 0}, "local_search_evaluations"),
         ({"local_search_evaluations": 2.5}, "local_search_evaluations"),
         ({"local_search_step": 0.0}, "local_search_step"),
+        ({"local_search_step": float("inf")}, "local_search_step"),
         ({"restart_steps": -1}, "restart_steps"),
         ({"restart_improvement": -1.0}, "restart_improvement"),
         ({"restart_diversity": 1.5}, "restart_diversity"),

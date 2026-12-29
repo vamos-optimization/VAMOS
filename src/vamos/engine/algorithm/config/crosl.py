@@ -99,7 +99,7 @@ class CROSLConfig(_SerializableConfig):
                 # In the interval and the steps, 0 is never: in a configuration file, null is the default.
                 number = check_positive_int(name, getattr(self, name), or_zero=name != "local_search_evaluations")
                 object.__setattr__(self, name, number or None)
-        step = check_finite("local_search_step", self.local_search_step, minimum=0.0, maximum=1.0, strict=True)
+        step = check_finite("local_search_step", self.local_search_step, minimum=0.0, strict=True)
         object.__setattr__(self, "local_search_step", step)
         for name, maximum in (("restart_improvement", float("inf")), ("restart_diversity", 1.0)):
             object.__setattr__(self, name, check_finite(name, getattr(self, name), minimum=0.0, maximum=maximum))
