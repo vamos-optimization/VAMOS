@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Callable
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -13,6 +15,8 @@ from vamos.algorithms import GAConfig, NSGAIIConfig
 from vamos.engine.operators.impl import permutation as operators
 from vamos.engine.operators.impl._permutation_common import many_cut_points, two_cut_points
 from vamos.engine.operators.impl.integer import integer_polynomial_mutation, integer_sbx_crossover
+from vamos.engine.operators.impl.registry import get_operator_registry
+from vamos.engine.variation import VariationPipeline, helpers
 
 CROSSOVERS = [
     operators.order_crossover,
@@ -98,6 +102,91 @@ def test_both_engines_give_the_same_run_with_integers() -> None:
     runs = [optimize(problem, algorithm="ga", algorithm_config=config, max_evaluations=1500, seed=5, engine=e) for e in ("numpy", "numba")]
     for key in ("X", "F"):
         np.testing.assert_array_equal(runs[0].data["population"][key], runs[1].data["population"][key], strict=True)
+
+
+def _reversed_parents(parents: np.ndarray, prob: float, rng: np.random.Generator) -> np.ndarray:
+    return parents[:, ::-1].copy()
+
+
+def _reverse(X: np.ndarray, prob: float, rng: np.random.Generator) -> None:
+    X[:] = X[:, ::-1]
+
+
+def _copied_parents(parents: np.ndarray, prob: float, eta: float, xl: Any, xu: Any, rng: np.random.Generator) -> np.ndarray:
+    return parents.copy()
+
+
+def _one_more(X: np.ndarray, prob: float, eta: float, xl: Any, xu: Any, rng: np.random.Generator, least: int) -> None:
+    X[:] = np.clip(X + 1, xl, xu)
+
+
+@pytest.mark.parametrize(
+    ("encoding", "kind", "name", "operator"),
+    [
+        ("permutation", "crossover", "of_a_program", _reversed_parents),
+        ("permutation", "mutation", "of_a_program", _reverse),
+        ("permutation", "crossover", "ox", _reversed_parents),
+        ("permutation", "mutation", "swap", _reverse),
+        ("integer", "crossover", "sbx", _copied_parents),
+        ("integer", "mutation", "pm", _one_more),
+    ],
+)
+def test_an_operator_of_a_program_keeps_its_signature_with_both_engines(
+    monkeypatch: pytest.MonkeyPatch, encoding: str, kind: str, name: str, operator: Callable[..., Any]
+) -> None:
+    pytest.importorskip("numba")
+    table = getattr(helpers, f"{'PERM' if encoding == 'permutation' else 'INT'}_{kind.upper()}")
+    monkeypatch.setitem(table._items, name, operator)
+    monkeypatch.setitem(get_operator_registry()._items, name, operator)
+    problem = make_problem(
+        lambda X: np.abs(np.diff(X, axis=1)).sum(axis=1), n_var=6, n_obj=1, xl=0, xu=5, vectorized=True, encoding=encoding, name="jumps"
+    )
+    config = dataclasses.replace(GAConfig.default(pop_size=10, n_var=6, encoding=encoding), **{kind: (name, {"prob": 1.0})})
+    runs = [optimize(problem, algorithm="ga", algorithm_config=config, max_evaluations=60, seed=3, engine=e) for e in ("numpy", "numba")]
+    np.testing.assert_array_equal(runs[0].data["population"]["X"], runs[1].data["population"]["X"], strict=True)
+
+
+@pytest.mark.parametrize(
+    ("encoding", "crossover", "mutation", "called"),
+    [
+        ("permutation", "ox", "swap", {"order_crossover", "swap_items"}),
+        ("permutation", "erx", "displacement", {"invalid_row"}),
+        ("integer", "sbx", "pm", {"sbx_crossover", "polynomial_mutation"}),
+        ("integer", "sbx", "polynomial", {"sbx_crossover", "polynomial_mutation"}),
+    ],
+)
+def test_the_pipeline_gives_the_operators_of_vamos_their_compiled_versions(
+    encoding: str, crossover: str, mutation: str, called: set[str]
+) -> None:
+    pytest.importorskip("numba")
+    from vamos.foundation.kernel.registry import resolve_kernel
+
+    kernels = resolve_kernel("numba").variation_kernels()
+    used: set[str] = set()
+
+    class Spy:
+        def __init__(self, compiled: Any) -> None:
+            self._compiled = compiled
+
+        def __getattr__(self, name: str) -> Any:
+            used.add(name)
+            return getattr(self._compiled, name)
+
+    spies = SimpleNamespace(permutations=Spy(kernels.permutations), integers=Spy(kernels.integers))
+    pipeline = VariationPipeline(
+        encoding=encoding,
+        cross_method=crossover,
+        cross_params={"prob": 1.0},
+        mut_method=mutation,
+        mut_params={"prob": 1.0},
+        xl=np.zeros(8, dtype=int),
+        xu=np.full(8, 7),
+        workspace=None,
+        variation_kernels=spies,
+    )
+    rng = np.random.default_rng(1)
+    pipeline.produce_offspring(operators.random_permutation_population(8, 8, rng), rng)
+    assert called <= used
 
 
 @pytest.mark.parametrize("wrong", [[0, 1, 1], [0, 1, 3], [0, -1, 2], [0, 1, -1]])
