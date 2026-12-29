@@ -106,7 +106,7 @@ Pass that `config` as `algorithm_config` to `optimize()` as above. The string `"
 
 Here `f` is the number of fronts behind the solution's own, plus its crowding distance divided by the largest finite one of the population, or plus 1 when its distance is infinite.
 
-**Development after 1.6.0:** another name, an option that the method does not take or a value outside its range raises `ConfigurationError` when the configuration is created. VAMOS 1.6.0 and earlier had three defects in these selections, so `ranking` and `sus` give other results than before for the same seed:
+**VAMOS 2.0.0:** another name, an option that the method does not take or a value outside its range raises `ConfigurationError` when the configuration is created. VAMOS 1.6.0 and earlier had three defects in these selections, so `ranking` and `sus` give other results than before for the same seed:
 
 - `ranking` chose every solution with the same probability, as `random` does.
 - `temperature`, `sp` and any misspelt option were ignored without a warning, and `boltzmann` always used a temperature of 2.
@@ -136,7 +136,7 @@ Pass `steady_state_config` to `optimize()` as `algorithm_config`. `.steady_state
 
 The initial population still counts towards `max_evaluations`. With `pop_size=100` and `max_evaluations=10_000`, the first 100 evaluations initialize the population and the remaining 9,900 evaluations are one-offspring steady-state steps. The older explicit `.offspring_size(1)` form remains supported and reaches the same one-offspring execution path, but `.steady_state()` is the clearer public spelling. Values `1 < offspring_size < pop_size` instead use smaller incremental batches; they are not the classical one-offspring steady-state case.
 
-**Development after 1.6.0:** the field `replacement_size`, which VAMOS 1.6.0 and earlier ignored, is gone with the other [fields without effect](../project/migrating-to-2.0.md#configuration-fields-without-effect). NSGA-II keeps the best `pop_size` solutions of the population and its offspring, so survival decides how many are replaced. Use `offspring_size` to change how many solutions each step evaluates.
+**VAMOS 2.0.0:** the field `replacement_size`, which VAMOS 1.6.0 and earlier ignored, is gone with the other [fields without effect](../project/migrating-to-2.0.md#configuration-fields-without-effect). NSGA-II keeps the best `pop_size` solutions of the population and its offspring, so survival decides how many are replaced. Use `offspring_size` to change how many solutions each step evaluates.
 
 When comparing generational and steady-state NSGA-II, keep the evaluation budget and seed policy explicit. Changing the replacement schedule changes the search dynamics even when the total number of evaluations is identical.
 

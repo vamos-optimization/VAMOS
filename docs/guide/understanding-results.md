@@ -77,7 +77,7 @@ These are NSGA-II result-mode rules, not a universal assumption for every algori
 
 Multi-objective optimization normally returns alternatives, not a single universally best point. First inspect the objective ranges and the shape of the non-dominated subset. Selection helpers such as `best()` apply an additional decision rule; that rule is not part of Pareto dominance and should be reported when it affects a scientific conclusion.
 
-**Development after 1.6.0:** `best("knee")` and `top_k(method="knee")` are errors. `knee` was an alias of `balanced_sum`, the smallest sum of objectives normalized over the front, and not a knee point; VAMOS 1.2.0 to 1.6.0 accept it with a `FutureWarning`. Use `balanced_sum` for that rule, or `vamos.ux.api.knee_point_scores` for a geometric knee of a two-objective front.
+**VAMOS 2.0.0:** `best("knee")` and `top_k(method="knee")` are errors. `knee` was an alias of `balanced_sum`, the smallest sum of objectives normalized over the front, and not a knee point; VAMOS 1.2.0 to 1.6.0 accept it with a `FutureWarning`. Use `balanced_sum` for that rule, or `vamos.ux.api.knee_point_scores` for a geometric knee of a two-objective front.
 
 **VAMOS 1.2.0:** `top_k()` and `top_k_report()` now default to `source="auto"`: the external archive when the result has one and the top-level result otherwise. Their former default, `source="archive"`, failed on a result without an archive.
 

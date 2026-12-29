@@ -155,7 +155,7 @@ def _score_population_result(
 def _score_best_objective(result: Any, runtime_penalty: float, failure_score: float) -> float:
     """The score of a run with one objective: its best feasible objective, with the sign changed so that more is better.
 
-    Development after 1.6.0. VAMOS 1.6.0 scored the hypervolume here too: 0 for every run whose best objective was
+    VAMOS 2.0.0. VAMOS 1.6.0 scored the hypervolume here too: 0 for every run whose best objective was
     above the reference point. A run without a feasible solution scores ``failure_score``.
     """
     payload = getattr(result, "data", None)

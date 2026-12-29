@@ -1,7 +1,7 @@
 """Neighbourhoods of permutations and bit strings: their moves in order or at random, and how to make one.
 
 A move is a pair of positions ``(i, j)``. The functions are plain Python over scalars and one array, which Numba
-also compiles, so the reference search and the compiled one run the same code. Development after 1.6.0: new.
+also compiles, so the reference search and the compiled one run the same code. VAMOS 2.0.0: new.
 """
 
 from __future__ import annotations

@@ -35,7 +35,7 @@ class CMAESConfig(_SerializableConfig):
     The defaults are a population of ``4 + floor(3 ln n)`` for ``n`` variables, ``sigma`` 0.3 (Hansen, 2016) and a growth
     of 2, IPOP-CMA-ES (Auger and Hansen, 2005, who take ``sigma`` 0.5).
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
 
     pop_size: int

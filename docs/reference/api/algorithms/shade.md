@@ -2,7 +2,7 @@
 
 Configure `shade` through `vamos.algorithms.SHADEConfig`. This page is the parameter reference, not a tutorial about the algorithm; see [SHADE](../../../algorithms/shade.md) for the algorithm, its memory and its archive, its budget rule and its validation.
 
-**Development after 1.6.0, experimental.** The [2.x compatibility policy](../../../project/stability-and-versioning.md#algorithms-for-one-objective) does not cover SHADE and `SHADEConfig`, at least until VAMOS 2.1: a minor release may change them.
+**VAMOS 2.0.0, experimental.** The [2.x compatibility policy](../../../project/stability-and-versioning.md#algorithms-for-one-objective) does not cover SHADE and `SHADEConfig`, at least until VAMOS 2.1: a minor release may change them.
 
 ```python
 from vamos.algorithms import SHADEConfig

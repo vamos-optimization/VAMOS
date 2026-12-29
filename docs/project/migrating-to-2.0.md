@@ -4,7 +4,7 @@ description: Every change of VAMOS 2.0 that can stop a program written for VAMOS
 
 # Migrating to VAMOS 2.0
 
-**Development after 1.6.0:** VAMOS 2.0 removes the names and fields that the 1.x releases announced for
+**VAMOS 2.0.0:** VAMOS 2.0 removes the names and fields that the 1.x releases announced for
 removal, changes some defaults and corrects defects that changed results. This page lists every change since
 VAMOS 1.6.0 that can stop a program or change its results, and what to write instead.
 

@@ -52,7 +52,7 @@ from vamos.algorithms import (
 
 ## Objectives of an algorithm
 
-**Development after 1.6.0:** `objective_range("nsgaiii")` returns `ObjectiveRange(minimum=2, maximum=None)`: NSGA-III needs two objectives and has no largest number.
+**VAMOS 2.0.0:** `objective_range("nsgaiii")` returns `ObjectiveRange(minimum=2, maximum=None)`: NSGA-III needs two objectives and has no largest number.
 
 ::: vamos.algorithms.objective_range
     options:

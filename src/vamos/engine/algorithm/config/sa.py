@@ -38,7 +38,7 @@ class SAConfig(_SerializableConfig):
     neighbourhood, so a small budget needs a smaller ``size_factor``. A ``cooling`` closer to 1 may need a smaller
     ``min_acceptance``, or a solution that still improves counts as frozen.
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
 
     neighborhood: str | None = None

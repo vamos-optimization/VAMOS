@@ -135,7 +135,7 @@ class TourLengthProblem(Problem):
     compare with the published ones; ``rounded=False`` keeps them exact. A packaged ``dataset`` with rounded distances
     has its ``known_optimum``. The moves of the ``two_opt`` neighbourhood are evaluated from the four edges they change.
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
 
     def __init__(

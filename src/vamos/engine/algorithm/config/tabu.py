@@ -30,7 +30,7 @@ class TabuConfig(_SerializableConfig):
     - ``aspiration_age``: Taillard's second aspiration. A move that puts both items where they have not been for this many
       moves is made before the others, whatever its objective; ``None`` does without it.
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
 
     neighborhood: str | None = None

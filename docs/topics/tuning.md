@@ -9,7 +9,7 @@ indices, population-related settings, and other parameters that control a MOEA.
 A tuning campaign evaluates candidate configurations over explicit problem and
 seed blocks and ranks them by a scalar quality score.
 
-!!! warning "Experimental surface in VAMOS 1.6.0"
+!!! warning "Experimental surface in VAMOS 2.0.0"
     The tuning/racing implementation and the `vamos tune` and `vamos ablation`
     commands are **experimental**. They are supported for evaluation but may
     change incompatibly in a minor release. Stable optimization calls used by
@@ -23,7 +23,7 @@ This page is about configuring optimization algorithms. If the variables in
 
 ## Changes included in 1.0.1
 
-The install command below selects **VAMOS 1.6.0**, which keeps the corrected
+The install command below selects **VAMOS 2.0.0**, which keeps the corrected
 scoring, archive-search, and persistence behavior introduced in 1.0.1 and
 described on this page:
 
@@ -41,7 +41,7 @@ search spaces differ. See also the
 
 ## Programmatic API status
 
-VAMOS 1.6.0 does **not** expose a curated public programmatic facade for the
+VAMOS 2.0.0 does **not** expose a curated public programmatic facade for the
 algorithm-configuration tuner. Maintained user workflows should therefore use
 `vamos tune` rather than import deep `vamos.engine.*` implementation modules.
 
@@ -77,7 +77,7 @@ comparison:
 
 ### CLI scoring contract: hypervolume
 
-In VAMOS 1.6.0, the maintained `vamos tune` CLI has **no metric selector**. It scores
+In VAMOS 2.0.0, the maintained `vamos tune` CLI has **no metric selector**. It scores
 candidate runs with **hypervolume (HV) and maximizes that score**. With one objective it
 scores [the best objective value](#one-objective-the-best-objective-value) instead.
 
@@ -139,7 +139,7 @@ every elimination of a race, let an exception abort `--backend random`, and
 ended a search in which nothing ran with exit code 0 and an arbitrary
 configuration.
 
-**Development after 1.6.0:** the screening of `TwoPhaseTuner` follows the same
+**VAMOS 2.0.0:** the screening of `TwoPhaseTuner` follows the same
 rule, with `TuningTask.failure_score` and the task's `aggregator`, and its trials
 record `failed_evaluations`. In VAMOS 1.6.0 and earlier a NaN or an infinite score
 went into its ranking as it was: the order was then arbitrary, failed
@@ -158,7 +158,7 @@ workflow rather than a `vamos tune` flag.
 
 ### One objective: the best objective value
 
-**Development after 1.6.0.** With one objective, a run scores its **best feasible
+**VAMOS 2.0.0.** With one objective, a run scores its **best feasible
 objective value with its sign changed**, so a higher score is still better. It is the
 value that `optimize` returns for the same configuration, budget and seed:
 
@@ -223,7 +223,7 @@ Model-based backends (`optuna`, `smac3`, `bohb`, and `bohb_optuna`) require the
 optional tuning dependencies:
 
 ```bash
-python -m pip install "vamos-optimization[tuning]==1.6.0"
+python -m pip install "vamos-optimization[tuning]==2.0.0"
 ```
 
 For an editable development installation, follow
@@ -317,7 +317,7 @@ anything, as the split-based example below did with `--backend racing`. With
 warm starts, each block now resumes only its own run: a block whose run failed
 starts again from scratch, where it used to receive another block's checkpoint.
 
-**Development after 1.6.0:** when `--tune-budget` pays for the first level but not
+**VAMOS 2.0.0:** when `--tune-budget` pays for the first level but not
 for the last, the search still ends with the configurations of the last level it
 paid for, and it now says so. A warning names the level it could not pay for and
 the budget of the runs that decide, the last message counts the levels that ran,
@@ -350,7 +350,7 @@ its initial configurations: it does not sample new ones around the elites as
 irace's iterated racing does. For that, use `--backend irace`; see
 [The irace backend](#the-irace-backend).
 
-**Development after 1.6.0:** `TwoPhaseScenario(phase2_first_test=...)` sets the
+**VAMOS 2.0.0:** `TwoPhaseScenario(phase2_first_test=...)` sets the
 first test of the race of `TwoPhaseTuner`, also 5 by default. In VAMOS 1.6.0 and
 earlier it could not be changed, so a `phase2_min_blocks_before_elimination`
 below 5, such as its default 3, had no effect with statistical tests, and a task
@@ -365,7 +365,7 @@ initial population, 2 to 50. MOEA/D, PPS and RVEA with three or more objectives
 run the largest population up to `--pop-size` that has weight vectors, which is
 smaller only above 5000: 5995 for 6000 with three objectives.
 
-**Development after 1.6.0:** `vamos tune` checks this before it writes anything,
+**VAMOS 2.0.0:** `vamos tune` checks this before it writes anything,
 for each stage that it runs: `--budget` or `--fidelity-levels` for the search,
 `--finisher-budget`, `--validation-budget` and `--test-budget`. It also checks
 that `--pop-size` is not below the algorithm's smallest population. When no
@@ -450,7 +450,7 @@ initializer, which evaluates a population and its opposite.
 Without `--name`, the output folder is named after the `--instances` (the first
 three and the number of the others), not after `--problem`.
 
-**Development after 1.6.0:** `--name` must stay inside `--output-dir`. A name such
+**VAMOS 2.0.0:** `--name` must stay inside `--output-dir`. A name such
 as `../run1` or an absolute path stops the command before any run; VAMOS 1.6.0
 and earlier wrote there. `pilot/run1` stays inside and is valid.
 
@@ -465,8 +465,8 @@ The current backend families are:
 - `optuna` — current CLI default; requires the tuning extra. In Python,
   `ModelBasedTuner(optuna_sampler=...)` chooses its sampler: `tpe` (the default),
   `random`, `nsgaii`, `nsgaiii`, `qmc`, `cmaes` or `gp`. The last two need a
-  package that the extra does not install, `cmaes` and `torch`. **Development
-  after 1.6.0:** without it the tuner stops before the first evaluation and names
+  package that the extra does not install, `cmaes` and `torch`. **VAMOS
+  2.0.0:** without it the tuner stops before the first evaluation and names
   the package; before, it failed with `ModuleNotFoundError` after one or ten
   evaluations;
 - `bohb_optuna`, `smac3`, and `bohb` — optional model-based backends from the
@@ -497,7 +497,7 @@ VAMOS 1.1.0, restarts failed with a `KeyError` on any conditional space,
 including every built-in one, and with statistical tests no configuration was
 eliminated after the first refill.
 
-**Development after 1.6.0:** the configurations that a restart does not create
+**VAMOS 2.0.0:** the configurations that a restart does not create
 as neighbours of an elite are sampled from a model of the survivors of the
 elimination. In VAMOS 1.6.0 and earlier the model still held the population
 from before it. In the first refill, that was the whole initial population, so
@@ -505,7 +505,7 @@ those samples were almost random. `Scenario(convergence_window=w)` stops after
 `w` stages without improvement. VAMOS 1.6.0 and earlier looked at one stage
 fewer, and with `w=1` stopped every race after its first stage.
 
-**Development after 1.6.0:** the neighbours of a restart come from the elites of
+**VAMOS 2.0.0:** the neighbours of a restart come from the elites of
 the elimination that precedes it: the best `elite_fraction` of the configurations
 still alive, at most `max_elite_archive_size`. irace also takes its parents only
 from the configurations that survive the race (López-Ibáñez et al., 2016), although
@@ -537,7 +537,7 @@ keep a grandchild such as `x_eta` (active when `x_kind == 'b'`) while its
 grandparent `use_x` was false, in spaces with conditions on the direct parent
 only. The built-in spaces were not affected.
 
-**Development after 1.6.0:** the model-based sampler learns `Boolean` parameters
+**VAMOS 2.0.0:** the model-based sampler learns `Boolean` parameters
 as it learns `Categorical` ones, and a neighbour of an elite changes them as often.
 VAMOS 1.6.0 and earlier drew them at random or left them as the elite had them.
 
@@ -562,7 +562,7 @@ selection, so no assignment ran the published algorithm; an assignment with
 size, which now compares ranks only (see
 [NSGA-III](../algorithms/nsgaiii.md#variants-and-their-effect)).
 
-**Development after 1.6.0:** the NSGA-II spaces are the same, but two of the
+**VAMOS 2.0.0:** the NSGA-II spaces are the same, but two of the
 selections that they offer now do what their names say. Up to VAMOS 1.6.0,
 `ranking` chose the parents at random and `sus` mated most solutions with
 themselves or with their neighbours, so a tuning run of those versions rated
@@ -856,17 +856,17 @@ what a bridge builds from it, changes without its snapshot. Compared with the sp
   RVEA, CCMO, C-TAEA, ToP and CMOEA-MS, and the binary and integer spaces of
   every algorithm but NSGA-II, sampled an absolute probability in [0.01, 0.5];
   NSGA-II's permutation space defaults to 2.0, the 2/n of
-  `NSGAIIConfig.default()`. **Development after 1.6.0:** that space tunes
+  `NSGAIIConfig.default()`. **VAMOS 2.0.0:** that space tunes
   `mutation_prob`, in [0.01, 0.5] and 0.1 by default, as the other permutation
   spaces do and as `NSGAIIConfig.default()` has it now. A seeded tuning draws
   other trials; a saved assignment with a factor builds the same mutation.
-- **Development after 1.6.0:** `crossover_probability` defaults to 0.9 in
+- **VAMOS 2.0.0:** `crossover_probability` defaults to 0.9 in
   `nsgaii_permutation`, `ibea_permutation` and `agemoea_permutation`, as the
   algorithms' `default()` does now; it defaulted to 1.0. The range is still
   [0.6, 1.0]. A tuning run of these three spaces that evaluates the default
   configuration, as `racing`, `irace` and `optuna` do, can end differently
   with the same seed.
-- **Development after 1.6.0:** the integer spaces gain
+- **VAMOS 2.0.0:** the integer spaces gain
   `polynomial_mutation_min_step`, 0 or 1 (the default), the `min_step` of the
   integer polynomial mutation, so their defaults still run as the algorithms'
   defaults. A seeded tuning of an integer space draws other trials. An
@@ -949,7 +949,7 @@ every encoding.
 
 ### Spaces of the algorithms for one objective
 
-**Development after 1.6.0.** Each algorithm for [one objective](../guide/single-objective.md)
+**VAMOS 2.0.0.** Each algorithm for [one objective](../guide/single-objective.md)
 has a space for every encoding that it takes:
 
 | Space | What it tunes |
@@ -1127,7 +1127,7 @@ tournament. An assignment saved from an earlier space still builds:
 `repair="round"` as before, while SMPSO and SPEA2 ignore the dropped
 parameters, as they always did.
 
-**Development after 1.6.0:** the `smpso_mixed` space drops `perm_mutation` and
+**VAMOS 2.0.0:** the `smpso_mixed` space drops `perm_mutation` and
 `perm_mutation_prob`. SMPSO does not run mixed problems with a permutation
 segment, because its particles move by adding a velocity, so these parameters
 could not change a run. With the same seed, a campaign on this space samples
@@ -1356,7 +1356,7 @@ for SMPSO. A changed space is therefore a new study, without a hand-bumped
 suffix, and a study stored by VAMOS 1.3.0 or earlier, whose names end in `_v1`
 to `_v3`, is not resumed.
 
-**Development after 1.6.0:** the name also ends in 16 hexadecimal digits of the
+**VAMOS 2.0.0:** the name also ends in 16 hexadecimal digits of the
 evaluation protocol, so a study holds only trials whose scores can be compared:
 
 - **A new study starts** when you change the training instances or seeds,
@@ -1428,7 +1428,7 @@ The key controls include:
 - `--run-statistical-finisher`: optional paired-test selection on the training
   split top-k. With `--finisher-use-friedman`, a Friedman test over the blocks
   runs first and skips the paired tests when it finds no difference.
-  **Development after 1.6.0:** when every block ties every candidate, the
+  **VAMOS 2.0.0:** when every block ties every candidate, the
   finisher reports `friedman_no_difference` with `friedman_pvalue` 1; VAMOS
   1.6.0 ran the paired tests, which kept every candidate, so the winner is the
   same. [Statistical methods](../reference/statistics.md) describes the tests.
@@ -1474,7 +1474,7 @@ score, and then the one that comes first in the top-k. Before this correction,
 the guide said that `champion_global` had the best tuning score; no release
 chose it that way.
 
-**Development after 1.6.0:** validation and the statistical finisher take their
+**VAMOS 2.0.0:** validation and the statistical finisher take their
 top-k in the order of the search, not by the raw scores of the history. Two
 scores compare only when both trials ran on the same instances, seeds and
 budget, and several backends stop trials early. The order is:
@@ -1502,7 +1502,7 @@ schedule, and split is not a reproducible tuning result.
 
 ## Archive studies are separate from ordinary CLI tuning
 
-The 1.6.0 CLI intentionally excludes external-archive controls from its
+The 2.0.0 CLI intentionally excludes external-archive controls from its
 ordinary algorithm-configuration search so every candidate is compared on the
 same final-population basis. If archive capacity, pruning, or archive-enabled
 result semantics are themselves the research question, define them explicitly
@@ -1547,7 +1547,7 @@ other key silently ran the base configuration; it wrote every study to
 `<output_root>/study-NNNN`, and the mapping form of an operator in `variations`
 failed after the earlier variants had already run.
 
-**Development after 1.6.0:** a variant whose name is its folder must stay inside
+**VAMOS 2.0.0:** a variant whose name is its folder must stay inside
 `output_root`. A name such as `../a`, an absolute path, or on Windows a name with
 a character that a folder cannot have, such as `?`, stops the ablation before any
 run. VAMOS 1.6.0 and earlier wrote the first two outside `output_root`, and

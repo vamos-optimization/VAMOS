@@ -1,4 +1,4 @@
-"""The compiled steps of the algorithms for one objective, which a backend may offer. Development after 1.6.0: new."""
+"""The compiled steps of the algorithms for one objective, which a backend may offer. VAMOS 2.0.0: new."""
 
 from __future__ import annotations
 

@@ -6,7 +6,7 @@ description: 'CRO-SL, coral reefs optimization with substrate layers for one obj
 
 **CRO-SL**, *coral reefs optimization with substrate layers*, optimizes **one objective of real variables** with **several operators at once**. It is [CRO](cro.md) with the squares of the reef shared out among several *substrates*, and **a coral makes its larva in the way of the substrate where it lives**: with the improvisation of harmony search, a mutation of differential evolution, a crossover or Gaussian noise. A **local search** improves the best larvae, and a **restart** renews a reef whose corals have become alike. Salcedo-Sanz et al. proposed it in 2016 [1] for problems with 1000 variables.
 
-**Development after 1.6.0.** CRO-SL is [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective), at least until VAMOS 2.1: its parameters and its defaults may change. The paper leaves [several rules open](#what-the-paper-leaves-open), and VAMOS [repeats its results only in part](#published-results).
+**VAMOS 2.0.0.** CRO-SL is [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective), at least until VAMOS 2.1: its parameters and its defaults may change. The paper leaves [several rules open](#what-the-paper-leaves-open), and VAMOS [repeats its results only in part](#published-results).
 
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/crosl.md) · [Optimize one objective](../guide/single-objective.md)
 

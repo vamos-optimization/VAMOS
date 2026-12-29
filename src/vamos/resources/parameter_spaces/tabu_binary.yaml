@@ -1,5 +1,5 @@
 # The binary tuning space of tabu search, for one objective.
-# Development after 1.6.0. The defaults are TabuConfig.default() for the encoding.
+# VAMOS 2.0.0. The defaults are TabuConfig.default() for the encoding.
 # A binary problem has one neighbourhood, the changes of one bit.
 # The longest tenure is tenure_min + tenure_spread.
 schema: vamos.parameter-space

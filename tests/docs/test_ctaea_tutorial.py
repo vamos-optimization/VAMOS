@@ -49,7 +49,7 @@ def test_tutorial_builder_is_the_default_configuration() -> None:
 
 
 def test_tutorial_normalize_example_sets_the_option() -> None:
-    """Development after 1.6.0: the example for objectives of different ranges."""
+    """VAMOS 2.0.0: the example for objectives of different ranges."""
     code = _python_blocks()[2]
     namespace: dict[str, object] = {}
     output = io.StringIO()

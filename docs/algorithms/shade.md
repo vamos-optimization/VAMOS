@@ -6,7 +6,7 @@ description: 'SHADE: success-history based adaptive differential evolution for o
 
 **SHADE** [1] optimizes **one objective** of real variables. It is a differential evolution that sets its own parameters: it remembers the crossover rates CR and the scale factors F that produced better vectors, and draws the next ones around them. It starts from [JADE](https://doi.org/10.1109/TEVC.2009.2014613) [2], whose mutation strategy and archive it keeps, and replaces its two running means by a **memory** of several pairs, so that one bad generation does not spoil what the search has learned.
 
-**Development after 1.6.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** The algorithm and its default parameters are as Tanabe and Fukunaga describe them. Its runs are [compared with the results they publish](#agreement-with-the-published-results), which come from [a variant that VAMOS also has](#what-the-archive-stores). [L-SHADE](lshade.md) is SHADE with a population that shrinks. [DE](de.md) is the algorithm with a fixed CR and F.
+**VAMOS 2.0.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** The algorithm and its default parameters are as Tanabe and Fukunaga describe them. Its runs are [compared with the results they publish](#agreement-with-the-published-results), which come from [a variant that VAMOS also has](#what-the-archive-stores). [L-SHADE](lshade.md) is SHADE with a population that shrinks. [DE](de.md) is the algorithm with a fixed CR and F.
 
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/shade.md) · [Optimize one objective](../guide/single-objective.md)
 

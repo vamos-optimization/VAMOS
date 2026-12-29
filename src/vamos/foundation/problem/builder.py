@@ -196,7 +196,7 @@ def make_problem(
     known_optimum : KnownOptimum, optional
         Optimal or best known objective value, with its source, for a problem
         with one objective; ``result.optimum_gap`` is the distance to it.
-        Development after 1.6.0: new.
+        VAMOS 2.0.0: new.
 
     Returns
     -------

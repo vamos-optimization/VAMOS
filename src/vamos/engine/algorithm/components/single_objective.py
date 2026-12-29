@@ -1,7 +1,7 @@
 """What the single-objective algorithms share: their runs, their ask/tell loop and how two solutions compare.
 
 A subclass of :class:`SingleObjectiveAlgorithm` writes four things: its initial state, the solutions it proposes, what
-it does with their evaluation and its result. Development after 1.6.0: new.
+it does with their evaluation and its result. VAMOS 2.0.0: new.
 """
 
 from __future__ import annotations

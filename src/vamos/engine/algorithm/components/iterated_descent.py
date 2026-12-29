@@ -1,6 +1,6 @@
 """What ILS and VNS share: change a local optimum, descend from there and decide which one goes on.
 
-Development after 1.6.0: new.
+VAMOS 2.0.0: new.
 """
 
 from __future__ import annotations

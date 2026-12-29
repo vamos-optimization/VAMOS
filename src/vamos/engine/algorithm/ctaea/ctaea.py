@@ -109,7 +109,7 @@ class CTAEA:
     binary tournament in its archive, and the offspring is the first child of the crossover, mutated.
     The CA and then the DA are updated with the offspring. The result is the CA. This follows jMetal's
     port (pull request jMetal/jMetal#524), which follows PlatEMO's implementation where it differs
-    from the paper. **Development after 1.6.0:** the ideal point of the Tchebycheff function, the
+    from the paper. **VAMOS 2.0.0:** the ideal point of the Tchebycheff function, the
     probability of the second parent's archive and the distance between equal solutions are the
     paper's, no longer the port's, and the truncation of the CA uses the subregions of the objectives
     as they are, unless ``normalize`` is true.

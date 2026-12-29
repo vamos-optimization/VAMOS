@@ -46,7 +46,7 @@ class DEConfig(_SerializableConfig):
     The defaults, NP = 100, CR = 0.9 and F = 0.5, are those that Zhang and Sanderson run on 30 variables; they take
     NP = 30 up to 10 variables and NP = 400 for 100.
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
 
     pop_size: int

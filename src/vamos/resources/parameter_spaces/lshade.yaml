@@ -1,5 +1,5 @@
 # The real-coded tuning space of L-SHADE, for one objective.
-# Development after 1.6.0. The defaults are the paper's, LSHADEConfig.default(). The population, the paper's 18 n, is a run setting.
+# VAMOS 2.0.0. The defaults are the paper's, LSHADEConfig.default(). The population, the paper's 18 n, is a run setting.
 schema: vamos.parameter-space
 schema_version: 1.0.0
 name: lshade

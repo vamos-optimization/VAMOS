@@ -37,7 +37,7 @@ produced by the v1 writer. Optional future roles such as `metrics` or `events`
 require a schema-defined, nonduplicated responsibility before a writer may emit
 them.
 
-**Development after 1.6.0:** the `events` role has one: `trace.json`, how the
+**VAMOS 2.0.0:** the `events` role has one: `trace.json`, how the
 best solution of a run with one objective improved. The writer adds it only to a
 run whose caller asked for the trace (`optimize(..., trace=True)`), so a run has
 these three files or these four. Section 7 defines the document. `metrics` stays
@@ -247,7 +247,7 @@ dimension as an integer. `load_result` and `verify_run` reject a bundle that
 disagrees with `MalformedResultBundleError`, and `save_result` refuses such a
 result before writing anything.
 
-**Development after 1.6.0:** `incumbent/F`, `incumbent/X` and, on a constrained
+**VAMOS 2.0.0:** `incumbent/F`, `incumbent/X` and, on a constrained
 problem, `incumbent/G` hold the best solution that a run with one objective
 evaluated, one row each, whether or not `F` and `X` keep it. Their columns are
 checked as those of `F`, `X` and `G`. `outcome.metrics.incumbent` records the
@@ -258,7 +258,7 @@ loads them; it does not load the bundle of a run that has them.
 
 ### Search trace
 
-**Development after 1.6.0:** `trace.json` (role `events`, media type
+**VAMOS 2.0.0:** `trace.json` (role `events`, media type
 `application/vnd.vamos.search-trace+json`) has identity `vamos.search-trace` and
 version `1.0.0`:
 
@@ -285,7 +285,7 @@ backend package, BLAS, allowlisted thread controls, locale, and timezone. It
 does not store hostnames, account names, arbitrary environment variables,
 secrets, or personal paths.
 
-**Development after 1.6.0:** `platform.cpu_model` is the commercial name of the
+**VAMOS 2.0.0:** `platform.cpu_model` is the commercial name of the
 processor, as the operating system reports it, or `unknown` when it reports
 none, as on most ARM Linux systems. The time of a run depends on it, and the
 nodes of a cluster can differ. It is descriptive: verification and replay do
@@ -321,14 +321,14 @@ reason `wall_clock_termination`, and verification reports that reason and no
 exact replay. `outcome.termination_reason` is `max_time`, or `max_evaluations`
 when the optional evaluation cap stopped it first.
 
-**Development after 1.6.0:** a run that ends before its termination criterion because of
+**VAMOS 2.0.0:** a run that ends before its termination criterion because of
 a live callback or `stopping.hv_convergence` has `outcome.termination_reason`
 `callback` or `hv_convergence`, and replayability `manual` with the reason
 `stopped_early`. Its resolved spec keeps the termination that it was given.
 Verification reports the same reason for a run that VAMOS 1.6.0 or earlier stored as
 `exact` with `outcome.metrics.termination` `hv_convergence`.
 
-**Development after 1.6.0:** `("any", {criterion: value, ...})` stops at the first
+**VAMOS 2.0.0:** `("any", {criterion: value, ...})` stops at the first
 of several criteria. Its termination is `vamos.termination:any@1` with the
 criteria as configuration, and `outcome.termination_reason` names the one that
 stopped the run (`max_evaluations`, `n_gen`, `hv`, `max_time`, `target` or
@@ -457,7 +457,7 @@ The stored result is the comparison target, not an initial state. Exact
 comparison requires `F` and `X` with identical NumPy dtype descriptor, shape,
 logical order, and contiguous C-order logical bytes. Every other deterministic
 array role present in either run is compared separately, the incumbent included
-(Development after 1.6.0). The replay of a run with a search trace records one
+(VAMOS 2.0.0). The replay of a run with a search trace records one
 too, and its columns are compared as `trace/evaluations`, `trace/objective`,
 `trace/violation` and `trace/n_evaluations`. Reports include
 per-array hashes, first differing logical index when safe, maximum absolute

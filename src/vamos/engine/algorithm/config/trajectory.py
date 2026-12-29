@@ -1,4 +1,4 @@
-"""What the configurations of the algorithms that follow one solution share. Development after 1.6.0: new."""
+"""What the configurations of the algorithms that follow one solution share. VAMOS 2.0.0: new."""
 
 from __future__ import annotations
 

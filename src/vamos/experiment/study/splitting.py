@@ -88,7 +88,7 @@ def split_study(
     The seeds are divided first, so that each part has every problem and algorithm; with more parts than seeds, the
     problems of each seed are divided too, and then the algorithms.
 
-    **Experimental.** **Development after 1.6.0:** new.
+    **Experimental.** **VAMOS 2.0.0:** new.
 
     Parameters
     ----------

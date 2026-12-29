@@ -8,7 +8,7 @@ The **two-archive evolutionary algorithm for constrained multi-objective optimiz
 
 **New in VAMOS 1.2.0.** C-TAEA follows jMetal's port (pull request [jMetal/jMetal#524](https://github.com/jMetal/jMetal/pull/524)), which follows PlatEMO's implementation where it differs from the paper, and its weight vectors, archive updates, mating proportions and tournament are checked against that port's own classes.
 
-**Development after 1.6.0:** the [ideal point of the Tchebycheff function](#the-ideal-point) is the paper's, no longer the port's, and three more rules change so that C-TAEA [crosses infeasible barriers](#crossing-an-infeasible-barrier) such as that of C1-DTLZ3. Every run of C-TAEA gives other results than in VAMOS 1.6.0 and earlier. When the ranges of your objectives differ a lot, use the new option [`normalize=True`](#objectives-of-different-ranges).
+**VAMOS 2.0.0:** the [ideal point of the Tchebycheff function](#the-ideal-point) is the paper's, no longer the port's, and three more rules change so that C-TAEA [crosses infeasible barriers](#crossing-an-infeasible-barrier) such as that of C1-DTLZ3. Every run of C-TAEA gives other results than in VAMOS 1.6.0 and earlier. When the ranges of your objectives differ a lot, use the new option [`normalize=True`](#objectives-of-different-ranges).
 
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/ctaea.md) · [Constraints](../reference/constraints.md)
 
@@ -53,7 +53,7 @@ print(bool(np.any(diversity["G"] > 0)))  # True
 - if more are, the fronts of their non-dominated sorting are added until the archive is full, and then one solution at a time is removed until it fits: in the most crowded subregion, among the solutions at the smallest distance from another one, the one with the largest Tchebycheff value. With [`normalize=True`](#objectives-of-different-ranges), the subregions of this step are those of the objectives normalized with the ideal and nadir points of the solutions left;
 - if fewer are, all of them are kept, and the infeasible ones are sorted by non-dominated sorting on their violation and their Tchebycheff value; the fronts are added until the archive is full, and the solutions of the last front with the largest violation are left out.
 
-**Diversity archive.** The candidates are the DA and the offspring, and the constraints play no part. In iteration `itr = 1, 2, ...`, each subregion in turn with fewer than `itr` solutions of the CA receives candidates of its own until it has `itr` counting the CA's, each time the non-dominated one with the smallest Tchebycheff value; the iterations stop when the DA is full or no candidate is left. **Development after 1.6.0:** the candidates of a subregion are compared once, not again for each one taken. The archive is the same, and 10,000 evaluations on Osyczka2 take 1.5 s instead of 21 s.
+**Diversity archive.** The candidates are the DA and the offspring, and the constraints play no part. In iteration `itr = 1, 2, ...`, each subregion in turn with fewer than `itr` solutions of the CA receives candidates of its own until it has `itr` counting the CA's, each time the non-dominated one with the smallest Tchebycheff value; the iterations stop when the DA is full or no candidate is left. **VAMOS 2.0.0:** the candidates of a subregion are compared once, not again for each one taken. The archive is the same, and 10,000 evaluations on Osyczka2 take 1.5 s instead of 21 s.
 
 **Mating selection.** The first parent of every offspring of a generation comes from the CA when the share of non-dominated solutions of `CA + DA` that belong to the CA is larger than that of the DA, and from the DA otherwise. The second parent comes from the CA with a probability equal to the CA's part of those non-dominated solutions, and from the DA otherwise. Each parent wins a binary tournament in its archive: a feasible solution beats an infeasible one; of two feasible ones, the first wins unless the second dominates it; of two infeasible ones, a third solution drawn at random wins.
 
@@ -67,7 +67,7 @@ config = CTAEAConfig.builder().pop_size(100).crossover("sbx", prob=1.0, eta=20.0
 
 ### The ideal point
 
-The Tchebycheff value of a solution is its largest distance to the ideal point `z`, `|f_i − z_i|`, divided by the component of the weight vector of its subregion. **Development after 1.6.0:** `z` is the paper's, the minimum of each objective in the set of solutions that is associated with the subregions (its equation 8):
+The Tchebycheff value of a solution is its largest distance to the ideal point `z`, `|f_i − z_i|`, divided by the component of the weight vector of its subregion. **VAMOS 2.0.0:** `z` is the paper's, the minimum of each objective in the set of solutions that is associated with the subregions (its equation 8):
 
 - in the truncation of the CA, the fronts added, computed once before the first solution is removed;
 - in the DA, the current DA and the offspring;
@@ -97,7 +97,7 @@ The problems with three objectives improve. On two objectives without constraint
 
 ### Crossing an infeasible barrier
 
-C1-DTLZ3 has an infeasible band in front of its feasible front. The DA, which ignores the constraints, is there to cross it, but VAMOS 1.6.0 and earlier never did: in 31 runs of 91,000 evaluations with three objectives, every final CA was at the outer edge of the band. **Development after 1.6.0:** three rules of jMetal's port, which kept it there, change, and the 31 runs reach the front:
+C1-DTLZ3 has an infeasible band in front of its feasible front. The DA, which ignores the constraints, is there to cross it, but VAMOS 1.6.0 and earlier never did: in 31 runs of 91,000 evaluations with three objectives, every final CA was at the outer edge of the band. **VAMOS 2.0.0:** three rules of jMetal's port, which kept it there, change, and the 31 runs reach the front:
 
 - **Subregions in the truncation of the CA:** those of the objectives as they are. The port normalizes them first with the ideal and nadir points of the solutions left. A few feasible solutions far from the front move that nadir point, and the solutions close to it then share a few subregions and are removed. The paper normalizes too (its equations 7 and 8), and with its rule C-TAEA does not cross the band either; the authors' own code does not normalize.
 - **Second parent:** from the CA with a probability `nd_CA / (nd_CA + nd_DA)`, where both numbers are the non-dominated solutions of each archive in `CA + DA`, the shares that choose the first parent (the paper's Algorithm 4). The port takes the share of the CA sorted alone. Its median over the generations of a run is 1 on C1-DTLZ3, C2-DTLZ2 and MW3, so there the DA gave few second parents.
@@ -143,7 +143,7 @@ Four problems lose more than that table shows. The IGD here is on the objectives
 
 ### Objectives of different ranges
 
-Without normalization, the subregions of the truncation depend on the scale of each objective. When the ranges of the objectives differ a lot, most solutions fall in a few subregions, and the CA keeps a small part of the front. `normalize=True` (**development after 1.6.0**, off by default) normalizes the objectives in that step, as VAMOS 1.6.0 did:
+Without normalization, the subregions of the truncation depend on the scale of each objective. When the ranges of the objectives differ a lot, most solutions fall in a few subregions, and the CA keeps a small part of the front. `normalize=True` (**VAMOS 2.0.0**, off by default) normalizes the objectives in that step, as VAMOS 1.6.0 did:
 
 ```python
 from vamos import optimize
@@ -226,8 +226,8 @@ Every solution of every result is feasible, in VAMOS and in jMetal.
 
 ## Where VAMOS departs from jMetal's port
 
-- **Ideal point:** the paper's, as described [above](#the-ideal-point); the port takes that of the solutions compared each time. **Development after 1.6.0.**
-- **Subregions of the truncation, second parent and equal solutions:** as described [above](#crossing-an-infeasible-barrier). `normalize=True` gives the port's subregions; the other two rules have no option. **Development after 1.6.0.**
+- **Ideal point:** the paper's, as described [above](#the-ideal-point); the port takes that of the solutions compared each time. **VAMOS 2.0.0.**
+- **Subregions of the truncation, second parent and equal solutions:** as described [above](#crossing-an-infeasible-barrier). `normalize=True` gives the port's subregions; the other two rules have no option. **VAMOS 2.0.0.**
 - **Budget:** exact, as described above; jMetal can exceed it in its last generation.
 - **Parent order:** jMetal's SBX gives a variable that it does not cross to the other child, so jMetal's first child takes those variables from the second parent; VAMOS's SBX, as Deb's code, leaves them with their own parent. VAMOS therefore passes the second parent first, which gives the kept child jMetal's distribution. With the first parent first, the median IGD+ on C3-DTLZ4 is 6.38e-2 (6.00e-2 to 6.89e-2) over 30 seeds, against jMetal's 5.64e-2 (Mann–Whitney p < 1e-10), while C1-DTLZ1 and MW3 do not change.
 - **Random draws:** each tournament draws three solutions and uses the third only when the first two are infeasible, which gives the winner jMetal's distribution; the operators are VAMOS's SBX and polynomial mutation, and the runs are not those of jMetal for the same seed.

@@ -55,7 +55,7 @@ def get_specs() -> dict[str, ProblemSpec]:
             default_n_var=30,
             default_n_obj=1,
             allow_n_obj_override=False,
-            description=f"{label} function with one objective and optimal value 0 (development after 1.6.0).",
+            description=f"{label} function with one objective and optimal value 0 (VAMOS 2.0.0).",
             factory=_function_factory(name),
         )
     for instance in ("kroA100", "kroB100", "kroC100", "kroD100", "kroE100"):
@@ -68,7 +68,7 @@ def get_specs() -> dict[str, ProblemSpec]:
             allow_n_obj_override=False,
             fixed_n_var=True,
             encoding="permutation",
-            description=f"Shortest tour of TSPLIB's {instance}, with its rounded distances (development after 1.6.0).",
+            description=f"Shortest tour of TSPLIB's {instance}, with its rounded distances (VAMOS 2.0.0).",
             factory=_tour_factory(instance),
         )
     for size in (12, 15, 17, 20, 25, 30):
@@ -81,7 +81,7 @@ def get_specs() -> dict[str, ProblemSpec]:
             allow_n_obj_override=False,
             fixed_n_var=True,
             encoding="permutation",
-            description=f"Quadratic assignment, QAPLIB's tai{size}a (development after 1.6.0).",
+            description=f"Quadratic assignment, QAPLIB's tai{size}a (VAMOS 2.0.0).",
             factory=_taillard_factory(size),
         )
     return SPECS

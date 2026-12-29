@@ -1,4 +1,4 @@
-"""The quadratic assignment problem, with one objective. Development after 1.6.0: new."""
+"""The quadratic assignment problem, with one objective. VAMOS 2.0.0: new."""
 
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ class QuadraticAssignmentProblem(Problem):
 
     :meth:`taillard` builds the instances of Taillard (1991), which are those of QAPLIB called ``tai12a``, ``tai15a``...
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
 
     def __init__(self, flows: Matrix, distances: Matrix) -> None:

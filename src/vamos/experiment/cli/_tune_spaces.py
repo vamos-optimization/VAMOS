@@ -123,7 +123,7 @@ BUILDERS: dict[str, Callable[[], AlgorithmConfigSpace | ParamSpace]] = {
     "pesa2_permutation": build_pesa2_permutation_config_space,
     "pesa2_binary": build_pesa2_binary_config_space,
     "pesa2_integer": build_pesa2_integer_config_space,
-    # Development after 1.6.0. The algorithms for one objective: a run scores its best objective.
+    # VAMOS 2.0.0. The algorithms for one objective: a run scores its best objective.
     "de": lambda: builtin_config_space("de"),
     "shade": lambda: builtin_config_space("shade"),
     "lshade": lambda: builtin_config_space("lshade"),

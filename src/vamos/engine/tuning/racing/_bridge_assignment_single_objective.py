@@ -1,6 +1,6 @@
 """Assignment -> configuration of the algorithms for one objective.
 
-Development after 1.6.0. An assignment without a parameter of its space leaves the configuration's default,
+VAMOS 2.0.0. An assignment without a parameter of its space leaves the configuration's default,
 and ``pop_size`` is the run's, 100 without it, for the algorithms that have a population: CMA-ES's and
 L-SHADE's own defaults depend on the number of variables, which an assignment does not know.
 """

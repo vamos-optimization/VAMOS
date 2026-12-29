@@ -6,7 +6,7 @@ description: 'CMA-ES with restarts for one objective of real variables: how the 
 
 **CMA-ES**, the *covariance matrix adaptation evolution strategy* [1], optimizes **one objective** of real variables. It has no parents to cross: each generation **samples a normal distribution**, and moves and reshapes it towards the best samples. The distribution learns which variables depend on each other and the scale of each one, so CMA-ES is at its best on **ill-conditioned problems whose variables cannot be optimized one by one**. When a search converges, it **starts again with twice the population**, as IPOP-CMA-ES does [2].
 
-**Development after 1.6.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** The algorithm and its default parameters are those of Hansen's tutorial of 2016, and the restarts those of Auger and Hansen. Its runs are [compared with the results they publish](#agreement-with-the-published-results).
+**VAMOS 2.0.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** The algorithm and its default parameters are those of Hansen's tutorial of 2016, and the restarts those of Auger and Hansen. Its runs are [compared with the results they publish](#agreement-with-the-published-results).
 
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/cmaes.md) · [Optimize one objective](../guide/single-objective.md)
 

@@ -1,5 +1,5 @@
 # The mixed tuning space of CRO, for one objective.
-# Development after 1.6.0. The operators apply to every larva, as in the default reef.
+# VAMOS 2.0.0. The operators apply to every larva, as in the default reef.
 # The defaults are CROConfig.default() for the encoding, and the operators those of NSGA-II's space.
 schema: vamos.parameter-space
 schema_version: 1.0.0

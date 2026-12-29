@@ -6,7 +6,7 @@ description: 'CRO, coral reefs optimization for one objective: solutions that fi
 
 **CRO**, *coral reefs optimization*, optimizes **one objective** with a population that lives in a **reef**: a set of squares, some of them empty. New solutions, the *larvae*, look for a place in it, and take a square only when it is **empty or holds a worse solution**. Salcedo-Sanz et al. proposed it in 2014 [1]. It takes the operators of VAMOS for **every encoding**: real, integer, binary, permutation and mixed variables.
 
-**Development after 1.6.0.** CRO is [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective), at least until VAMOS 2.1: its parameters and its defaults may change. The paper does not say which crossover it uses, so the default operators are [a choice of VAMOS](#default-operators), and VAMOS [does not repeat its results](#published-results).
+**VAMOS 2.0.0.** CRO is [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective), at least until VAMOS 2.1: its parameters and its defaults may change. The paper does not say which crossover it uses, so the default operators are [a choice of VAMOS](#default-operators), and VAMOS [does not repeat its results](#published-results).
 
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/cro.md) · [Optimize one objective](../guide/single-objective.md)
 

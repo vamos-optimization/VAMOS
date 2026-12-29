@@ -50,7 +50,7 @@ class SHADEConfig(_SerializableConfig):
 
     The defaults are the paper's: N = 100, H = 100 and an archive of the size of the population.
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
 
     pop_size: int
@@ -89,7 +89,7 @@ class LSHADEConfig(_SerializableConfig):
     The defaults are the parameters that the paper tuned: an initial population of 18 times the number of variables,
     ``archive_rate`` 2.6, ``p`` 0.11 and H = 6.
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
 
     pop_size: int

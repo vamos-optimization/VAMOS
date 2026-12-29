@@ -11,7 +11,7 @@ Stable facades (see ``docs/project/stability-and-versioning.md``):
 - `vamos.indicators` for quality indicators and `vamos.parameter_spaces` for
   parameter-space grammars (VAMOS 1.6.0).
 - `vamos.statistics` for the tests, effect sizes and rankings that compare
-  algorithms (development after 1.6.0).
+  algorithms (VAMOS 2.0.0).
 
 `vamos.ux.api` (analysis and visualization) is experimental, as are
 `select_survivors`, `EnvironmentalSelectionResult`, `configure_logging` and

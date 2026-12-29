@@ -3,7 +3,7 @@
 They are functions f1 to f6 and f8 to f13 of Table II of J. Zhang and A. C. Sanderson, "JADE: Adaptive Differential
 Evolution With Optional External Archive," IEEE Transactions on Evolutionary Computation, vol. 13, no. 5, pp. 945-958,
 2009, doi:10.1109/TEVC.2009.2014613, with its ranges. Its noisy quartic, f7, is left out: it adds a random number to
-every evaluation, so a run could not be reproduced. Development after 1.6.0: new.
+every evaluation, so a run could not be reproduced. VAMOS 2.0.0: new.
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 
 Configure `vns` through `vamos.algorithms.VNSConfig`. This page is the parameter reference, not a tutorial about the algorithm; see [VNS](../../../algorithms/vns.md) for the algorithm, its shaking, its agreement with the published results and its distance to known optima.
 
-**Development after 1.6.0, experimental.** The [2.x compatibility policy](../../../project/stability-and-versioning.md#algorithms-for-one-objective) does not cover VNS and `VNSConfig`, at least until VAMOS 2.1: a minor release may change them.
+**VAMOS 2.0.0, experimental.** The [2.x compatibility policy](../../../project/stability-and-versioning.md#algorithms-for-one-objective) does not cover VNS and `VNSConfig`, at least until VAMOS 2.1: a minor release may change them.
 
 ```python
 from vamos.algorithms import VNSConfig

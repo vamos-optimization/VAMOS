@@ -43,7 +43,7 @@ _ARCHIVE_TUNING_PARAMS = {"external_archive", "use_external_archive", "archive_u
 # The scoring contracts of persistent Optuna studies: the final population's HV, and SMPSO's leaders archive.
 _OPTUNA_CLI_STUDY_CONTRACT = "__vamos_cli_final_population_hv"
 _OPTUNA_CLI_LEADERS_CONTRACT = "__vamos_cli_leaders_hv"
-# Development after 1.6.0: with one objective, the best feasible objective value.
+# VAMOS 2.0.0: with one objective, the best feasible objective value.
 _OPTUNA_CLI_OBJECTIVE_CONTRACT = "__vamos_cli_best_objective"
 # The study name carries this many hexadecimal digits of the SHA-256 of the searched space, and of the evaluation protocol's.
 _STUDY_HASH_DIGITS = 16
@@ -196,7 +196,7 @@ def make_evaluator(
     """Build the CLI evaluation function.
 
     A run scores the hypervolume of its final front up to the reference point or, with one objective, its best
-    feasible objective value with the sign changed (development after 1.6.0). A run that fails scores NaN, so every tuner, the statistical finisher and the validation
+    feasible objective value with the sign changed (VAMOS 2.0.0). A run that fails scores NaN, so every tuner, the statistical finisher and the validation
     count it as a failure and give it ``failure_score``; the returned evaluator counts the
     evaluations and failures in its ``ledger``.
     """

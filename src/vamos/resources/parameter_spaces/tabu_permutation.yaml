@@ -1,5 +1,5 @@
 # The permutation tuning space of tabu search, for one objective.
-# Development after 1.6.0. The defaults are TabuConfig.default() for the encoding.
+# VAMOS 2.0.0. The defaults are TabuConfig.default() for the encoding.
 # With auto, the moves are those that fit the problem: 2-opt for the tours of VAMOS and swaps for the others.
 # The longest tenure is tenure_min + tenure_spread.
 schema: vamos.parameter-space

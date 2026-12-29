@@ -34,14 +34,14 @@ The CLI scaffold is discoverable with `vamos create-problem --help`.
 4. Add packaged reference data under `src/vamos/resources/` only when the problem has an authoritative dataset/front, and verify package-data coverage.
 5. Export the class from `vamos.problems` only when direct construction is part of the intentional public API. Named access through `vamos.optimize("key", ...)` does not require a class export.
 6. Document dimensions, objective direction, constraints, encoding, and source. Never silently choose dimensions that the `ProblemSpec` marks fixed.
-7. **Development after 1.6.0:** give a problem with one objective its `known_optimum`, a `KnownOptimum(value, source)` from `vamos.problems`, with `proven=False` for a best known value. The source is required, and the value must be that of the objective VAMOS computes: TSPLIB's optima, for example, hold only for its rounded distances.
+7. **VAMOS 2.0.0:** give a problem with one objective its `known_optimum`, a `KnownOptimum(value, source)` from `vamos.problems`, with `proven=False` for a best known value. The source is required, and the value must be that of the objective VAMOS computes: TSPLIB's optima, for example, hold only for its rounded distances.
 8. **VAMOS 1.5.1:** when an optional package evaluates the problem, as `modact` does the MODAct problems, import it inside the constructor and raise `ImportError` with the install command when it is missing; the registry-wide tests then skip the problem, and `_OPTIONAL_DEPENDENCIES` in `tests/foundation/test_problem_registry.py` names its package. Copy none of the package's code, and test the conversion to VAMOS's conventions with a stub of the package as well as against the package itself. List the distributions that compute the objectives or constraints in the spec's `evaluator_packages`: `verify_run` and `reproduce` then compare their recorded versions, as they compare NumPy's and SciPy's for every run.
 
 Use the canonical encoding names `real`, `integer`, `binary`, `permutation`, and `mixed`. For mixed problems, provide the current mixed specification expected by `MixedProblemProtocol` consumers.
 
 ## Evaluating a move of a local search
 
-**Development after 1.6.0:** a local search changes a solution a little at a time. When the objective of the changed
+**VAMOS 2.0.0:** a local search changes a solution a little at a time. When the objective of the changed
 solution can be computed from the part that changed, the problem says how, and each move costs that instead of a whole
 evaluation. This needs one objective and no constraints. Without it, a local search still works: it evaluates every
 neighbour as a whole solution.

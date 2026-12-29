@@ -6,7 +6,7 @@ description: 'Tabu search for one objective over permutations and binary variabl
 
 **Tabu search** [1] optimizes **one objective** by following **one solution**. Each iteration evaluates **every move** of its neighbourhood and makes the best one, even when it worsens the solution, so the search does not stop at a local optimum. A short-term **memory** keeps it from going back: what a move changed stays forbidden, *tabu*, for some iterations. This is the **robust** version of Taillard [2], which draws that number at random again and again.
 
-**Development after 1.6.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** Tabu search runs on permutations and on binary variables. It has no population: `optimize` rejects `pop_size` for it.
+**VAMOS 2.0.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** Tabu search runs on permutations and on binary variables. It has no population: `optimize` rejects `pop_size` for it.
 
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/tabu.md) · [Optimize one objective](../guide/single-objective.md)
 

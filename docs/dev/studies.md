@@ -92,7 +92,7 @@ mapping from contender names to contenders (`vamos.experiment.study.contenders`)
 each `{"algorithm", "config"}` or `{"algorithm", "space", "values"}`. `StudySpec`
 checks their structure and orders them by name, the order canonical JSON stores.
 Planning (`contender_planning.py`) checks what depends on the installed VAMOS:
-the algorithm, a name that is another algorithm's (**Development after 1.6.0:**
+the algorithm, a name that is another algorithm's (**VAMOS 2.0.0:**
 of one that can run a problem of the study), the built-in parameter space
 and its values. It turns a space configuration into the algorithm's
 configuration with `config_from_assignment`, completed with the task's
@@ -277,7 +277,7 @@ persisted built-in configuration is reconstructed and prior canonical run
 evidence, when present, must match the current material environment exactly.
 There is no environment-change override in this slice.
 
-**Development after 1.6.0:** the requested tasks that cannot run
+**VAMOS 2.0.0:** the requested tasks that cannot run
 again (nonretryable failure, or no attempts left) are left out of the operation
 with a logged warning, and the others run. `RetryNotAllowedError` with
 `NONRETRYABLE_FAILURE` and `RetryLimitError` are raised, before any write, only
@@ -313,7 +313,7 @@ heartbeat, worker, or cross-process cancellation, and there is no migration.
 **VAMOS 1.6.0:** Goal 6 adds the study lock, task leases, heartbeats,
 fencing, worker processes, and cross-process cancellation; see §15.1 and §27
 of the [StudyManifest v1 contract](study_manifest_contract.md).
-**Development after 1.6.0:** `split_study` (`splitting.py`) divides a plan into
+**VAMOS 2.0.0:** `split_study` (`splitting.py`) divides a plan into
 studies that run apart, and `merge_study` (`merging.py`) joins them, without
 changing the format, the execution service or the single owner; see §28.
 The CLI can write an explicit derived JSON/CSV summary atomically, but summary

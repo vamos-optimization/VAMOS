@@ -6,7 +6,7 @@ description: 'GA, a genetic algorithm for one objective with the operators of VA
 
 **GA**, a *genetic algorithm*, optimizes **one objective** with a population that improves by **selection, crossover and mutation**. It takes the operators of VAMOS for **every encoding**: real, integer, binary, permutation and mixed variables. Solutions compare with the feasibility rule that Deb proposed for genetic algorithms in 2000 [1].
 
-**Development after 1.6.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** With the operators of Deb's paper, the algorithm [repeats the results that it publishes](#agreement-with-the-published-results). For several objectives, see [NSGA-II](nsgaii.md).
+**VAMOS 2.0.0, [experimental](../project/stability-and-versioning.md#algorithms-for-one-objective) at least until VAMOS 2.1.** With the operators of Deb's paper, the algorithm [repeats the results that it publishes](#agreement-with-the-published-results). For several objectives, see [NSGA-II](nsgaii.md).
 
 [All algorithms](../reference/algorithms.md) · [Configuration reference](../reference/api/algorithms/ga.md) · [Optimize one objective](../guide/single-objective.md)
 

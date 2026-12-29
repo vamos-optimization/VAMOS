@@ -4,9 +4,7 @@ All notable public changes to VAMOS are documented here.
 
 ## [Unreleased]
 
-## [2.0.0] - Unreleased
-
-<!-- PENDING 2.0.0: write the release date in the heading. -->
+## [2.0.0] - 2026-12-29
 
 VAMOS 2.0.0 is a major release. It removes the names that 1.x announced for
 removal, gives the command line and `optimize` the same operators and results,
@@ -1973,7 +1971,8 @@ development markers; they are not prior public releases.
 - Studio, tuning, visualization, provider integrations, plugin interfaces, and
   non-stable CLI commands remain experimental.
 
-[Unreleased]: https://github.com/vamos-optimization/VAMOS/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/vamos-optimization/VAMOS/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/vamos-optimization/VAMOS/releases/tag/v2.0.0
 [1.6.0]: https://github.com/vamos-optimization/VAMOS/releases/tag/v1.6.0
 [1.5.3]: https://github.com/vamos-optimization/VAMOS/releases/tag/v1.5.3
 [1.5.2]: https://github.com/vamos-optimization/VAMOS/releases/tag/v1.5.2

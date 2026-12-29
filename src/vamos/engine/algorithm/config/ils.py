@@ -46,7 +46,7 @@ class ILSConfig(_SerializableConfig):
     For a tour, the defaults are the ILS that Lourenço et al. describe for the travelling salesman problem, with 2-opt
     instead of their 3-opt.
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
 
     neighborhood: str | None = None

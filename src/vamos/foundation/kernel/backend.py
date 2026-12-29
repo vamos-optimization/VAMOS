@@ -422,11 +422,11 @@ class KernelBackend(ABC):
         return None
 
     def move_loop(self, build: Callable[..., Callable[..., Any]], functions: tuple[Callable[..., Any], ...]) -> Callable[..., Any] | None:
-        """Optional compiled ``build(*functions)``, as ``local_descent.descent_loop``: same moves, same values (Development after 1.6.0)."""
+        """Optional compiled ``build(*functions)``, as ``local_descent.descent_loop``: same moves, same values (VAMOS 2.0.0)."""
         return None
 
     def single_objective_kernels(self) -> SingleObjectiveKernels | None:
-        """Optional compiled steps of the algorithms for one objective, with their references' results (Development after 1.6.0)."""
+        """Optional compiled steps of the algorithms for one objective, with their references' results (VAMOS 2.0.0)."""
         return None
 
     # -------- Evolutionary kernels --------

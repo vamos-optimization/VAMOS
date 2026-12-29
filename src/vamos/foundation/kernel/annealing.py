@@ -1,8 +1,8 @@
 """Random moves accepted by the Metropolis rule at one temperature, over moves with an incremental objective.
 
 :func:`annealing_loop` builds the loop from the functions of the problem and of the neighbourhood. It is plain Python
-that Numba also compiles (see ``KernelBackend.move_loop``), so both engines take the same decisions. Development after
-1.6.0: new.
+that Numba also compiles (see ``KernelBackend.move_loop``), so both engines take the same decisions. VAMOS
+2.0.0: new.
 """
 
 from __future__ import annotations

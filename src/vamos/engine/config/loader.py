@@ -33,7 +33,7 @@ def read_config_file(spec_path: Path) -> Any:
 
     A key repeated in the same mapping raises ``ValueError``: YAML and JSON
     parsers otherwise keep the last value without warning. The YAML merge key
-    ``<<`` counts as any other (development after 1.6.0): PyYAML 6.0.5 keeps the
+    ``<<`` counts as any other (VAMOS 2.0.0): PyYAML 6.0.5 keeps the
     last one, and earlier versions merged them all. The mapping's own keys may
     still override those of ``<<: *anchor`` or ``<<: [*one, *other]``.
     """

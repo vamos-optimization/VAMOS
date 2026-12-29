@@ -1,6 +1,6 @@
 # VAMOS 2.0.0 release notes
 
-**Draft: not released yet.** <!-- PENDING 2.0.0: replace this line with "Released <date>." -->
+Released 2026-12-29.
 
 VAMOS 2.0.0 is a major release, the first that breaks compatibility since 1.0.0. It removes the names that the 1.x releases
 announced for removal, gives the command line and `optimize` the same operators and results, makes MOEA/D-DE the default

@@ -47,7 +47,7 @@ class VNSConfig(_SerializableConfig):
     For a tour, the defaults are the VNS that Hansen and Mladenović (2001) use for the travelling salesman problem, VNS-1. A smaller
     ``k_max``, such as 10 for 100 cities, usually gives shorter tours.
 
-    Development after 1.6.0: new.
+    VAMOS 2.0.0: new.
     """
 
     neighborhood: str | None = None

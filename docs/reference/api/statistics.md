@@ -2,7 +2,7 @@
 
 Compare algorithms with the functions of `vamos.statistics`: rank tests, corrections for several comparisons, the A12 effect size, average ranks with their critical difference, and attainment surfaces.
 
-**Stable public API.** The [compatibility policy](../../project/stability-and-versioning.md#statistics) defines the supported surface; import from the public facade shown below. **Development after 1.6.0:** new.
+**Stable public API.** The [compatibility policy](../../project/stability-and-versioning.md#statistics) defines the supported surface; import from the public facade shown below. **VAMOS 2.0.0:** new.
 
 ```python
 from vamos.statistics import a12, average_ranks, friedman, holm, rank_sum_test, signed_rank_test

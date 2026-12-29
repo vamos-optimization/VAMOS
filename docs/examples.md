@@ -111,7 +111,7 @@ The notebook suite is organized by learning level:
 - [`notebooks/1_intermediate/`](https://github.com/vamos-optimization/VAMOS/tree/v1.0.1/notebooks/1_intermediate/) — discrete problems, constraints, MCDM, and interactive analysis.
 - [`notebooks/2_advanced/`](https://github.com/vamos-optimization/VAMOS/tree/v1.0.1/notebooks/2_advanced/) — tuning, performance, extension workflows, ablations, and publication-oriented benchmarking.
 
-[`notebooks/INDEX.ipynb`](https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/notebooks/INDEX.ipynb) is the maintained notebook catalog in a repository checkout. Since development after 1.6.0, CI executes every notebook, a few in each pull request and the rest every night; a notebook that runs is not, by itself, a claim that every cell is part of the stable public API.
+[`notebooks/INDEX.ipynb`](https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/notebooks/INDEX.ipynb) is the maintained notebook catalog in a repository checkout. Since VAMOS 2.0.0, CI executes every notebook, a few in each pull request and the rest every night; a notebook that runs is not, by itself, a claim that every cell is part of the stable public API.
 
 The [stability policy](project/stability-and-versioning.md) defines these labels.
 Analysis, visualization, tuning, and plugin notebooks may use Experimental or

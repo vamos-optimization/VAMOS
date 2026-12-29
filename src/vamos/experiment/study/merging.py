@@ -63,7 +63,7 @@ def merge_study(
     ``create_study(spec)`` and the attempts and runs of the parts, which stay as they are. The order of ``parts`` does
     not matter.
 
-    **Experimental.** **Development after 1.6.0:** new.
+    **Experimental.** **VAMOS 2.0.0:** new.
 
     Parameters
     ----------

@@ -2,7 +2,7 @@
 
 A single-objective problem offers it by defining ``incremental(neighborhood)``, which returns an
 :class:`IncrementalObjective` for the neighbourhoods it supports and ``None`` for the others. A local search then
-evaluates a move without evaluating the whole solution; it still counts as one evaluation. Development after 1.6.0: new.
+evaluates a move without evaluating the whole solution; it still counts as one evaluation. VAMOS 2.0.0: new.
 """
 
 from __future__ import annotations

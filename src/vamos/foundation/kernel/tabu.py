@@ -1,7 +1,7 @@
 """The best move that a short-term memory allows, again and again, over moves with an incremental objective.
 
 :func:`tabu_loop` builds the loop from the functions of the problem and of the neighbourhood. It is plain Python that
-Numba also compiles (see ``KernelBackend.move_loop``), so both engines take the same decisions. Development after 1.6.0:
+Numba also compiles (see ``KernelBackend.move_loop``), so both engines take the same decisions. VAMOS 2.0.0:
 new.
 """
 

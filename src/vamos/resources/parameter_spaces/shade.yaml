@@ -1,5 +1,5 @@
 # The real-coded tuning space of SHADE, for one objective.
-# Development after 1.6.0. The defaults are the paper's, SHADEConfig.default(). SHADE adapts CR and F by itself.
+# VAMOS 2.0.0. The defaults are the paper's, SHADEConfig.default(). SHADE adapts CR and F by itself.
 schema: vamos.parameter-space
 schema_version: 1.0.0
 name: shade

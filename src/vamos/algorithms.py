@@ -13,7 +13,7 @@ VAMOS 1.6.0: ``select_subset`` and ``SUBSET_SELECTION_METHODS`` (the final subse
 external archive), ``read_vector_file`` and ``packaged_vector_files`` (weight and reference vector
 files) and ``config_from_values`` (the configuration of a parameter space's values) are new and stable.
 
-Development after 1.6.0: ``objective_range`` and ``ObjectiveRange``, the numbers of objectives that a built-in
+VAMOS 2.0.0: ``objective_range`` and ``ObjectiveRange``, the numbers of objectives that a built-in
 algorithm runs with, and ``DEConfig``, ``SHADEConfig``, ``LSHADEConfig``, ``ILSConfig``, ``SAConfig``, ``VNSConfig``,
 ``TabuConfig``, ``CMAESConfig``, ``PSOConfig``, ``GAConfig``, ``CROConfig`` and ``CROSLConfig``, the configurations of the
 algorithms for one objective, are new and experimental.

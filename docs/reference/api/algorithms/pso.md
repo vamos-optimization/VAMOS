@@ -2,7 +2,7 @@
 
 Configure `pso` through `vamos.algorithms.PSOConfig`. This page is the parameter reference, not a tutorial about the algorithm; see [PSO](../../../algorithms/pso.md) for the algorithm, its topologies, how it treats the bounds and its agreement with the published results.
 
-**Development after 1.6.0, experimental.** The [2.x compatibility policy](../../../project/stability-and-versioning.md#algorithms-for-one-objective) does not cover PSO and `PSOConfig`, at least until VAMOS 2.1: a minor release may change them.
+**VAMOS 2.0.0, experimental.** The [2.x compatibility policy](../../../project/stability-and-versioning.md#algorithms-for-one-objective) does not cover PSO and `PSOConfig`, at least until VAMOS 2.1: a minor release may change them.
 
 ```python
 from vamos.algorithms import PSOConfig

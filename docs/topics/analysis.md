@@ -8,7 +8,7 @@ VAMOS includes optional post-processing helpers for statistical comparison,
 visualization, and multi-criteria decision making (MCDM). These tools are useful
 after optimization; they are not required by the core optimization runtime.
 
-!!! warning "Experimental surface in VAMOS 1.6.0"
+!!! warning "Experimental surface in VAMOS 2.0.0"
     `vamos.ux.api`, statistical analysis, visualization, and MCDM helpers are
     **experimental**. They are supported for evaluation, but may change
     incompatibly in a minor release. See
@@ -17,7 +17,7 @@ after optimization; they are not required by the core optimization runtime.
 ## Install the analysis extras
 
 ```bash
-python -m pip install "vamos-optimization[analysis]==1.6.0"
+python -m pip install "vamos-optimization[analysis]==2.0.0"
 ```
 
 For environment setup and other extras, see [Installation](../guide/installation.md).
@@ -148,7 +148,7 @@ for comparison in comparisons:
 - **Friedman input:** `friedman_test(...)` raises `ValueError` for fewer than 3 algorithms, fewer than 2 problems, or a NaN score.
 - **Before:** in VAMOS 1.1.0, `pairwise_wilcoxon` ignored `alpha` and returned only raw p-values. `friedman_test` let SciPy's error through for two algorithms and returned NaN for a NaN score.
 
-**Development after 1.6.0:** `friedman_test(...)` of problems that tie every
+**VAMOS 2.0.0:** `friedman_test(...)` of problems that tie every
 algorithm gives statistic 0 and p-value 1, and `vamos bench` records them in
 `statistics.json`; VAMOS 1.6.0 gave NaN, written as `null`.
 
@@ -257,7 +257,7 @@ earlier use the unsigned distance, which on a concave front picks the point
 farthest from the ideal and can pick a dominated point. The distances use the
 units of `F`, so normalize objectives with different scales first.
 
-**Development after 1.6.0:** the helpers raise `ValueError` when `F`, the weights
+**VAMOS 2.0.0:** the helpers raise `ValueError` when `F`, the weights
 or the reference point has NaN or an infinite value, as the quality indicators
 do, and Studio's Results page leaves those solutions out with a warning. VAMOS 1.6.0
 and earlier could select precisely such a row, because its score was NaN. The

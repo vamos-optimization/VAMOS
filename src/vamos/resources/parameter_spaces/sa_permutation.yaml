@@ -1,5 +1,5 @@
 # The permutation tuning space of simulated annealing, for one objective.
-# Development after 1.6.0. The defaults are SAConfig.default() for the encoding, the values of Johnson et al. (1989).
+# VAMOS 2.0.0. The defaults are SAConfig.default() for the encoding, the values of Johnson et al. (1989).
 # With auto, the moves are those that fit the problem: 2-opt for the tours of VAMOS and swaps for the others.
 schema: vamos.parameter-space
 schema_version: 1.0.0
