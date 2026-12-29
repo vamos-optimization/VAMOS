@@ -1,4 +1,4 @@
-"""T02: generated from examples/tutorials/fundamentals.py; VAMOS 1.6.0, core dependencies only."""
+"""T02: generated from examples/tutorials/fundamentals.py; VAMOS 2.0.0, core dependencies only."""
 
 
 def process_objectives(x):

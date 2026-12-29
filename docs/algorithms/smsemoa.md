@@ -31,7 +31,7 @@ The second command reruns the same protocol and requires Matplotlib. Use a new f
 ??? example "Complete runnable script"
 
     ```python
-    """Verified VAMOS 1.6.0 lesson: smsemoa. See coverage-setup for dependencies."""
+    """Verified VAMOS 2.0.0 lesson: smsemoa. See coverage-setup for dependencies."""
 
 
     def execute_example(problem, algorithm, config, budget, seed=42, engine="numpy"):
@@ -158,7 +158,7 @@ Evaluations: 400
 
 ![Actual smsemoa results from the documented protocol.](../assets/coverage/smsemoa.svg)
 
-*Measured with VAMOS 1.6.0; the [observations and provenance](../tutorials/coverage-setup.md#recorded-evidence) retain the inputs and results.*
+*Measured with VAMOS 2.0.0; the [observations and provenance](../tutorials/coverage-setup.md#recorded-evidence) retain the inputs and results.*
 
 ## Understand the configuration
 

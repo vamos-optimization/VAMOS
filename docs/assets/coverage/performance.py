@@ -1,4 +1,4 @@
-"""Verified VAMOS 1.6.0 lesson: performance. See coverage-setup for dependencies."""
+"""Verified VAMOS 2.0.0 lesson: performance. See coverage-setup for dependencies."""
 
 
 def new_output(output):
