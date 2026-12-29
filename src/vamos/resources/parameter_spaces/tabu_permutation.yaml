@@ -1,0 +1,31 @@
+# The permutation tuning space of tabu search, for one objective.
+# Development after 1.6.0. The defaults are TabuConfig.default() for the encoding.
+# With auto, the moves are those that fit the problem: 2-opt for the tours of VAMOS and swaps for the others.
+# The longest tenure is tenure_min + tenure_spread.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: tabu_permutation
+algorithm: tabu
+encoding: permutation
+description: The permutation tuning space of tabu search.
+parameters:
+  neighborhood: {type: categorical, default: auto, values: [auto, two_opt, swap, insertion], role: structural}
+  tenure:
+    type: categorical
+    default: auto
+    role: adaptive
+    values:
+      auto: {}
+      given:
+        conditional_parameters:
+          tenure_min: {type: int, default: 10, range: [1, 100], log: true, role: adaptive}
+          tenure_spread: {type: int, default: 10, range: [0, 100], role: adaptive}
+  aspiration_age:
+    type: categorical
+    default: none
+    role: adaptive
+    values:
+      none: {}
+      given:
+        conditional_parameters:
+          aspiration_moves: {type: int, default: 1000, range: [10, 100000], log: true, role: adaptive}

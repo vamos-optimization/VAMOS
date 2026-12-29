@@ -1,0 +1,15 @@
+# The permutation tuning space of simulated annealing, for one objective.
+# Development after 1.6.0. The defaults are SAConfig.default() for the encoding, the values of Johnson et al. (1989).
+# With auto, the moves are those that fit the problem: 2-opt for the tours of VAMOS and swaps for the others.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: sa_permutation
+algorithm: sa
+encoding: permutation
+description: The permutation tuning space of simulated annealing.
+parameters:
+  neighborhood: {type: categorical, default: auto, values: [auto, two_opt, swap, insertion], role: structural}
+  initial_acceptance: {type: real, default: 0.4, range: [0.1, 0.9], role: operator_rate}
+  cooling: {type: real, default: 0.95, range: [0.8, 0.99], role: operator_rate}
+  size_factor: {type: real, default: 16.0, range: [0.25, 64.0], log: true, role: operator_rate}
+  min_acceptance: {type: real, default: 0.02, range: [0.0, 0.1], role: operator_rate}

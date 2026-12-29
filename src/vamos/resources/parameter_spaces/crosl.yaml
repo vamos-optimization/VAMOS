@@ -1,0 +1,187 @@
+# The real-coded tuning space of CRO-SL, for one objective.
+# Development after 1.6.0. The defaults are CROSLConfig.default(). Each substrate is there or not, with its parameters when it is.
+# A space cannot ask for at least one: without any, the reef has the two-point crossover alone. With the
+# crossover as the only substrate, no local search and no restart, CRO-SL is CRO.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: crosl
+algorithm: crosl
+encoding: real
+description: The real-coded tuning space of CRO-SL.
+parameters:
+  occupancy: {type: real, default: 0.7, range: [0.3, 1.0], role: population}
+  spawning_fraction: {type: real, default: 0.97, range: [0.5, 1.0], role: operator_rate}
+  settlement_attempts: {type: int, default: 3, range: [1, 10], role: structural}
+  budding_fraction: {type: real, default: 0.1, range: [0.0, 0.3], role: operator_rate}
+  depredation_fraction: {type: real, default: 0.1, range: [0.01, 0.3], role: operator_rate}
+  depredation_probability: {type: real, default: 0.1, range: [0.0, 1.0], role: operator_rate}
+  depredation_schedule: {type: categorical, default: linear, values: [linear, constant], role: adaptive}
+  harmony_substrate:
+    type: categorical
+    default: 'true'
+    role: structural
+    values:
+      'false': {}
+      'true':
+        conditional_parameters:
+          harmony_memory_rate: {type: real, default: 0.95, range: [0.5, 1.0], role: operator_rate}
+          harmony_adjust_rate: {type: real, default: 0.1, range: [0.0, 0.5], role: operator_rate}
+          harmony_width: {type: real, default: 0.01, range: [0.001, 0.1], log: true, role: operator_rate}
+  differential_substrate:
+    type: categorical
+    default: 'true'
+    role: structural
+    values:
+      'false': {}
+      'true':
+        conditional_parameters:
+          de_scale_factor: {type: real, default: 0.6, range: [0.1, 1.0], role: operator_rate}
+  two_point_substrate:
+    type: categorical
+    default: 'true'
+    role: structural
+    values:
+      'false': {}
+      'true': {}
+  falling_gaussian_substrate:
+    type: categorical
+    default: 'true'
+    role: structural
+    values:
+      'false': {}
+      'true':
+        conditional_parameters:
+          falling_gaussian_start: {type: real, default: 0.2, range: [0.05, 0.5], role: operator_rate}
+          falling_gaussian_end: {type: real, default: 0.02, range: [0.001, 0.05], log: true, role: operator_rate}
+  multi_point_substrate:
+    type: categorical
+    default: 'true'
+    role: structural
+    values:
+      'false': {}
+      'true':
+        conditional_parameters:
+          multi_point_cuts: {type: int, default: 4, range: [3, 10], role: operator_rate}
+  growing_gaussian_substrate:
+    type: categorical
+    default: 'true'
+    role: structural
+    values:
+      'false': {}
+      'true':
+        conditional_parameters:
+          growing_gaussian_start: {type: real, default: 0.02, range: [0.001, 0.05], log: true, role: operator_rate}
+          growing_gaussian_end: {type: real, default: 0.2, range: [0.05, 0.5], role: operator_rate}
+  crossover_substrate:
+    type: categorical
+    default: 'false'
+    role: structural
+    values:
+      'false': {}
+      'true':
+        conditional_parameters:
+          crossover:
+            type: categorical
+            default: laplace
+            role: operator
+            global_sub_parameters:
+              crossover_probability: {type: real, default: 1.0, range: [0.6, 1.0], role: operator_rate}
+            values:
+              sbx:
+                conditional_parameters:
+                  sbx_distribution_index: {type: real, default: 20.0, range: [5.0, 40.0], role: operator_rate}
+              blx_alpha:
+                conditional_parameters:
+                  crossover_alpha: {type: real, default: 0.5, range: [0.0, 1.0], role: operator_rate}
+              blx_alpha_beta:
+                conditional_parameters:
+                  blxab_alpha: {type: real, default: 0.5, range: [0.0, 1.0], role: operator_rate}
+                  blxab_beta: {type: real, default: 0.5, range: [0.0, 1.0], role: operator_rate}
+              arithmetic: {}
+              whole_arithmetic:
+                conditional_parameters:
+                  wa_alpha: {type: real, default: 0.5, range: [0.0, 1.0], role: operator_rate}
+              laplace:
+                conditional_parameters:
+                  laplace_a: {type: real, default: 0.0, range: [-1.0, 1.0], role: operator_rate}
+                  laplace_b: {type: real, default: 0.5, range: [0.01, 2.0], role: operator_rate}
+              fuzzy:
+                conditional_parameters:
+                  fuzzy_d: {type: real, default: 0.5, range: [0.0, 2.0], role: operator_rate}
+              pcx:
+                conditional_parameters:
+                  pcx_sigma_eta: {type: real, default: 0.1, range: [0.01, 0.5], role: operator_rate}
+                  pcx_sigma_zeta: {type: real, default: 0.1, range: [0.01, 0.5], role: operator_rate}
+              undc:
+                conditional_parameters:
+                  undx_zeta: {type: real, default: 0.5, range: [0.1, 1.0], role: operator_rate}
+                  undx_eta: {type: real, default: 0.35, range: [0.1, 1.0], role: operator_rate}
+              simplex:
+                conditional_parameters:
+                  simplex_epsilon: {type: real, default: 2.0, range: [1.0, 3.0], role: operator_rate}
+  local_search:
+    type: categorical
+    default: 'true'
+    role: structural
+    values:
+      'false': {}
+      'true':
+        conditional_parameters:
+          local_search_interval: {type: int, default: 5, range: [1, 20], role: adaptive}
+          local_search_step: {type: real, default: 0.1, range: [0.01, 1.0], log: true, role: operator_rate}
+  reef_restart:
+    type: categorical
+    default: 'true'
+    role: structural
+    values:
+      'false': {}
+      'true':
+        conditional_parameters:
+          restart_steps: {type: int, default: 5, range: [2, 20], role: adaptive}
+          restart_diversity: {type: real, default: 0.02, range: [0.001, 0.1], log: true, role: adaptive}
+  initial_solutions:
+    type: categorical
+    default: auto
+    role: structural
+    values:
+      auto: {}
+      random: {}
+      lhs: {}
+      scatter:
+        conditional_parameters:
+          scatter_base_size_factor: {type: categorical, default: 0.2, values: [0.1, 0.2, 0.3, 0.5, 0.75, 1.0], role: operator}
+      sobol: {}
+      halton: {}
+      obl: {}
+  mutation:
+    type: categorical
+    default: polynomial
+    role: operator
+    global_sub_parameters:
+      mutation_probability_factor: {type: real, default: 1.0, range: [0.25, 3.0], role: operator_rate}
+    values:
+      polynomial:
+        conditional_parameters:
+          polynomial_mutation_distribution_index: {type: real, default: 20.0, range: [5.0, 40.0], role: operator_rate}
+      linked_polynomial:
+        conditional_parameters:
+          linked_polynomial_mutation_distribution_index: {type: real, default: 20.0, range: [5.0, 40.0], role: operator_rate}
+      non_uniform: {}
+      gaussian:
+        conditional_parameters:
+          gaussian_sigma: {type: real, default: 0.1, range: [0.001, 0.5], role: operator_rate}
+      uniform_reset: {}
+      cauchy:
+        conditional_parameters:
+          cauchy_gamma: {type: real, default: 0.1, range: [0.001, 0.5], role: operator_rate}
+      uniform:
+        conditional_parameters:
+          uniform_perturb: {type: real, default: 0.1, range: [0.01, 0.5], role: operator_rate}
+      levy_flight:
+        conditional_parameters:
+          levy_beta: {type: real, default: 1.5, range: [0.5, 2.0], role: operator_rate}
+          levy_scale: {type: real, default: 0.01, range: [0.001, 0.1], role: operator_rate}
+      power_law:
+        conditional_parameters:
+          power_index: {type: real, default: 1.0, range: [0.5, 5.0], role: operator_rate}
+  repair: {type: categorical, default: auto, values: [auto, clip, reflect, random, wrap, midpoint], role: structural}

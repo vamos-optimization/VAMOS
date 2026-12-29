@@ -1,0 +1,60 @@
+# The integer tuning space of GA, for one objective.
+# Development after 1.6.0. The defaults are GAConfig.default() for the encoding, and the operators those of NSGA-II's space.
+# A GA keeps at most pop_size - 1 elites, whatever the space says.
+schema: vamos.parameter-space
+schema_version: 1.0.0
+name: ga_integer
+algorithm: ga
+encoding: integer
+description: The integer tuning space of GA.
+parameters:
+  offspring_ratio: {type: categorical, default: 1.0, values: [0, 0.25, 0.5, 0.75, 1.0], role: population}
+  replacement:
+    type: categorical
+    default: plus
+    role: structural
+    values:
+      plus: {}
+      generational:
+        conditional_parameters:
+          elites: {type: int, default: 1, range: [0, 5], role: structural}
+  selection:
+    type: categorical
+    default: tournament
+    role: structural
+    values:
+      tournament:
+        conditional_parameters:
+          tournament_size: {type: int, default: 2, range: [2, 10], role: structural}
+      random: {}
+  crossover:
+    type: categorical
+    default: sbx
+    role: operator
+    global_sub_parameters:
+      crossover_probability: {type: real, default: 0.9, range: [0.6, 1.0], role: operator_rate}
+    values:
+      uniform: {}
+      arithmetic: {}
+      sbx:
+        conditional_parameters:
+          sbx_distribution_index: {type: real, default: 20.0, range: [5.0, 40.0], role: operator_rate}
+  mutation:
+    type: categorical
+    default: polynomial
+    role: operator
+    global_sub_parameters:
+      mutation_probability_factor: {type: real, default: 1.0, range: [0.25, 3.0], role: operator_rate}
+    values:
+      reset: {}
+      creep:
+        conditional_parameters:
+          creep_step: {type: int, default: 1, range: [1, 5], role: operator_rate}
+      polynomial:
+        conditional_parameters:
+          polynomial_mutation_distribution_index: {type: real, default: 20.0, range: [5.0, 40.0], role: operator_rate}
+          polynomial_mutation_min_step: {type: int, default: 1, range: [0, 1], role: operator_rate}
+      gaussian:
+        conditional_parameters:
+          gaussian_sigma: {type: real, default: 1.0, range: [0.1, 5.0], role: operator_rate}
+      boundary: {}

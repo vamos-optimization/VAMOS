@@ -19,6 +19,8 @@ import pytest
 from vamos.engine.tuning.grammar import builtin_parameter_space, builtin_parameter_space_names, check_default_configuration
 from vamos.foundation.problem.registry import make_problem_selection
 
+from ._one_objective import ONE_OBJECTIVE, MixedVariables, one_objective_problem
+
 CONSTRAINED_ALGORITHMS = {"ccmo", "ctaea", "top", "cmoeams", "pps"}
 PROBLEMS = {
     "real": ("zdt1", {"n_var": 10}),
@@ -37,6 +39,15 @@ def _problem_kind(name: str) -> str:
     return "constrained" if name.endswith("_constrained") or space.algorithm in CONSTRAINED_ALGORITHMS else "real"
 
 
+def problem_for(name: str) -> object:
+    """A small problem of the encoding of the space ``name``, with one objective for the algorithms that take one."""
+    space = builtin_parameter_space(name)
+    if space.algorithm in ONE_OBJECTIVE:
+        return MixedVariables() if space.encoding == "mixed" else one_objective_problem(space.algorithm, encoding=space.encoding)
+    key, kwargs = PROBLEMS[_problem_kind(name)]
+    return make_problem_selection(key, **kwargs).instantiate()
+
+
 def _cases() -> list[object]:
     cases: list[object] = []
     for name in sorted(builtin_parameter_space_names()):
@@ -48,7 +59,6 @@ def _cases() -> list[object]:
 
 @pytest.mark.parametrize(("name", "problem"), _cases())
 def test_the_default_configuration_runs_as_the_algorithms_default(name: str, problem: tuple[str, dict[str, int]] | None) -> None:
-    key, kwargs = problem if problem is not None else PROBLEMS[_problem_kind(name)]
-    instance = make_problem_selection(key, **kwargs).instantiate()
+    instance = problem_for(name) if problem is None else make_problem_selection(problem[0], **problem[1]).instantiate()
 
     check_default_configuration(builtin_parameter_space(name), instance, seed=7, max_evaluations=400)
