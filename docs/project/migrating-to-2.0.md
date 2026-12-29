@@ -343,11 +343,12 @@ resume the study there.
 task, and those of NSGA-II, NSGA-III, AGE-MOEA and RVEA hold [fields that VAMOS 2.0 removed](#configuration-fields-without-effect).
 `run` refuses a study with one of them before anything starts, and leaves it as it was. Create it again at another path, from
 its configuration file or with `create_study(load_study("old_study").spec, output="new_study")`; if the specification names
-one of those fields, delete it first. The new study takes the defaults of VAMOS 2.0.
+one of those fields, delete it first. The new study takes the defaults of VAMOS 2.0. `vamos study inspect` does not say that
+`run` will refuse the study, because it does not check the tasks.
 
 With other algorithms the study runs, without a warning, because a study that never ran does not record the version that
-created it. Its tasks keep the configuration that VAMOS 1.x recorded, such as PBI for MOEA/D, and run with the code of VAMOS 2.0,
-corrections included. To have the results of VAMOS 1.x, run it with the version that created it.
+created it, and `inspect` does not say so either. Its tasks keep the configuration that VAMOS 1.x recorded, such as PBI for
+MOEA/D, and run with the code of VAMOS 2.0, corrections included. To have the results of VAMOS 1.x, run it with the version that created it.
 
 In the other direction, do not count on VAMOS 1.x to read what VAMOS 2.0 saves. It cannot open a run with one objective,
 from `vamos`, `save_result` or a study.

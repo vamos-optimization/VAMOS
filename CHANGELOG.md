@@ -7,7 +7,8 @@ All notable public changes to VAMOS are documented here.
 ## [2.0.0] - Unreleased
 
 <!-- PENDING 2.0.0: write the release date in the heading, and add the entries of CRO with substrates, Numba for the
-algorithms with one objective and their parameter spaces when their pull requests are in main. -->
+algorithms with one objective, their parameter spaces, the error messages and the guide for AI assistants when their pull
+requests are in main. -->
 
 VAMOS 2.0.0 is a major release. It removes the names that 1.x announced for
 removal, gives the command line and `optimize` the same operators and results,

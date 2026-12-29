@@ -129,6 +129,8 @@ implementation ([statistical methods](../reference/statistics.md)).
 - The indicators of one objective no longer depend on the version of MooCore.
 - The decision scores reject values that are not finite.
 
+<!-- PENDING 2.0.0: the error messages (fix/error-messages) and the guide for AI assistants (docs/llms-guide): describe them when their pull requests are in main. -->
+
 <!-- PENDING 2.0.0: Numba and parameter spaces for the algorithms with one objective: describe them when their pull requests are in main. If the spaces arrive, correct "`vamos tune` and Studio do not take these algorithms yet". -->
 
 ## Command line, tuning and Studio
