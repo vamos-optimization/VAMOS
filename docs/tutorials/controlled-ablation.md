@@ -155,7 +155,7 @@ One removed component, three seeds, one problem: descriptive evidence only.
 
 ![Actual ablation results from the documented protocol.](../assets/coverage/ablation.svg)
 
-*Measured with VAMOS 1.5.3; the [observations and provenance](coverage-setup.md#recorded-evidence) retain the inputs and results.*
+*Measured with VAMOS 1.6.0; the [observations and provenance](coverage-setup.md#recorded-evidence) retain the inputs and results.*
 
 ## Interpret the measurements and limits
 

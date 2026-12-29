@@ -169,7 +169,7 @@ Error is a repeatedly inspected validation objective, not an unbiased test estim
 
 ![Actual feature selection results from the documented protocol.](../assets/coverage/feature_selection.svg)
 
-*Measured with VAMOS 1.5.3; the [observations and provenance](coverage-setup.md#recorded-evidence) retain the inputs and results.*
+*Measured with VAMOS 1.6.0; the [observations and provenance](coverage-setup.md#recorded-evidence) retain the inputs and results.*
 
 ## Interpret the result and limits
 
