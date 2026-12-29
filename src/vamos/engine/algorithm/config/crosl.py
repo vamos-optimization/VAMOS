@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any, Self, TypeAlias
@@ -20,6 +21,7 @@ from .base import (
 )
 from .cro import REEF_OCCUPANCY, DepredationSchedule, _check_reef_fields, _ReefBuilder
 from .types import RepairConfigValue
+from .validation import _check_operator_params
 
 #: The name of a substrate and its parameters.
 Substrate: TypeAlias = tuple[str, dict[str, Any]]
@@ -140,6 +142,8 @@ def _substrate(entry: object) -> Substrate:
     if not isinstance(name, str) or not isinstance(params, Mapping):
         raise ConfigurationError(f"A substrate of CRO-SL is a (name, parameters) pair; got {entry!r}.")
     if name in REAL_CROSSOVER_METHODS:
+        check_options(f"{name} crossover", params, _crossover_options(name))
+        _check_operator_params("substrate", name, params)
         return name, dict(params)
     if name not in SUBSTRATE_DEFAULTS:
         options = (*SUBSTRATE_DEFAULTS, *REAL_CROSSOVER_METHODS)
@@ -159,6 +163,15 @@ def _substrate(entry: object) -> Substrate:
         else:
             checked[key] = check_finite(field, number, minimum=0.0, maximum=2.0 if key == "f" else 1.0, strict=key == "f")
     return name, checked
+
+
+def _crossover_options(name: str) -> tuple[str, ...]:
+    """The options of a crossover of VAMOS: the parameters of its class that the run does not set."""
+    from vamos.engine.operators.impl.registry import get_operator_registry
+
+    context = ("prob_crossover", "lower", "upper", "workspace", "allow_inplace", "variation_kernels")
+    names = inspect.signature(get_operator_registry().get(name)).parameters
+    return ("prob", *(option for option in names if option not in context))
 
 
 class _CROSLConfigBuilder(_ReefBuilder, _MutationBuilder):

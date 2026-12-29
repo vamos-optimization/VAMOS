@@ -111,7 +111,8 @@ def test_the_command_line_rejects_the_problem_before_the_run(
 
     assert caught.value.code == 2
     error = capsys.readouterr().err
-    assert f"the problem's encoding is '{encoding}'" in error and "nsgaii, moead or spea2" in error
+    suggestion = "Use cro, whose reef takes every encoding" if algorithm == "crosl" else "nsgaii, moead or spea2"
+    assert f"the problem's encoding is '{encoding}'" in error and suggestion in error
     assert [path.name for path in tmp_path.iterdir()] == ["config.json"]
 
 
