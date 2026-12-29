@@ -30,10 +30,9 @@ class SingleChildVariation(Protocol):
 
 
 class VariationKernels(Protocol):
-    """Compiled variation arithmetic that preserves the NumPy operator contracts.
+    """Compiled variation operators that give the same children as the NumPy ones, bit by bit.
 
-    Implementations draw from the supplied generator in the same order and shape
-    as the reference real-coded operators and modify arrays in place.
+    They draw from the supplied generator in the same order and shape; the real-coded ones modify arrays in place.
     """
 
     name: str
