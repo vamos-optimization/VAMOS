@@ -192,7 +192,7 @@ Without its local search, it is worse on five of the seven functions. The restar
 | f<sub>15</sub>, Schwefel 1.2 | 1.3e7 | 2.0e7 | 2.2e7 | 2.3e8 | 2.4e8 | 3.2e8 |
 
 - **At the end of the run**, VAMOS is better on f<sub>12</sub> and equal on f<sub>3</sub>. On f<sub>1</sub>, its best run is better than any of the paper, and its median is twice as high. On f<sub>15</sub> it is 12 times higher.
-- **On f<sub>2</sub>, the difference is the first step of the local search.** With the default of VAMOS the median is 3 times higher; with the step of the paper, 5% higher. A long step crosses the local optima of that function. It does not help on every problem: with 30 variables and 100,000 evaluations, the median of `rastrigin` is 5.3 with the default, and 9 with a step of 0.5 or 1.
+- **On f<sub>2</sub>, the difference is the first step of the local search.** With the default of VAMOS the median is 3 times higher; with the step of the paper, 5% higher. A long step crosses the local optima of that function. On f<sub>3</sub> the paper's step gives the same result as the default. It does not help on every problem: with 30 variables and 100,000 evaluations, the median of `rastrigin` is 5.3 with the default, and 9 with a step of 0.5 or 1.
 - **At 120,000 evaluations**, VAMOS is behind on all five. On f<sub>1</sub>, its median is 7.3e8 and that of the paper 3.4e7.
 
 VAMOS follows the text of both papers, which give each search one step for all the variables. With a step for each variable, which neither paper describes, two trial runs gave results like those of the paper at 120,000 evaluations on f<sub>1</sub> and f<sub>12</sub>, but no better ones on f<sub>15</sub>. So on those functions the program of the authors may differ from the text.
