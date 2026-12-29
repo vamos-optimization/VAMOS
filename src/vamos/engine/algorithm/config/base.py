@@ -16,7 +16,7 @@ from vamos.engine.algorithm.components.constraint_handling import (
     normalize_constraint_handling,
 )
 from vamos.engine.algorithm.config.types import CrossoverName, InitializerName, MutationName, RepairName, SelectionName
-from vamos.engine.algorithm.config.validation import OPERATOR_PAIR_FIELDS, operator_pair, validate_config_fields
+from vamos.engine.algorithm.config.validation import OPERATOR_PAIR_FIELDS, lower_case_operator, operator_pair, validate_config_fields
 from vamos.engine.archive import ExternalArchiveConfig
 from vamos.foundation.checks import did_you_mean
 from vamos.foundation.encoding import EncodingLike, normalize_encoding
@@ -301,6 +301,10 @@ class _SerializableConfig(_RemovedFields):
             if name in fields:
                 object.__setattr__(self, name, operator_pair(getattr(config, name)))
         validate_config_fields(config, fields)
+        # After the checks, whose messages repeat the name as it was written.
+        for name in ("crossover", "mutation", "repair"):
+            if name in fields:
+                object.__setattr__(self, name, lower_case_operator(getattr(config, name)))
 
     def to_dict(self) -> dict[str, object]:
         payload = cast(dict[str, object], asdict(cast(Any, self)))
