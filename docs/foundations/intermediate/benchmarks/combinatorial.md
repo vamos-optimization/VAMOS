@@ -191,7 +191,7 @@ Output:
 
 ```text
 65536 designs, 60 on the exact front
-NSGA-II with 2,000 evaluations: 35 distinct points, 30 of them on the exact front
+NSGA-II with 2,000 evaluations: 34 distinct points, 26 of them on the exact front
 ```
 
 The exact front makes every indicator exact for this instance, and the share of
@@ -263,12 +263,12 @@ Output:
 
 ```text
 nearest-neighbour tour: length 26856, longest edge 2524
-NSGA-II, 20,000 evaluations: 5 tours, lengths 60746 to 68706, longest edges 1552 to 2032
+NSGA-II, 20,000 evaluations: 3 tours, lengths 48643 to 49874, longest edges 1293 to 1317
 ```
 
-The greedy tour is less than half as long as any tour NSGA-II found with OX,
-swap mutation and 20,000 evaluations, although NSGA-II finds tours with a
-shorter longest edge. Generic permutation operators need far larger budgets,
+The greedy tour is little more than half as long as the shortest tour NSGA-II
+found with OX, swap mutation and 20,000 evaluations, although NSGA-II finds
+tours with a shorter longest edge. Generic permutation operators need far larger budgets,
 or problem-specific operators and local search, on a 100-city tour. Published
 TSPLIB tour lengths use integer-rounded distances and a single objective, so
 they do not compare directly with these values.
