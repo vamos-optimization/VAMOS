@@ -75,6 +75,19 @@ def test_the_compiled_donors_are_those_of_the_reference(n: int, count: int) -> N
         np.testing.assert_array_equal(donors, np.stack(draw_donors(n, np.random.default_rng(seed), count)))
 
 
+def test_a_variable_crosses_only_when_its_uniform_is_below_the_rate() -> None:
+    kernels = resolve_kernel("numba").single_objective_kernels()
+    assert kernels is not None
+    X = np.arange(12.0).reshape(4, 3)
+    base, goal, plus, minus = (np.full(4, row) for row in (1, -1, 2, 3))
+    uniforms = np.tile([0.4, 0.5, 0.6], (4, 1))
+    bounds = np.full(3, -100.0), np.full(3, 100.0)
+    trial = kernels.trial_vectors(
+        X, X[:0], base, goal, plus, minus, np.full(4, 0.5), np.full(4, 0.5), np.full(4, 2), uniforms, *bounds, False
+    )
+    np.testing.assert_array_equal(trial, np.where([True, False, True], X[1] + 0.5 * (X[2] - X[3]), X))
+
+
 def test_a_variable_with_equal_bounds_stays_there_in_both_engines() -> None:
     problem = make_problem(
         lambda X: (X**2).sum(axis=1), n_var=3, n_obj=1, xl=[-1.0, 2.0, -1.0], xu=[1.0, 2.0, 1.0], vectorized=True, encoding="real"

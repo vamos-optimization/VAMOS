@@ -100,7 +100,7 @@ def test_both_engines_give_the_same_run_with_integers() -> None:
         np.testing.assert_array_equal(runs[0].data["population"][key], runs[1].data["population"][key], strict=True)
 
 
-@pytest.mark.parametrize("wrong", [[0, 1, 1], [0, 1, 3], [0, -1, 2]])
+@pytest.mark.parametrize("wrong", [[0, 1, 1], [0, 1, 3], [0, -1, 2], [0, 1, -1]])
 @pytest.mark.parametrize("compiled", [False, True])
 def test_the_first_row_that_is_not_a_permutation_is_named(kernels: Any, wrong: list[int], compiled: bool) -> None:
     X = np.array([[2, 0, 1], [0, 1, 2], wrong, wrong])
