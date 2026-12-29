@@ -160,9 +160,9 @@ def test_the_pipeline_gives_the_operators_of_vamos_their_compiled_versions(
     encoding: str, crossover: str, mutation: str, called: set[str]
 ) -> None:
     pytest.importorskip("numba")
-    from vamos.foundation.kernel.registry import resolve_kernel
+    from vamos.foundation.kernel._numba_integer import numba_integer_kernels
+    from vamos.foundation.kernel._numba_permutation import numba_permutation_kernels
 
-    kernels = resolve_kernel("numba").variation_kernels()
     used: set[str] = set()
 
     class Spy:
@@ -173,7 +173,7 @@ def test_the_pipeline_gives_the_operators_of_vamos_their_compiled_versions(
             used.add(name)
             return getattr(self._compiled, name)
 
-    spies = SimpleNamespace(permutations=Spy(kernels.permutations), integers=Spy(kernels.integers))
+    spies = SimpleNamespace(permutations=Spy(numba_permutation_kernels()), integers=Spy(numba_integer_kernels()))
     pipeline = VariationPipeline(
         encoding=encoding,
         cross_method=crossover,
