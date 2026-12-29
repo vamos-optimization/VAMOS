@@ -1,6 +1,8 @@
 @@ 1
+-with [T01. Your first meaningful result](../tutorials/t01-first-result.md), then
 -follow T02 and T03. This complete Quickstart retains the longer progression
-+follow T03. This complete Quickstart retains the longer progression
++with [T01. Your first meaningful result](../tutorials/t01-first-result.md).
++This complete Quickstart retains the longer progression
 @@ 1
 -This small teaching surrogate uses temperature and residence time as decisions, minimizes an energy score and a conversion-shortfall score, and requires `temperature * residence_time >= 450`.
 +This small teaching surrogate uses temperature and residence time as decisions and minimizes an energy score and a conversion-shortfall score.

@@ -5,7 +5,7 @@
 -For a guided lesson with a standalone download and verified output, follow
 -[T02. Solve your own constrained problem](../tutorials/t02-constrained-problem.md),
 -then [T03. From a Pareto set to a decision](../tutorials/t03-pareto-decision.md).
-+For guided lessons with standalone downloads and verified output, follow [T01. Your first result](../tutorials/t01-first-result.md) and [T03. From a Pareto set to a decision](../tutorials/t03-pareto-decision.md).
++For a guided lesson with a standalone download and verified output, follow [T01. Your first result](../tutorials/t01-first-result.md).
 @@ 1
 -`make_problem(...)` turns your model into a VAMOS-compatible optimization problem. The important step is not the wrapper itself: it is deciding which quantities are **decision variables**, which outputs are **objectives**, which limits are **constraints**, and what bounds make scientific sense.
 +`make_problem(...)` turns your model into a VAMOS-compatible optimization problem. The important step is not the wrapper itself: it is deciding which quantities are **decision variables**, which outputs are **objectives**, and what bounds make scientific sense.

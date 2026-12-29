@@ -77,7 +77,7 @@ def _build_site(root: Path, configuration: str, site_dir: Path, site_url: str) -
             site_dir=str(site_dir),
             site_url=site_url,
         )
-        config.nav = published_navigation(config.nav)
+        config.nav = published_navigation(config.nav or [])
         # Recovery links and assets must work from any missing nested URL, including
         # on a preview origin and under an immutable version prefix.
         config.extra["documentation_base_path"] = urlsplit(site_url).path

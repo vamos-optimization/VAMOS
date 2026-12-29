@@ -6,7 +6,7 @@
 +three homepage journeys lead directly to T01, the custom-problem guide, and T06.
 @@ 1
 -| Quickstart | Keep the complete page and anchors; route focused first-run learning to T01–T03. | Preserve its numbered section anchors and link onward instead of duplicating executable sources. |
-+| Quickstart | Keep the complete page and anchors; route focused first-run learning to T01 and T03. | Preserve its numbered section anchors and link onward instead of duplicating executable sources. |
++| Quickstart | Keep the complete page and anchors; route focused first-run learning to T01. | Preserve its numbered section anchors and link onward instead of duplicating executable sources. |
 @@ 1
 -| [algorithms/ccmo.md](../algorithms/ccmo.md) | Tutorial | Tutorials → Algorithms | Add |
 @@ 1
@@ -44,3 +44,4 @@
 -| [reference/constraints.md](../reference/constraints.md) | Reference | Reference → Constraints | Keep |
 @@ 1
 -| [tutorials/t02-constrained-problem.md](../tutorials/t02-constrained-problem.md) | Tutorial | Tutorials → First results → T02. Your Constrained Problem | Add |
+-| [tutorials/t03-pareto-decision.md](../tutorials/t03-pareto-decision.md) | Tutorial | Tutorials → First results → T03. From Pareto Set to Decision | Add |

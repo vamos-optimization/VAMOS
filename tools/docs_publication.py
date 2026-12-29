@@ -54,12 +54,6 @@ _LESSON_CODE = (
 )
 _LESSON_REASON = "recorded lessons: the code that ran and what it printed"
 
-_DECISION_CODE = (
-    r"\bprocess_constraints\b|\bconstraints=|\bn_constraints=1\b|\bfeasible_rows\b|No feasible candidates: revisit the model or budget"
-    r"|\bfeasible = OptimizationResult\(|\"feasible\": feasible,|\bfeasible\.front\(|# Normalize over this feasible non-dominated candidate set only"
-    r"|Feasible non-dominated candidates|Constraint g:"
-)
-
 ALLOWED: tuple[Allowed, ...] = (
     Allowed("*", r'layout="constrained"', "the name of a Matplotlib layout"),
     Allowed("*", r"constraints/ci\.txt", "the file with the versions of the packages"),
@@ -80,8 +74,6 @@ ALLOWED: tuple[Allowed, ...] = (
     Allowed("algorithms/*", _LESSON_CODE, _LESSON_REASON),
     Allowed("tutorials/*", _LESSON_CODE, _LESSON_REASON),
     Allowed("assets/coverage/*", _LESSON_CODE, _LESSON_REASON),
-    Allowed("tutorials/t03-pareto-decision/*", _DECISION_CODE, _LESSON_REASON),
-    Allowed("assets/tutorials/*", _DECISION_CODE, _LESSON_REASON),
     Allowed("reference/api/problem-definition/*", r"\bconstraints=None\b|\bn_constraints=0\b", "parameters in a generated signature"),
     Allowed("reference/api/results/*", r"\bfeasible_only(?:=True\b|: bool = True)", "parameters in a generated signature"),
     Allowed("assets/javascripts/lunr/*", r"\bmw\b|\bBNH\b", "the code of the theme's search"),

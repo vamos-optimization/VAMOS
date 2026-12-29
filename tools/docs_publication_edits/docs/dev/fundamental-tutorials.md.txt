@@ -2,8 +2,10 @@
 -T01–T03 use one source, `examples/tutorials/fundamentals.py`, for the complete
 -code, downloadable scripts, printed output, and figure data. The process
 -model and feasibility workflow are shared by T02 and T03. Their standalone
-+T01 and T03 use one source, `examples/tutorials/fundamentals.py`, for the complete
-+code, downloadable scripts, printed output, and figure data. The standalone
+-downloads are generated compositions, not separately maintained examples.
++T01 uses one source, `examples/tutorials/fundamentals.py`, for the complete
++code, downloadable script, printed output, and figure data. The standalone
++download is a generated composition, not a separately maintained example.
 @@ 1
 -   and which rows, units, feasibility conditions, or preferences matter.
 +   and which rows, units, or preferences matter.
@@ -13,5 +15,21 @@
 +algorithm's returned set from a non-dominated subset; do not infer convergence
 +or comparative evidence from a small run.
 @@ 1
+-the owned downloads, figures, evidence record, dependency recipe, and marked
 -code/output blocks in the three lesson pages.
-+code/output blocks in the lesson pages.
++the owned download, figure, evidence record, dependency recipe, and marked
++code/output blocks in the lesson page.
+@@ 1
+-executes the assembled standalone scripts. Matplotlib receives their actual
++executes the assembled standalone script. Matplotlib receives its actual
+@@ 1
+-exercise the downloaded scripts, actual objective values, original row
+-alignment, filtering before Pareto analysis, declared preferences, guided
+-modifications, and rejection of invalid preferences. The documentation smoke
+-manifest also executes the three canonical lesson entry points.
++exercise the downloaded script, actual objective values, original row
++alignment, and guided modifications. The documentation smoke manifest also
++executes the lesson.
+@@ 1
+-figures and rendered lessons. Keep existing routes and anchors when adding
++figure and rendered lesson. Keep existing routes and anchors when adding

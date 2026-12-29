@@ -1,8 +1,35 @@
 @@ 1
+-# Set up the fundamental tutorials
++# Set up the first tutorial
+@@ 1
+-T01–T03 run with the published **VAMOS 2.0.0** package. They use the Stable
++T01 runs with the published **VAMOS 2.0.0** package. It uses the Stable
+@@ 1
+-needed to execute the downloadable examples.
++needed to execute the downloadable example.
+@@ 1
+-isolated Python environment. VAMOS 2.0.0 requires Python 3.11 or newer; these
+-recorded tutorial outputs were generated with Python 3.12.
++isolated Python environment. VAMOS 2.0.0 requires Python 3.11 or newer; the
++recorded output of T01 was generated with Python 3.12.
+@@ 1
 -invariants (shapes, budget, feasibility, and row alignment) rather than
 +invariants (shapes, budget, and row alignment) rather than
 @@ 1
+-Each Python file is standalone; save it with its `.py` filename. You can also
+-copy its complete code block into a new file. The new tutorials are supplied
+-with this documentation; they are not part of the older `v1.0.1` source ZIP.
++The Python file is standalone; save it with its `.py` filename. You can also
++copy its complete code block into a new file. The tutorial is supplied
++with this documentation; it is not part of the older `v1.0.1` source ZIP.
+@@ 1
 -| [T02. Constrained problem](t02-constrained-problem.md) | [t02-constrained-problem.py](../assets/tutorials/t02-constrained-problem.py) | `python t02-constrained-problem.py` |
+-| [T03. Decision](t03-pareto-decision.md) | [t03-pareto-decision.py](../assets/tutorials/t03-pareto-decision.py) | `python t03-pareto-decision.py` |
+@@ 1
+-The scripts print their results and do not write run directories or figures.
+-The shown figures are generated from those same functions with Matplotlib
++The script prints its results and does not write run directories or figures.
++The shown figure is generated from the same function with Matplotlib
 @@ 1
 -settings, actual printed output, and figure hashes. The three lessons use
-+settings, actual printed output, and figure hashes. The lessons use
++settings, actual printed output, and figure hashes. The lesson uses

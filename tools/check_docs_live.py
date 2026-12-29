@@ -35,6 +35,8 @@ WITHDRAWN_PAGES = (
     "assets/coverage/engineering.svg",
     "assets/tutorials/t02-constrained-problem.py",
     "assets/tutorials/t02-constrained-problem.svg",
+    "assets/tutorials/t03-pareto-decision.py",
+    "assets/tutorials/t03-pareto-decision.svg",
     "foundations/advanced/ccmo/",
     "foundations/advanced/cmoeams/",
     "foundations/advanced/constrained/",
@@ -51,6 +53,7 @@ WITHDRAWN_PAGES = (
     "reference/constraints/",
     "tutorials/engineering-design/",
     "tutorials/t02-constrained-problem/",
+    "tutorials/t03-pareto-decision/",
 )
 _CANONICAL_RE = re.compile(r'<link\s+rel="canonical"\s+href="([^"]+)"')
 

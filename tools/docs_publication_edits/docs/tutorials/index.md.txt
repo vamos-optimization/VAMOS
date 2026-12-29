@@ -6,14 +6,19 @@
 +Use the search field for a topic such as **hypervolume**, an algorithm such as
 @@ 1
 -Start with the three fundamental lessons. Each has complete downloadable code,
-+Start with the two fundamental lessons. Each has complete downloadable code,
+-actual output and a figure, an interpretation, and one guided change. They
+-are verified against the published **VAMOS 2.0.0** wheel; use the
+-[shared setup](setup.md) for their exact dependency recipe.
++Start with the first lesson. It has complete downloadable code,
++actual output and a figure, an interpretation, and one guided change. It
++is verified against the published **VAMOS 2.0.0** wheel; use the
++[shared setup](setup.md) for its exact dependency recipe.
 @@ 1
 -| [T02. Solve your own constrained problem](t02-constrained-problem.md) | Validate the evaluator, check feasibility, and preserve row alignment. |
 -| [T03. From a Pareto set to a decision](t03-pareto-decision.md) | State scales and preferences, select a feasible alternative, and recover its decisions. |
-+| [T03. From a Pareto set to a decision](t03-pareto-decision.md) | State scales and preferences, select an alternative, and recover its decisions. |
 @@ 1
 -| Solve your own problem | [T02](t02-constrained-problem.md) → [T03](t03-pareto-decision.md) → [Full modeling guide](../guide/custom-problem.md) | How to express bounds and requirements, check feasibility, and select a candidate using explicit preferences. |
-+| Solve your own problem | [Full modeling guide](../guide/custom-problem.md) → [T03](t03-pareto-decision.md) | How to express variables, objectives and bounds, and select a candidate using explicit preferences. |
++| Solve your own problem | [Full modeling guide](../guide/custom-problem.md) → [Selection recipe](../guide/cookbook.md#14-select-one-solution) | How to express variables, objectives and bounds, and select one solution of the result. |
 @@ 1
 -- [CCMO](../algorithms/ccmo.md): two cooperating populations for constrained problems, its variations and its agreement with the published results.
 -- [C-TAEA](../algorithms/ctaea.md): a convergence and a diversity archive for constrained problems, its weight vectors and its agreement with jMetal's port and the published results.

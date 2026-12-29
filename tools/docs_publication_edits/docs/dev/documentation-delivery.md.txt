@@ -1,3 +1,6 @@
 @@ 1
 -Changes that affect the documentation portal trigger `.github/workflows/docs-preview.yml`. The workflow installs the constrained documentation environment, builds the complete portable portal with `tools/build_release_docs.py`, validates the generated route/canonical contract with `tools/check_docs_portal.py`, and uploads the resulting static tree as a short-lived GitHub Actions artifact.
 +Changes that affect the documentation portal trigger `.github/workflows/docs-preview.yml`. The workflow installs the pinned documentation environment, builds the complete portable portal with `tools/build_release_docs.py`, validates the generated route/canonical contract with `tools/check_docs_portal.py`, and uploads the resulting static tree as a short-lived GitHub Actions artifact.
+@@ 1
+-The scenarios follow T01–T03 and T06–T08, verify a downloaded script's bytes,
++The scenarios follow T01 and T06–T08, verify a downloaded script's bytes,

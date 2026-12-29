@@ -14,6 +14,11 @@
 -person, the *decision maker*, states preferences [2, 5]:
 +person, the *decision maker*, states preferences [2, 4]:
 @@ 1
+-are *a posteriori* methods. [T03. From a Pareto set to a
+-decision](../../tutorials/t03-pareto-decision.md) shows the decision step
++are *a posteriori* methods. The
++[selection recipe](../../guide/cookbook.md#14-select-one-solution) shows the decision step
+@@ 1
 -VEGA [6] was the first multi-objective genetic algorithm; Goldberg [7]
 +VEGA [5] was the first multi-objective genetic algorithm; Goldberg [6]
 @@ 1

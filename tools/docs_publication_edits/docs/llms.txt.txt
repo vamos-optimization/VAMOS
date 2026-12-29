@@ -12,7 +12,6 @@
 -- [Understanding optimization results](https://vamos-optimization.org/guide/understanding-results/): Read the result of a run, with its decision variables, objectives and constraints, the difference between the final population and its non-dominated solutions, and what to check before using them.
 -- [T03. From a Pareto set to a decision](https://vamos-optimization.org/tutorials/t03-pareto-decision/): Turn a Pareto set into a decision using explicit scales, preferences, and feasible alternatives.
 +- [Understanding optimization results](https://vamos-optimization.org/guide/understanding-results/): Read the result of a run, with its decision variables and objectives, the difference between the final population and its non-dominated solutions, and what to check before using them.
-+- [T03. From a Pareto set to a decision](https://vamos-optimization.org/tutorials/t03-pareto-decision/): Turn a Pareto set into a decision using explicit scales and preferences, and recover the variables of the chosen solution.
 @@ 1
 -- [Algorithms and backends](https://vamos-optimization.org/reference/algorithms/): Compare VAMOS algorithms, decision encodings, constraint support, archives, and computation backends.
 +- [Algorithms and backends](https://vamos-optimization.org/reference/algorithms/): Compare VAMOS algorithms, decision encodings, archives, and computation backends.

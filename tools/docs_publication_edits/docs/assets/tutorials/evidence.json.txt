@@ -1,4 +1,5 @@
 @@ 1
+-    },
 -    "t02": {
 -      "download_sha256": "b95f75cbcd82d48f58b85eaca959275ea561a5af3fce7ff665be4b3c66679732",
 -      "figure_sha256": "2a991015597418e0937f268fc325c76201c84c52db68aa9f890429c0ec7a10dc",
@@ -6,3 +7,9 @@
 -      "returned_rows": 40,
 -      "front_rows": 40
 -    },
+-    "t03": {
+-      "download_sha256": "56e913aaeca892d0518ae650a3302317bb41b1a5b84ed317e2dc9920566c6e30",
+-      "figure_sha256": "ac7af626a98a5ec4da3d0aab529adf0b47956a10a2e82c252d4bac319a08904a",
+-      "stdout": "Feasible non-dominated candidates: 40\nWeights (energy, shortfall): [0.8, 0.2]\nSelected original row: 32\nDecision (temperature, time): (64.959715, 7.101057)\nObjectives (energy, shortfall): (0.192901, 1.157655)\nConstraint g: -11.282649\nNormalized weighted score: 0.194051\n",
+-      "returned_rows": 40,
+-      "front_rows": 40
