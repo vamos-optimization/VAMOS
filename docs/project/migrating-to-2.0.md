@@ -323,8 +323,9 @@ defaults:
   `use_elitist_restarts=True`, which `vamos tune` does not use, the new configurations come from the survivors, and
   `convergence_window=w` stops after `w` stages without improvement, not `w - 1`.
 - **`--optuna-storage`:** VAMOS 2.0 does not resume the Optuna studies that 1.6.0 or earlier stored. Those could answer with the
-  result of another problem, seed or budget. With several objectives it starts a new study beside the stored one. With one
-  objective it stops, because the stored trials are hypervolumes: give another `--optuna-study-name` or `--optuna-storage`. The stored study stays as it is in both cases.
+  result of another problem, seed or budget. It starts a new study beside the stored one, which stays as it is. With one
+  objective, it stops instead when the stored study has the `--optuna-study-name` that you give, because its trials are
+  hypervolumes: give another name, or another `--optuna-storage`.
 
 A search that samples one of the [corrected operators](#corrected-operators), such as the `ranking` or `sus` selections
 of NSGA-II, scores those configurations differently.
