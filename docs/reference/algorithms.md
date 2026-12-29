@@ -1023,6 +1023,12 @@ earlier, IBEA, MOEA/D, NSGA-II, NSGA-III, SMS-EMOA and SPEA2 accepted the name i
 the configuration and failed when the run started. The builders'
 `.repair("reflect")` always worked.
 
+**Development after 1.6.0:** only SMPSO runs without a repair, with
+`repair="none"`. The command line offered `--nsgaii-repair none` to disable the
+repair of NSGA-II, and that run always failed: the option no longer lists it, and
+the message for `none` in a configuration says that the repair cannot be turned
+off and which repairs there are.
+
 ## Comparative benchmarking
 
 - Kernel-focused benchmarks: `python tools/benchmark_kernels.py --smoke --output artifacts/performance/kernel_smoke.json`

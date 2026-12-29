@@ -207,7 +207,8 @@ def test_an_algorithm_with_its_own_operators_says_their_options() -> None:
     assert "Unknown crossover 'differential'. Did you mean 'de'?" in _message(lambda: _with(NSGAIIConfig, crossover=("differential", {})))
     for name in ("none", "off", "disabled"):
         assert _with(SMPSOConfig, repair=name).repair == name
-    assert "Unknown repair 'none'" in _message(lambda: _with(NSGAIIConfig, repair="none"))
+        message = _message(lambda name=name: _with(NSGAIIConfig, repair=name))
+        assert message.startswith(f"Unknown repair '{name}': the repair cannot be turned off. Repairs: clip, ")
 
 
 @pytest.mark.parametrize("repair", ["clipp", {"method": "clipp"}, {"name": "clipp"}, ("clipp", {})])

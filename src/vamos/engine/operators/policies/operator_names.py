@@ -74,6 +74,8 @@ OTHER_OPTIONS: dict[str, str] = {
     "etac": "eta",
     "etam": "eta",
 }
+#: What a configuration writes to run without a repair, which only SMPSO allows.
+_NO_REPAIR = ("none", "off", "disabled")
 _ENCODING_PREFIXES = ("real", "integer", "int", "permutation", "perm", "binary", "bin")
 
 #: The names of each kind of operator, by encoding.
@@ -120,6 +122,8 @@ def _all_names(by_encoding: Mapping[str, Sequence[str]]) -> tuple[str, ...]:
 def _reason(kind: str, name: str, tables: OperatorTables, names: Sequence[str]) -> str:
     """What follows the name in the message: what it is, or the closest one of ``names``."""
     key = name.strip().lower()
+    if kind == "repair" and key in _NO_REPAIR:
+        return ": the repair cannot be turned off."
     match = equivalent_name(kind, name, names)
     if match is not None:
         return f". Did you mean '{match}'?"
