@@ -80,8 +80,8 @@ def test_the_history_of_shade_and_lshade() -> None:
 def test_every_pair_of_weights_of_pso_has_a_constriction_factor() -> None:
     space = builtin_parameter_space("pso")
     assert space.parameter("c1").range[0] + space.parameter("c2").range[0] > 4.0  # type: ignore[index]
-    config = _config("pso", topology="global", c1=2.01, c2=2.01, vmax_fraction=0.05)
-    assert (config.topology, config.c1, config.c2, config.vmax_fraction) == ("global", 2.01, 2.01, 0.05)
+    config = _config("pso", topology="global", c1=2.01, c2=2.5, vmax_fraction=0.05)
+    assert (config.topology, config.c1, config.c2, config.vmax_fraction) == ("global", 2.01, 2.5, 0.05)
 
 
 def test_the_step_and_the_restarts_of_cmaes() -> None:

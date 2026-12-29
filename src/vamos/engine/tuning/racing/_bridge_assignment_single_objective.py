@@ -150,7 +150,7 @@ def build_ga_config(assignment: dict[str, Any], *, mixed: bool = False) -> GACon
     builder.crossover(name, **params)
     _mutation(builder, assignment, mixed)
     _apply(builder, assignment, ("replacement", "replacement", str))
-    if assignment.get("replacement") == "generational" and "elites" in assignment:
+    if "elites" in assignment:  # A space gives them with the generational replacement alone.
         builder.elites(min(int(assignment["elites"]), pop_size - 1))  # so that a child can enter
     if assignment.get("selection", "tournament") == "tournament":
         builder.selection("tournament", size=int(assignment.get("selection_size", 2)))
