@@ -1,0 +1,3 @@
+@@ 1
+-**Constraints.** Less total violation comes first: a move that raises it is never made, and one that lowers it always is. The rule above compares the objectives when the violation does not change.
+-

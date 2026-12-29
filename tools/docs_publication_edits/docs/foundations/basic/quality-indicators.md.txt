@@ -1,0 +1,4 @@
+@@ 1
+-5. **Measure only feasible, non-dominated points** for a constrained problem,
+-   and report the share of feasible runs separately (lesson
+-   [Constraints](../advanced/constrained.md)).

@@ -1,0 +1,50 @@
+@@ 1
+-second owner. MOEA/D, PPS and RVEA run the Riesz s-energy vectors for every
++second owner. MOEA/D and RVEA run the Riesz s-energy vectors for every
+@@ 1
+-  run's non-dominated feasible solutions, against the packaged `"vamos"` or
++  run's non-dominated solutions, against the packaged `"vamos"` or
+@@ 1
+-  `metrics` and `indicators`. A problem without a packaged front, or a run
+-  without feasible solutions, gets a stated reason instead of a value.
++  `metrics` and `indicators`. A problem without a packaged front gets a stated reason instead of a value.
+@@ 1
+-- **The Riesz s-energy set for every population without a lattice.** MOEA/D
+-  and PPS without weight options, and RVEA's default configuration, run the
++- **The Riesz s-energy set for every population without a lattice.** MOEA/D without
++ weight options, and RVEA's default configuration, run the
+@@ 1
+-  lattice has. MOEA/D and PPS ran jMetal's packaged file of that size where
++  lattice has. MOEA/D ran jMetal's packaged file of that size where
+@@ 1
+-  when `path=` names them. Two objectives, lattice sizes, NSGA-III, C-TAEA and
++  when `path=` names them. Two objectives, lattice sizes, NSGA-III and
+@@ 1
+-  PPS's default keeps the paper's 300 subproblems, which now run with any
+-  number of objectives.
+-- **Tuning** runs a sampled MOEA/D, PPS or RVEA population as it is, and
+-  records RVEA's effective population. Studio lets MOEA/D, PPS and RVEA take
++- **Tuning** runs a sampled MOEA/D or RVEA population as it is, and
++  records RVEA's effective population. Studio lets MOEA/D and RVEA take
+@@ 1
+-even when one failed. A run without a feasible solution keeps its HV row and
+-has no IGD+ row, since SAES requires finite values.
++  even when one failed.
+@@ 1
+-- **MOEA/D, PPS and RVEA with three or more objectives and a population
++- **MOEA/D and RVEA with three or more objectives and a population
+@@ 1
+-  1.5.3 ran a packaged file (MOEA/D and PPS at 100 with three or four
++  1.5.3 ran a packaged file (MOEA/D at 100 with three or four
+@@ 1
+-- **MOEA/D's default population** with four or more objectives is 100, and
+-  **PPS's** default is 300 with any number of objectives (it was 286, 210,
+-  252, 156 and 275 with 4, 5, 6, 8 and 10 objectives).
+-- **Tuning.** A sampled MOEA/D, PPS or RVEA population runs as sampled: 150
++- **MOEA/D's default population** with four or more objectives is 100.
++- **Tuning.** A sampled MOEA/D or RVEA population runs as sampled: 150
+@@ 1
+-- **Everything else is unchanged.** Two objectives, lattice sizes, NSGA-III,
+-  C-TAEA and every explicit `path`, `divisions`, `inner_divisions` and
++- **Everything else is unchanged.** Two objectives, lattice sizes, NSGA-III
++  and every explicit `path`, `divisions`, `inner_divisions` and

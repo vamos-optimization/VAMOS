@@ -1,0 +1,4 @@
+@@ 1
+-- **Constraints.** With constraints, VAMOS' default NSGA-II sorts with
+-  *constrained domination* instead of plain dominance: a feasible solution
+-  beats an infeasible one. Lesson [Constraints](../advanced/constrained.md) explains it.

@@ -1,0 +1,8 @@
+@@ 1
+-shows both together. Start with two-objective, unconstrained runs: the hook
+-observes objective vectors and does not independently enforce feasibility.
++shows both together. Start with two-objective runs: the hook
++observes objective vectors.
+@@ 1
+-  and scores the feasible non-dominated final population. See
++  and scores the non-dominated final population. See

@@ -1,0 +1,8 @@
+@@ 1
+-Follow [T02](../tutorials/t02-constrained-problem.md) to check a constrained
+-model, then [T03](../tutorials/t03-pareto-decision.md) to select a feasible
++Follow [T01](../tutorials/t01-first-result.md) for a first
++run, then [T03](../tutorials/t03-pareto-decision.md) to select an
+@@ 1
+-Use [Solve your own problem](custom-problem.md) to define objectives, bounds, encodings, vectorized evaluation, and constraints with `make_problem(...)`.
++Use [Solve your own problem](custom-problem.md) to define objectives, bounds, encodings, and vectorized evaluation with `make_problem(...)`.

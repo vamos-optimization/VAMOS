@@ -1,0 +1,11 @@
+@@ 1
+-description: Diagnose VAMOS installation, backend, configuration, feasibility, and result-loading problems.
++description: Diagnose VAMOS installation, backend, configuration, and result-loading problems.
+@@ 1
+-  supported algorithms, encodings, constraints, and backends.
++  supported algorithms, encodings, and backends.
+@@ 1
+-For constraints, `g(x) <= 0` means feasible. Set `n_constraints` consistently
+-and return the corresponding number of constraint values. See
+-[Solving your own problem](custom-problem.md).
++See [Solving your own problem](custom-problem.md).

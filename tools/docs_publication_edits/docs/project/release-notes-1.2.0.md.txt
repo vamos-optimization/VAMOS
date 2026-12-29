@@ -1,0 +1,46 @@
+@@ 1
+-runs from earlier versions. The release also adds 115 constrained benchmark
+-problems, jMetal's constraint-handling techniques, the CCMO, C-TAEA, ToP and
+-CMOEA-MS algorithms for constrained problems, faster Numba paths for the
++runs from earlier versions. The release also adds benchmark problems, faster Numba paths for the
+@@ 1
+-| Problems | CEC2009 UF3 domain and UF9 distance; LSMOP1–4 and LSMOP9; RWA7 and RWA8; RE24 and RE25 domains; CF1 defaults to 10 variables | Results on these problems |
+-| Reference fronts | Regenerated ZDT, DTLZ, WFG1, WFG2, LSMOP9, C1-DTLZ3, UF6, UF9, DC2-DTLZ, RE, RWA3, RWA9 and RWA10 samples; fronts by number of objectives | IGD, IGD+, epsilon and normalized HV computed with them |
++| Problems | CEC2009 UF3 domain and UF9 distance; LSMOP1–4 and LSMOP9; RWA7 and RWA8; RE24 and RE25 domains | Results on these problems |
++| Reference fronts | Regenerated ZDT, DTLZ, WFG1, WFG2, LSMOP9, UF6, UF9, RE, RWA3, RWA9 and RWA10 samples; fronts by number of objectives | IGD, IGD+, epsilon and normalized HV computed with them |
+@@ 1
+-| Selection and constraints | `front()`, `best()` and `top_k()` rank feasible solutions first; archive and leader results keep their constraint values; `top_k()` defaults to `source="auto"`; `top_k(method="kmeans")` is deterministic | Selected solutions of constrained results |
++| Selection | `top_k()` defaults to `source="auto"`; `top_k(method="kmeans")` is deterministic | Selected solutions |
+@@ 1
+-| Statistics | Per-problem, feasible-only references in `vamos bench` and `vamos ablation`; ablation overrides applied; rank-sum tests; Nemenyi critical values; IGD+ of infeasible runs and merged fronts in Studio; the knee point; `vamos profile` timings and HV | Benchmark and ablation tables, critical-difference diagrams, Studio comparisons, knee selections and profiles |
++| Statistics | Per-problem references in `vamos bench` and `vamos ablation`; ablation overrides applied; rank-sum tests; Nemenyi critical values; merged fronts in Studio; the knee point; `vamos profile` timings and HV | Benchmark and ablation tables, critical-difference diagrams, Studio comparisons, knee selections and profiles |
+@@ 1
+-- 115 constrained problems: LIR-CMOP1–14, DAS-CMOP1–9, CEC 2009 CF2–CF10,
+-  ZXH-CF1–16, the CRE and RCM real-world suites, C3-DTLZ4, and eight classic
+-  problems as jMetal defines them. The [problems catalog](../reference/problems.md)
+-  lists them with the origin of every packaged front.
+-- `OptimizationResult.feasibility()`, a `feasible_only` keyword on the
+-  selection helpers, and `hv_reached` in the results of every algorithm.
++- `hv_reached` in the results of every algorithm.
+@@ 1
+-- NSGA-II, NSGA-III, SMS-EMOA, AGE-MOEA, RVEA and SMPSO offer jMetal's
+-  constraint-handling techniques through `constraint_handling`, and MOEA/D
+-  its subproblem update criteria through `subproblem_update_criterion`, with
+-  matching `*_constrained` tuning spaces.
+-- Four algorithms for constrained problems follow jMetal's ports and match
+-  their results: [CCMO](../algorithms/ccmo.md) (`ccmo`), the coevolutionary
+-  framework of Tian et al. (2021); [C-TAEA](../algorithms/ctaea.md)
+-  (`ctaea`), the two-archive algorithm of Li et al. (2019);
+-  [ToP](../algorithms/top.md) (`top`), the two-phase framework of Liu and
+-  Wang (2019); and [CMOEA-MS](../algorithms/cmoeams.md) (`cmoeams`), the
+-  multi-stage algorithm of Tian et al. (2022). They are new in 1.2.0 and stay
+-  outside the stable API until a later release lists them.
++- MOEA/D offers jMetal's subproblem update criteria through `subproblem_update_criterion`.
+@@ 1
+-dimensions, operators, checkpoints and undeclared constraint output that 1.1.0
++dimensions, operators and checkpoints that 1.1.0
+@@ 1
+-Multi-worker study coordination, full-source typing debt, independent
+-conformance validation of RVEA and SMPSO, and the `welded_beam` variant remain
++Multi-worker study coordination, full-source typing debt and independent
++conformance validation of RVEA and SMPSO remain

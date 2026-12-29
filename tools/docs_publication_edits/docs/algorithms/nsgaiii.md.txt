@@ -1,0 +1,17 @@
+@@ 1
+-**Non-dominated Sorting Genetic Algorithm III** combines Pareto ranking with reference-direction niching to distribute a population in objective space [1]. This tutorial uses the stable public API on an unconstrained three-objective problem.
++**Non-dominated Sorting Genetic Algorithm III** combines Pareto ranking with reference-direction niching to distribute a population in objective space [1]. This tutorial uses the stable public API on a three-objective problem.
+@@ 1
+-| `selection("random")` (the default) | Drawn at random, as Deb and Jain do [1]. With constraints and feasibility first, each parent wins a binary tournament on the constraint violation: feasible beats infeasible, the smaller violation wins, and a tie, such as two feasible solutions, is drawn. This is the mating selection of the constrained version [2] and of pymoo's NSGA-III. |
+-| `selection("tournament", size=k)` | jMetal's NSGA-III tournament: `k` distinct solutions (2 by default) drawn at random, of which the lowest non-dominated rank wins (feasible solutions first, then by violation), with ties drawn at random. jMetal's `NSGAIIIBuilder` compares the rank and then a niche distance that its replacement never writes, so its ties are drawn too. |
++| `selection("random")` (the default) | Drawn at random, as Deb and Jain do [1]. |
++| `selection("tournament", size=k)` | jMetal's NSGA-III tournament: `k` distinct solutions (2 by default) drawn at random, of which the lowest non-dominated rank wins, with ties drawn at random. jMetal's `NSGAIIIBuilder` compares the rank and then a niche distance that its replacement never writes, so its ties are drawn too. |
+@@ 1
+-
+-**VAMOS 1.2.0:** `constraint_handling` replaces the feasibility-first rule by another of jMetal's constraint-handling techniques, such as epsilon-constrained or stochastic ranking: its fronts take the place of the non-dominated ones in the survival and the tournament, and niching cuts the last front that survives. See [choose a constraint-handling technique](../reference/constraints.md#choose-a-constraint-handling-technique). **VAMOS 1.5.0:** with a technique, `selection("random")` draws the parents at random, and only `selection("tournament")` compares the technique's fronts.
+@@ 1
+-
+-This tutorial's problem is unconstrained. With constraints (`G <= 0` feasible), NSGA-III puts feasible solutions first in both survival and parent selection: niching selects among the feasible solutions when more are feasible than survive, and otherwise the least violated infeasible ones fill the population. `constraint_handling` replaces that rule. Before VAMOS 1.1.0, survival ignored constraints. The [capability matrix](../reference/algorithms.md#capability-matrix) lists the constraint handling of every algorithm.
+@@ 1
+-[2] Jain, H., and Deb, K. (2014). [An Evolutionary Many-Objective Optimization Algorithm Using Reference-Point Based Nondominated Sorting Approach, Part II: Handling Constraints and Extending to an Adaptive Approach](https://doi.org/10.1109/TEVC.2013.2281534). *IEEE Transactions on Evolutionary Computation*, 18(4), 602–622.
+-

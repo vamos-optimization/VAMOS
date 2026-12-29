@@ -1,0 +1,6 @@
+@@ 1
+-[Observations](../assets/coverage/observations.json) retain actual decision/objective arrays, constraint residuals when applicable, original row indices, explicit configurations, seeds and evaluation counts. The advanced sections retain tuner summaries, verified ablation fronts and measured timing samples. [Evidence](../assets/coverage/evidence.json) records source and asset hashes, dependency versions, the generation command and base commit.
++[Observations](../assets/coverage/observations.json) retain actual decision/objective arrays, original row indices, explicit configurations, seeds and evaluation counts. The advanced sections retain tuner summaries, verified ablation fronts and measured timing samples. [Evidence](../assets/coverage/evidence.json) records source and asset hashes, dependency versions, the generation command and base commit.
+@@ 1
+-- [Engineering design](engineering-design.md), [feature selection](feature-selection.md), or [model hyperparameters](model-hyperparameters.md).
++- [Feature selection](feature-selection.md) or [model hyperparameters](model-hyperparameters.md).

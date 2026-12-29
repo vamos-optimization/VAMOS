@@ -15,7 +15,38 @@ _VERSION_RE = re.compile(r"\d+\.\d+\.\d+")
 # Routes withdrawn from every published tree, including carried-forward
 # immutable archives: raw internal audit evidence, the retired architecture
 # decision records, and the retired legacy multilingual site.
-WITHDRAWN_ROUTES = ("audit", "dev/adr", "topics/engineering_audit", "website")
+_RETIRED_ROUTES = ("audit", "dev/adr", "topics/engineering_audit", "website")
+# Pages and downloads that the website does not publish for now, in any version.
+# Their sources stay in docs/: emptying this list publishes them again, and
+# docs_publication.py keeps the rest of the current version consistent with it.
+HELD_ROUTES = (
+    "algorithms/ccmo",
+    "algorithms/cmoeams",
+    "algorithms/ctaea",
+    "algorithms/pps",
+    "algorithms/top",
+    "assets/coverage/engineering.py",
+    "assets/coverage/engineering.svg",
+    "assets/tutorials/t02-constrained-problem.py",
+    "assets/tutorials/t02-constrained-problem.svg",
+    "foundations/advanced/ccmo",
+    "foundations/advanced/cmoeams",
+    "foundations/advanced/constrained",
+    "foundations/advanced/constraint-handling",
+    "foundations/advanced/ctaea",
+    "foundations/advanced/top",
+    "foundations/intermediate/benchmarks/constrained",
+    "reference/api/algorithms/ccmo",
+    "reference/api/algorithms/cmoeams",
+    "reference/api/algorithms/ctaea",
+    "reference/api/algorithms/pps",
+    "reference/api/algorithms/top",
+    "reference/api/internal/constraints",
+    "reference/constraints",
+    "tutorials/engineering-design",
+    "tutorials/t02-constrained-problem",
+)
+WITHDRAWN_ROUTES = (*_RETIRED_ROUTES, *HELD_ROUTES)
 _HREF_RE = re.compile(r'\b(?:href|src)="([^"]*)"')
 _SITEMAP_LOC_RE = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>")
 # ``noscript`` is not universally inert: meta refresh inside it can become

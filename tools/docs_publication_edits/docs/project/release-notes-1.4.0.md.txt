@@ -1,0 +1,5 @@
+@@ 1
+-The real-coded MOEA/D and SMS-EMOA tuning spaces, constrained ones included,
++The real-coded MOEA/D and SMS-EMOA tuning spaces
+@@ 1
+-| Constrained tuning spaces | The default `epsilon_decay_fraction` is 0.8, Takahama and Sakai's; it was 0.2. | Tuning runs that rely on that default. |

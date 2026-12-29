@@ -1,0 +1,39 @@
+@@ 1
+-## 2. Handling constraints
++## 2. Trace each objective vector back to its solution
+@@ 1
+-**Stable.** Bounds belong in `bounds`. Other constraints use `g(x) <= 0` for
+-feasibility, with `n_constraints` matching the function output. Here the
+-requirement is `x[0] + x[1] <= 1.5`:
++**Stable.** `front(return_indices=True)` also returns the row of each point in
++the population, which gives its decision variables:
+@@ 1
+-    constraints=lambda x: [x[0] + x[1] - 1.5], n_constraints=1,
+@@ 1
+-G = result.data["G"]
+-feasible = np.all(G <= 0.0, axis=1)
+-print(f"Feasible returned solutions: {feasible.sum()} / {len(feasible)}")
++F, rows = result.front(return_indices=True)
++X = result.X[rows]
++assert np.array_equal(result.F[rows], F)
++print(X[0], F[0])
+@@ 1
+-`result.front()` filters objective-space dominance; it does not independently
+-check constraint feasibility. See [Constraints](../reference/constraints.md)
+-for handling modes and the [algorithm matrix](../reference/algorithms.md)
+-for support. Internal symbolic-constraint modules are not part of this recipe's
+-public API.
++Keep the rows with any selection you save, so that each objective vector can be
++traced back to its solution.
+@@ 1
+-one, and the external archive keeps its constraint values. A checkpoint that
++one. A checkpoint that
+@@ 1
+-logged a warning and started a fresh run instead. It also restored archives
+-without their constraint values, so those rows counted as feasible, and a
++logged a warning and started a fresh run instead, and a
+@@ 1
+-For constrained runs, check feasibility before applying a preference rule.
+@@ 1
+-Pool only the same objective definitions, units, and feasibility conventions.
++Pool only the same objective definitions and units.

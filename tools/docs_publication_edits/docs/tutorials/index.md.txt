@@ -1,0 +1,33 @@
+@@ 1
+-description: 'Choose a VAMOS learning path: first results, constrained problems, comparative studies, algorithms, representations, and advanced experiments.'
++description: 'Choose a VAMOS learning path: first results, comparative studies, algorithms, representations, and advanced experiments.'
+@@ 1
+-Use the search field for a topic such as **constraints**, an algorithm such as
++Use the search field for a topic such as **hypervolume**, an algorithm such as
+@@ 1
+-Start with the three fundamental lessons. Each has complete downloadable code,
++Start with the two fundamental lessons. Each has complete downloadable code,
+@@ 1
+-| [T02. Solve your own constrained problem](t02-constrained-problem.md) | Validate the evaluator, check feasibility, and preserve row alignment. |
+-| [T03. From a Pareto set to a decision](t03-pareto-decision.md) | State scales and preferences, select a feasible alternative, and recover its decisions. |
++| [T03. From a Pareto set to a decision](t03-pareto-decision.md) | State scales and preferences, select an alternative, and recover its decisions. |
+@@ 1
+-| Solve your own problem | [T02](t02-constrained-problem.md) → [T03](t03-pareto-decision.md) → [Full modeling guide](../guide/custom-problem.md) | How to express bounds and requirements, check feasibility, and select a candidate using explicit preferences. |
++| Solve your own problem | [Full modeling guide](../guide/custom-problem.md) → [T03](t03-pareto-decision.md) | How to express variables, objectives and bounds, and select a candidate using explicit preferences. |
+@@ 1
+-- [CCMO](../algorithms/ccmo.md): two cooperating populations for constrained problems, its variations and its agreement with the published results.
+-- [C-TAEA](../algorithms/ctaea.md): a convergence and a diversity archive for constrained problems, its weight vectors and its agreement with jMetal's port and the published results.
+-- [ToP](../algorithms/top.md): two phases for constrained problems, the switch between them and its agreement with jMetal's port and the published results.
+-- [CMOEA-MS](../algorithms/cmoeams.md): a fitness with two stages for constrained problems, its variations and its agreement with jMetal's port and the published results.
+-- [PPS](../algorithms/pps.md): a push stage that ignores the constraints and a pull stage that restores them, in MOEA/D, and its agreement with the published results.
+@@ 1
+-- [GDE3](../algorithms/gde3.md): differential evolution with constraint-domination, a population that grows and is pruned back, and its agreement with jMetal's and Platypus's GDE3.
++- [GDE3](../algorithms/gde3.md): differential evolution for several objectives, with a population that grows and is pruned back, and its agreement with jMetal's and Platypus's GDE3.
+@@ 1
+-- [GA](../algorithms/ga.md): a genetic algorithm for one objective and every encoding, its replacements and its agreement with the results of Deb (2000).
++- [GA](../algorithms/ga.md): a genetic algorithm for one objective and every encoding, with its replacements and how they compare.
+@@ 1
+-encoding, constraint, archive, and backend support before choosing a family.
++encoding, archive, and backend support before choosing a family.
+@@ 1
+-| Select a feasible mixed design | [Engineering design](engineering-design.md) |

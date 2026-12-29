@@ -1,0 +1,91 @@
+@@ 1
+-description: Turn a model of your own into a VAMOS problem with make_problem, with its variables, objectives, bounds, constraints and encoding, and solve it.
++description: Turn a model of your own into a VAMOS problem with make_problem, with its variables, objectives, bounds and encoding, and solve it.
+@@ 1
+-For a guided lesson with a standalone download and verified output, follow
+-[T02. Solve your own constrained problem](../tutorials/t02-constrained-problem.md),
+-then [T03. From a Pareto set to a decision](../tutorials/t03-pareto-decision.md).
++For guided lessons with standalone downloads and verified output, follow [T01. Your first result](../tutorials/t01-first-result.md) and [T03. From a Pareto set to a decision](../tutorials/t03-pareto-decision.md).
+@@ 1
+-`make_problem(...)` turns your model into a VAMOS-compatible optimization problem. The important step is not the wrapper itself: it is deciding which quantities are **decision variables**, which outputs are **objectives**, which limits are **constraints**, and what bounds make scientific sense.
++`make_problem(...)` turns your model into a VAMOS-compatible optimization problem. The important step is not the wrapper itself: it is deciding which quantities are **decision variables**, which outputs are **objectives**, and what bounds make scientific sense.
+@@ 1
+-| Requirements that must hold | constraint function values with `g(x) <= 0` | process intensity must be at least `450` |
+@@ 1
+-We want to minimize two competing scores: an energy proxy that grows with temperature and time, and a conversion-shortfall proxy that falls as temperature and time increase. We also require `temperature * residence_time >= 450`.
++We want to minimize two competing scores: an energy proxy that grows with temperature and time, and a conversion-shortfall proxy that falls as temperature and time increase.
+@@ 1
+-### 2. Express requirements as `g(x) <= 0`
+-
+-The domain requirement is
+~ 24
+-A negative constraint value is feasible, zero is on the boundary, and a positive value violates the requirement.
+-
+-### 3. Build the problem
++### 2. Build the problem
+@@ 1
+-    constraints=constraints,
+-    n_constraints=1,
+@@ 1
+-`n_var`, `n_obj`, the number of bound pairs, and `n_constraints` must agree with the functions you wrote. Treat the bounds as part of the scientific problem definition, not as arbitrary optimizer settings.
++`n_var`, `n_obj` and the number of bound pairs must agree with the functions you wrote. Treat the bounds as part of the scientific problem definition, not as arbitrary optimizer settings.
+@@ 1
+-### 4. Optimize it exactly like a built-in problem
++### 3. Optimize it exactly like a built-in problem
+@@ 1
+-### 5. Check feasibility, then translate the result back to your domain
++### 4. Translate the result back to your domain
+@@ 1
+-Rows correspond across the returned `X`, `F`, and constraint values `G`. For constrained runs, do not treat objective-space non-dominance as a feasibility test: `result.front()` Pareto-filters the current `F` rows, but it does **not** independently remove rows with positive constraint values.
+-
+-**VAMOS 1.2.0:** `result.front()`, `best()` and `top_k()` rank the feasible rows first when the result carries `G`: only feasible rows are Pareto-filtered or, when none is feasible, the least violated ones. Pass `feasible_only=False` for the objective-only filter. Checking `G` yourself remains the clearest evidence when feasibility matters to a conclusion.
+-
+-This maintained example deliberately verifies that every returned row is feasible before calling `front()`:
++Rows correspond across the returned `X` and `F`. Keep the indices of the non-dominated rows, so that you can trace each objective vector back to its decision vector:
+@@ 1
+-G = result.data.get("G")
+-if G is None:
+-    raise RuntimeError("Expected constraint values for this constrained problem.")
+-if not (G <= 0.0).all():
+-    raise RuntimeError("Returned set contains infeasible rows; filter them before Pareto analysis.")
+-
+@@ 1
+-If your returned set contains infeasible rows, filter `X`, `F`, and `G` with the same feasibility mask **before** computing or reporting a Pareto front. Preserve the original row indices whenever you need to trace an objective vector back to its decision vector. Constraint handling during optimization and post-run Pareto filtering are related but distinct operations.
+@@ 1
+-print(constraints(x))
+@@ 1
+-- feasible and infeasible hand-picked points have the expected constraint sign;
+@@ 1
+-Objective and constraint values must be finite. A NaN or an infinity stops the run with `EvaluationError`. When an evaluation fails, for example a simulator that does not converge, return a large finite penalty or a violated constraint instead. A NaN can also come from NaN decision variables, for example produced by invalid operator parameters.
+-
+-**VAMOS 1.2.0:** a problem that writes constraint values without declaring `n_constraints` stops with `EvaluationError` instead of being optimized as unconstrained. This covers `out["G"]` in a protocol problem (pymoo's `n_ieq_constr` is not read) and an overridden `Problem.constraints()` with `n_constraints = 0`. In VAMOS 1.1.0 the constraints were ignored without warning.
++Objective values must be finite. A NaN or an infinity stops the run with `EvaluationError`. When an evaluation fails, for example a simulator that does not converge, return a large finite penalty instead. A NaN can also come from NaN decision variables, for example produced by invalid operator parameters.
+@@ 1
+-def constraints_batch(X):
+-    temperature = X[:, 0]
+-    residence_time = X[:, 1]
+-    return (450.0 - temperature * residence_time)[:, None]
+-
+-
+@@ 1
+-    constraints=constraints_batch,
+-    n_constraints=1,
+@@ 1
+-**VAMOS 1.2.0:** a 1-D result is accepted only when its layout is unambiguous: length `N` for one objective (or one constraint), or length `n_obj` for a single solution. A flat array such as `np.hstack([f1, f2])`, of length `N * n_obj`, stops the evaluation with a `ValueError` that points to `np.column_stack`; the same applies to constraints and to `Problem.objectives()` and `Problem.constraints()`. VAMOS 1.1.0 reshaped it to `(N, n_obj)`, which mixes the objectives of different solutions without an error.
++**VAMOS 1.2.0:** a 1-D result is accepted only when its layout is unambiguous: length `N` for one objective, or length `n_obj` for a single solution. A flat array such as `np.hstack([f1, f2])`, of length `N * n_obj`, stops the evaluation with a `ValueError` that points to `np.column_stack`; the same applies to `Problem.objectives()`. VAMOS 1.1.0 reshaped it to `(N, n_obj)`, which mixes the objectives of different solutions without an error.
+@@ 1
+-**VAMOS 1.2.0:** `optimize` checks any problem object before the first evaluation and raises `ConfigurationError` naming the attribute at fault: `n_var` and `n_obj` must be positive integers, `n_constraints` (default 0) a non-negative integer, `encoding` (default `"real"`) a known encoding, `evaluate` callable, and `xl` and `xu` finite scalars or arrays of shape `(n_var,)` with `xl <= xu`. VAMOS 1.1.0 failed later with an `AttributeError` or a NumPy error, or used `n_var = 10` and `n_obj = 2` when they were missing.
++**VAMOS 1.2.0:** `optimize` checks any problem object before the first evaluation and raises `ConfigurationError` naming the attribute at fault: `n_var` and `n_obj` must be positive integers, `encoding` (default `"real"`) a known encoding, `evaluate` callable, and `xl` and `xu` finite scalars or arrays of shape `(n_var,)` with `xl <= xu`. VAMOS 1.1.0 failed later with an `AttributeError` or a NumPy error, or used `n_var = 10` and `n_obj = 2` when they were missing.
+@@ 1
+-Your objective function can call a more substantial model instead of evaluating a closed-form equation. Keep the VAMOS boundary small: receive decision variables, run the model, and return objective values. Put constraints in the separate constraint callable when possible.
++Your objective function can call a more substantial model instead of evaluating a closed-form equation. Keep the VAMOS boundary small: receive decision variables, run the model, and return objective values.
+@@ 1
+-| Constraint shape mismatch | constraint function and `n_constraints` disagree | return exactly `n_constraints` values |
+-| Known feasible designs are rejected | inequality sign was translated backwards | rewrite the requirement as `g(x) <= 0` and test hand-picked points |
+-| An apparently good trade-off violates a requirement | objective-space Pareto filtering was applied without checking `G` | filter infeasible rows before Pareto analysis |
+@@ 1
+-| Vectorized mode fails | batch function does not return `(N, n_obj)` or `(N, n_constraints)` | inspect the array shapes before optimization |
++| Vectorized mode fails | batch function does not return `(N, n_obj)` | inspect the array shapes before optimization |
+@@ 1
+-- [Constraints](../reference/constraints.md) — constraint-handling strategies and reference conventions.
++- [Algorithms & Backends](../reference/algorithms.md) — the encodings that each algorithm supports.

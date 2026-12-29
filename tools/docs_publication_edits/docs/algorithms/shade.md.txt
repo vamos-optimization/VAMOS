@@ -1,0 +1,6 @@
+@@ 1
+-description: 'SHADE: success-history based adaptive differential evolution for one objective, which learns CR and F from the trial vectors that succeed, with an archive and the feasibility rule, checked against the results published by Tanabe and Fukunaga.'
++description: 'SHADE: success-history based adaptive differential evolution for one objective, which learns CR and F from the trial vectors that succeed, with an archive, checked against the results published by Tanabe and Fukunaga.'
+@@ 1
+-
+-**Constraints.** A solution is better than another when its total constraint violation is smaller or, at equal violation, when its objective is lower (Deb's feasibility rule). The papers have no constraints: when a trial changes the violation, VAMOS weighs its parameters by the violation it removes.

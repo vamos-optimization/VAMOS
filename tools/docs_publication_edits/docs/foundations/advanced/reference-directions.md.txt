@@ -1,0 +1,6 @@
+@@ 1
+-bound as two points meet; VAMOS generates its sets for MOEA/D, PPS, NSGA-III and
++bound as two points meet; VAMOS generates its sets for MOEA/D, NSGA-III and
+@@ 1
+-Without options, MOEA/D, PPS and RVEA take it, with seed 0, for every population
++Without options, MOEA/D and RVEA take it, with seed 0, for every population

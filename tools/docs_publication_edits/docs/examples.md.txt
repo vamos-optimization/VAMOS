@@ -1,0 +1,12 @@
+@@ 1
+-Use the [verified engineering download](tutorials/engineering-design.md) for the
+-explicit four-constraint metadata required by the 1.0.1 welded-beam class;
+-the older tag’s engineering scripts do not include that declaration.
+@@ 1
+-This maps two domain variables, two objective scores, bounds, and one inequality requirement into `make_problem(...)`, then optimizes the resulting teaching surrogate through the same `optimize(...)` facade used for built-in benchmarks. It also extracts the matching decision rows for the non-dominated subset.
++This maps two domain variables, two objective scores and bounds into `make_problem(...)`, then optimizes the resulting teaching surrogate through the same `optimize(...)` facade used for built-in benchmarks. It also extracts the matching decision rows for the non-dominated subset.
+@@ 1
+-| Work with constraints | [Constraints](reference/constraints.md) | Stable problem definition; check notebook imports | [`notebooks/1_intermediate/11_constrained_optimization.ipynb`](https://github.com/vamos-optimization/VAMOS/blob/v1.0.1/notebooks/1_intermediate/11_constrained_optimization.ipynb) |
+@@ 1
+-- [`notebooks/1_intermediate/`](https://github.com/vamos-optimization/VAMOS/tree/v1.0.1/notebooks/1_intermediate/) — discrete problems, constraints, MCDM, and interactive analysis.
++- [`notebooks/1_intermediate/`](https://github.com/vamos-optimization/VAMOS/tree/v1.0.1/notebooks/1_intermediate/) — discrete problems, MCDM, and interactive analysis.

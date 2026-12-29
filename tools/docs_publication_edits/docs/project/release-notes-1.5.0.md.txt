@@ -1,0 +1,17 @@
+@@ 1
+-reference vectors for MOEA/D, NSGA-III and RVEA, the CTP and IDTLZ test
++reference vectors for MOEA/D, NSGA-III and RVEA, the IDTLZ test
+@@ 1
+-  and Jain (2014). With constraints and feasibility first, each parent wins a
+-  binary tournament on the constraint violation, decided at random between
+-  feasible solutions, as in Jain and Deb's constrained NSGA-III and in pymoo.
++  and Jain (2014).
+@@ 1
+-- **CTP1–CTP7** (Deb, Pratap and Meyarivan, 2001), registered as `ctp1`–`ctp7`
+-  with the paper's definition and parameters and two-objective reference fronts
+-  generated from it; `vamos.problems.CTP` builds other instances. Their
+-  constraint is the paper's difference, not the ratio of the NSGA-II code that
+-  pymoo uses.
+@@ 1
+-The [problems catalog](../reference/problems.md) lists 260 registered problems.
++The [problems catalog](../reference/problems.md) lists the problems.

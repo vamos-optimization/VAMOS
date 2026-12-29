@@ -1,0 +1,30 @@
+@@ 1
+-VAMOS 1.5.2 is a patch release of [VAMOS 1.5.1](release-notes-1.5.1.md). It
+-adds reformulations of 23 RCM problems, whose variables decode into designs
+-that meet the original problems' equality and ordering constraints, and
+-evaluates RCM30–RCM35 faster, with the same values bit for bit. The
+-reformulations are an addition, which the
+-[semantic-versioning policy](stability-and-versioning.md#semantic-versioning-policy)
+-leaves to minor releases (patch releases fix defects); the maintainers chose
+-1.5.2 for them. No existing problem, algorithm, default, configuration or
++VAMOS 1.5.2 is a patch release of [VAMOS 1.5.1](release-notes-1.5.1.md) that adds problems and
++evaluates some of them faster, with the same values bit for bit. The
++[changelog](https://github.com/vamos-optimization/VAMOS/blob/main/CHANGELOG.md) has the full list of changes.
++No existing problem, algorithm, default, configuration or
+@@ 1
+-## Reformulated RCM problems
+-
+-Standard evolutionary algorithms find no feasible design of many problems of
+~ 38
+-order, so the values are the same bit for bit. Steady-state algorithms, such
+-as MOEA/D and SMS-EMOA, which evaluate one row per call, gain the most.
+-
+@@ 1
+-None. RCM30–RCM35 evaluate the same values bit for bit, only faster, so a run
+-of these problems gives the same result as with VAMOS 1.5.1. The new problems
+-add to what VAMOS resolves: every problem key and reference front that
++None. Every problem key and reference front that
+@@ 1
+-The core and optional dependencies do not change; the reformulations need only
+-NumPy.
++The core and optional dependencies do not change.

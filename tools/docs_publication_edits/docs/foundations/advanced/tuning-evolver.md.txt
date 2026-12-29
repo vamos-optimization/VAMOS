@@ -1,0 +1,15 @@
+@@ 1
+-- **AGE-MOEA**: Evolver's `replacement`, AGE-MOEA's survival or AGE-MOEA-II's;
+-- the **constrained** spaces of NSGA-II, NSGA-III, SMS-EMOA, AGE-MOEA, RVEA,
+-  SMPSO and MOEA/D: the constraint-handling techniques of jMetal with the
+-  ranges of Evolver's constrained spaces, such as `NSGAIIDoubleConstrained`;
+-- **CCMO** and **CMOEA-MS**: a `variation` node, as Evolver's.
++- **AGE-MOEA**: Evolver's `replacement`, AGE-MOEA's survival or AGE-MOEA-II's.
+@@ 1
+-  ρ = 10⁻³) and the constraint-handling techniques that jMetal does not have
+-  have no Evolver form, and the translation to Evolver's terms refuses them
++  ρ = 10⁻³)
++  has no Evolver form, and the translation to Evolver's terms refuses it
+@@ 1
+-  AGE-MOEA, CCMO, CMOEA-MS and the constrained algorithms, with documented
++  and AGE-MOEA, with documented

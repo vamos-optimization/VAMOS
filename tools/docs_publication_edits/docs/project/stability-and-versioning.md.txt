@@ -1,0 +1,21 @@
+@@ 1
+-The stable built-in algorithms are `agemoea`, `ccmo`, `cmoeams`, `ctaea`, `gde3`,
+-`ibea`, `moead`, `nsgaii`, `nsgaiii`, `paes`, `pesa2`, `pps`, `rvea`, `smpso`,
+-`smsemoa`, `spea2`, and `top`. The identifiers, and the fields of the
++The stable built-in algorithms include `agemoea`, `gde3`, `ibea`, `moead`, `nsgaii`,
++`nsgaiii`, `paes`, `pesa2`, `rvea`, `smpso`, `smsemoa` and `spea2`. The identifiers, and the fields of the
+@@ 1
+-`tests/compatibility/v2_0_0/stable_algorithm_configs.json`. Eight of them are
+-stable since VAMOS 2.0: `ccmo`, `cmoeams`, `ctaea`, `gde3`, `paes`, `pesa2`,
+-`pps`, and `top`, with `CCMOConfig`, `CMOEAMSConfig`, `CTAEAConfig`,
+-`GDE3Config`, `PAESConfig`, `PESA2Config`, `PPSConfig`, and `ToPConfig`.
++`tests/compatibility/v2_0_0/stable_algorithm_configs.json`, which has the complete list. `gde3`, `paes` and
++`pesa2`, with `GDE3Config`, `PAESConfig` and `PESA2Config`, are stable since VAMOS 2.0.
+@@ 1
+-  change in any release (VAMOS 1.5.3 added constraint-handling options, for
+-  example, and VAMOS 2.0 changed the defaults of the integer ones). Each space's SHA-256, in its `identity`, identifies its content; a
++  change in any release (for
++  example, VAMOS 2.0 changed the defaults of the integer ones). Each space's SHA-256, in its `identity`, identifies its content; a
+@@ 1
+-VAMOS 2.0 removed seven classes that VAMOS never raised; see
++VAMOS 2.0 removed the classes that VAMOS never raised; see

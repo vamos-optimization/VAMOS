@@ -1,0 +1,6 @@
+@@ 1
+-With constraints VAMOS puts feasible solutions first: when more are feasible
+-than survive, the survival runs on the feasible ones; otherwise every feasible
+-solution survives and the least violated infeasible ones fill the population.
+-The tournament compares infeasible solutions by violation, and
+-`constraint_handling` can replace the rule (lesson [Constraints](constrained.md)).

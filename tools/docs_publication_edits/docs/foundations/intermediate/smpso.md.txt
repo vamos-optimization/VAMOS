@@ -1,0 +1,17 @@
+@@ 1
+-the three terms of the update; their sum is the unconstrained new velocity,
++the three terms of the update; their sum is the new velocity before the limits,
+@@ 1
+-personal best. With constraints, a feasible personal best is kept against an
+-infeasible position, and between two infeasible ones the smaller violation
+-wins.
++personal best.
+@@ 1
+-the speed constraint and `.mutation(...)` the turbulence. With constraints,
+-`.constraint_handling(...)` replaces the default rule for the personal bests by
+-another technique (see the [constraint
+-reference](../../reference/constraints.md#choose-a-constraint-handling-technique)).
++the speed constraint and `.mutation(...)` the turbulence.
+@@ 1
+-global front. With the default constraint, almost every leader reaches the
++global front. With the default speed constraint, almost every leader reaches the

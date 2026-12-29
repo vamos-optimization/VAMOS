@@ -1,0 +1,5 @@
+@@ 1
+-### Constraints
+-
+-The best positions follow Deb's feasibility rule: less total violation first, then a lower objective. `constraint_mode="none"` ignores the constraints.
+-

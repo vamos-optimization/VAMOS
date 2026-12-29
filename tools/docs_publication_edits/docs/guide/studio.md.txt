@@ -1,0 +1,54 @@
+@@ 1
+-and the ranking to the solutions that satisfy every constraint, or whose
++and the ranking to the solutions whose
+@@ 1
+-page reports how many solutions remain. Runs that stored no constraint values
+-count every solution as feasible. **Export ranking (CSV)** downloads the
++page reports how many solutions remain. **Export ranking (CSV)** downloads the
+@@ 1
+-  **VAMOS 1.2.0:** **Feasible solutions only** is on by default,
+-  the ranking and its CSV mark each solution as feasible or not, and a front
++  **VAMOS 1.2.0:** a front
+@@ 1
+-  among the feasible ones, with each row's decision variables. VAMOS 1.1.0
+-  merged every row of every seed, ranked infeasible solutions too, and could
++  with each row's decision variables. VAMOS 1.1.0
++  merged every row of every seed, and could
+@@ 1
+-
+-**VAMOS 2.0.0:** Studio offers CCMO, C-TAEA and
+-CMOEA-MS for binary, integer, permutation and mixed problems too. VAMOS runs
+-them there with its default operators, but has a tuning space for their real
+-variables only, so for the other encodings these pages have nothing to
+-customize and say so. VAMOS 1.6.0 and earlier listed an algorithm only where it
+-has a tuning space, and **Run again** opened a run of these three on such a
+-problem with NSGA-II.
+@@ 1
+-NSGA-III, RVEA, and MOEA/D and PPS with three or more objectives take their population
++NSGA-III, RVEA, and MOEA/D with three or more objectives take their population
+@@ 1
+-NSGA-III does. MOEA/D, PPS and RVEA take Studio's population, with the lattice
++NSGA-III does. MOEA/D and RVEA take Studio's population, with the lattice
+@@ 1
+-Batch Comparison computes the hypervolume of each run's feasible final front on
++Batch Comparison computes the hypervolume of each run's final front on
+@@ 1
+-**VAMOS 1.2.0:** a run without any feasible solution takes the
+-worst value of each indicator, HV = 0 and IGD+ = ∞, and counts as such in the
+-Mann-Whitney tests, the A12 effect sizes, the medians, and the Friedman and
+-Nemenyi ranks; a problem therefore stays in the ranking when an algorithm never
+-finds a feasible solution on it. Every cell of the comparison tables, on the
+-page and in LaTeX, gives the runs with a feasible solution out of all runs, and
+-the Verdict and Ranking tabs warn when some run has none. Distributions does not
+-draw those IGD+ values and lists how many there are, and Fronts says when the
+-median run of an algorithm has no feasible solution. VAMOS 1.1.0 left such runs
+-out of IGD+, so an algorithm that
+-was feasible in a few runs could appear significantly better than one that was
+-always feasible.
+-
+@@ 1
+-failed. SAES requires finite values, so a run without a feasible solution has
+-its HV row (0) but no IGD+ row, and SAES compares the IGD+ of the feasible
+-runs only: an algorithm feasible in a few runs can look better there than one
+-that was always feasible. This page still counts those runs as the worst.
++failed.

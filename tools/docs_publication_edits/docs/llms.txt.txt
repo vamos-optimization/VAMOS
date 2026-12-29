@@ -1,0 +1,29 @@
+@@ 1
+-- Every objective is minimized, and a constraint is satisfied when `g(x) <= 0`.
++- Every objective is minimized.
+@@ 1
+-- [Troubleshooting](https://vamos-optimization.org/guide/troubleshooting/): Diagnose VAMOS installation, backend, configuration, feasibility, and result-loading problems.
++- [Troubleshooting](https://vamos-optimization.org/guide/troubleshooting/): Diagnose VAMOS installation, backend, configuration, and result-loading problems.
+@@ 1
+-- [Solve your own problem](https://vamos-optimization.org/guide/custom-problem/): Turn a model of your own into a VAMOS problem with make_problem, with its variables, objectives, bounds, constraints and encoding, and solve it.
+-- [Constraints](https://vamos-optimization.org/reference/constraints/): Declare inequality and equality constraints in VAMOS, where a solution is feasible when every value is at most zero, and check what each algorithm does with them.
++- [Solve your own problem](https://vamos-optimization.org/guide/custom-problem/): Turn a model of your own into a VAMOS problem with make_problem, with its variables, objectives, bounds and encoding, and solve it.
+@@ 1
+-- [Understanding optimization results](https://vamos-optimization.org/guide/understanding-results/): Read the result of a run, with its decision variables, objectives and constraints, the difference between the final population and its non-dominated solutions, and what to check before using them.
+-- [T03. From a Pareto set to a decision](https://vamos-optimization.org/tutorials/t03-pareto-decision/): Turn a Pareto set into a decision using explicit scales, preferences, and feasible alternatives.
++- [Understanding optimization results](https://vamos-optimization.org/guide/understanding-results/): Read the result of a run, with its decision variables and objectives, the difference between the final population and its non-dominated solutions, and what to check before using them.
++- [T03. From a Pareto set to a decision](https://vamos-optimization.org/tutorials/t03-pareto-decision/): Turn a Pareto set into a decision using explicit scales and preferences, and recover the variables of the chosen solution.
+@@ 1
+-- [Algorithms and backends](https://vamos-optimization.org/reference/algorithms/): Compare VAMOS algorithms, decision encodings, constraint support, archives, and computation backends.
++- [Algorithms and backends](https://vamos-optimization.org/reference/algorithms/): Compare VAMOS algorithms, decision encodings, archives, and computation backends.
+@@ 1
+-- [Problems catalog](https://vamos-optimization.org/reference/problems/): Choose among the benchmark and engineering problems registered in VAMOS, by family, encoding, number of variables, objectives and constraints.
++- [Problems catalog](https://vamos-optimization.org/reference/problems/): Choose among the benchmark and engineering problems registered in VAMOS, by family, encoding, number of variables and number of objectives.
+@@ 1
+-- [Migrating to VAMOS 2.0](https://vamos-optimization.org/project/migrating-to-2.0/): Every change of VAMOS 2.0 that can stop a program written for VAMOS 1.x or change its results, and what to write instead.
++- [Migrating to VAMOS 2.0](https://vamos-optimization.org/project/migrating-to-2.0/): Changes of VAMOS 2.0 that can stop a program written for VAMOS 1.x or change its results, and what to write instead.
+@@ 1
+-- [Tutorials](https://vamos-optimization.org/tutorials/): Choose a VAMOS learning path: first results, constrained problems, comparative studies, algorithms, representations, and advanced experiments.
+-- [Foundations of multi-objective optimization](https://vamos-optimization.org/foundations/): Learn multi-objective optimization from the ground up: Pareto dominance, quality indicators, NSGA-II step by step, many-objective and constrained problems, and rigorous comparison, with interactive figures and VAMOS code.
++- [Tutorials](https://vamos-optimization.org/tutorials/): Choose a VAMOS learning path: first results, comparative studies, algorithms, representations, and advanced experiments.
++- [Foundations of multi-objective optimization](https://vamos-optimization.org/foundations/): Learn multi-objective optimization from the ground up: Pareto dominance, quality indicators, NSGA-II step by step, many-objective problems, and rigorous comparison, with interactive figures and VAMOS code.

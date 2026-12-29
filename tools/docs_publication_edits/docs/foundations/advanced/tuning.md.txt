@@ -1,0 +1,12 @@
+@@ 1
+-encoding (`nsgaii.yaml`, `moead_permutation.yaml`, `nsgaii_constrained.yaml`,
++encoding (`nsgaii.yaml`, `moead_permutation.yaml`,
+@@ 1
+-takes the final population, removes infeasible solutions, keeps the
++takes the final population, keeps the
+@@ 1
+-leaders archive on unconstrained problems). The reference point is
++leaders archive). The reference point is
+@@ 1
+-- `vamos tune` maximizes the hypervolume of the feasible non-dominated final
++- `vamos tune` maximizes the hypervolume of the non-dominated final

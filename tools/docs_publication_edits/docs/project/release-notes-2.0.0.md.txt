@@ -1,0 +1,65 @@
+@@ 1
+-stable module `vamos.statistics`, and studies split into parts that run apart. Eight algorithms and three modules that were
++stable module `vamos.statistics`, and studies split into parts that run apart. Several algorithms and three modules that were
+@@ 1
+-If you use VAMOS 1.x, read [Migrating to VAMOS 2.0](migrating-to-2.0.md) before you upgrade. It lists every change, who is
+-affected and how to repeat the earlier runs. The next two sections are its summary.
++If you use VAMOS 1.x, read [Migrating to VAMOS 2.0](migrating-to-2.0.md) before you upgrade: it says who is
++affected by a change and how to repeat the earlier runs. The next two sections are its summary. The full list of changes is in
++[CHANGELOG.md](https://github.com/vamos-optimization/VAMOS/blob/v2.0.0/CHANGELOG.md).
+@@ 1
+-- **Replace three names:** `hv_converged` by `hv_reached`, the selection method `knee` by `balanced_sum`, and the seven
++- **Replace three names:** `hv_converged` by `hv_reached`, the selection method `knee` by `balanced_sum`, and the
+@@ 1
+-  non-dominated solutions alone, or take them with `load_run(...).front()`. AGE-MOEA, C-TAEA, NSGA-III, RVEA and SMS-EMOA refuse a
++  non-dominated solutions alone, or take them with `load_run(...).front()`. AGE-MOEA, NSGA-III, RVEA and SMS-EMOA refuse a
+@@ 1
+-where a correction below applies.
++where a correction below, or another one in
++[CHANGELOG.md](https://github.com/vamos-optimization/VAMOS/blob/v2.0.0/CHANGELOG.md), applies.
+@@ 1
+-- **C-TAEA:** every run. It takes the ideal point as its paper does and crosses the infeasible band of C1-DTLZ3. With
+-  two objectives and no constraints it converges more slowly: about 1 % less hypervolume on ZDT1 at 10,000 evaluations, 0.1 %
+-  at 25,000.
+-- **PPS without a configuration,** with `optimize` or in a study, returns the output of its paper, and no longer the final
+-  population. The search is the same; `result_mode="population"` gives the earlier result.
+@@ 1
+-  and `aex` and `displacement` are corrected. On the closed tours measured, nine of twelve algorithms find better fronts with
++  and `aex` and `displacement` are corrected. On the closed tours measured, most algorithms find better fronts with
+@@ 1
+-  SPEA2, and **the external archive** of nine algorithms are corrected.
++  SPEA2, and **the external archive** of several algorithms are corrected.
+@@ 1
+-- **Problems:** C1-DTLZ3 with 10 to 12 objectives has the published radius. The reference fronts of ZCAT13, ZCAT16 and
+-  Osyczka2 are corrected, so their indicators change.
+-- **Hypervolume stops** count only feasible solutions, and `stopping.hv_convergence` starts at the first hypervolume above 0.
++- **Problems:** the reference fronts of ZCAT13 and ZCAT16
++  are corrected, so their indicators change.
++- **Hypervolume stops:** `stopping.hv_convergence` starts at the first hypervolume above 0.
+@@ 1
+-- **Eight more algorithms**, with their configuration classes: CCMO, C-TAEA, ToP, CMOEA-MS, PPS, PAES, GDE3 and PESA-II. The
+-  17 multi-objective algorithms of VAMOS are now stable.
++- **More algorithms**, with their configuration classes: PAES, GDE3 and PESA-II.
+@@ 1
+-- **The constrained problem classes** of CTP, DAS-CMOP, DC-DTLZ and LIR-CMOP.
+@@ 1
+-`optimize`, the command line and studies run twelve algorithms for problems with one objective, with the feasibility rule
+-for constraints. Each page compares its runs with published results. VAMOS does not repeat those of CRO, whose paper does not give all
++`optimize`, the command line and studies run twelve algorithms for problems with one objective.
++Each page, except that of GA, compares its runs with published results. VAMOS does not repeat those of CRO, whose paper does not give all
+@@ 1
+-- `CTAEAConfig(normalize=True)` is for objectives whose ranges differ a lot. It is off by default.
+@@ 1
+-- A mutation without `prob`, or with `prob_factor`, works in every algorithm and encoding. On discrete problems, seven algorithms
++- A mutation without `prob`, or with `prob_factor`, works in every algorithm and encoding. On discrete problems, some algorithms
+@@ 1
+-  `encodings` says for which variables it is. SMPSO, PPS, ToP and CRO-SL do not take one for some of their operators. Its runs can be
++  `encodings` says for which variables it is. SMPSO and CRO-SL do not take one for some of their operators. Its runs can be
+@@ 1
+-- **The hypervolume that `vamos` prints** counts only feasible non-dominated solutions, and the command no longer waits for
++- **The hypervolume that `vamos` prints** counts only non-dominated solutions, and the command no longer waits for
+@@ 1
+-- **Studio** offers CCMO, C-TAEA and CMOEA-MS for every encoding that they run, and advises the commands that a study allows.
++- **Studio** advises the commands that a study allows.
+@@ 1
+-- C-TAEA updates its diversity archive faster: 10,000 evaluations on Osyczka2 take 1.5 s instead of 21 s, with the same results.

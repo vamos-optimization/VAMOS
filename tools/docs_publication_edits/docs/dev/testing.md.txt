@@ -1,0 +1,6 @@
+@@ 1
+-Use `tmp_path` for writes, seed stochastic code, and keep algorithm budgets tiny. Prefer exact invariants—shape, feasibility, evaluation count, deterministic replay, parity, error type—over fragile incidental samples. Mark optional/slow coverage with the existing markers and use `pytest.importorskip` when absence is valid.
++Use `tmp_path` for writes, seed stochastic code, and keep algorithm budgets tiny. Prefer exact invariants—shape, evaluation count, deterministic replay, parity, error type—over fragile incidental samples. Mark optional/slow coverage with the existing markers and use `pytest.importorskip` when absence is valid.
+@@ 1
+-VAMOS_RUN_NOTEBOOK_TESTS=1 python -m pytest -q tests/ux/test_notebooks.py -k 11_constrained
++VAMOS_RUN_NOTEBOOK_TESTS=1 python -m pytest -q tests/ux/test_notebooks.py -k 10_discrete

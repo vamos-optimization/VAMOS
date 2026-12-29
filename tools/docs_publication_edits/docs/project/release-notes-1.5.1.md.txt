@@ -1,0 +1,34 @@
+@@ 1
+-adds the 20 MODAct problems, which the separately installed `modact` package
+-evaluates, with the authors' best-known fronts and a command that downloads the
+-fronts too large to package, and the Foundations learning path in the
+-documentation. Both are additions: no existing problem, algorithm, default,
++adds the Foundations learning path to the documentation. No existing problem, algorithm, default,
+@@ 1
+-1.0.0 run and study schemas remain the compatibility baseline.
+-
+-## MODAct problems
+~ 26
+-
+-Evaluation is slow: each design builds and checks a geometric model, so a run
+-of 25 000 evaluations takes 5 to 15 minutes.
++1.0.0 run and study schemas remain the compatibility baseline. The
++[changelog](https://github.com/vamos-optimization/VAMOS/blob/main/CHANGELOG.md) has the full list of changes.
+@@ 1
+-A new **Foundations** tab teaches the ideas behind VAMOS in 25 lessons at three
++A new **Foundations** tab teaches the ideas behind VAMOS at three
+@@ 1
+-and Advanced (many objectives, NSGA-III, RVEA, AGE-MOEA, constraints, CCMO,
+-C-TAEA, ToP, CMOEA-MS and rigorous comparison). Each lesson has interactive
++and Advanced (many objectives, NSGA-III, RVEA, AGE-MOEA and rigorous comparison). Each lesson has interactive
+@@ 1
+-None. The new problems and the per-user front directory add to what VAMOS
+-resolves: every problem key and reference front that resolved with VAMOS 1.5.0
+-resolves to the same problem or file, and the replay comparison adds findings
+-only for runs of a MODAct problem.
++None. Every problem key and reference front that resolved with VAMOS 1.5.0
++resolves to the same problem or file.
+@@ 1
+-The core dependencies do not change. The new optional `modact` extra installs
+-`modact>=1.0.1`, which brings trimesh and python-fcl; `all` does not include it.
++The core dependencies do not change.

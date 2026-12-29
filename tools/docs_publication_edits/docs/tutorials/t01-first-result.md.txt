@@ -1,0 +1,15 @@
+@@ 1
+-  position: 1 of 3
++  position: 1 of 2
+@@ 1
+-    url: tutorials/t02-constrained-problem/
+-    label: T02 · Constrained problem
++    url: tutorials/t03-pareto-decision/
++    label: T03 · Pareto decision
+@@ 1
+-when changing them. `front()` also does not establish feasibility for a
+-constrained problem; that is the next lesson.
++when changing them.
+@@ 1
+-Continue with [T02. Solve your own constrained problem](t02-constrained-problem.md).
++Continue with [T03. From a Pareto set to a decision](t03-pareto-decision.md).

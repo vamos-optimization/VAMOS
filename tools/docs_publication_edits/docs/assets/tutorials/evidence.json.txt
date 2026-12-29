@@ -1,0 +1,8 @@
+@@ 1
+-    "t02": {
+-      "download_sha256": "b95f75cbcd82d48f58b85eaca959275ea561a5af3fce7ff665be4b3c66679732",
+-      "figure_sha256": "2a991015597418e0937f268fc325c76201c84c52db68aa9f890429c0ec7a10dc",
+-      "stdout": "Check [60.0, 2.0]: F=(0.050000, 2.000000), g=330.0\nCheck [75.0, 6.0]: F=(0.290625, 0.958333), g=0.0\nCheck [90.0, 8.0]: F=(0.762500, 0.500000), g=-270.0\nFeasible returned rows: 40/40\nFeasible non-dominated rows: 40\nEvaluations: 400\n",
+-      "returned_rows": 40,
+-      "front_rows": 40
+-    },

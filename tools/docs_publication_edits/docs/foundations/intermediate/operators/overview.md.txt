@@ -1,0 +1,15 @@
+@@ 1
+-| `gradient` | steps against the gradients of the constraint violations you supply |
+@@ 1
+-instead biases the search towards the bounds. Padhye, Mittal and Deb compare
+-these strategies [5]. Discrete operators need no repair, because they only
++instead biases the search towards the bounds.
++Discrete operators need no repair, because they only
+@@ 1
+-[6]. These are the operators VAMOS offers, by the names the builders
++[5]. These are the operators VAMOS offers, by the names the builders
+@@ 1
+-[5] Padhye, N., Mittal, P., and Deb, K. (2015). Feasibility preserving constraint-handling strategies for real parameter evolutionary optimization. *Computational Optimization and Applications*, 62(3), 851–890.
+-
+-[6] Michalewicz, Z. (1996). *Genetic Algorithms + Data Structures = Evolution Programs* (3rd ed.). Springer.
++[5] Michalewicz, Z. (1996). *Genetic Algorithms + Data Structures = Evolution Programs* (3rd ed.). Springer.

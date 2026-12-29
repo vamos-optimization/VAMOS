@@ -1,0 +1,8 @@
+@@ 1
+-description: Look up VAMOS public APIs, algorithms, backends, problem support, constraints, and stability commitments.
++description: Look up VAMOS public APIs, algorithms, backends, problem support, and stability commitments.
+@@ 1
+-| Which algorithm supports my encoding, constraints, or backend? | [Algorithms & Backends](algorithms.md), including the capability matrix. |
++| Which algorithm supports my encoding or backend? | [Algorithms & Backends](algorithms.md), including the capability matrix. |
+@@ 1
+-| How are constraint violations represented and compared? | [Constraints](constraints.md). |

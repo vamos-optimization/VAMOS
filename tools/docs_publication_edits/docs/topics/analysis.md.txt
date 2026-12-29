@@ -1,0 +1,8 @@
+@@ 1
+-penalties such as the +inf IGD+ of runs without feasible solutions. An
++penalties. An
+@@ 1
+-subtraction. Two algorithms equal on every problem, for example infeasible
+-everywhere, get statistic 0 and p-value 1 without calling SciPy, whose
++subtraction. Two algorithms equal on every problem
++get statistic 0 and p-value 1 without calling SciPy, whose

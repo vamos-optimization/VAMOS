@@ -1,0 +1,17 @@
+@@ 1
+-T01–T03 use one source, `examples/tutorials/fundamentals.py`, for the complete
+-code, downloadable scripts, printed output, and figure data. The process
+-model and feasibility workflow are shared by T02 and T03. Their standalone
++T01 and T03 use one source, `examples/tutorials/fundamentals.py`, for the complete
++code, downloadable scripts, printed output, and figure data. The standalone
+@@ 1
+-   and which rows, units, feasibility conditions, or preferences matter.
++   and which rows, units, or preferences matter.
+@@ 1
+-algorithm's returned set from a non-dominated subset; verify feasibility before
+-selection; do not infer convergence or comparative evidence from a small run.
++algorithm's returned set from a non-dominated subset; do not infer convergence
++or comparative evidence from a small run.
+@@ 1
+-code/output blocks in the three lesson pages.
++code/output blocks in the lesson pages.

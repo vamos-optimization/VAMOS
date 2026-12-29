@@ -1,0 +1,36 @@
+@@ 1
+-        Less constraint violation is better, then a lower objective. ``None`` with several objectives, whose best
++        ``None`` with several objectives, whose best
+@@ 1
+-        ``None`` when the problem gives no known optimum or no solution is feasible. It is negative when the run improves
++        ``None`` when the problem gives no known optimum. It is negative when the run improves
+@@ 1
+-        """Non-dominated rows of the top-level ``F``, feasible solutions first.
++        """Non-dominated rows of the top-level ``F``.
+@@ 1
+-        When the result carries constraint values ``G`` for its rows, only the
+-        feasible rows are Pareto-filtered or, when none is feasible, the least
+-        violated ones: the rule the algorithms use for their non-dominated
+-        results. ``feasible_only=False`` filters every row by ``F`` alone, as
+-        VAMOS 1.1.0 and earlier did. The indices refer to the top-level
+-        ``X``/``F`` arrays.
++        The indices refer to the top-level ``X``/``F`` arrays.
+@@ 1
+-        """How many rows of the top-level result are feasible, and the smallest constraint violation among them.
+-
+-        The violation of a row is the sum of the positive parts of its constraint values ``G``, so it is 0
+-        exactly when the row is feasible (``g(x) <= 0``). ``min_violation`` is therefore 0 when some row is
+-        feasible; a run without feasible solutions has ``n_feasible == 0`` and the violation of its least
+-        violated row. A result without ``G`` counts every row as feasible, and an empty one has a
+-        ``min_violation`` of ``inf``.
+-        """
+@@ 1
+-        :func:`vamos.ux.api.knee_point_scores` finds. ``feasible_only`` is
+-        passed to :meth:`front`.
++        :func:`vamos.ux.api.knee_point_scores` finds.
+@@ 1
+-        ``"population"`` select one explicitly. When the source carries
+-        constraint values ``G`` for its rows, only its feasible rows are ranked
+-        or, when none is feasible, the least violated ones; ``feasible_only=False``
+-        ranks every row.
++        ``"population"`` select one explicitly.

@@ -1,0 +1,13 @@
+@@ 1
+-  ones, cyclically, while a draw is lower than `cr`, up to all of them; it is CMOEA-MS's
+-  `rand_1_exp`. The repair then clips the child to the bounds.
++  ones, cyclically, while a draw is lower than `cr`, up to all of them.
++  The repair then clips the child to the bounds.
+@@ 1
+-  Solutions compare by their constraint violation first (feasible before infeasible, then
+-  the less violated) and by Pareto dominance at equal violation. The ideal and nadir points
++  Solutions compare by Pareto dominance. The ideal and nadir points
+@@ 1
+-      show_root_heading: false
++      show_root_heading: false
++      show_bases: false

@@ -1,0 +1,89 @@
+@@ 1
+-description: Every change of VAMOS 2.0 that can stop a program written for VAMOS 1.x or change its results, and what to write instead.
++description: Changes of VAMOS 2.0 that can stop a program written for VAMOS 1.x or change its results, and what to write instead.
+@@ 1
+-removal, changes some defaults and corrects defects that changed results. This page lists every change since
+-VAMOS 1.6.0 that can stop a program or change its results, and what to write instead.
++removal, changes some defaults and corrects defects that changed results. This page lists changes since
++VAMOS 1.6.0 that can stop a program or change its results, and what to write instead. The full list of changes is in
++[CHANGELOG.md](https://github.com/vamos-optimization/VAMOS/blob/v2.0.0/CHANGELOG.md).
+@@ 1
+-  default MOEA/D, every run of C-TAEA, the default runs on integer variables and the runs on permutations give other results.
++  default MOEA/D, the default runs on integer variables and the runs on permutations give other results.
+@@ 1
+-one of these lines applies.
++one of these lines, or another change of [CHANGELOG.md](https://github.com/vamos-optimization/VAMOS/blob/v2.0.0/CHANGELOG.md), applies.
+@@ 1
+-| C-TAEA | Every run | [Nothing repeats the earlier runs](#c-taea) |
+-| PPS without a configuration, with `optimize` or in a study | The result holds the output of its paper, not the final population | [Ask for the population](#pps) |
+@@ 1
+-| An external archive with nine of the algorithms | It receives every evaluated solution | [External archives](#external-archives) |
++| An external archive with MOEA/D, SPEA2, IBEA, AGE-MOEA or RVEA | It receives every evaluated solution | [External archives](#external-archives) |
+@@ 1
+-| `bin_feat`, `bin_knapsack`, `bin_qubo`, `int_alloc`, `int_jobs`, `wfg1`, or C1-DTLZ3 with 10 to 12 objectives | The value of a solution | [Problems and reference fronts](#problems-and-reference-fronts) |
+-| Indicators on ZCAT13, ZCAT16 or Osyczka2 | The reference front | [Problems and reference fronts](#problems-and-reference-fronts) |
++| `bin_feat`, `bin_knapsack`, `bin_qubo`, `int_alloc`, `int_jobs` or `wfg1` | The value of a solution | [Problems and reference fronts](#problems-and-reference-fronts) |
++| Indicators on ZCAT13 or ZCAT16 | The reference front | [Problems and reference fronts](#problems-and-reference-fronts) |
+@@ 1
+-| `ConvergenceError`, `ConstraintViolationError` | Nothing: a run that finds no feasible solution returns the least violated ones |
++| `ConvergenceError` | Nothing: a run ends with its termination criteria |
+@@ 1
+-- **Permutations:** the crossover probability is 0.9, and no longer 1, in NSGA-II, IBEA, AGE-MOEA, RVEA, CCMO, C-TAEA and
+-  CMOEA-MS. `optimize` with NSGA-II swaps two positions in 1 solution of 10, as the command line and the other algorithms do,
++- **Permutations:** the crossover probability is 0.9, and no longer 1, in NSGA-II, IBEA, AGE-MOEA and RVEA.
++  `optimize` with NSGA-II swaps two positions in 1 solution of 10, as the command line and the other algorithms do,
+@@ 1
+-- An algorithm class of AGE-MOEA, CCMO, CMOEA-MS, C-TAEA, PAES or RVEA built from a mapping without operators, such as
++- An algorithm class of AGE-MOEA, PAES or RVEA built from a mapping without operators, such as
+@@ 1
+-| Crossover, on binary, integer, permutation and mixed variables | NSGA-II, IBEA, AGE-MOEA, RVEA, PESA-II, CCMO, C-TAEA, CMOEA-MS | 1.0 | 0.9 |
+-| Mutation, on real variables | AGE-MOEA, RVEA, CCMO, C-TAEA, CMOEA-MS, PESA-II, PAES, PPS, ToP | 0.1 | `1/n` |
+-| Mutation, on binary, integer, permutation and mixed variables | AGE-MOEA, RVEA, CCMO, C-TAEA, CMOEA-MS, PESA-II, PAES | 0: it never mutated | `1/n`; for permutations `2/n`, and 1 in PAES |
++| Crossover, on binary, integer, permutation and mixed variables | NSGA-II, IBEA, AGE-MOEA, RVEA, PESA-II | 1.0 | 0.9 |
++| Mutation, on real variables | AGE-MOEA, RVEA, PESA-II, PAES | 0.1 | `1/n` |
++| Mutation, on binary, integer, permutation and mixed variables | AGE-MOEA, RVEA, PESA-II, PAES | 0: it never mutated | `1/n`; for permutations `2/n`, and 1 in PAES |
+@@ 1
+-  segment never reached the last position. On the closed tours measured, nine of the twelve algorithms that cross over
++  segment never reached the last position. On the closed tours measured, most of the algorithms that cross over
+@@ 1
+-## C-TAEA
+-
+-Every run of C-TAEA gives other results, with any configuration. It takes the ideal point as its paper does, and corrections
+~ 21
+-The new result is not always better. For the same runs, its hypervolume was a little higher than that of the feasible
+-solutions of the population on MW3, MW7, MW11, LIR-CMOP2 and LIR-CMOP9, and lower on C2-DTLZ2.
+-
+@@ 1
+-The external archive of MOEA/D, SPEA2, IBEA, AGE-MOEA, RVEA, CCMO, C-TAEA, ToP and CMOEA-MS receives every evaluated solution,
++The external archive of MOEA/D, SPEA2, IBEA, AGE-MOEA and RVEA receives every evaluated solution,
+@@ 1
+-- **`termination=("hv", ...)` and `--hv-threshold`** count only feasible solutions. With constraints, a run could stop
+-  with `hv_reached` and no feasible solution, so these runs can now be longer.
+@@ 1
+-- **C1-DTLZ3 with 10, 11 and 12 objectives** uses the published radius, 15. With 12.5 it was easier than Jain and
+-  Deb's problem, so its results cannot be compared with those of earlier versions.
+-- **The reference fronts** of ZCAT13, of ZCAT16 with 3, 4 and 6 objectives, and of Osyczka2 are corrected: they had
++- **The reference fronts** of ZCAT13, and of ZCAT16 with 3, 4 and 6 objectives, are corrected: they had
+@@ 1
+-  affects AGE-MOEA, CCMO, CMOEA-MS, C-TAEA, GDE3, IBEA, MOEA/D, RVEA, SMS-EMOA, SPEA2 and ToP. NSGA-II and NSGA-III already
+-  did. SMPSO, PAES and PESA-II save their archive, and PPS the output of its paper, as before. Take the non-dominated feasible solutions with
++  affects AGE-MOEA, GDE3, IBEA, MOEA/D, RVEA, SMS-EMOA and SPEA2. NSGA-II and NSGA-III already
++  did. SMPSO, PAES and PESA-II save their archive, as before. Take the non-dominated solutions with
+@@ 1
+-- **The printed hypervolume** counts only the non-dominated feasible solutions of each run. NSGA-II's counted its whole
+-  population, infeasible solutions included. With many objectives it is MooCore's approximation, marked as such, or is left
++- **The printed hypervolume** counts only the non-dominated solutions of each run. NSGA-II's counted its whole
++  population. With many objectives it is MooCore's approximation, marked as such, or is left
+@@ 1
+-- **One objective:** AGE-MOEA, C-TAEA, NSGA-III, RVEA and SMS-EMOA stop with an error, as with `optimize`. Use an
++- **One objective:** AGE-MOEA, NSGA-III, RVEA and SMS-EMOA stop with an error, as with `optimize`. Use an
+@@ 1
+-- **One objective:** `vamos tune --n-obj 1` scores each run by its best feasible objective value with the sign changed, so more is
++- **One objective:** `vamos tune --n-obj 1` scores each run by its best objective value with the sign changed, so more is
+@@ 1
+-    - A run without a feasible solution scores `--failure-score`, which is -1e30 by default with one objective, and still 0
+-      with several.
++    - `--failure-score` is -1e30 by default with one objective, and still 0 with several.
+@@ 1
+-with `override=True`. The new optional argument `encodings` of `register` says which variables the operator is for. SMPSO, PPS, ToP
++with `override=True`. The new optional argument `encodings` of `register` says which variables the operator is for. SMPSO

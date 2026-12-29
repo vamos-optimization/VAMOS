@@ -1,0 +1,6 @@
+@@ 1
+-description: Read the result of a run, with its decision variables, objectives and constraints, the difference between the final population and its non-dominated solutions, and what to check before using them.
++description: Read the result of a run, with its decision variables and objectives, the difference between the final population and its non-dominated solutions, and what to check before using them.
+@@ 1
+-**VAMOS 1.2.0:** for a constrained problem, `front()`, `best()` and `top_k()` rank feasible solutions first. When the result carries constraint values `G` for its rows, only the feasible rows are Pareto-filtered or, when none is feasible, the least violated ones, the rule algorithms use for their non-dominated results. `feasible_only=False` restores the objective-only selection of VAMOS 1.1.0. In VAMOS 1.1.0, a short constrained run returned in population mode could give an infeasible `best()` even when feasible rows existed.
+-

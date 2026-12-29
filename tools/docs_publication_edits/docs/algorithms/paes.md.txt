@@ -1,0 +1,9 @@
+@@ 1
+-**Constraints.** The paper has no constraints. VAMOS compares solutions by constrained dominance, as jMetal's PAES: the smaller overall violation (the sum of the positive constraint values) dominates, and equal violations fall back to Pareto dominance. The archive then holds the feasible solutions once there are any. A NaN constraint counts as an infinite violation. `constraint_mode="none"` ignores the constraints.
+-
+@@ 1
+-- **Repeated objective vectors.** A mutant with the objective values (and the violation) of an archive member is rejected, as "repeated phenotypes are always removed from the archive list".
++- **Repeated objective vectors.** A mutant with the objective values of an archive member is rejected, as "repeated phenotypes are always removed from the archive list".
+@@ 1
+-- **Constraints, NaN constraint values and the mutation** of other encodings are VAMOS's choices, described above.
++- **The mutations** of other encodings are VAMOS's choices, described above.

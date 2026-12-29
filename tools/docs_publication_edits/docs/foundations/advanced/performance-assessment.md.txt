@@ -1,0 +1,3 @@
+@@ 1
+-- Discarding failed or infeasible runs from the summary without reporting them.
++- Discarding failed runs from the summary without reporting them.

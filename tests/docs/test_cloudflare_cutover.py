@@ -79,7 +79,7 @@ def test_live_cutover_checker_rejects_published_withdrawn_page() -> None:
 def test_live_withdrawn_probes_cover_every_withdrawn_route() -> None:
     assert all(is_withdrawn(page) for page in WITHDRAWN_PAGES)
     for route in WITHDRAWN_ROUTES:
-        assert any(page == f"{route}/" or page.startswith(f"{route}/") for page in WITHDRAWN_PAGES), route
+        assert any(page.rstrip("/") == route or page.startswith(f"{route}/") for page in WITHDRAWN_PAGES), route
 
 
 def test_cutover_workflows_separate_deployment_from_read_only_reverification() -> None:

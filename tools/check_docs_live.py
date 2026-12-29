@@ -17,14 +17,40 @@ REDIRECT_HOSTS = (
     "www.vamos-optimization.dev",
 )
 _VERSION_RE = re.compile(r"\d+\.\d+\.\d+")
-# Concrete pages under WITHDRAWN_ROUTES in check_docs_portal.py; each must be
-# absent from both the current site and the immutable release archive.
+# Concrete pages and files under WITHDRAWN_ROUTES in check_docs_portal.py; each
+# must be absent from both the current site and the immutable release archive.
 WITHDRAWN_PAGES = (
     "audit/commands_used/",
     "audit/software_engineering_audit/",
     "dev/adr/",
     "topics/engineering_audit/",
     "website/",
+    # HELD_ROUTES: not published for now.
+    "algorithms/ccmo/",
+    "algorithms/cmoeams/",
+    "algorithms/ctaea/",
+    "algorithms/pps/",
+    "algorithms/top/",
+    "assets/coverage/engineering.py",
+    "assets/coverage/engineering.svg",
+    "assets/tutorials/t02-constrained-problem.py",
+    "assets/tutorials/t02-constrained-problem.svg",
+    "foundations/advanced/ccmo/",
+    "foundations/advanced/cmoeams/",
+    "foundations/advanced/constrained/",
+    "foundations/advanced/constraint-handling/",
+    "foundations/advanced/ctaea/",
+    "foundations/advanced/top/",
+    "foundations/intermediate/benchmarks/constrained/",
+    "reference/api/algorithms/ccmo/",
+    "reference/api/algorithms/cmoeams/",
+    "reference/api/algorithms/ctaea/",
+    "reference/api/algorithms/pps/",
+    "reference/api/algorithms/top/",
+    "reference/api/internal/constraints/",
+    "reference/constraints/",
+    "tutorials/engineering-design/",
+    "tutorials/t02-constrained-problem/",
 )
 _CANONICAL_RE = re.compile(r'<link\s+rel="canonical"\s+href="([^"]+)"')
 

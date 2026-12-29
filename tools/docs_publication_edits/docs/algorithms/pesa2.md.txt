@@ -1,0 +1,8 @@
+@@ 1
+-**Constraints.** The papers have no constraints. VAMOS compares solutions by constrained dominance, as jMetal's and Platypus's archives: the smaller overall violation (the sum of the positive constraint values) dominates, and equal violations fall back to Pareto dominance. The archive then holds the feasible solutions once there are any. A NaN constraint counts as an infinite violation. `constraint_mode="none"` ignores the constraints.
+-
+@@ 1
+-- **Repeated objective vectors.** The papers say nothing of them, so VAMOS follows PESA's rule as it reads: a candidate with the objective values (and the violation) of an archive member is "not dominated by any current member" and may enter, as in jMetal and Platypus; in an over-full archive the squeeze factor then decides as for any member. PAES's archive, unlike PESA's, removes "repeated phenotypes", and VAMOS's PAES keeps rejecting them.
+-- **Constraints, NaN constraint values, the crossover and mutation of each encoding,** and how the bit-flip rate `1/L` becomes polynomial mutation `1/n` for real variables, are VAMOS's choices, described above.
++- **Repeated objective vectors.** The papers say nothing of them, so VAMOS follows PESA's rule as it reads: a candidate with the objective values of an archive member is "not dominated by any current member" and may enter, as in jMetal and Platypus; in an over-full archive the squeeze factor then decides as for any member. PAES's archive, unlike PESA's, removes "repeated phenotypes", and VAMOS's PAES keeps rejecting them.
++- **The crossover and mutation of each encoding,** and how the bit-flip rate `1/L` becomes polynomial mutation `1/n` for real variables, are VAMOS's choices, described above.

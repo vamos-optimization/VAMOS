@@ -1,0 +1,7 @@
+@@ 1
+-VAMOS provides, except the two that need something of yours: the `custom`
+-initializer, a function, and the `gradient` repair, the functions of the
+-constraints. The manifest records the stable name, so every spelling of an
++VAMOS provides, except the `custom`
++initializer and the `gradient` repair, which need functions
++of yours. The manifest records the stable name, so every spelling of an

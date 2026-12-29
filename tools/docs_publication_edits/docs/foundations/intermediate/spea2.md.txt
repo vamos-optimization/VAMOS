@@ -1,0 +1,5 @@
+@@ 1
+-- With constraints (the default `constraint_mode="feasibility"`), strength and
+-  raw fitness use constrained domination instead of Pareto dominance (lesson
+-  [Constraints](../advanced/constrained.md)), so feasible solutions dominate
+-  infeasible ones.

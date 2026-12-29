@@ -1,0 +1,8 @@
+@@ 1
+-**Multiobjective Evolutionary Algorithm based on Decomposition** assigns a scalar subproblem to each weight vector and shares solutions between neighbouring subproblems [1]. This tutorial runs an unconstrained, real-coded example using the stable public API.
++**Multiobjective Evolutionary Algorithm based on Decomposition** assigns a scalar subproblem to each weight vector and shares solutions between neighbouring subproblems [1]. This tutorial runs a real-coded example using the stable public API.
+@@ 1
+-## Constraints, archives and reproducibility
+-
+-This example is unconstrained. MOEA/D supports feasibility-based comparison with the `G <= 0` convention; the [constraint reference](../reference/constraints.md) explains how to supply residuals. A scatter plot of objectives alone does not establish feasibility. **VAMOS 1.2.0:** `subproblem_update_criterion` replaces the feasibility rules by jMetal's improved epsilon method or adaptive violation threshold; see [subproblem update criteria](../reference/constraints.md#moead-subproblem-update-criteria).
++## Archives and reproducibility

@@ -16,6 +16,8 @@ on:
       - "tools/build_release_docs.py"
       - "tools/build_llms_txt.py"
       - "tools/check_docs_portal.py"
+      - "tools/docs_publication.py"
+      - "tools/docs_publication_edits/**"
       - "tools/check_docs_live.py"
       - "tools/check_docs_site.py"
       - "tools/check_docs_artifact.py"

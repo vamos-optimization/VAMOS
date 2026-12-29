@@ -1,0 +1,8 @@
+@@ 1
+-invariants (shapes, budget, feasibility, and row alignment) rather than
++invariants (shapes, budget, and row alignment) rather than
+@@ 1
+-| [T02. Constrained problem](t02-constrained-problem.md) | [t02-constrained-problem.py](../assets/tutorials/t02-constrained-problem.py) | `python t02-constrained-problem.py` |
+@@ 1
+-settings, actual printed output, and figure hashes. The three lessons use
++settings, actual printed output, and figure hashes. The lessons use

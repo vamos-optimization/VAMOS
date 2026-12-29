@@ -1,0 +1,5 @@
+@@ 1
+-### Constraints
+-
+-A solution is better with less total violation or, at equal violation, with a lower objective. The rule decides everything that CRO decides with it, the local search and the restart: while no coral is feasible, the violation takes the place of the objective. `constraint_mode="none"` ignores the constraints.
+-

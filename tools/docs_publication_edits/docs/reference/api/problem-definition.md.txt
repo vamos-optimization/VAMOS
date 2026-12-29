@@ -1,0 +1,10 @@
+@@ 1
+-Wrap an objective function with `make_problem`, or implement the `Problem` interface. The guide explains scalar and vectorized evaluation, bounds, encodings, and constraints.
++Wrap an objective function with `make_problem`, or implement the `Problem` interface. The guide explains scalar and vectorized evaluation, bounds, and encodings.
+@@ 1
+-`n_var`, `n_obj`, and `n_constraints`, such as `numpy.int64`, and rejects NaN or
+-infinite bounds with `BoundsError` and a negative or non-integer
+-`n_constraints` with `ProblemDimensionError`. VAMOS 1.1.0 rejected NumPy
++`n_var` and `n_obj`, such as `numpy.int64`, and rejects NaN or
++infinite bounds with `BoundsError` and a non-integer
++count with `ProblemDimensionError`. VAMOS 1.1.0 rejected NumPy
