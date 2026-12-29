@@ -258,12 +258,12 @@ def _run(config: NSGAIIConfig) -> Any:
     return optimize("zdt1", algorithm="nsgaii", algorithm_config=config, max_evaluations=60, seed=1, engine="numpy").F
 
 
-def test_a_registered_operator_is_accepted_with_its_options(register: Callable[..., None]) -> None:
-    # Without an encoding, a crossover or a mutation is accepted, and its run says that no encoding has it.
-    register("message_operator", object)
-    for kind in ("crossover", "mutation"):
-        config = _with(NSGAIIConfig, **{kind: ("message_operator", {"anything": 1})})
-        assert f"Unsupported {kind} 'message_operator' for real encoding" in _message(lambda config=config: _run(config))
+def test_a_registered_operator_has_the_options_of_its_class(register: Callable[..., None]) -> None:
+    register("message_operator", SBXCrossover)
+    _with(NSGAIIConfig, crossover=("message_operator", {"prob": 0.5, "eta": 5.0}))
+    message = _message(lambda: _with(NSGAIIConfig, crossover=("message_operator", {"distribution_index": 5.0})))
+    assert message.startswith("Unsupported message_operator crossover options: distribution_index;")
+    assert message.endswith("Did you mean 'eta'?")
 
 
 def test_an_operator_that_reads_any_option_runs(register: Callable[..., None]) -> None:

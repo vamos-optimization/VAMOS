@@ -16,7 +16,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from vamos.engine.operators.impl.real.utils import with_variation_kernels
-from vamos.engine.operators.impl.registry import get_operator_registry
+from vamos.engine.operators.impl.registry import vamos_operator
 from vamos.engine.operators.policies.discrete_operator_maps import (
     INT_CROSSOVER_COMMON,
     INT_MUTATION_COMMON,
@@ -132,13 +132,7 @@ class RealEncodingStrategy:
         return 2
 
     def build_crossover(self, method: CrossoverName, params: dict[str, Any]) -> CrossoverOperator:
-        registry = get_operator_registry()
-        try:
-            op_cls = cast(type[Any], registry.get(method))
-        except KeyError as exc:
-            available = ", ".join(registry.list())
-            raise ValueError(f"Unknown real crossover '{method}'. Available: {available}") from exc
-
+        op_cls = cast(type[Any], vamos_operator(method))
         kwargs = dict(params)
         prob = kwargs.pop("prob", None)
         if prob is not None and "prob_crossover" in kwargs:
@@ -159,13 +153,7 @@ class RealEncodingStrategy:
         return GroupedRealCrossover(op, self.parents_per_group(method))
 
     def build_mutation(self, method: MutationName, params: dict[str, Any]) -> MutationOperator:
-        registry = get_operator_registry()
-        try:
-            op_cls = cast(type[Any], registry.get(method))
-        except KeyError as exc:
-            available = ", ".join(registry.list())
-            raise ValueError(f"Unknown real mutation '{method}'. Available: {available}") from exc
-
+        op_cls = cast(type[Any], vamos_operator(method))
         kwargs = dict(params)
         prob = kwargs.pop("prob", None)
         if prob is not None and "prob_mutation" in kwargs:

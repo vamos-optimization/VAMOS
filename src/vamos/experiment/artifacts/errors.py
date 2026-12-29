@@ -273,6 +273,10 @@ class ComponentNotReconstructableError(ReplayUnavailableError):
     category = "component_not_reconstructable"
 
 
+class ReplacedOperatorError(ComponentNotReconstructableError):
+    """This program replaced an operator of VAMOS that the run or the study uses."""
+
+
 class ResolvedSpecMismatchError(ReplayUnavailableError):
     """Reconstruction does not reproduce the persisted resolved spec."""
 

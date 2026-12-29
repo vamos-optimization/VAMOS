@@ -44,8 +44,8 @@ from vamos.foundation.encoding import normalize_encoding
 from vamos.foundation.exceptions import ConfigurationError
 from vamos.foundation.problem.registry import make_problem_selection
 
-from .component_support import BUILT_IN_BACKENDS, resolved_component_reconstructability
-from .errors import ComponentNotReconstructableError, ResolvedSpecMismatchError, UnsupportedReplayProviderError
+from .component_support import BUILT_IN_BACKENDS, operator_of_a_program, replaced_operator_action, resolved_component_reconstructability
+from .errors import ComponentNotReconstructableError, ReplacedOperatorError, ResolvedSpecMismatchError, UnsupportedReplayProviderError
 from .jsonio import canonical_json_bytes, sha256_bytes
 from .models import deep_freeze, deep_thaw
 from .specs import RunSpecInputs, build_run_specs
@@ -286,6 +286,18 @@ def _assert_semantic_equality(
     actual_bytes = canonical_json_bytes(reconstructed)
     if expected_bytes == actual_bytes:
         return
+    for role, descriptor in reconstructed["operators"].items():
+        registered = operator_of_a_program(role, descriptor)
+        if registered is not None:
+            raise ReplacedOperatorError(
+                operation="reconstruct resolved run",
+                field=f"$.resolved_spec.operators.{role}",
+                path=root,
+                reason="uses an operator of VAMOS that this program replaced",
+                expected=f"the {role} '{registered[0]}' of VAMOS",
+                actual="the operator that this program registered with that name",
+                action=replaced_operator_action(role, registered[0]),
+            )
     raise ResolvedSpecMismatchError(
         operation="reconstruct resolved run",
         field="$.resolved_spec",

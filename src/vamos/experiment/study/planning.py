@@ -22,6 +22,7 @@ from vamos.engine.algorithm.catalog import (
 from vamos.engine.algorithm.components.weight_vectors import bind_default_weights, bind_vector_file
 from vamos.engine.algorithm.config.base import ReferenceDirectionPopulationError
 from vamos.engine.algorithm.config.ctaea import ctaea_weight_source
+from vamos.experiment.artifacts.component_support import unavailable_in_a_study
 from vamos.experiment.artifacts.models import deep_freeze, deep_thaw
 from vamos.experiment.artifacts.resolved_reconstruction import is_reconstructable_evaluation_backend
 from vamos.experiment.artifacts.specs import RunSpecInputs, build_run_specs, is_registry_problem
@@ -435,8 +436,7 @@ def _validate_resolved_components(resolved: Mapping[str, Any], *, candidate: _Ca
                 reason="UNAVAILABLE_COMPONENT",
                 field=f"$.matrix[{candidate.index}].{field}",
                 expected="supported built-in component",
-                actual=raw.get("component_id"),
-                action="Choose a supported built-in component; planning never discovers or imports plugins.",
+                **unavailable_in_a_study(field.removeprefix("operators."), raw),
             )
     if isinstance(backends, Mapping):
         _validate_resolved_backends(backends, candidate=candidate)

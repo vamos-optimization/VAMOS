@@ -10,7 +10,7 @@ from numbers import Real
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from vamos.engine.operators.impl.mixed import mixed_crossover, mixed_mutation
-from vamos.engine.operators.impl.registry import get_operator_registry
+from vamos.engine.operators.impl.registry import get_operator_registry, is_program_operator, replaces_vamos_operator, vamos_operator
 from vamos.engine.operators.policies.discrete_operator_maps import (
     BINARY_CROSSOVER_COMMON,
     BINARY_MUTATION_COMMON,
@@ -79,20 +79,18 @@ def validate_pairwise_real_operators(
     instead.
     """
     cross = cross_method.lower()
-    if cross not in REAL_CROSSOVER_METHODS:
+    if cross not in REAL_CROSSOVER_METHODS and program_operator("crossover", cross, "real") is None:
         two_parents = [name for name in REAL_CROSSOVER_METHODS if name not in THREE_PARENT_REAL_CROSSOVERS or name in three_parent_allowed]
         tables = operator_tables()
         tables["crossover"]["real"] = tuple(two_parents)
-        raise ConfigurationError(unsupported_operator("crossover", cross_method, tables, encoding="real", algorithm=algorithm_label))
+        raise unsupported_operator_error("crossover", cross_method, "real", algorithm=algorithm_label, tables=tables)
     if cross in THREE_PARENT_REAL_CROSSOVERS and cross not in three_parent_allowed:
         raise ValueError(
             f"{algorithm_label} mates parents two by two, but crossover '{cross_method}' needs three parents per group. "
             "Use a two-parent crossover, or NSGA-II, IBEA, AGE-MOEA or RVEA, which group parents by crossover arity."
         )
-    if mut_method.lower() not in REAL_MUTATION_METHODS:
-        raise ConfigurationError(
-            unsupported_operator("mutation", mut_method, operator_tables(), encoding="real", algorithm=algorithm_label)
-        )
+    if mut_method.lower() not in REAL_MUTATION_METHODS and program_operator("mutation", mut_method, "real") is None:
+        raise unsupported_operator_error("mutation", mut_method, "real", algorithm=algorithm_label)
 
 
 def _per_variable_numerator(text: str) -> float | None:
@@ -258,10 +256,9 @@ def _populate_defaults() -> None:
         },
     )
 
-    registry = get_operator_registry()
-    _populate(real_crossover, {k: registry.get(k) for k in _REAL_CROSSOVER_KEYS})
-    _populate(real_mutation, {k: registry.get(k) for k in _REAL_MUTATION_KEYS})
-    real_mutation.register("pm", registry.get("polynomial"))
+    _populate(real_crossover, {k: vamos_operator(k) for k in _REAL_CROSSOVER_KEYS})
+    _populate(real_mutation, {k: vamos_operator(k) for k in _REAL_MUTATION_KEYS})
+    real_mutation.register("pm", vamos_operator("polynomial"))
     _DEFAULTS_POPULATED = True
 
 
@@ -284,10 +281,9 @@ def validate_operator_support(encoding: EncodingLike, crossover: CrossoverName |
     normalized = normalize_encoding(encoding)
     crossover_registry, mutation_registry = _ENCODING_REGISTRIES.get(normalized, _ENCODING_REGISTRIES["real"])
     label = normalized if normalized in _ENCODING_REGISTRIES else "real"
-    if crossover is not None and crossover not in _get_registry(crossover_registry):
-        raise ConfigurationError(unsupported_operator("crossover", crossover, operator_tables(), encoding=label))
-    if mutation not in _get_registry(mutation_registry):
-        raise ConfigurationError(unsupported_operator("mutation", mutation, operator_tables(), encoding=label))
+    for kind, name, registry in (("crossover", crossover, crossover_registry), ("mutation", mutation, mutation_registry)):
+        if name is not None and name not in _get_registry(registry) and program_operator(kind, name, label) is None:
+            raise unsupported_operator_error(kind, name, label)
 
 
 def ensure_supported_operator_names(
@@ -308,6 +304,15 @@ def ensure_supported_repair_name(encoding: EncodingLike, repair: str) -> RepairN
     return cast(RepairName, repair)
 
 
+# The operators of VAMOS in the tables of the discrete encodings, to tell them from those that a program puts there.
+_DISCRETE_OPERATORS: dict[tuple[str, str], Mapping[str, object]] = {
+    ("crossover", "binary"): BINARY_CROSSOVER_COMMON,
+    ("mutation", "binary"): BINARY_MUTATION_COMMON,
+    ("crossover", "integer"): INT_CROSSOVER_COMMON,
+    ("mutation", "integer"): INT_MUTATION_COMMON,
+    ("crossover", "permutation"): PERM_CROSSOVER_COMMON,
+    ("mutation", "permutation"): PERM_MUTATION_COMMON,
+}
 _ENCODING_REGISTRY_PREFIX = {"real": "REAL", "binary": "BINARY", "permutation": "PERM", "integer": "INT", "mixed": "MIXED"}
 
 
@@ -333,12 +338,62 @@ def operator_tables() -> dict[str, dict[str, tuple[str, ...]]]:
     }
 
 
+def program_operator(kind: str, method: str, encoding: str) -> object | None:
+    """The class that a program registered with this name for ``encoding``; ``None`` when VAMOS's own operator runs, or none.
+
+    An operator registered without its encodings is for any of them, except those where VAMOS already has one with that name.
+    One that replaces an operator of VAMOS is only for where VAMOS has it. A function that a program puts in the table of a
+    discrete encoding, such as ``PERM_CROSSOVER``, keeps the call of that table, and is not here.
+    """
+    if not is_program_operator(method):
+        return None
+    registry, key, encoding = get_operator_registry(), method.strip().lower(), normalize_encoding(encoding)
+    encodings = registry.encodings(key)
+    in_vamos = key in operator_names(cast(Literal["crossover", "mutation"], kind), encoding)
+    if replaces_vamos_operator(key):
+        table = _DISCRETE_OPERATORS.get((kind, encoding))
+        runs = in_vamos and encoding in (encodings or ())
+        runs = runs and (table is None or operator_function(kind, encoding, key) is table[key])
+    elif encodings is None:
+        runs = encoding == "real" or not in_vamos
+    else:
+        runs = encoding in encodings
+    return registry.get(key) if runs else None
+
+
+# The crossovers and the mutations that an algorithm always takes from VAMOS.
+_ALWAYS_OF_VAMOS = (
+    ("moead", "crossover", "de"),
+    ("top", "crossover", "de"),
+    ("smpso", "mutation", "pm"),
+    ("smpso", "mutation", "polynomial"),
+)
+
+
+def runs_program_operator(algorithm: str, role: str, name: str, encoding: str) -> bool:
+    """Whether ``algorithm`` runs an operator that a program registered when its configuration says ``name``."""
+    if role == "repair":
+        return is_program_operator(name)
+    if role not in ("crossover", "mutation") or (algorithm, role, name) in _ALWAYS_OF_VAMOS:
+        return False
+    return program_operator(role, name, encoding) is not None
+
+
+def unsupported_operator_error(
+    kind: str, method: str, encoding: str | None, *, algorithm: str = "", tables: dict[str, dict[str, tuple[str, ...]]] | None = None
+) -> ConfigurationError:
+    """The error of an operator that ``encoding``, or any of them, does not have; it says for which ones a program registered it."""
+    tables = operator_tables() if tables is None else tables
+    if is_program_operator(method) and not replaces_vamos_operator(method):
+        for registered in get_operator_registry().encodings(method) or ():
+            tables[kind][registered] = (*tables[kind][registered], method.strip().lower())
+    return ConfigurationError(unsupported_operator(kind, method, tables, encoding=encoding, algorithm=algorithm))
+
+
 def operator_function(kind: str, encoding: str, method: str) -> Any:
-    """The class or the function that ``encoding`` runs as this crossover or mutation."""
+    """The class or the function that ``encoding`` runs as this crossover or mutation of VAMOS."""
     _populate_defaults()
-    operator = _get_registry(f"{_ENCODING_REGISTRY_PREFIX[encoding]}_{kind.upper()}").get(method)
-    # A run takes the real-coded ones from the general registry, where a program may have replaced them.
-    return get_operator_registry().get(method, operator) if encoding == "real" else operator
+    return _get_registry(f"{_ENCODING_REGISTRY_PREFIX[encoding]}_{kind.upper()}").get(method)
 
 
 def __getattr__(name: str) -> Registry[Any]:
@@ -362,6 +417,9 @@ __all__ = [
     "operator_function",
     "operator_names",
     "operator_tables",
+    "program_operator",
+    "runs_program_operator",
+    "unsupported_operator_error",
     "PERM_CROSSOVER",
     "PERM_MUTATION",
     "BINARY_CROSSOVER",
