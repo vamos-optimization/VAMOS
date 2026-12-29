@@ -13,6 +13,7 @@ from vamos.algorithms import CMAESConfig
 from vamos.engine.algorithm.cmaes import CMAES
 from vamos.engine.algorithm.cmaes.bounds import BoundaryPenalty
 from vamos.engine.algorithm.cmaes.distribution import SearchDistribution, StrategyParameters
+from vamos.engine.algorithm.cmaes.quantiles import median, quartiles
 from vamos.engine.algorithm.cmaes.stopping import StoppingCriteria, _stagnates
 from vamos.exceptions import ConfigurationError
 from vamos.foundation.eval.backends import SerialEvalBackend
@@ -416,3 +417,13 @@ def test_it_needs_one_objective_real_variables_and_no_n_gen() -> None:
 def test_the_smallest_and_the_largest_populations_run(n: int, size: int) -> None:
     result = _run(_sphere(n_var=n), 4000, pop_size=size)
     assert result["evaluations"] == 4000 and result["F"][0, 0] < 1e-6
+
+
+def test_the_medians_and_the_quartiles_are_those_of_numpy() -> None:
+    rng = np.random.default_rng(1)
+    for size in [*range(1, 40), 200]:
+        for scale in (1e-9, 1.0, 1e12):
+            values = rng.normal(size=size) * scale + rng.normal()
+            for sample in (values, np.round(values)):
+                assert median(sample.tolist()) == np.median(sample)
+                np.testing.assert_array_equal(quartiles(sample.tolist()), np.percentile(sample, [25, 75]))

@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from vamos.engine.operators.impl.binary import (
     bit_flip_mutation,
@@ -286,3 +287,33 @@ def test_mixed_real_crossover_children_differ():
     # "mean" keeps the parents' mean in both children.
     children = mixed_crossover(parents, prob=1.0, spec={**spec, "real_crossover": "mean", "real_crossover_prob": 1.0}, rng=rng)
     np.testing.assert_allclose(children[0::2, :3], children[1::2, :3])
+
+
+@pytest.mark.parametrize(("reals", "integers", "categories"), [(2, 2, 3), (3, 0, 0), (0, 2, 1), (1, 0, 2)])
+def test_the_mixed_crossover_draws_the_numbers_of_each_pair_in_turn(reals: int, integers: int, categories: int) -> None:
+    """All the pairs cross at once, with the numbers and the children of a crossover pair by pair."""
+    n = reals + integers + categories
+    for seed in range(20):
+        rng = np.random.default_rng(seed)
+        places = rng.permutation(n)
+        real, swap = places[:reals], places[reals:]
+        spec = {"real_idx": real, "int_idx": swap[:integers], "cat_idx": swap[integers:]}
+        spec |= {"real_lower": np.zeros(reals), "real_upper": np.ones(reals), "cat_cardinality": np.full(categories, 5)}
+        spec |= {"int_lower": np.zeros(integers, dtype=int), "int_upper": np.full(integers, 9)}
+        parents = rng.random((8, n))
+        parents[:, swap] = rng.integers(0, 5, size=(8, swap.size))
+
+        rng, other = np.random.default_rng(seed + 1), np.random.default_rng(seed + 1)
+        children = mixed_crossover(parents, 0.7, spec, rng)
+        expected = parents.copy()
+        for pair in np.flatnonzero(other.random(4) <= 0.7):
+            first, second = parents[2 * pair], parents[2 * pair + 1]
+            if reals:
+                lam = other.random()
+                expected[2 * pair, real] = lam * first[real] + (1.0 - lam) * second[real]
+                expected[2 * pair + 1, real] = (1.0 - lam) * first[real] + lam * second[real]
+            for place in swap:
+                if other.random() < 0.5:
+                    expected[2 * pair, place], expected[2 * pair + 1, place] = second[place], first[place]
+        np.testing.assert_array_equal(children, expected)
+        assert rng.bit_generator.state == other.bit_generator.state

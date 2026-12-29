@@ -122,7 +122,6 @@ class PSO(SingleObjectiveAlgorithm[PSOState]):
     def _propose(self, st: PSOState) -> NDArray[Any]:
         for _ in range(_LONGEST_FLIGHT):
             self._move(st)
-            st.inside = np.flatnonzero(((st.position >= st.xl) & (st.position <= st.xu)).all(axis=1))
             if st.inside.size:
                 return st.position[st.inside]
         # Around a best position on the bounds of many variables, a particle is outside in some of them at almost every
@@ -134,13 +133,23 @@ class PSO(SingleObjectiveAlgorithm[PSOState]):
 
     def _move(self, st: PSOState) -> None:
         """One step of the swarm: equations 5 and 2 of the standard, with an independent random number for every variable."""
-        c1, c2 = float(self.cfg["c1"]), float(self.cfg["c2"])
+        c1, c2, topology = float(self.cfg["c1"]), float(self.cfg["c2"]), str(self.cfg["topology"])
         largest = float(self.cfg["vmax_fraction"]) * (st.xu - st.xl)
-        attraction = st.X[best_neighbors(st.F[:, 0], st.V, str(self.cfg["topology"]))]
         own, social = st.rng.random((2, *st.X.shape))
+        kernels = self.kernel.single_objective_kernels()
+        if kernels is not None:
+            f, violation = np.ascontiguousarray(st.F[:, 0]), st.V
+            leaders = kernels.best_ring_neighbors(f, violation) if topology == "ring" else best_neighbors(f, violation, topology)
+            rows = tuple(np.ascontiguousarray(array) for array in (st.position, st.velocity, st.X))
+            st.position, st.velocity, st.inside = kernels.move_swarm(
+                *rows, leaders, own, social, c1, c2, constriction(c1, c2), largest, st.xl, st.xu
+            )
+            return
+        attraction = st.X[best_neighbors(st.F[:, 0], st.V, topology)]
         velocity = st.velocity + c1 * own * (st.X - st.position) + c2 * social * (attraction - st.position)
         st.velocity = np.clip(constriction(c1, c2) * velocity, -largest, largest)
         st.position = st.position + st.velocity
+        st.inside = np.flatnonzero(((st.position >= st.xl) & (st.position <= st.xu)).all(axis=1))
 
     def _receive(self, st: PSOState, X: NDArray[Any], F: FloatArray, G: FloatArray | None) -> bool:
         V = compute_violation(G, n=X.shape[0])

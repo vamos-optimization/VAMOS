@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any, TypeAlias
+from typing import TYPE_CHECKING, Any, TypeAlias
 
 import numpy as np
 from numpy.typing import NDArray
 
 from .flags import should_use_numba_variation
+
+if TYPE_CHECKING:
+    from vamos.foundation.kernel.discrete_kernels import IntegerKernels
 
 # Integer genes and bounds; the precision of the integer type is free.
 IntegerArray: TypeAlias = NDArray[np.integer[Any]]
@@ -137,6 +140,7 @@ def integer_sbx_crossover(
     lower: NDArray[np.generic],
     upper: NDArray[np.generic],
     rng: np.random.Generator,
+    kernels: IntegerKernels | None = None,
 ) -> NDArray[np.generic]:
     """
     Integer-valued SBX crossover: jMetalPy's SBX on the integer values, each child clamped to
@@ -159,6 +163,10 @@ def integer_sbx_crossover(
     active = rng.random(pairs.shape[0]) <= prob
     idx = np.flatnonzero(active)
     if idx.size == 0:
+        return _reshape_offspring(pairs, X_parents)
+
+    if kernels is not None:
+        kernels.sbx_crossover(pairs, idx, float(eta), lower, upper, rng)
         return _reshape_offspring(pairs, X_parents)
 
     eps = 1.0e-14
@@ -333,6 +341,7 @@ def integer_polynomial_mutation(
     upper: NDArray[np.generic],
     rng: np.random.Generator,
     min_step: int = 0,
+    kernels: IntegerKernels | None = None,
 ) -> None:
     """
     Integer polynomial mutation aligned with jMetalPy (round + clamp).
@@ -359,6 +368,9 @@ def integer_polynomial_mutation(
 
     mut_pow = 1.0 / (float(eta) + 1.0)
     rows, cols = np.nonzero(mask)
+    if kernels is not None:
+        kernels.polynomial_mutation(X, rows, cols, rnd_delta[mask], float(eta), lower, upper, int(min_step))
+        return
     for i, j in zip(rows, cols):
         y = float(X[i, j])
         yl = float(lower[j])

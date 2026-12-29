@@ -10,7 +10,8 @@ import numpy as np
 from numpy.typing import NDArray
 
 from vamos.engine.algorithm.components.single_objective import best_row, better
-from vamos.foundation.kernel.settlement import SingleObjectiveKernels, settled
+from vamos.foundation.kernel.settlement import settled
+from vamos.foundation.kernel.single_objective_kernels import SingleObjectiveKernels
 
 FloatArray = NDArray[np.float64]
 
