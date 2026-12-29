@@ -981,6 +981,7 @@ result = optimize("rastrigin", algorithm="de", algorithm_config=config, max_eval
 print(config.strategy, config.cr, config.f)  # rand/1/bin 0.3 0.5
 ```
 
+- **`vamos tune` takes the name of a space**, so ILS, VNS, SA and tabu search need their encoding, and a tour needs its number of cities: `--algorithm ils_permutation --problem tsp_kroa100 --n-var 100`.
 - **The population is a run setting**, as in the other spaces, 100 by default. That is not
   the default of CMA-ES, `4 + floor(3 ln n)`, or L-SHADE, `18 n` for `n` variables: give
   `--pop-size` when you tune them. ILS, VNS, simulated annealing and tabu search have none.
@@ -988,7 +989,7 @@ print(config.strategy, config.cr, config.f)  # rand/1/bin 0.3 0.5
   or more, one square for each substrate.
 - **In `crosl`, with every substrate off, the reef has the two-point crossover alone.** With
   `crossover_substrate` as the only one, and no local search and no restart, it is CRO.
-- **`vamos tune` takes the registered problems**, and those with one objective have real
+- **`vamos tune` runs the registered problems**, and those with one objective have real
   variables or permutations. For the binary, integer and mixed spaces, compare the
   configurations in your own code.
 - Studio does not offer these algorithms.
