@@ -13,6 +13,7 @@ from vamos.engine.algorithm.config import (
     CMAESConfig,
     CMOEAMSConfig,
     CROConfig,
+    CROSLConfig,
     CTAEAConfig,
     DEConfig,
     GAConfig,
@@ -37,6 +38,7 @@ from vamos.engine.algorithm.config import (
     ToPConfig,
     VNSConfig,
 )
+from vamos.engine.algorithm.config.crosl import PAPER_SUBSTRATES
 
 
 def _nsgaiii() -> NSGAIIIConfig:
@@ -199,6 +201,25 @@ _ALGORITHMS: tuple[tuple[str, str, Callable[[], Any], dict[str, int]], ...] = (
             depredation_fraction=0.4,
             depredation_probability=0.7,
             depredation_schedule="constant",
+            repair=("reflect", {}),
+        ),
+        {"n_var": 5},
+    ),
+    # CRO-SL: its substrates, with a local search in every step and with crossovers of VAMOS among them.
+    ("crosl", "rosenbrock", lambda: CROSLConfig(12, PAPER_SUBSTRATES, ("pm", {"prob": 0.2}), local_search_interval=1), {"n_var": 5}),
+    (
+        "crosl",
+        "rastrigin",
+        lambda: CROSLConfig(
+            pop_size=20,
+            substrates=(("blx_alpha", {"prob": 0.9, "alpha": 0.4}), ("multi_point", {"points": 3}), ("gaussian", {"prob": "1/n"})),
+            mutation=("gaussian", {"prob": 1.0, "sigma": 0.01}),
+            local_search_interval=2,
+            local_search_evaluations=7,
+            local_search_step=0.3,
+            restart_steps=1,
+            restart_improvement=1e6,
+            restart_diversity=0.9,
             repair=("reflect", {}),
         ),
         {"n_var": 5},

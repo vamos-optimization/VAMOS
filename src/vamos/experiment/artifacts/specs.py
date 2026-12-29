@@ -249,8 +249,8 @@ def _algorithm_component(inputs: RunSpecInputs, config: Mapping[str, object], po
 _VECTOR_FIELDS = {"ctaea": "weight_vectors", "nsgaiii": "reference_directions", "rvea": "reference_vectors"}
 # Algorithms without a parent selection operator, whose spec records none (GDE3, VAMOS 1.5.3,
 # DE, SHADE and L-SHADE draw their vectors by themselves, CMA-ES samples a distribution, PSO moves a swarm and every coral of
-# CRO gives a larva; the others follow one solution).
-_WITHOUT_SELECTION = ("gde3", "de", "shade", "lshade", "cmaes", "pso", "cro", *POPULATION_FREE_ALGORITHMS)
+# CRO and CRO-SL give a larva; the others follow one solution).
+_WITHOUT_SELECTION = ("gde3", "de", "shade", "lshade", "cmaes", "pso", "cro", "crosl", *POPULATION_FREE_ALGORITHMS)
 # Algorithms whose auto repair is a rule of their own, not an operator: halfway between the violated bound and the target
 # vector or, in CMA-ES, the closest solution inside the bounds, with a penalty; PSO does not evaluate a particle outside them.
 _WITH_OWN_REPAIR = ("de", "shade", "lshade", "cmaes", "pso")

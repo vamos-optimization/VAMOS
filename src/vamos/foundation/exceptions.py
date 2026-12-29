@@ -90,6 +90,7 @@ class InvalidAlgorithmError(ConfigurationError):
             "pso",
             "ga",
             "cro",
+            "crosl",
             "lshade",
             "moead",
             "nsgaii",

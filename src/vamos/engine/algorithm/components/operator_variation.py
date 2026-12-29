@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from vamos.engine.algorithm.components.utils import resolve_bounds_array
 from vamos.engine.config.variation import ensure_operator_tuple
@@ -11,7 +11,7 @@ from vamos.engine.variation.pipeline import VariationPipeline
 from vamos.foundation.encoding import normalize_encoding
 
 if TYPE_CHECKING:
-    from vamos.engine.variation.protocol import RepairConfigValue
+    from vamos.engine.variation.protocol import CrossoverName, MutationName, RepairConfigValue
     from vamos.foundation.kernel.backend import VariationKernels
     from vamos.foundation.problem.types import ProblemProtocol
 
@@ -19,11 +19,16 @@ if TYPE_CHECKING:
 def build_operator_variation(
     config: dict[str, Any], problem: ProblemProtocol, variation_kernels: VariationKernels | None
 ) -> VariationPipeline:
-    """The crossover, the mutation and the repair of ``config`` for the encoding of ``problem``."""
+    """The crossover, if ``config`` has one, the mutation and the repair, for the encoding of ``problem``."""
     encoding = normalize_encoding(getattr(problem, "encoding", "real"))
-    crossover, crossover_params = ensure_operator_tuple(config["crossover"], key="crossover")
     mutation, mutation_params = ensure_operator_tuple(config["mutation"], key="mutation")
-    crossover_name, mutation_name = ensure_supported_operator_names(encoding, crossover, mutation)
+    crossover_name: CrossoverName | None = None
+    crossover_params: dict[str, Any] = {}
+    if "crossover" in config:
+        crossover, crossover_params = ensure_operator_tuple(config["crossover"], key="crossover")
+        crossover_name, mutation_name = ensure_supported_operator_names(encoding, crossover, mutation)
+    else:
+        mutation_name = cast("MutationName", mutation)
     repair: RepairConfigValue = "auto"
     if config["repair"] not in (None, "auto"):
         repair_name, repair_params = ensure_operator_tuple(config["repair"], key="repair")

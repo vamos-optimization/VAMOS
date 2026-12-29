@@ -34,6 +34,7 @@ Algorithms
 - PSO: Particle swarm optimization, for one objective
 - GA: Genetic algorithm, for one objective
 - CRO: Coral reefs optimization, for one objective
+- CROSL: Coral reefs optimization with substrate layers, for one objective
 
 Usage
 -----
@@ -117,6 +118,7 @@ _ALGORITHM_EXPORTS = {
     "PSO": ("vamos.engine.algorithm.pso", "PSO"),
     "GA": ("vamos.engine.algorithm.ga", "GA"),
     "CRO": ("vamos.engine.algorithm.cro", "CRO"),
+    "CROSL": ("vamos.engine.algorithm.crosl", "CROSL"),
 }
 
 __all__ = [
@@ -149,6 +151,7 @@ __all__ = [
     "PSO",
     "GA",
     "CRO",
+    "CROSL",
     # Protocols and enums
     "AlgorithmProtocol",
     "InteractiveAlgorithmProtocol",

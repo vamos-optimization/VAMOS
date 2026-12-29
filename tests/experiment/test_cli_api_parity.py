@@ -57,6 +57,7 @@ ONE_OBJECTIVE = {
     "pso": "sphere",
     "ga": "sphere",
     "cro": "sphere",
+    "crosl": "sphere",
     "ils": "tsp_kroa100",
     "sa": "tsp_kroa100",
     "vns": "tsp_kroa100",

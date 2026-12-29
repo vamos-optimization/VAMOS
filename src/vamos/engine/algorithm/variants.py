@@ -29,6 +29,7 @@ ALGORITHM_VARIANT_GROUPS: dict[str, set[str]] = {
     "pso": {"pso"},
     "ga": {"ga"},
     "cro": {"cro"},
+    "crosl": {"crosl"},
 }
 
 
@@ -109,6 +110,7 @@ VARIANT_TO_CANONICAL: dict[str, str] = {
     "pso": "pso",
     "ga": "ga",
     "cro": "cro",
+    "crosl": "crosl",
 }
 
 

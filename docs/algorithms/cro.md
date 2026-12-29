@@ -102,7 +102,7 @@ Laplace's lost to SBX on Schwefel's function 2.26 with every number of variables
 
 The mutation is polynomial. The paper uses a Gaussian one, whose deviation is 1% of the range of each variable; with it, the median distance to the optimum on `rastrigin` is 150 after 100,000 evaluations, instead of 0.003. On `sphere` and `schwefel12` it is similar or better. To use it, write `.mutation("gaussian", prob=1.0, sigma=0.01)`.
 
-The other encodings take uniform crossover and bit-flip mutation for binary variables, order crossover and swap mutation for permutations, SBX and polynomial mutation with a step of at least 1 for integers, and the operator of each type for mixed variables. Any other [operator of the encoding](../foundations/intermediate/operators/overview.md) works too.
+The other encodings take uniform crossover and bit-flip mutation for binary variables, order crossover and swap mutation for permutations, SBX and polynomial mutation with a step of at least 1 for integers, and the operator of each type for mixed variables. Any other [operator of the encoding](../foundations/intermediate/operators/overview.md) works too. For real variables, [CRO-SL](crosl.md) uses several operators at once and adds a local search.
 
 ### Parameters that matter
 
@@ -144,7 +144,7 @@ This is the median distance to the optimum of 25 runs with 100,000 evaluations a
 | --- | ---: | ---: | ---: |
 | `sphere` | **3e-15** | 0.0047 | 4e-8 |
 | `schwefel12` | 111 | 244 | **24** |
-| `rosenbrock` | 27 | 74 | 22 |
+| `rosenbrock` | 26 | 74 | 22 |
 | `rastrigin` | 0.0030 | 0.0029 | 186 |
 | `ackley` | **2e-7** | 0.016 | 5e-5 |
 | `griewank` | 0.017 | 0.013 | 1e-7 |

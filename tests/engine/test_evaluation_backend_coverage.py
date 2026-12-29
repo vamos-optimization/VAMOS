@@ -36,7 +36,7 @@ def test_the_backend_evaluates_the_whole_run(algorithm: str, problem: str, engin
     assert backend.rows == result.data["evaluations"] == 130
 
 
-@pytest.mark.parametrize("algorithm", ["de", "shade", "lshade", "cmaes", "pso", "ga", "cro"])
+@pytest.mark.parametrize("algorithm", ["de", "shade", "lshade", "cmaes", "pso", "ga", "cro", "crosl"])
 def test_the_backend_evaluates_the_whole_run_of_one_objective(algorithm: str) -> None:
     problem = vamos.make_problem(
         lambda x: float(x @ x), n_var=5, n_obj=1, xl=-1.0, xu=1.0, encoding="real", constraints=lambda x: [0.5 - x[0]], n_constraints=1

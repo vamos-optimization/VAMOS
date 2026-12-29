@@ -32,6 +32,7 @@ Choose the configuration class for the algorithm passed to `optimize`. These cla
 | `pso` | [`PSOConfig`](pso.md) (development after 1.6.0; one objective) |
 | `ga` | [`GAConfig`](ga.md) (development after 1.6.0; one objective) |
 | `cro` | [`CROConfig`](cro.md) (development after 1.6.0; one objective) |
+| `crosl` | [`CROSLConfig`](crosl.md) (development after 1.6.0; one objective, real variables) |
 | `ils` | [`ILSConfig`](ils.md) (development after 1.6.0; one objective) |
 | `sa` | [`SAConfig`](sa.md) (development after 1.6.0; one objective) |
 | `vns` | [`VNSConfig`](vns.md) (development after 1.6.0; one objective) |
