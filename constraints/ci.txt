@@ -39,7 +39,7 @@ bokeh==3.9.2
 # Not declared: mkdocs-material installs PyMdown, whose Markdown extensions mkdocs.yml configures.
 pymdown-extensions==14.0.1
 # Not a VAMOS dependency: the scheduled performance job installs it for tools/benchmark_compare_pymoo.py.
-pymoo==0.6.2
+pymoo==0.6.2.1
 # Optional tuning backends, exercised by the Ubuntu Python 3.12 test job.
 optuna==5.1.0
 smac==2.4.1
